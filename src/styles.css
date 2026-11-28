@@ -134,3 +134,6 @@ table.standings { width: 100%; border-collapse: collapse; background: #fff; bord
 .names-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 6px 0 14px; }
 .paste { margin: 6px 0; }
+.hint { background: #fff5cc; border: 1px solid #f1d977; border-radius: 9px; padding: 7px 10px; font-size: 14px; font-weight: 600; }
+label.narrow { flex: 0 1 120px; }
+.rule-explain { margin: -4px 0 10px; }

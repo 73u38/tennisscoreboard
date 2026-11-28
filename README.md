@@ -9,12 +9,16 @@ required.
 ### Match control & overlay
 - Big touch-friendly point buttons (works on a phone), keyboard shortcuts (`A`/`←`, `L`/`→`, `Z` undo), unlimited undo.
 - Rules engine (`src/lib/scoring.js`, pure functions, unit tested):
-  - **Deuce**: classic advantage · **golden point** · **double deuce + star point** (advantage at the first deuce, the
-    second deuce is a decisive *star point*) · third deuce + star point.
-  - **Sets**: classic 6 games with tiebreak at 6-6 · **race to 6 with tiebreak at 5-5** · short sets to 4.
+  - **Deuce**: classic advantage · **golden point** · **FIP Star Point (2026)** — advantage is played at most twice,
+    the third deuce is a single decisive point (the receiving pair chooses the side; the app shows a reminder).
+  - **Set formats** with your own N: **race to N** (tiebreak at N-1 all, e.g. race to 6 → 6-5) · **classic** N games
+    with a 2-game lead (tiebreak at N all, FIP mini set = 4) · **total N games** (e.g. total 5 → 3-2, 4-1, 5-0; an even
+    total that ends level is decided by a tiebreak).
   - **Match length**: 1 set · **2 sets** (1-1 is a draw, or decided by a super tiebreak) · best of 3 / 5.
-  - Deciding set as normal set, **super tiebreak to 10**, or advantage set.
-  - Correct tiebreak serving order and server indicator.
+  - Deciding set as a normal set, **super tiebreak** (to 10 by default) or an advantage set.
+  - **FIP tiebreak procedure**: first to 7 (super tiebreak: 10) with a 2-point lead, serve 1-2-2, **change ends every
+    6 points**, the side that served first in the tiebreak receives first in the next set.
+  - **Change of ends** reminders after the 1st, 3rd, 5th… game and at the end of a set with an odd number of games.
 - **Overlay** page with a transparent background for OBS / vMix browser sources — 5 themes (grass, hard, clay,
   minimal, padel), optional title, `&scale=` parameter.
 - Sync between control and overlay through `localStorage` + `BroadcastChannel` (same browser / OBS dock + source),
@@ -29,8 +33,8 @@ required.
   rest per round, and how many courts would let everyone play).
 - Any number of players and courts; extra players **sit out in turn** (fewest games first).
 - Two scoring modes:
-  - **Games & sets** (default) with the tournament rule *race to 6, tiebreak at 5-5, double deuce + star point,
-    1 set* — score each court **live** point by point, or type the set score. Ranking: matches won, draws, game
+  - **Games & sets** (default) with the tournament rule *race to 6, tiebreak at 5-5, Star Point, 1 set*
+    (or any set format above) — score each court **live** point by point, or type the set score. Ranking: matches won, draws, game
     difference, games won.
   - **Total points** (classic Americano, e.g. 24 points per match; the other side fills in automatically).
 - Live **leaderboard**, **big-screen view** for the club TV (live court scores + standings), printable schedule.
@@ -41,7 +45,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 27 unit tests (scoring rules, tournament scheduler, standings)
+npm test           # 36 unit tests (scoring rules, tournament scheduler, standings)
 npm run build      # static build in dist/ (relative paths, deployable to GitHub Pages or any static host)
 ```
 

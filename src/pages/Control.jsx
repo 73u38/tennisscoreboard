@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import RulesForm from '../components/RulesForm.jsx'
 import ScoreBug, { THEMES } from '../components/ScoreBug.jsx'
-import { PRESETS, newMatch, point, setsWon } from '../lib/scoring.js'
+import { PRESETS, decisivePoint, newMatch, point, setsWon } from '../lib/scoring.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
 
 export default function Control({ query }) {
@@ -40,6 +40,8 @@ export default function Control({ query }) {
       {match ? (
         <div className="panel">
           <div className="preview"><ScoreBug match={match} theme={state.theme} title={state.title} /></div>
+          {decisivePoint(match) && <div className="hint">Decisive point — the receiving side chooses the side to receive.</div>}
+          {match.changeEnds && <div className="hint">Change ends.</div>}
           <div className="big-buttons">
             {[0, 1].map((p) => (
               <button key={p} className="point" disabled={match.winner !== null} onClick={() => score(p)}>

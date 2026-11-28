@@ -84,7 +84,7 @@ describe('games scoring (race to 6, star point)', () => {
     const { setLive, setSets } = await import('../src/lib/padel.js')
     let t = newTournament({ players: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], courts: 2, rounds: 2, seed: 4 })
     expect(t.scoring).toBe('games')
-    expect(t.rules).toMatchObject({ setGames: 6, tiebreakAt: 5, starPointAfter: 2, bestOf: 1, twoClear: false })
+    expect(t.rules).toMatchObject({ setGames: 6, tiebreakAt: 5, starPointAfter: 3, bestOf: 1, twoClear: false })
     // court 1 played live: side A wins every point
     let live = newMatch(t.rules, ['x', 'y'])
     for (let i = 0; i < 24; i++) live = point(live, 0)

@@ -1,15 +1,19 @@
 import { useState } from 'react'
+import { setType } from '../components/RulesForm.jsx'
 import ScoreBug from '../components/ScoreBug.jsx'
 import { addRound, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
-import { newMatch, point } from '../lib/scoring.js'
+import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { useShared } from '../lib/store.js'
 
 export function rulesSummary(t) {
   if (t.scoring === 'points') return `${t.pointsPerMatch} points per match`
   const r = t.rules
-  const set = r.twoClear ? `${r.setGames}-game sets, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}` : `race to ${r.setGames}, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}`
-  const deuce = ['advantage', 'golden point', 'double deuce + star point', 'third deuce + star point'][r.starPointAfter] || ''
-  const sets = r.bestOf === 1 ? '1 set' : r.bestOf === 2 ? (r.finalSet === 'super' ? '2 sets + super tiebreak' : '2 sets (draw possible)') : `best of ${r.bestOf}`
+  const type = setType(r)
+  const set = type === 'total' ? `total ${r.totalGames} games` : type === 'race'
+    ? `race to ${r.setGames}, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}` : `${r.setGames}-game sets, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}`
+  const deuce = { 0: 'advantage', 1: 'golden point', 2: 'decisive point at 2nd deuce', 3: 'Star Point' }[r.starPointAfter] || ''
+  const sets = r.bestOf === 1 ? '1 set' : r.bestOf === 2 ? (r.finalSet === 'super' ? `2 sets + super tiebreak to ${r.superTo || 10}` : '2 sets (draw possible)')
+    : `best of ${r.bestOf}${r.finalSet === 'super' ? `, super tiebreak to ${r.superTo || 10}` : ''}`
   return `${sets} · ${set} · ${deuce}`
 }
 
@@ -28,6 +32,8 @@ function LiveScorer({ t, r, c, onSave, onClose }) {
       <div className="modal">
         <div className="modal-head"><b>Round {r + 1} · Court {m.court}</b><button className="link" onClick={onClose}>Close</button></div>
         <ScoreBug match={live} theme="padel" />
+        {decisivePoint(live) && <div className="hint">Decisive point — the receiving pair chooses the side to receive.</div>}
+        {live.changeEnds && <div className="hint">Change ends.</div>}
         <div className="big-buttons">
           {[0, 1].map((p) => (
             <button key={p} className="point" disabled={live.winner !== null} onClick={() => score(p)}>
