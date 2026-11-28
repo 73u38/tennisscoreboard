@@ -1,0 +1,28 @@
+export default function Home() {
+  return (
+    <div className="home">
+      <section className="hero">
+        <h1>Tennis & Padel Scoreboard</h1>
+        <p>Keep score from a phone or laptop, show a live score bug in OBS, and run social padel tournaments
+          (Americano & Mexicano) with automatic rotation and a live leaderboard. No account, no server — everything runs
+          in the browser.</p>
+      </section>
+      <div className="tiles">
+        <a className="tile" href="#/control">
+          <h2>🎾 Match control</h2>
+          <p>Tennis or padel rules: advantage or golden point, tiebreak at 6-6, super tiebreak or advantage final set,
+            undo, server indicator.</p>
+        </a>
+        <a className="tile" href="#/overlay?board=main" target="_blank" rel="noreferrer">
+          <h2>📺 Overlay</h2>
+          <p>Transparent score bug for OBS / streaming with 5 themes. Updates instantly from the control panel.</p>
+        </a>
+        <a className="tile" href="#/padel">
+          <h2>🏆 Padel tournaments</h2>
+          <p>Americano (rotating partners) and Mexicano (pairings by ranking) for any number of players and courts,
+            fair sit-outs, big-screen leaderboard.</p>
+        </a>
+      </div>
+    </div>
+  )
+}

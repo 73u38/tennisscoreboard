@@ -1,0 +1,158 @@
+import { useState } from 'react'
+import ScoreBug from '../components/ScoreBug.jsx'
+import { addRound, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
+import { newMatch, point } from '../lib/scoring.js'
+import { useShared } from '../lib/store.js'
+
+export function rulesSummary(t) {
+  if (t.scoring === 'points') return `${t.pointsPerMatch} points per match`
+  const r = t.rules
+  const set = r.twoClear ? `${r.setGames}-game sets, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}` : `race to ${r.setGames}, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}`
+  const deuce = ['advantage', 'golden point', 'double deuce + star point', 'third deuce + star point'][r.starPointAfter] || ''
+  const sets = r.bestOf === 1 ? '1 set' : r.bestOf === 2 ? (r.finalSet === 'super' ? '2 sets + super tiebreak' : '2 sets (draw possible)') : `best of ${r.bestOf}`
+  return `${sets} · ${set} · ${deuce}`
+}
+
+const team = (p) => p.join(' & ')
+export const resultText = (m) => (!m.score ? '' : m.sets ? m.sets.map((s) => s.join('-')).join(', ') : m.score.join(' - '))
+
+function LiveScorer({ t, r, c, onSave, onClose }) {
+  const m = t.rounds[r].matches[c]
+  const [hist, setHist] = useState([])
+  const live = m.live || newMatch(t.rules, [team(m.a), team(m.b)])
+  const save = (next) => onSave(setLive(t, r, c, next))
+  const score = (p) => { if (live.winner !== null) return; setHist([...hist, live]); save(point(live, p)) }
+  const undo = () => { if (!hist.length) return; save(hist[hist.length - 1]); setHist(hist.slice(0, -1)) }
+  return (
+    <div className="ovl" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-head"><b>Round {r + 1} · Court {m.court}</b><button className="link" onClick={onClose}>Close</button></div>
+        <ScoreBug match={live} theme="padel" />
+        <div className="big-buttons">
+          {[0, 1].map((p) => (
+            <button key={p} className="point" disabled={live.winner !== null} onClick={() => score(p)}>
+              <small>Point</small>{p === 0 ? team(m.a) : team(m.b)}
+            </button>
+          ))}
+        </div>
+        <div className="row">
+          <button onClick={undo} disabled={!hist.length}>↶ Undo</button>
+          <button className="link danger" onClick={() => { if (window.confirm('Clear this match score?')) { onSave(setSets(t, r, c, [])); setHist([]) } }}>Reset</button>
+          {live.winner !== null && <button className="primary" onClick={onClose}>Done</button>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SetInputs({ t, r, c, onSave }) {
+  const m = t.rounds[r].matches[c]
+  const n = Math.max(1, t.rules.bestOf === 2 ? 2 : t.rules.bestOf === 1 ? 1 : (m.sets?.length || 2))
+  const [sets, setSetsState] = useState(() => Array.from({ length: Math.max(n, m.sets?.length || 0) }, (_, i) => m.sets?.[i] || ['', '']))
+  const commit = (next) => { setSetsState(next); onSave(setSets(t, r, c, next.filter((s) => String(s[0]).trim() !== '' && String(s[1]).trim() !== ''))) }
+  return (
+    <div className="sets">
+      {sets.map((s, i) => (
+        <span key={i} className="set-in">
+          <input inputMode="numeric" value={s[0]} onChange={(e) => { const x = sets.map((y) => [...y]); x[i][0] = e.target.value; commit(x) }} />
+          <span>-</span>
+          <input inputMode="numeric" value={s[1]} onChange={(e) => { const x = sets.map((y) => [...y]); x[i][1] = e.target.value; commit(x) }} />
+        </span>
+      ))}
+      {t.rules.bestOf > 2 || (t.rules.bestOf === 2 && t.rules.finalSet === 'super')
+        ? <button className="link" onClick={() => setSetsState([...sets, ['', '']])}>+ set</button> : null}
+    </div>
+  )
+}
+
+export default function Tournament({ id }) {
+  const [t, setT] = useShared(`tournament:${id}`, null)
+  const [tab, setTab] = useState('rounds')
+  const [sel, setSel] = useState(() => {
+    if (!t) return 0
+    const c = t.rounds.findIndex((x) => !roundComplete(x))
+    return c === -1 ? t.rounds.length - 1 : c
+  })
+  const [live, setLiveOpen] = useState(null)
+  const [err, setErr] = useState('')
+  if (!t) return <div className="panel">Tournament not found on this device. <a href="#/padel">Back</a></div>
+  const r = Math.min(sel, t.rounds.length - 1)
+  const round = t.rounds[r]
+  const st = standings(t)
+  const games = t.scoring === 'games'
+  const next = () => {
+    try { const n = addRound(t); setT(n); setSel(n.rounds.length - 1); setErr('') } catch (e) { setErr(e.message) }
+  }
+  return (
+    <div className="tournament">
+      <div className="t-head">
+        <div>
+          <h1>{t.name}</h1>
+          <div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {t.players.length} players · {t.courts} court(s) · {rulesSummary(t)}</div>
+        </div>
+        <div className="row">
+          <a className="btn" href={`#/padel/${t.id}/display`} target="_blank" rel="noreferrer">📺 Big screen</a>
+          <button onClick={() => window.print()}>🖨 Print</button>
+        </div>
+      </div>
+      <div className="tabs">
+        <button className={tab === 'rounds' ? 'active' : ''} onClick={() => setTab('rounds')}>Rounds</button>
+        <button className={tab === 'standings' ? 'active' : ''} onClick={() => setTab('standings')}>Standings</button>
+      </div>
+      {tab === 'rounds' && (
+        <>
+          <div className="chips">
+            {t.rounds.map((x, i) => (
+              <button key={i} className={`${i === r ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(i)}>R{i + 1}{roundComplete(x) ? ' ✓' : ''}</button>
+            ))}
+            <button onClick={next}>{t.format === 'mexicano' ? '+ Next round from standings' : '+ Extra round'}</button>
+          </div>
+          {err && <div className="error">{err}</div>}
+          <div className="courts">
+            {round.matches.map((m, c) => (
+              <div key={c} className={`court ${m.score ? 'scored' : ''}`}>
+                <div className="court-head">Court {m.court}{m.live && m.live.winner === null ? <span className="live">LIVE</span> : null}</div>
+                <div className={`team ${m.result === 0 ? 'win' : ''}`}>{team(m.a)}</div>
+                <div className="vs">vs</div>
+                <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>
+                {games ? (
+                  <>
+                    <SetInputs key={m.live ? `L${m.live.pointsPlayed}` : 'manual'} t={t} r={r} c={c} onSave={setT} />
+                    <button className="primary small" onClick={() => setLiveOpen(c)}>{m.live ? 'Continue live scoring' : 'Score live'}</button>
+                    {m.result === 'draw' && <div className="muted">Draw</div>}
+                  </>
+                ) : (
+                  <div className="sets">
+                    <span className="set-in">
+                      <input inputMode="numeric" value={m.score ? m.score[0] : ''} onChange={(e) => setT(setScore(t, r, c, 0, e.target.value))} />
+                      <span>-</span>
+                      <input inputMode="numeric" value={m.score ? m.score[1] : ''} onChange={(e) => setT(setScore(t, r, c, 1, e.target.value))} />
+                    </span>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          {round.byes.length > 0 && <p className="muted">Sitting out this round: {round.byes.join(', ')}</p>}
+        </>
+      )}
+      {(tab === 'standings' || true) && (
+        <div className={tab === 'standings' ? '' : 'print-only'}>
+          <h2>Standings</h2>
+          <table className="standings">
+            <thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th>
+              <th>{games ? 'Games' : 'Points'}</th><th>+/-</th>{!games && <th>Avg</th>}<th>Sat out</th></tr></thead>
+            <tbody>
+              {st.map((s) => (
+                <tr key={s.player}><td>{s.rank}</td><td>{s.player}</td><td>{s.played}</td><td>{s.won}</td><td>{s.drawn}</td><td>{s.lost}</td>
+                  <td><b>{s.points}</b></td><td>{s.diff > 0 ? `+${s.diff}` : s.diff}</td>{!games && <td>{s.avg.toFixed(1)}</td>}<td>{s.byes}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">{games ? 'Ranked by matches won, then draws, game difference and games won.' : 'Ranked by total points, then point difference and wins.'}</p>
+        </div>
+      )}
+      {live !== null && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} />}
+    </div>
+  )
+}
