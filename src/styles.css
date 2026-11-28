@@ -130,3 +130,7 @@ table.standings { width: 100%; border-collapse: collapse; background: #fff; bord
   .print-only { display: block; } body { background: #fff; }
   .court { break-inside: avoid; }
 }
+.court-advice { background: #eef7e0; border: 1px solid #c9e3a2; border-radius: 10px; padding: 10px 12px; margin: 4px 0 12px; }
+.names-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.names { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 6px 0 14px; }
+.paste { margin: 6px 0; }

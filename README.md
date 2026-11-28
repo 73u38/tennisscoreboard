@@ -24,6 +24,9 @@ required.
 - **Americano** — partners rotate every round. The scheduler searches for rounds with new partners and new opponents
   (8 players / 2 courts / 7 rounds = everyone partners everyone exactly once).
 - **Mexicano** — round 1 random, then every round is built from the live standings: 1st + 4th vs 2nd + 3rd per court.
+- **Weekly setup**: enter the number of players, the name fields appear (empty = "Player 1", …; sample names or paste a
+  list), and the app tells you how many **courts to book**: 4-7 players → 1 court, 8-15 → 2, 16-23 → 3 (plus how many
+  rest per round, and how many courts would let everyone play).
 - Any number of players and courts; extra players **sit out in turn** (fewest games first).
 - Two scoring modes:
   - **Games & sets** (default) with the tournament rule *race to 6, tiebreak at 5-5, double deuce + star point,
@@ -38,7 +41,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 25 unit tests (scoring rules, tournament scheduler, standings)
+npm test           # 27 unit tests (scoring rules, tournament scheduler, standings)
 npm run build      # static build in dist/ (relative paths, deployable to GitHub Pages or any static host)
 ```
 

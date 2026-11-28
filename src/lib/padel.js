@@ -63,6 +63,15 @@ export function defaultRounds(n, courts, format, scoring = 'games') {
   return Math.max(3, Math.ceil(((n - 1) * n) / perRound))
 }
 
+/** Courts to book: 4-7 players → 1 court, 8-15 → 2, 16-23 → 3 … (never more than everyone-plays). */
+export function idealCourts(n) {
+  if (n < 4) return 0
+  return Math.min(Math.floor(n / 4), Math.floor(n / 8) + 1)
+}
+
+/** Courts on which nobody has to sit out. */
+export const maxCourts = (n) => Math.floor(n / 4)
+
 // ---------------------------------------------------------------- byes
 function playedCounts(t, roundsLimit = t.rounds.length) {
   const played = Object.fromEntries(t.players.map((p) => [p, 0]))

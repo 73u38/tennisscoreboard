@@ -107,3 +107,24 @@ describe('games scoring (race to 6, star point)', () => {
     expect(standings(t).every((s) => s.drawn === 1)).toBe(true)
   })
 })
+
+describe('weekly setup: player count → courts', () => {
+  it('recommends 1 court for 4-7 players, 2 for 8-15, 3 for 16-23', async () => {
+    const { idealCourts, maxCourts } = await import('../src/lib/padel.js')
+    expect([3, 4, 6, 7].map(idealCourts)).toEqual([0, 1, 1, 1])
+    expect([8, 12, 15].map(idealCourts)).toEqual([2, 2, 2])
+    expect([16, 23].map(idealCourts)).toEqual([3, 3])
+    expect(maxCourts(15)).toBe(3)
+  })
+  it('6 players on 1 court: 2 rest each round, everyone plays the same number of matches', () => {
+    const t = newTournament({ players: names(6), courts: 1, seed: 6 })
+    expect(t.plannedRounds).toBe(8)
+    const played = Object.fromEntries(t.players.map((p) => [p, 0]))
+    for (const r of t.rounds) {
+      expect(r.byes).toHaveLength(2)
+      for (const m of r.matches) for (const p of [...m.a, ...m.b]) played[p]++
+    }
+    const v = Object.values(played)
+    expect(Math.max(...v) - Math.min(...v)).toBeLessThanOrEqual(1)
+  })
+})
