@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Scoreboard</string>
-    <string name="title_activity_main">Scoreboard</string>
-    <string name="package_name">io.github.u73u38.tennisscoreboard</string>
-    <string name="custom_url_scheme">io.github.u73u38.tennisscoreboard</string>
+    <string name="app_name">Viborix</string>
+    <string name="title_activity_main">Viborix</string>
+    <string name="package_name">io.github.u73u38.viborix</string>
+    <string name="custom_url_scheme">io.github.u73u38.viborix</string>
 </resources>

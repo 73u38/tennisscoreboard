@@ -1,4 +1,4 @@
-package io.github.u73u38.tennisscoreboard;
+package io.github.u73u38.viborix;
 
 import com.getcapacitor.BridgeActivity;
 

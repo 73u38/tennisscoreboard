@@ -4,7 +4,8 @@ export default function Home() {
   return (
     <div className="home">
       <section className="hero">
-        <h1>Tennis & Padel Scoreboard</h1>
+        <h1>Viborix</h1>
+        <p className="tagline">Tennis & padel scoreboard and tournaments</p>
         <p>Keep score from a phone or laptop, show a live score bug in OBS, and run social padel tournaments
           (Americano & Mexicano) with automatic rotation and a live leaderboard. No account, no server — everything runs
           in the browser.</p>

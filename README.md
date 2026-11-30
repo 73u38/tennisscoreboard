@@ -1,4 +1,4 @@
-# Tennis & Padel Scoreboard
+# Viborix — Tennis & Padel Scoreboard
 
 A browser app to **keep score of tennis and padel matches**, show a **live score bug in OBS**, and run **social padel
 tournaments** (Americano & Mexicano) for any number of players — built with **React + JavaScript (Vite)**, no server

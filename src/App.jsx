@@ -28,7 +28,7 @@ export function Nav() {
   const link = (to, label) => <a href={`#${to}`} className={path === to || (to !== '/' && path.startsWith(to)) ? 'active' : ''}>{label}</a>
   return (
     <header className="nav">
-      <a href="#/" className="logo"><img src="./favicon.svg" alt="" /> Scoreboard</a>
+      <a href="#/" className="logo"><img src="./favicon.svg" alt="" /> Viborix</a>
       <nav>{link('/', 'Home')}{link('/control', 'Match control')}{link('/padel', 'Padel tournaments')}</nav>
     </header>
   )

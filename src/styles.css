@@ -150,3 +150,4 @@ label.narrow { flex: 0 1 120px; }
 .native input, .native textarea { -webkit-user-select: text; user-select: text; }
 @media (hover: none) { .keys { display: none; } }
 @media (max-width: 700px) { input, select, textarea { font-size: 16px; } .set-in input { font-size: 18px; } .display header span, .d-court-no, .d-byes { font-size: 13px; } }
+.hero .tagline { margin: 4px 0 8px; font-weight: 600; color: var(--accent); }
