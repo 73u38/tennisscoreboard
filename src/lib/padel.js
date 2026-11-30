@@ -72,6 +72,79 @@ export function idealCourts(n) {
 /** Courts on which nobody has to sit out. */
 export const maxCourts = (n) => Math.floor(n / 4)
 
+/** Players still taking part (players who left keep their results in the standings). */
+export const activePlayers = (t) => t.players.filter((p) => !(t.retired || []).includes(p))
+
+// ---------------------------------------------------------------- editing a running tournament
+export const matchStarted = (m) => !!m.score || !!(m.live && m.live.pointsPlayed > 0)
+export const roundStarted = (r) => r.matches.some(matchStarted)
+
+/** Change the settings of a tournament, also while it is running. Started rounds and their results are never changed:
+ *  rules apply to matches that have not started, and only rounds without any score are planned again (when players,
+ *  courts or format change). `players`: [{ old: current name or null, name, active }]. */
+export function editTournament(t, changes) {
+  const n = structuredClone(t)
+  const c = { name: n.name, format: n.format, courts: n.courts, rounds: n.plannedRounds, scoring: n.scoring,
+    rules: n.rules, pointsPerMatch: n.pointsPerMatch, ...changes }
+  const anyStarted = n.rounds.some(roundStarted)
+  const list = (c.players || n.players.map((p) => ({ old: p, name: p, active: activePlayers(n).includes(p) })))
+    .map((p) => ({ ...p, name: String(p.name || '').trim() }))
+  if (list.some((p) => !p.name)) throw new Error('Every player needs a name')
+  if (new Set(list.map((p) => p.name.toLowerCase())).size !== list.length) throw new Error('Player names must be unique')
+  if (list.filter((p) => p.active).length < 4) throw new Error('At least 4 players are needed')
+  if (c.scoring !== n.scoring && anyStarted) throw new Error('The match scoring cannot change after the first score')
+
+  // keep everything up to the last round that has a score
+  const kept = n.rounds.reduce((last, r, i) => (roundStarted(r) ? i + 1 : last), 0)
+  const keptRounds = n.rounds.slice(0, kept)
+  const appears = new Set(keptRounds.flatMap((r) => [...r.byes, ...r.matches.flatMap((m) => [...m.a, ...m.b])]))
+  const listed = new Set(list.map((p) => p.old).filter(Boolean))
+  for (const p of n.players) if (!listed.has(p) && appears.has(p)) throw new Error(`${p} already played — mark as left instead`)
+  const gone = new Set(list.filter((p) => !p.active && p.old).map((p) => p.old))
+  keptRounds.forEach((r, i) => r.matches.forEach((m) => {
+    const left = [...m.a, ...m.b].find((p) => gone.has(p))
+    if (left && !m.score) throw new Error(`${left} has an unfinished match in round ${i + 1} — finish or reset it first`)
+  }))
+
+  const before = activePlayers(n)
+  const map = Object.fromEntries(list.filter((p) => p.old).map((p) => [p.old, p.name]))
+  const nm = (p) => map[p] || p
+  // a player who never appeared and is not active any more simply disappears
+  const keep = list.filter((p) => p.active || (p.old && appears.has(p.old)))
+  const active = keep.filter((p) => p.active)
+  const samePlayers = active.length === before.length && active.every((p) => p.old && before.includes(p.old))
+  const courts = Math.max(1, Math.min(Number(c.courts) || 1, Math.floor(active.length / 4)))
+  const replan = !samePlayers || courts !== n.courts || c.format !== n.format
+
+  for (const r of n.rounds) {
+    r.byes = r.byes.map(nm)
+    for (const m of r.matches) {
+      m.a = m.a.map(nm)
+      m.b = m.b.map(nm)
+      if (m.live) m.live.names = [m.a.join(' & '), m.b.join(' & ')]
+    }
+  }
+  n.name = String(c.name || '').trim() || n.name
+  n.players = keep.map((p) => p.name)
+  n.retired = keep.filter((p) => !p.active).map((p) => p.name)
+  n.courts = courts
+  n.format = c.format
+  n.scoring = c.scoring
+  n.rules = c.scoring === 'games' ? { ...(c.rules || PRESETS.race6) } : null
+  n.pointsPerMatch = c.scoring === 'points' ? Number(c.pointsPerMatch) || 0 : 0
+  n.plannedRounds = Math.max(kept, 1, Math.min(60, Math.round(Number(c.rounds) || 0)) || defaultRounds(active.length, courts, c.format, c.scoring))
+  if (replan) n.rounds = n.rounds.slice(0, kept)
+  if (n.format === 'americano') {
+    n.rounds = n.rounds.slice(0, n.plannedRounds)
+    while (n.rounds.length < n.plannedRounds) n.rounds.push(americanoRound(n, n.rounds.length))
+  } else {
+    // Mexicano plans one round at a time, from the standings
+    n.rounds = n.rounds.slice(0, Math.max(kept, 1))
+    if (!n.rounds.length || (kept && kept === n.rounds.length && roundComplete(n.rounds[kept - 1]) && t.rounds.length > kept)) n.rounds.push(mexicanoRound(n))
+  }
+  return n
+}
+
 // ---------------------------------------------------------------- byes
 function playedCounts(t, roundsLimit = t.rounds.length) {
   const played = Object.fromEntries(t.players.map((p) => [p, 0]))
@@ -88,7 +161,7 @@ function pickActive(t, rand) {
   const { played, byes } = playedCounts(t)
   const lastByes = new Set(t.rounds.length ? t.rounds[t.rounds.length - 1].byes : [])
   // fewest games first; those who sat out last round get priority; random among equals
-  const order = shuffle(t.players, rand).sort((x, y) => (played[x] - played[y]) || (byes[y] - byes[x]) ||
+  const order = shuffle(activePlayers(t), rand).sort((x, y) => (played[x] - played[y]) || (byes[y] - byes[x]) ||
     (lastByes.has(y) - lastByes.has(x)))
   return { active: order.slice(0, need), byes: order.slice(need) }
 }

@@ -31,6 +31,8 @@ required.
 - **Weekly setup**: enter the number of players, the name fields appear (empty = "Player 1", …; sample names or paste a
   list), and the app tells you how many **courts to book**: 4-7 players → 1 court, 8-15 → 2, 16-23 → 3 (plus how many
   rest per round, and how many courts would let everyone play).
+- **Edit anytime** (⚙ Settings): name, rules, rounds, courts, format, rename / add / remove players — results already
+  played are kept, players who leave stay in the standings.
 - Any number of players and courts; extra players **sit out in turn** (fewest games first).
 - Two scoring modes:
   - **Games & sets** (default) with the tournament rule *race to 6, tiebreak at 5-5, Star Point, 1 set*
@@ -47,7 +49,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 36 unit tests (scoring rules, tournament scheduler, standings)
+npm test           # 45 unit tests (scoring rules, tournament scheduler, standings)
 npm run build      # static build in dist/ (relative paths, deployable to GitHub Pages or any static host)
 ```
 

@@ -11,7 +11,7 @@
 // Deuce:
 // config.starPointAfter 0 = advantage (classic); 1 = golden point at the first deuce;
 //                       3 = FIP Star Point (2026): advantage is played at most twice, the third deuce is a single
-//                       decisive point (the receiving pair chooses the side); 2 = decisive point at the second deuce.
+//                       decisive point (the receiving pair chooses the side); 2 = one advantage, decisive second deuce.
 // Tiebreaks (FIP / ITF procedure): first to 7 (super tiebreak: first to config.superTo, usually 10) with a 2-point
 //   lead; the next server serves point 1, then each side serves two points; ends change every 6 points; the side that
 //   served first in the tiebreak receives first in the next set. A tiebreak set is recorded 7-6 (or 6-5 in race to 6).
@@ -208,7 +208,7 @@ export function statusText(s) {
   if (s.tiebreak) return ends ? `Tiebreak · ${ends}` : 'Tiebreak'
   const [a, b] = s.points
   if (a === 3 && b === 3) {
-    if (starActive(s)) return s.config.starPointAfter === 1 ? 'Golden point' : 'Star point'
+    if (starActive(s)) return { 1: 'Golden point', 2: 'Decisive point' }[s.config.starPointAfter] || 'Star point'
     return s.deuces > 1 ? `Deuce ${s.deuces}` : 'Deuce'
   }
   return ends

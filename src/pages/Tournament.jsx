@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { setType } from '../components/RulesForm.jsx'
+import TournamentSettings from '../components/TournamentSettings.jsx'
 import ScoreBug from '../components/ScoreBug.jsx'
-import { addRound, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
+import { activePlayers, addRound, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
-import { useShared } from '../lib/store.js'
+import { readLocal, useShared, writeLocal } from '../lib/store.js'
 
 export function rulesSummary(t) {
   if (t.scoring === 'points') return `${t.pointsPerMatch} points per match`
@@ -12,7 +13,7 @@ export function rulesSummary(t) {
   const type = setType(r)
   const set = type === 'total' ? `total ${r.totalGames} games` : type === 'race'
     ? `race to ${r.setGames}, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}` : `${r.setGames}-game sets, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}`
-  const deuce = { 0: 'advantage', 1: 'golden point', 2: 'decisive point at 2nd deuce', 3: 'Star Point' }[r.starPointAfter] || ''
+  const deuce = { 0: 'advantage', 1: 'golden point', 2: '1 advantage, then decisive point', 3: 'Star Point' }[r.starPointAfter] || ''
   const sets = r.bestOf === 1 ? '1 set' : r.bestOf === 2 ? (r.finalSet === 'super' ? `2 sets + super tiebreak to ${r.superTo || 10}` : '2 sets (draw possible)')
     : `best of ${r.bestOf}${r.finalSet === 'super' ? `, super tiebreak to ${r.superTo || 10}` : ''}`
   return `${sets} · ${set} · ${deuce}`
@@ -85,6 +86,7 @@ export default function Tournament({ id }) {
   const [live, setLiveOpen] = useState(null)
   const [err, setErr] = useState('')
   const [note, setNote] = useState('')
+  const [settings, setSettings] = useState(false)
   if (!t) return <div className="panel">Tournament not found on this device. <a href="#/padel">Back</a></div>
   const r = Math.min(sel, t.rounds.length - 1)
   const round = t.rounds[r]
@@ -92,6 +94,12 @@ export default function Tournament({ id }) {
   const games = t.scoring === 'games'
   const next = () => {
     try { const n = addRound(t); setT(n); setSel(n.rounds.length - 1); setErr('') } catch (e) { setErr(e.message) }
+  }
+  const saveSettings = (next) => {
+    setT(next)
+    setErr('')
+    writeLocal('tournaments', readLocal('tournaments', []).map((x) => (x.id === next.id
+      ? { ...x, name: next.name, format: next.format, players: activePlayers(next).length } : x)))
   }
   const share = async () => {
     const lines = st.map((s) => `${s.rank}. ${s.player} — ${s.won}W ${s.drawn}D ${s.lost}L, ${s.points} ${games ? 'games' : 'pts'} (${s.diff > 0 ? '+' : ''}${s.diff})`)
@@ -103,10 +111,11 @@ export default function Tournament({ id }) {
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {t.players.length} players · {t.courts} court(s) · {rulesSummary(t)}</div>
+          <div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {t.courts} court(s) · {rulesSummary(t)}</div>
         </div>
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
+          <button onClick={() => setSettings(true)}>⚙ Settings</button>
           <button onClick={share}>{note || '↗ Share standings'}</button>
           {!isNative && <button onClick={() => window.print()}>🖨 Print</button>}
         </div>
@@ -133,7 +142,7 @@ export default function Tournament({ id }) {
                 <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>
                 {games ? (
                   <>
-                    <SetInputs key={m.live ? `L${m.live.pointsPlayed}` : 'manual'} t={t} r={r} c={c} onSave={setT} />
+                    <SetInputs key={`${r}:${team(m.a)}:${team(m.b)}:${t.rules.bestOf}:${m.live ? m.live.pointsPlayed : 'manual'}`} t={t} r={r} c={c} onSave={setT} />
                     <button className="primary small" onClick={() => setLiveOpen(c)}>{m.live ? 'Continue live scoring' : 'Score live'}</button>
                     {m.result === 'draw' && <div className="muted">Draw</div>}
                   </>
@@ -160,7 +169,7 @@ export default function Tournament({ id }) {
               <th>{games ? 'Games' : 'Points'}</th><th>+/-</th>{!games && <th>Avg</th>}<th>Sat out</th></tr></thead>
             <tbody>
               {st.map((s) => (
-                <tr key={s.player}><td>{s.rank}</td><td>{s.player}</td><td>{s.played}</td><td>{s.won}</td><td>{s.drawn}</td><td>{s.lost}</td>
+                <tr key={s.player}><td>{s.rank}</td><td>{s.player}{(t.retired || []).includes(s.player) ? <span className="muted"> (left)</span> : null}</td><td>{s.played}</td><td>{s.won}</td><td>{s.drawn}</td><td>{s.lost}</td>
                   <td><b>{s.points}</b></td><td>{s.diff > 0 ? `+${s.diff}` : s.diff}</td>{!games && <td>{s.avg.toFixed(1)}</td>}<td>{s.byes}</td></tr>
               ))}
             </tbody>
@@ -168,6 +177,7 @@ export default function Tournament({ id }) {
           <p className="muted">{games ? 'Ranked by matches won, then draws, game difference and games won.' : 'Ranked by total points, then point difference and wins.'}</p>
         </div>
       )}
+      {settings && <TournamentSettings t={t} onSave={saveSettings} onClose={() => setSettings(false)} />}
       {live !== null && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} />}
     </div>
   )

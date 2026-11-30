@@ -8,10 +8,17 @@ export const PRESET_LABELS = {
 }
 
 export const DEUCE_LABELS = {
-  3: 'Star Point (FIP 2026) — advantage max. 2×, then decisive point',
-  1: 'Golden point — decisive point at the first deuce',
-  2: 'Decisive point at the second deuce',
-  0: 'Advantage (classic)',
+  0: 'Advantage — classic, no limit',
+  1: 'Golden point — straight at 40-40, no deuce',
+  2: 'One advantage — decisive point at the second deuce',
+  3: 'Star Point (FIP) — two advantages, decisive point at the third deuce',
+}
+
+export const DEUCE_HELP = {
+  0: 'At 40-40 a side must win two points in a row. It can go on without limit.',
+  1: 'At 40-40 the very next point wins the game. Nobody plays advantage.',
+  2: '40-40 → advantage. If it is lost and the score is 40-40 again, the next point wins the game.',
+  3: '40-40 → advantage → 40-40 → advantage → 40-40: now the next point (Star Point) wins the game.',
 }
 
 export function setType(v) {
@@ -84,6 +91,7 @@ export default function RulesForm({ value, onChange }) {
           </label>
         )}
       </div>
+      <div className="muted rule-explain">{DEUCE_HELP[value.starPointAfter]}</div>
     </div>
   )
 }
