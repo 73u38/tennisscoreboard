@@ -40,6 +40,8 @@ required.
 - Live **leaderboard**, **big-screen view** for the club TV (live court scores + standings), printable schedule.
 - Everything is stored in the browser (`localStorage`) — works offline at the court.
 
+**Use it online:** https://73u38.github.io/tennisscoreboard/
+
 ## Getting started
 
 ```bash
