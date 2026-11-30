@@ -49,7 +49,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 45 unit tests (scoring rules, tournament scheduler, standings)
+npm test           # 56 unit tests (scoring rules, tournament scheduler, standings)
 npm run build      # static build in dist/ (relative paths, deployable to GitHub Pages or any static host)
 ```
 
@@ -61,6 +61,14 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 2. Control from the same PC: add `…/#/control` as a **Custom Browser Dock** (shares storage with the source).
 3. Control from a phone: in *Match control → Remote sync* enter a Firebase Realtime Database URL on both devices.
    Lock the database down with rules — anyone who knows an open URL can change the score.
+
+## Player ratings (`src/lib/rating.js`)
+- Skill rating from **0.5 (first steps) to 7.0 (professional)**; players register with a self-assessed level.
+- The first 5 rated matches are **calibration** (fast changes), then the rating settles.
+- Wins move it up and losses down, by how strong the opponents were and how clear the score was; draws count too.
+- **Rating chart**, best rating, win rate, last five results and full **match history** per player.
+- Rated tournaments only accept registered players. Ratings are replayed from all matches, so a corrected score corrects
+  every rating. Profiles are stored on the device for now (online accounts are on the roadmap).
 
 ## Android & iOS apps
 
@@ -91,7 +99,6 @@ tests/               Vitest unit tests
 - **Accounts**: register / log in with username & password, Google, Facebook (Firebase Authentication), tournaments
   and match history saved per user.
 - **Share results** to Instagram, Threads and X (result card image + share links).
-- **Padel skill rating** for players, updated from tournament and match results.
 
 ## Developer
 

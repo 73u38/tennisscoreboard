@@ -208,7 +208,7 @@ export function statusText(s) {
   if (s.tiebreak) return ends ? `Tiebreak · ${ends}` : 'Tiebreak'
   const [a, b] = s.points
   if (a === 3 && b === 3) {
-    if (starActive(s)) return { 1: 'Golden point', 2: 'Decisive point' }[s.config.starPointAfter] || 'Star point'
+    if (starActive(s)) return s.config.starPointAfter === 3 ? 'Star point' : 'Golden point'
     return s.deuces > 1 ? `Deuce ${s.deuces}` : 'Deuce'
   }
   return ends

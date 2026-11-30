@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { activePlayers, editTournament, maxCourts, roundStarted } from '../lib/padel.js'
 import { useBackButton } from '../lib/native.js'
+import { newPlayer } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
+import { useShared } from '../lib/store.js'
+import RegisterMissing from './RegisterMissing.jsx'
 import RulesForm from './RulesForm.jsx'
 
 /** Edit a tournament, before or while it is played. */
@@ -15,6 +18,13 @@ export default function TournamentSettings({ t, onSave, onClose }) {
     players: t.players.map((p, i) => ({ id: i, old: p, name: p, active: activePlayers(t).includes(p) })),
   }))
   const [err, setErr] = useState('')
+  const [accounts, setAccounts] = useShared('players', [])
+  const account = (name) => accounts.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
+  // renamed players keep their profile; only newly added names must be registered
+  const missing = t.rated ? f.players.filter((p) => !p.old && p.name.trim() && !account(p.name)).map((p) => p.name.trim()) : []
+  const register = (rows) => {
+    try { setAccounts((all) => rows.reduce((acc, [name, start]) => [...acc, newPlayer(name, start, acc)], all)); setErr('') } catch (e) { setErr(e.message) }
+  }
   const n = f.players.filter((p) => p.active).length
   const top = Math.max(1, maxCourts(n))
   const courts = Math.min(Number(f.courts) || 1, top)
@@ -24,7 +34,8 @@ export default function TournamentSettings({ t, onSave, onClose }) {
     else setF({ ...f, players: f.players.filter((x) => x.id !== p.id) })
   }
   const save = () => {
-    try { onSave(editTournament(t, { ...f, courts })); onClose() } catch (e) { setErr(e.message) }
+    const profiles = Object.fromEntries(f.players.filter((p) => !p.old && account(p.name)).map((p) => [p.name.trim(), account(p.name).id]))
+    try { onSave(editTournament(t, { ...f, courts, profiles })); onClose() } catch (e) { setErr(e.message) }
   }
   return (
     <div className="ovl">
@@ -53,12 +64,14 @@ export default function TournamentSettings({ t, onSave, onClose }) {
         <div className="names">
           {f.players.map((p) => (
             <span key={p.id} className={`name-edit ${p.active ? '' : 'left'}`}>
-              <input value={p.name} placeholder="Name" aria-label="Player name" onChange={(e) => setPlayer(p.id, { name: e.target.value })} />
+              <input value={p.name} placeholder="Name" aria-label="Player name" list={t.rated && !p.old ? 'accounts-edit' : undefined} onChange={(e) => setPlayer(p.id, { name: e.target.value })} />
               {p.active ? <button className="link danger" title="Remove" aria-label={`Remove ${p.name}`} onClick={() => remove(p)}>✕</button>
                 : <button className="link" onClick={() => setPlayer(p.id, { active: true })}>Return</button>}
             </span>
           ))}
         </div>
+        {t.rated && <datalist id="accounts-edit">{accounts.filter((a) => !Object.values(t.profiles).includes(a.id)).map((a) => <option key={a.id} value={a.name} />)}</datalist>}
+        {missing.length > 0 && <RegisterMissing names={missing} onRegister={register} />}
         <div className="row">
           <label>Match scoring{started ? ' (fixed after the first score)' : ''}
             <select value={f.scoring} disabled={started} onChange={(e) => setF({ ...f, scoring: e.target.value })}>

@@ -1,4 +1,6 @@
+import { VERSION } from '../lib/changelog.js'
 import { isNative } from '../lib/native.js'
+import { readLocal } from '../lib/store.js'
 
 export default function Home() {
   return (
@@ -25,8 +27,13 @@ export default function Home() {
           <p>Americano (rotating partners) and Mexicano (pairings by ranking) for any number of players and courts,
             fair sit-outs, big-screen leaderboard.</p>
         </a>
+        <a className="tile" href="#/players">
+          <h2>📈 Players & ratings</h2>
+          <p>Skill rating from 0.5 to 7.0 with calibration, rating chart and match history for every player.</p>
+        </a>
       </div>
-      <footer className="credit">© 2026 Kakatoa Network</footer>
+      <footer className="credit">© 2026 Kakatoa Network · Viborix {VERSION} · <a href="#/changelog">Change log</a>
+        {readLocal('seenVersion') !== VERSION && <a href="#/changelog" className="tag whats-new">What’s new</a>}</footer>
     </div>
   )
 }

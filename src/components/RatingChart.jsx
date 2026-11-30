@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { CALIBRATION, MAX, MIN } from '../lib/rating.js'
+
+// Rating after every match (one series, one axis). Hover / touch / arrow keys show the values;
+// the match history below the chart is the table view.
+export default function RatingChart({ player, date }) {
+  const [hi, setHi] = useState(null)
+  const pts = [{ label: 'Start', v: player.start }, ...player.history.map((h) => ({ label: date(h.date), v: h.after, change: h.change, result: h.result }))]
+  const W = 720, H = 240, L = 40, R = 20, T = 30, B = 28
+  const vals = pts.map((p) => p.v)
+  let lo = Math.max(MIN, Math.floor((Math.min(...vals) - 0.15) * 2) / 2)
+  let up = Math.min(MAX, Math.ceil((Math.max(...vals) + 0.15) * 2) / 2)
+  if (up - lo < 1) { up = Math.min(MAX, lo + 1); lo = Math.max(MIN, up - 1) }
+  const x = (i) => L + (pts.length === 1 ? 0 : (i * (W - L - R)) / (pts.length - 1))
+  const y = (v) => T + ((up - v) * (H - T - B)) / (up - lo)
+  const ticks = []
+  for (let v = lo; v <= up + 1e-9; v += 0.5) ticks.push(v)
+  const cal = Math.min(CALIBRATION, pts.length - 1)
+  const move = (e) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    const px = ((e.clientX - box.left) / box.width) * W
+    setHi(Math.max(0, Math.min(pts.length - 1, Math.round(((px - L) / (W - L - R)) * (pts.length - 1)))))
+  }
+  const key = (e) => {
+    const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+    if (!d) return
+    e.preventDefault()
+    setHi((h) => Math.max(0, Math.min(pts.length - 1, (h ?? pts.length - 1) + d)))
+  }
+  const last = pts.length - 1
+  const p = hi === null ? null : pts[hi]
+  const summary = `Rating from ${player.start.toFixed(2)} to ${player.rating.toFixed(2)} over ${last} matches`
+  return (
+    <div className="rchart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} tabIndex={0} onPointerMove={move} onPointerDown={move}
+           onPointerLeave={() => setHi(null)} onKeyDown={key} onBlur={() => setHi(null)}>
+        {cal > 0 && <rect x={x(0)} y={T} width={x(cal) - x(0)} height={H - T - B} className="rc-cal" />}
+        {cal > 1 && <text x={x(0) + 6} y={T + 13} className="rc-text">calibration</text>}
+        {ticks.map((v) => (
+          <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="rc-grid" />
+            <text x={L - 8} y={y(v) + 4} textAnchor="end" className="rc-text">{v.toFixed(1)}</text></g>
+        ))}
+        {p && <line x1={x(hi)} x2={x(hi)} y1={T} y2={H - B} className="rc-cross" />}
+        <polyline points={pts.map((q, i) => `${x(i)},${y(q.v)}`).join(' ')} className="rc-line" />
+        {pts.length <= 25 && pts.map((q, i) => i !== last && <circle key={i} cx={x(i)} cy={y(q.v)} r={3} className="rc-dot" />)}
+        <circle cx={x(last)} cy={y(pts[last].v)} r={5} className="rc-dot" />
+        {!p && <text x={x(last) + 6} y={y(pts[last].v) - 12} textAnchor="end" className="rc-value">{pts[last].v.toFixed(2)}</text>}
+        {p && <circle cx={x(hi)} cy={y(p.v)} r={6} className="rc-dot" />}
+        <text x={L} y={H - 8} className="rc-text">Start</text>
+        {last > 0 && <text x={W - R} y={H - 8} textAnchor="end" className="rc-text">match {last}</text>}
+      </svg>
+      {p && (
+        <div className="rc-tip" style={{ left: `${(x(hi) / W) * 100}%`, transform: `translateX(${hi > last / 2 ? '-105%' : '5%'})` }}>
+          <b>{p.v.toFixed(2)}</b>{p.change !== undefined && <span> {p.change > 0 ? '▲ +' : p.change < 0 ? '▼ ' : ''}{p.change.toFixed(2)}</span>}
+          <div>{hi === 0 ? 'Starting level' : `Match ${hi} · ${p.label} · ${{ W: 'won', D: 'draw', L: 'lost' }[p.result]}`}</div>
+        </div>
+      )}
+    </div>
+  )
+}

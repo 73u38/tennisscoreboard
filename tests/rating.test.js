@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
+import { CALIBRATION, computeRatings, expected, levelName, newPlayer, recordTournament } from '../src/lib/rating.js'
+
+const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
+const M = (i, result, score = [6, 3], a = ['a', 'b'], b = ['c', 'd']) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a, b, score, result })
+
+describe('rating', () => {
+  it('equal teams: winners go up, losers go down by the same amount', () => {
+    const r = computeRatings(P(3, 3, 3, 3), [M(0, 0)])
+    expect(r.a.rating).toBeGreaterThan(3)
+    expect(r.a.rating).toBe(r.b.rating)
+    expect(r.a.rating - 3).toBeCloseTo(3 - r.c.rating, 5)
+    expect(expected(3, 3)).toBe(0.5)
+  })
+  it('beating a stronger pair gives more than beating a weaker pair', () => {
+    const up = computeRatings(P(2.5, 2.5, 4, 4), [M(0, 0)]).a
+    const easy = computeRatings(P(4, 4, 2.5, 2.5), [M(0, 0)]).a
+    expect(up.history[0].change).toBeGreaterThan(easy.history[0].change * 3)
+    expect(easy.history[0].change).toBeGreaterThan(0)
+  })
+  it('a clear win counts more than a narrow one', () => {
+    const big = computeRatings(P(3, 3, 3, 3), [M(0, 0, [6, 0])]).a.rating
+    const close = computeRatings(P(3, 3, 3, 3), [M(0, 0, [6, 5])]).a.rating
+    expect(big).toBeGreaterThan(close)
+  })
+  it(`the first ${CALIBRATION} matches are calibration and move faster`, () => {
+    const r = computeRatings(P(3, 3, 3, 3), Array.from({ length: 12 }, (_, i) => M(i, i % 2)))
+    const size = r.a.history.map((h) => Math.abs(h.change))
+    expect(size[0]).toBeGreaterThan(size[8])
+    expect(r.a.calibrating).toBe(false)
+    expect(computeRatings(P(3, 3, 3, 3), [M(0, 0)]).a.calibrating).toBe(true)
+  })
+  it('never leaves 0.5 … 7', () => {
+    const many = Array.from({ length: 200 }, (_, i) => ({ ...M(0, 0, [6, 0]), id: `x${i}`, order: i }))
+    const r = computeRatings(P(6.8, 6.8, 0.6, 0.6), many)
+    expect(r.a.rating).toBeLessThanOrEqual(7)
+    expect(r.c.rating).toBeGreaterThanOrEqual(0.5)
+    const s = computeRatings(P(3, 3, 3, 3), many)
+    expect([s.a.rating, s.c.rating].every((v) => v >= 0.5 && v <= 7)).toBe(true)
+  })
+  it('history adds up to the rating, whatever the order of the list', () => {
+    const ms = Array.from({ length: 15 }, (_, i) => M(i, [0, 1, 'draw', 1][i % 4], [6, i % 6]))
+    const r = computeRatings(P(2, 3, 4, 5), ms)
+    const back = computeRatings(P(2, 3, 4, 5), [...ms].reverse())
+    expect(back).toEqual(r)
+    for (const p of Object.values(r)) {
+      expect(p.start + p.history.reduce((s, h) => s + h.change, 0)).toBeCloseTo(p.rating, 6)
+      expect(p.won + p.drawn + p.lost).toBe(p.played)
+    }
+  })
+  it('level names and registration', () => {
+    expect([0.5, 2.99, 3, 7].map(levelName)).toEqual(['First steps', 'Lower intermediate +', 'Intermediate', 'Professional'])
+    const p = newPlayer(' Rina ', 3)
+    expect(p.name).toBe('Rina')
+    expect(() => newPlayer('rina', 2, [p])).toThrow('already registered')
+    expect(() => newPlayer('X', 9)).toThrow()
+  })
+})
+
+describe('rated tournaments', () => {
+  const names = ['A', 'B', 'C', 'D']
+  const players = P(3, 3, 3, 3)
+  const profiles = { A: 'a', B: 'b', C: 'c', D: 'd' }
+  const make = () => newTournament({ players: names, courts: 1, rounds: 3, seed: 1, rated: true, profiles })
+  it('finished matches are recorded, corrected and removed again', () => {
+    let t = setSets(make(), 0, 0, [[6, 2]])
+    let ms = recordTournament([], t)
+    expect(ms).toHaveLength(1)
+    const first = computeRatings(players, ms)
+    t = setSets(t, 0, 0, [[2, 6]])
+    ms = recordTournament(ms, t)
+    expect(ms).toHaveLength(1)
+    const winner = t.rounds[0].matches[0].a[0].toLowerCase()
+    expect(first[winner].rating).toBeGreaterThan(3)
+    expect(computeRatings(players, ms)[winner].rating).toBeLessThan(3)
+    expect(recordTournament(ms, setSets(t, 0, 0, []))).toHaveLength(0)
+  })
+  it('a rename in the tournament keeps the link to the player account', () => {
+    const t = setSets(make(), 0, 0, [[6, 2]])
+    const e = editTournament(t, { players: t.players.map((p) => ({ old: p, name: p === 'A' ? 'Alex' : p, active: activePlayers(t).includes(p) })) })
+    expect(e.profiles).toEqual({ Alex: 'a', B: 'b', C: 'c', D: 'd' })
+    expect(recordTournament([], e)[0].a.concat(recordTournament([], e)[0].b).sort()).toEqual(['a', 'b', 'c', 'd'])
+  })
+  it('unrated tournaments and other matches are left alone', () => {
+    const t = setSets(newTournament({ players: names, courts: 1, rounds: 3, seed: 1 }), 0, 0, [[6, 2]])
+    expect(recordTournament([M(0, 0)], t)).toEqual([M(0, 0)])
+  })
+})

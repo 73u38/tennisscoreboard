@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import Home from './pages/Home.jsx'
+import Changelog from './pages/Changelog.jsx'
 import Control from './pages/Control.jsx'
 import Overlay from './pages/Overlay.jsx'
 import Tournaments from './pages/Tournaments.jsx'
 import Tournament from './pages/Tournament.jsx'
 import Display from './pages/Display.jsx'
+import Players, { Player } from './pages/Players.jsx'
 
 // Minimal hash router: #/path?query
 export function useRoute() {
@@ -29,7 +31,7 @@ export function Nav() {
   return (
     <header className="nav">
       <a href="#/" className="logo"><img src="./favicon.svg" alt="" /> Viborix</a>
-      <nav>{link('/', 'Home')}{link('/control', 'Match control')}{link('/padel', 'Padel tournaments')}</nav>
+      <nav>{link('/', 'Home')}{link('/control', 'Match control')}{link('/padel', 'Padel tournaments')}{link('/players', 'Ratings')}</nav>
     </header>
   )
 }
@@ -39,11 +41,14 @@ export default function App() {
   if (path === '/overlay') return <Overlay query={query} />
   const m = path.match(/^\/padel\/([^/]+)(\/display)?$/)
   if (m && m[2]) return <Display id={m[1]} />
+  const pl = path.match(/^\/players\/([^/]+)$/)
   return (
     <>
       <Nav />
       <main className="page">
         {path === '/control' ? <Control query={query} />
+          : path === '/changelog' ? <Changelog />
+          : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />
           : path === '/padel' ? <Tournaments />
             : m ? <Tournament id={m[1]} />
               : <Home />}

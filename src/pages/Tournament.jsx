@@ -5,6 +5,7 @@ import ScoreBug from '../components/ScoreBug.jsx'
 import { activePlayers, addRound, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
+import { recordTournament } from '../lib/rating.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
 
 export function rulesSummary(t) {
@@ -13,7 +14,7 @@ export function rulesSummary(t) {
   const type = setType(r)
   const set = type === 'total' ? `total ${r.totalGames} games` : type === 'race'
     ? `race to ${r.setGames}, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}` : `${r.setGames}-game sets, tiebreak ${r.tiebreakAt}-${r.tiebreakAt}`
-  const deuce = { 0: 'advantage', 1: 'golden point', 2: '1 advantage, then decisive point', 3: 'Star Point' }[r.starPointAfter] || ''
+  const deuce = { 0: 'advantage', 1: 'golden point', 2: '1× deuce then golden point', 3: 'Star Point' }[r.starPointAfter] || ''
   const sets = r.bestOf === 1 ? '1 set' : r.bestOf === 2 ? (r.finalSet === 'super' ? `2 sets + super tiebreak to ${r.superTo || 10}` : '2 sets (draw possible)')
     : `best of ${r.bestOf}${r.finalSet === 'super' ? `, super tiebreak to ${r.superTo || 10}` : ''}`
   return `${sets} · ${set} · ${deuce}`
@@ -76,7 +77,12 @@ function SetInputs({ t, r, c, onSave }) {
 }
 
 export default function Tournament({ id }) {
-  const [t, setT] = useShared(`tournament:${id}`, null)
+  const [t, saveT] = useShared(`tournament:${id}`, null)
+  // every change of a rated tournament is also written to the match list the ratings are calculated from
+  const setT = (next) => {
+    saveT(next)
+    if (next.rated) writeLocal('matches', recordTournament(readLocal('matches', []), next))
+  }
   const [tab, setTab] = useState('rounds')
   const [sel, setSel] = useState(() => {
     if (!t) return 0
@@ -111,7 +117,7 @@ export default function Tournament({ id }) {
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {t.courts} court(s) · {rulesSummary(t)}</div>
+          <div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {t.courts} court(s) · {rulesSummary(t)}{t.rated ? ' · rated' : ''}</div>
         </div>
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
@@ -169,7 +175,7 @@ export default function Tournament({ id }) {
               <th>{games ? 'Games' : 'Points'}</th><th>+/-</th>{!games && <th>Avg</th>}<th>Sat out</th></tr></thead>
             <tbody>
               {st.map((s) => (
-                <tr key={s.player}><td>{s.rank}</td><td>{s.player}{(t.retired || []).includes(s.player) ? <span className="muted"> (left)</span> : null}</td><td>{s.played}</td><td>{s.won}</td><td>{s.drawn}</td><td>{s.lost}</td>
+                <tr key={s.player}><td>{s.rank}</td><td>{t.rated ? <a href={`#/players/${t.profiles[s.player]}`}>{s.player}</a> : s.player}{(t.retired || []).includes(s.player) ? <span className="muted"> (left)</span> : null}</td><td>{s.played}</td><td>{s.won}</td><td>{s.drawn}</td><td>{s.lost}</td>
                   <td><b>{s.points}</b></td><td>{s.diff > 0 ? `+${s.diff}` : s.diff}</td>{!games && <td>{s.avg.toFixed(1)}</td>}<td>{s.byes}</td></tr>
               ))}
             </tbody>

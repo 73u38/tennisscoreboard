@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { go } from '../App.jsx'
+import RegisterMissing from '../components/RegisterMissing.jsx'
 import RulesForm from '../components/RulesForm.jsx'
 import { defaultRounds, idealCourts, maxCourts, newTournament } from '../lib/padel.js'
+import { computeRatings, newPlayer } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 
@@ -10,13 +12,24 @@ const SAMPLE = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi',
 
 export default function Tournaments() {
   const [list, setList] = useShared('tournaments', [])
+  const [accounts, setAccounts] = useShared('players', [])
+  const [history] = useShared('matches', [])
   const [f, setF] = useState({ name: 'Weekly Americano', format: 'americano', count: 8, names: Array(8).fill(''),
     courts: idealCourts(8), courtsAuto: true, rounds: '', scoring: 'games', rules: { ...PRESETS.race6, superTo: 10 },
-    pointsPerMatch: 24 })
+    pointsPerMatch: 24, rated: accounts.length >= 4 })
   const [paste, setPaste] = useState(null)
   const [err, setErr] = useState('')
   const n = f.count
   const players = f.names.slice(0, n).map((x, i) => x.trim() || `Player ${i + 1}`)
+  const account = (name) => accounts.find((a) => a.name.toLowerCase() === name.toLowerCase())
+  const missing = f.rated ? [...new Set(f.names.slice(0, n).map((x) => x.trim()).filter((x) => x && !account(x)))] : []
+  const register = (rows) => {
+    try {
+      setAccounts((all) => rows.reduce((acc, [name, start]) => [...acc, newPlayer(name, start, acc)], all))
+      setErr('')
+    } catch (e) { setErr(e.message) }
+  }
+  const ratings = computeRatings(accounts, history)
   const ideal = idealCourts(n)
   const courts = Math.max(1, Math.min(Number(f.courts) || 1, maxCourts(n) || 1))
   const setCount = (v) => {
@@ -32,7 +45,11 @@ export default function Tournaments() {
   }
   const create = () => {
     try {
-      const t = newTournament({ ...f, players, courts, rounds: f.rounds || null })
+      if (f.rated && f.names.slice(0, n).some((x) => !x.trim())) throw new Error('A rated tournament needs the name of every player')
+      if (missing.length) throw new Error(`Register first: ${missing.join(', ')}`)
+      const entry = f.rated ? players.map((x) => account(x).name) : players
+      const t = newTournament({ ...f, players: entry, courts, rounds: f.rounds || null,
+        profiles: f.rated ? Object.fromEntries(entry.map((x) => [x, account(x).id])) : null })
       writeLocal(`tournament:${t.id}`, t)
       setList([{ id: t.id, name: t.name, format: t.format, players: t.players.length, createdAt: t.createdAt }, ...list])
       go(`/padel/${t.id}`)
@@ -76,8 +93,10 @@ export default function Tournaments() {
           <label>Rounds<input type="number" min={1} placeholder={n >= 4 ? `auto: ${defaultRounds(n, courts, f.format, f.scoring)}` : 'auto'}
                               value={f.rounds} onChange={(e) => setF({ ...f, rounds: e.target.value })} /></label>
         </div>
+        <label className="check"><input type="checkbox" checked={f.rated} onChange={(e) => setF({ ...f, rated: e.target.checked })} />
+          Rated — results change the players’ ratings (every player must be registered)</label>
         <div className="names-head">
-          <span>Player names <span className="muted">(empty = “Player 1”, “Player 2”, …)</span></span>
+          <span>Player names <span className="muted">{f.rated ? '(choose registered players)' : '(empty = “Player 1”, “Player 2”, …)'}</span></span>
           <span>
             <button className="link" onClick={() => setF({ ...f, names: f.names.map((x, i) => x || SAMPLE[i] || '') })}>Sample names</button>
             <button className="link" onClick={() => setPaste(f.names.slice(0, n).filter(Boolean).join('\n'))}>Paste a list</button>
@@ -91,10 +110,14 @@ export default function Tournaments() {
         )}
         <div className="names">
           {Array.from({ length: n }, (_, i) => (
-            <input key={i} value={f.names[i] || ''} placeholder={`Player ${i + 1}`}
+            <input key={i} list="accounts" value={f.names[i] || ''} placeholder={`Player ${i + 1}`}
                    onChange={(e) => { const names = [...f.names]; names[i] = e.target.value; setF({ ...f, names }) }} />
           ))}
         </div>
+        <datalist id="accounts">
+          {accounts.filter((a) => !f.names.includes(a.name)).map((a) => <option key={a.id} value={a.name}>{`rating ${ratings[a.id].rating.toFixed(2)}`}</option>)}
+        </datalist>
+        {missing.length > 0 && <RegisterMissing names={missing} onRegister={register} />}
         <div className="row">
           <label>Match scoring
             <select value={f.scoring} onChange={(e) => setF({ ...f, scoring: e.target.value })}>

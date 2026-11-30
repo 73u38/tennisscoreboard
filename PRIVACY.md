@@ -2,7 +2,7 @@
 
 Developer: Kakatoa Network. Last updated: 30 November 2026.
 
-- Viborix stores player names, tournaments, scores and settings **only on your device**.
+- Viborix stores player names, ratings, match history, tournaments, scores and settings **only on your device**.
 - The app has no accounts, no advertising and no analytics, and the developer receives no data from it.
 - **Optional remote sync**: if you enter your own Firebase Realtime Database URL, the match score and the names on it are
   sent to that database, which you control. Leave the field empty to keep everything on the device.

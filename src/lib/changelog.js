@@ -1,0 +1,26 @@
+// Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
+export const CHANGELOG = [
+  { version: '2.3.0', date: '2026-11-30', title: 'Player ratings', changes: [
+    ['new', 'Player ratings from 0.5 to 7.0 with calibration, rating chart and match history'],
+    ['new', 'Rated tournaments: results move the ratings of registered players'],
+    ['new', 'Edit tournament settings, also while it is running: name, rules, rounds, courts, players'],
+    ['new', 'Change log in the app'],
+    ['better', 'Clearer deuce options: golden point straight at 40-40, 1× deuce then golden point, Star Point, advantage'],
+    ['fixed', 'Score boxes no longer show the score of the previous round'],
+  ] },
+  { version: '2.2.0', date: '2026-11-30', title: 'Viborix', changes: [
+    ['new', 'New name: Viborix, by Kakatoa Network'],
+    ['new', 'Android and iOS apps: vibration, screen stays on, back button, share sheet'],
+    ['new', 'Web version online'],
+  ] },
+  { version: '2.1.0', date: '2026-11-28', title: 'FIP rules', changes: [
+    ['new', 'Star Point, FIP tiebreak and super tiebreak, change-of-ends reminders'],
+    ['new', 'Set formats: race to N, classic N games, total N games'],
+    ['new', 'Weekly setup: number of players, name fields and court advice'],
+  ] },
+  { version: '2.0.0', date: '2026-11-28', title: 'Rewrite', changes: [
+    ['new', 'Rewritten in React: tennis and padel scoreboard with overlay for streaming'],
+    ['new', 'Padel tournaments: Americano and Mexicano with live scoring and big screen'],
+  ] },
+]
+export const VERSION = CHANGELOG[0].version

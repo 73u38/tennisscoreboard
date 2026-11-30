@@ -77,11 +77,11 @@ describe('deuce options', () => {
     expect(statusText(s)).toBe('Golden point')
     expect(point(s, 0).games).toEqual([1, 0])
   })
-  it('one advantage: the second 40-40 is decisive', () => {
+  it('1x deuce, then golden point', () => {
     let s = at4040(2)
     expect(statusText(s)).toBe('Deuce')
     s = point(point(s, 0), 1)
-    expect(statusText(s)).toBe('Decisive point')
+    expect(statusText(s)).toBe('Golden point')
     expect(point(s, 1).games).toEqual([0, 1])
   })
 })

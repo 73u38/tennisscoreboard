@@ -35,13 +35,14 @@ function shuffle(arr, rand) {
 const key = (x, y) => (x < y ? `${x}|${y}` : `${y}|${x}`)
 
 export function newTournament({ name = 'Padel tournament', format = 'americano', players, courts = 2,
-  scoring = 'games', rules = PRESETS.race6, pointsPerMatch = 24, rounds = null, seed = Date.now() % 1e9 }) {
+  scoring = 'games', rules = PRESETS.race6, pointsPerMatch = 24, rounds = null, rated = false, profiles = null, seed = Date.now() % 1e9 }) {
   const list = players.map((p) => String(p).trim()).filter(Boolean)
   if (list.length < 4) throw new Error('At least 4 players are needed')
   if (new Set(list.map((p) => p.toLowerCase())).size !== list.length) throw new Error('Player names must be unique')
   const usable = Math.max(1, Math.min(Number(courts) || 1, Math.floor(list.length / 4)))
   const t = {
     id: `t${Date.now().toString(36)}`, name, format, players: list, courts: usable, scoring,
+    rated: !!rated, profiles: rated ? { ...profiles } : null,   // profiles: { player name: registered player id }
     rules: scoring === 'games' ? { ...rules } : null,
     pointsPerMatch: scoring === 'points' ? Number(pointsPerMatch) || 0 : 0, seed, rounds: [], createdAt: new Date().toISOString(),
     plannedRounds: Number(rounds) || defaultRounds(list.length, usable, format, scoring),
@@ -125,6 +126,13 @@ export function editTournament(t, changes) {
     }
   }
   n.name = String(c.name || '').trim() || n.name
+  if (n.rated) {
+    const linked = { ...c.profiles }
+    n.profiles = Object.fromEntries(keep.map((p) => [p.name, (p.old && t.profiles[p.old]) || linked[p.name]]))
+    const missing = keep.filter((p) => !n.profiles[p.name]).map((p) => p.name)
+    if (missing.length) throw new Error(`Register first: ${missing.join(', ')}`)
+    if (new Set(Object.values(n.profiles)).size !== keep.length) throw new Error('A player is entered twice')
+  }
   n.players = keep.map((p) => p.name)
   n.retired = keep.filter((p) => !p.active).map((p) => p.name)
   n.courts = courts
