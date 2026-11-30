@@ -89,6 +89,10 @@ tests/               Vitest unit tests
 - **Share results** to Instagram, Threads and X (result card image + share links).
 - **Padel skill rating** for players, updated from tournament and match results.
 
+## Developer
+
+Developed by **Kakatoa Network**. Privacy policy: [PRIVACY.md](PRIVACY.md).
+
 ## License
 
 [GPL-3.0](LICENSE)

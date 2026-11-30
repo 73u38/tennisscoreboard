@@ -1,10 +1,17 @@
 apply plugin: 'com.android.application'
 
+// Release signing for Google Play: android/keystore.properties (storeFile, storePassword, keyAlias, keyPassword).
+// That file and the keystore are private and ignored by git; without them the release build stays unsigned.
+def keystoreFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+def hasKeystore = keystoreFile.exists()
+if (hasKeystore) keystoreFile.withInputStream { keystoreProps.load(it) }
+
 android {
-    namespace = "io.github.u73u38.viborix"
+    namespace = "com.kakatoanetwork.viborix"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.u73u38.viborix"
+        applicationId "com.kakatoanetwork.viborix"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -16,8 +23,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (hasKeystore) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasKeystore) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

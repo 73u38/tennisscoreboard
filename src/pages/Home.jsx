@@ -26,6 +26,7 @@ export default function Home() {
             fair sit-outs, big-screen leaderboard.</p>
         </a>
       </div>
+      <footer className="credit">© 2026 Kakatoa Network</footer>
     </div>
   )
 }

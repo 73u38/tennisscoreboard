@@ -3,3 +3,9 @@ dist/
 .env
 .env.local
 .claude/
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision

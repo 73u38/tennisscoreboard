@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the simulator build on an iPhone simulator, starts it and takes a screenshot.
 set -euo pipefail
-PKG=io.github.u73u38.viborix
+PKG=com.kakatoanetwork.viborix
 APP=ios/App/build/Build/Products/Debug-iphonesimulator/App.app
 UDID=$(xcrun simctl list devices available -j | python3 -c "
 import json, sys

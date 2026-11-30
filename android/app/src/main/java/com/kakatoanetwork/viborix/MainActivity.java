@@ -1,4 +1,4 @@
-package io.github.u73u38.viborix;
+package com.kakatoanetwork.viborix;
 
 import com.getcapacitor.BridgeActivity;
 
