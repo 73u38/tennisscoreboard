@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { go } from '../App.jsx'
 import RegisterMissing from '../components/RegisterMissing.jsx'
 import RulesForm from '../components/RulesForm.jsx'
+import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
 import { defaultRounds, idealCourts, maxCourts, newTournament } from '../lib/padel.js'
 import { computeRatings, newPlayer } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
@@ -21,7 +22,10 @@ export default function Tournaments() {
   const [err, setErr] = useState('')
   const n = f.count
   const players = f.names.slice(0, n).map((x, i) => x.trim() || `Player ${i + 1}`)
-  const account = (name) => accounts.find((a) => a.name.toLowerCase() === name.toLowerCase())
+  const me = useAccount()
+  // logged in: rated tournaments are played by players with their own online account
+  const pool = accounts.filter((a) => !a.deleted && (me.user ? a.online : !a.online))
+  const account = (name) => pool.find((a) => a.name.toLowerCase() === name.toLowerCase())
   const missing = f.rated ? [...new Set(f.names.slice(0, n).map((x) => x.trim()).filter((x) => x && !account(x)))] : []
   const register = (rows) => {
     try {
@@ -50,14 +54,18 @@ export default function Tournaments() {
       const entry = f.rated ? players.map((x) => account(x).name) : players
       const t = newTournament({ ...f, players: entry, courts, rounds: f.rounds || null,
         profiles: f.rated ? Object.fromEntries(entry.map((x) => [x, account(x).id])) : null })
+      if (me.user) t.owner = me.user.uid
       writeLocal(`tournament:${t.id}`, t)
-      setList([{ id: t.id, name: t.name, format: t.format, players: t.players.length, createdAt: t.createdAt }, ...list])
+      setList([{ id: t.id, name: t.name, format: t.format, players: t.players.length, createdAt: t.createdAt, owner: t.owner }, ...list])
+      queueTournament(t)
       go(`/padel/${t.id}`)
     } catch (e) { setErr(e.message) }
   }
   const remove = (id) => {
     if (!window.confirm('Delete this tournament?')) return
+    const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
+    if (t) queueTournament(t)
     setList(list.filter((x) => x.id !== id))
   }
   return (
@@ -115,9 +123,10 @@ export default function Tournaments() {
           ))}
         </div>
         <datalist id="accounts">
-          {accounts.filter((a) => !f.names.includes(a.name)).map((a) => <option key={a.id} value={a.name}>{`rating ${ratings[a.id].rating.toFixed(2)}`}</option>)}
+          {pool.filter((a) => !f.names.includes(a.name)).map((a) => <option key={a.id} value={a.name}>{`rating ${ratings[a.id].rating.toFixed(2)}`}</option>)}
         </datalist>
-        {missing.length > 0 && <RegisterMissing names={missing} onRegister={register} />}
+        {missing.length > 0 && (me.user ? <div className="hint">No account with this name: {missing.join(', ')}. Ask them to create an account in Viborix (Log in → Create account), then press Sync now on your account page.</div>
+          : <RegisterMissing names={missing} onRegister={register} />)}
         <div className="row">
           <label>Match scoring
             <select value={f.scoring} onChange={(e) => setF({ ...f, scoring: e.target.value })}>
@@ -132,15 +141,15 @@ export default function Tournaments() {
         <button className="primary" onClick={create}>Create tournament</button>
       </div>
       <div className="panel">
-        <h2>Tournaments on this device</h2>
+        <h2>Tournaments</h2>
         {!list.length && <p className="muted">None yet.</p>}
         {list.map((t) => {
           const full = readLocal(`tournament:${t.id}`)
           return (
             <div key={t.id} className="t-item">
               <a href={`#/padel/${t.id}`}><b>{t.name}</b></a>
-              <span className="muted">{t.format} · {t.players} players · {full ? `${full.rounds.length} rounds` : ''} · {new Date(t.createdAt).toLocaleDateString()}</span>
-              <button className="link danger" onClick={() => remove(t.id)}>delete</button>
+              <span className="muted">{t.format} · {t.players} players · {full ? `${full.rounds.length} rounds` : ''} · {new Date(t.createdAt).toLocaleDateString()}{t.owner ? (isMine(t) ? ' · online' : ' · organised by another player') : ''}</span>
+              {isMine(t) && <button className="link danger" onClick={() => remove(t.id)}>delete</button>}
             </div>
           )
         })}

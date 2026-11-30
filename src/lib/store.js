@@ -22,6 +22,7 @@ export function writeLocal(key, value) {
   localStorage.setItem(PREFIX + key, json)
   mirror(key, json)
   channel && channel.postMessage({ key, value })
+  window.dispatchEvent(new CustomEvent('tsb:write', { detail: { key, value } }))
 }
 
 export function removeLocal(key) {
@@ -48,7 +49,9 @@ export function useShared(key, initial) {
     setValue(readLocal(key, initial))
     const onMsg = (e) => { if (e.data && e.data.key === key) setValue(e.data.value) }
     const onStorage = (e) => { if (e.key === PREFIX + key && e.newValue) setValue(JSON.parse(e.newValue)) }
+    const onWrite = (e) => { if (e.detail.key === key) setValue(e.detail.value) }
     channel && channel.addEventListener('message', onMsg)
+    window.addEventListener('tsb:write', onWrite)
     window.addEventListener('storage', onStorage)
     let es = null
     const base = remoteUrl()
@@ -68,6 +71,7 @@ export function useShared(key, initial) {
     }
     return () => {
       channel && channel.removeEventListener('message', onMsg)
+      window.removeEventListener('tsb:write', onWrite)
       window.removeEventListener('storage', onStorage)
       es && es.close()
     }

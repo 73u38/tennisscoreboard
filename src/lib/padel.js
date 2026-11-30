@@ -34,6 +34,12 @@ function shuffle(arr, rand) {
 
 const key = (x, y) => (x < y ? `${x}|${y}` : `${y}|${x}`)
 
+/** Id that cannot be guessed: shared links are only protected by it. */
+export function newId(prefix) {
+  const b = crypto.getRandomValues(new Uint8Array(12))
+  return prefix + Date.now().toString(36) + [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
+}
+
 export function newTournament({ name = 'Padel tournament', format = 'americano', players, courts = 2,
   scoring = 'games', rules = PRESETS.race6, pointsPerMatch = 24, rounds = null, rated = false, profiles = null, seed = Date.now() % 1e9 }) {
   const list = players.map((p) => String(p).trim()).filter(Boolean)
@@ -41,7 +47,7 @@ export function newTournament({ name = 'Padel tournament', format = 'americano',
   if (new Set(list.map((p) => p.toLowerCase())).size !== list.length) throw new Error('Player names must be unique')
   const usable = Math.max(1, Math.min(Number(courts) || 1, Math.floor(list.length / 4)))
   const t = {
-    id: `t${Date.now().toString(36)}`, name, format, players: list, courts: usable, scoring,
+    id: newId('t'), name, format, players: list, courts: usable, scoring,
     rated: !!rated, profiles: rated ? { ...profiles } : null,   // profiles: { player name: registered player id }
     rules: scoring === 'games' ? { ...rules } : null,
     pointsPerMatch: scoring === 'points' ? Number(pointsPerMatch) || 0 : 0, seed, rounds: [], createdAt: new Date().toISOString(),

@@ -1,0 +1,96 @@
+rules_version = '2';
+
+// Viborix: accounts, shared tournaments and rated matches. Everything needs a signed-in user.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    function path(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
+
+    // Administrators are added by hand in the Firebase console (collection admins, document id = user id); no client can write here.
+    function isAdmin() { return signedIn() && exists(path('admins', request.auth.uid)); }
+    match /admins/{uid} {
+      allow get: if me(uid);
+      allow list, write: if false;
+    }
+    // epoch: increased by a reset, tells every device to forget the old online data
+    match /meta/{id} {
+      allow get: if signedIn();
+      allow list, delete: if false;
+      allow create, update: if isAdmin();
+    }
+
+    // Public player profile: name and starting level only (no e-mail address is stored here).
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if me(uid)
+        && request.resource.data.keys().hasOnly(['name', 'key', 'start', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 30
+        && request.resource.data.key == request.resource.data.name.lower()
+        && request.resource.data.start is number && request.resource.data.start >= 0.5 && request.resource.data.start <= 7
+        && request.resource.data.updatedAt == request.time
+        // the name must be reserved for this user in the same write
+        && getAfter(path('names', request.resource.data.key)).data.uid == uid;
+      // The only change: deleting the account removes the name; the starting level stays so that other ratings stay correct.
+      allow update: if me(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'key', 'deleted', 'updatedAt'])
+        && request.resource.data.name == 'Deleted player' && request.resource.data.key == ''
+        && request.resource.data.deleted == true && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // One document per taken name, so names are unique.
+    match /names/{key} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+        && getAfter(path('users', request.auth.uid)).data.key == key;
+      allow update: if false;
+      allow delete: if isAdmin() || signedIn() && resource.data.uid == request.auth.uid
+        && getAfter(path('users', request.auth.uid)).data.key != key;
+    }
+
+    function validTournament(d) {
+      return d.keys().hasOnly(['owner', 'name', 'members', 'deleted', 'shared', 'updatedAt', 'json'])
+        && d.owner == request.auth.uid && d.shared is bool && d.name is string && d.name.size() <= 100
+        && d.members is list && d.members.size() <= 100 && d.deleted is bool
+        && d.json is string && d.json.size() <= 300000 && d.updatedAt == request.time;
+    }
+    match /tournaments/{id} {
+      // a tournament shared by its organiser can be opened by anybody who has the link, but never listed
+      allow get: if signedIn() || (resource.data.shared == true && resource.data.deleted == false);
+      allow list: if signedIn();
+      allow create: if signedIn() && validTournament(request.resource.data);
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && validTournament(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Single match from Match control, shared by link.
+    match /boards/{id} {
+      allow get: if true;
+      allow list, delete: if isAdmin();
+      allow create: if signedIn() && id.size() >= 16 && validBoard(request.resource.data);
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && validBoard(request.resource.data);
+    }
+    function validBoard(d) {
+      return d.keys().hasOnly(['owner', 'updatedAt', 'json']) && d.owner == request.auth.uid
+        && d.json is string && d.json.size() <= 20000 && d.updatedAt == request.time;
+    }
+
+    function validMatch(d) {
+      return d.keys().hasOnly(['owner', 'tournament', 'players', 'deleted', 'updatedAt', 'json'])
+        && d.owner == request.auth.uid && d.tournament is string
+        && d.players is list && d.players.size() == 4 && d.players.toSet().size() == 4
+        && d.deleted is bool && d.json is string && d.json.size() <= 5000 && d.updatedAt == request.time
+        && getAfter(path('tournaments', d.tournament)).data.owner == request.auth.uid
+        && getAfter(path('tournaments', d.tournament)).data.members.hasAll(d.players);
+    }
+    match /matches/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && id.matches(request.resource.data.tournament + '_[0-9]+_[0-9]+') && validMatch(request.resource.data);
+      allow update: if signedIn() && resource.data.owner == request.auth.uid
+        && request.resource.data.tournament == resource.data.tournament && validMatch(request.resource.data);
+      allow delete: if isAdmin();
+    }
+  }
+}

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { setType } from '../components/RulesForm.jsx'
 import TournamentSettings from '../components/TournamentSettings.jsx'
 import ScoreBug from '../components/ScoreBug.jsx'
+import ShareLink from '../components/ShareLink.jsx'
+import { flush, isMine, matchLink, queueTournament, tournamentLink, useAccount } from '../lib/cloud.js'
 import { activePlayers, addRound, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
@@ -81,6 +83,7 @@ export default function Tournament({ id }) {
   // every change of a rated tournament is also written to the match list the ratings are calculated from
   const setT = (next) => {
     saveT(next)
+    queueTournament(next)
     if (next.rated) writeLocal('matches', recordTournament(readLocal('matches', []), next))
   }
   const [tab, setTab] = useState('rounds')
@@ -93,6 +96,8 @@ export default function Tournament({ id }) {
   const [err, setErr] = useState('')
   const [note, setNote] = useState('')
   const [settings, setSettings] = useState(false)
+  const [link, setLink] = useState(null)
+  const me = useAccount()
   if (!t) return <div className="panel">Tournament not found on this device. <a href="#/padel">Back</a></div>
   const r = Math.min(sel, t.rounds.length - 1)
   const round = t.rounds[r]
@@ -106,6 +111,21 @@ export default function Tournament({ id }) {
     setErr('')
     writeLocal('tournaments', readLocal('tournaments', []).map((x) => (x.id === next.id
       ? { ...x, name: next.name, format: next.format, players: activePlayers(next).length } : x)))
+  }
+  const mine = isMine(t)
+  // publishing a link makes this tournament readable for everybody who has the link
+  const openLink = async (title, url) => {
+    if (mine) {
+      if (!me.user) { setErr('Log in to share a link'); return }
+      if (!t.shared || !t.owner) {
+        if (!window.confirm('Create a public link? Anyone with the link can see the player names and scores.')) return
+        setT({ ...t, owner: me.user.uid, shared: true })
+      }
+      setNote('Publishing…')
+      await flush()
+      setNote('')
+    }
+    setLink({ title, url })
   }
   const share = async () => {
     const lines = st.map((s) => `${s.rank}. ${s.player} — ${s.won}W ${s.drawn}D ${s.lost}L, ${s.points} ${games ? 'games' : 'pts'} (${s.diff > 0 ? '+' : ''}${s.diff})`)
@@ -121,11 +141,14 @@ export default function Tournament({ id }) {
         </div>
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
-          <button onClick={() => setSettings(true)}>⚙ Settings</button>
+          {mine && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
+          {(mine || t.shared) && <button onClick={() => openLink(t.name, tournamentLink(t.id))}>🔗 Share link</button>}
           <button onClick={share}>{note || '↗ Share standings'}</button>
           {!isNative && <button onClick={() => window.print()}>🖨 Print</button>}
         </div>
       </div>
+      {!mine && <div className="hint">Read only: another player organises this tournament.</div>}
+      {err && <div className="error">{err}</div>}
       <div className="tabs">
         <button className={tab === 'rounds' ? 'active' : ''} onClick={() => setTab('rounds')}>Rounds</button>
         <button className={tab === 'standings' ? 'active' : ''} onClick={() => setTab('standings')}>Standings</button>
@@ -136,9 +159,8 @@ export default function Tournament({ id }) {
             {t.rounds.map((x, i) => (
               <button key={i} className={`${i === r ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(i)}>R{i + 1}{roundComplete(x) ? ' ✓' : ''}</button>
             ))}
-            <button onClick={next}>{t.format === 'mexicano' ? '+ Next round from standings' : '+ Extra round'}</button>
+            {mine && <button onClick={next}>{t.format === 'mexicano' ? '+ Next round from standings' : '+ Extra round'}</button>}
           </div>
-          {err && <div className="error">{err}</div>}
           <div className="courts">
             {round.matches.map((m, c) => (
               <div key={c} className={`court ${m.score ? 'scored' : ''}`}>
@@ -146,7 +168,7 @@ export default function Tournament({ id }) {
                 <div className={`team ${m.result === 0 ? 'win' : ''}`}>{team(m.a)}</div>
                 <div className="vs">vs</div>
                 <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>
-                {games ? (
+                {!mine ? <div>{resultText(m)}</div> : games ? (
                   <>
                     <SetInputs key={`${r}:${team(m.a)}:${team(m.b)}:${t.rules.bestOf}:${m.live ? m.live.pointsPlayed : 'manual'}`} t={t} r={r} c={c} onSave={setT} />
                     <button className="primary small" onClick={() => setLiveOpen(c)}>{m.live ? 'Continue live scoring' : 'Score live'}</button>
@@ -161,6 +183,7 @@ export default function Tournament({ id }) {
                     </span>
                   </div>
                 )}
+                {(mine || t.shared) && <button className="link" onClick={() => openLink(`${t.name}: ${team(m.a)} vs ${team(m.b)}`, matchLink(t.id, r, c))}>🔗 Share match</button>}
               </div>
             ))}
           </div>
@@ -184,6 +207,7 @@ export default function Tournament({ id }) {
         </div>
       )}
       {settings && <TournamentSettings t={t} onSave={saveSettings} onClose={() => setSettings(false)} />}
+      {link && <ShareLink {...link} onClose={() => setLink(null)} />}
       {live !== null && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} />}
     </div>
   )

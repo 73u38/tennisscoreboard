@@ -1,0 +1,397 @@
+// Online accounts and sync (Firebase Authentication + Firestore). The SDK is loaded only when it is needed, and the
+// app keeps working offline: everything is saved locally first and uploaded later.
+//   users/{uid}        public profile: name, starting level       names/{key}  reserved names
+//   tournaments/{id}   the organiser's tournament as JSON (readable by link once shared)
+//   matches/{id}       finished rated matches; every device calculates the ratings from them
+//   boards/{id}        a single match from Match control, shared by link
+import { useEffect, useState } from 'react'
+import { isNative } from './native.js'
+import { recordTournament } from './rating.js'
+import { readLocal, removeLocal, writeLocal } from './store.js'
+
+// Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
+const CONFIG = {
+  apiKey: 'AIzaSyDwWNDIEY_RTJdPm3w4B8b8XlQPy3AoCwg', authDomain: 'viborix-9a6c6.firebaseapp.com', projectId: 'viborix-9a6c6',
+  storageBucket: 'viborix-9a6c6.firebasestorage.app', messagingSenderId: '417903230923', appId: '1:417903230923:web:d8ef8d527f735464fe804e',
+}
+const EMULATOR = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
+// links use the address the web app is opened from; the Android / iOS app needs the public address
+export const SITE = isNative ? 'https://73u38.github.io/tennisscoreboard/' : `${window.location.origin}${window.location.pathname}`
+export const googleEnabled = !isNative && import.meta.env.VITE_GOOGLE_LOGIN === '1'
+
+let sdkPromise = null
+function sdk() {
+  if (!sdkPromise) {
+    sdkPromise = (async () => {
+      const [app, A, F] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')])
+      const fb = app.initializeApp(EMULATOR ? { ...CONFIG, projectId: 'demo-viborix' } : CONFIG)
+      // initializeAuth without a redirect iframe: also works inside the Android / iOS app
+      const auth = A.initializeAuth(fb, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence],
+        ...(isNative ? {} : { popupRedirectResolver: A.browserPopupRedirectResolver }) })
+      const db = F.getFirestore(fb)
+      if (EMULATOR) {
+        A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+        F.connectFirestoreEmulator(db, '127.0.0.1', 8085)
+      }
+      return { A, F, auth, db }
+    })().catch((e) => { sdkPromise = null; throw e })
+  }
+  return sdkPromise
+}
+
+// ---------------------------------------------------------------- account state
+let state = { admin: false, ready: false, user: null, profile: null, syncing: false, error: '' }
+const listeners = new Set()
+const setState = (patch) => { state = { ...state, ...patch }; listeners.forEach((f) => f(state)) }
+export const account = () => state
+export function useAccount() {
+  const [s, set] = useState(state)
+  useEffect(() => { set(state); listeners.add(set); return () => listeners.delete(set) }, [])
+  return s
+}
+
+const TEXT = {
+  'auth/invalid-credential': 'Wrong e-mail or password', 'auth/wrong-password': 'Wrong e-mail or password', 'auth/user-not-found': 'Wrong e-mail or password',
+  'auth/email-already-in-use': 'This e-mail already has an account — log in instead', 'auth/invalid-email': 'Check the e-mail address',
+  'auth/weak-password': 'The password needs at least 8 characters', 'auth/too-many-requests': 'Too many attempts, try again later',
+  'auth/network-request-failed': 'No internet connection', 'auth/requires-recent-login': 'Log in again first',
+  'auth/popup-closed-by-user': 'Login cancelled', 'permission-denied': 'Not allowed', unavailable: 'No internet connection',
+}
+const fail = (e) => new Error(TEXT[e.code] || TEXT[String(e.code || '').replace('firestore/', '')] || e.message)
+
+let started = false
+export async function startCloud(force = false) {
+  // visitors who never logged in do not load the SDK at all
+  if (!force && !readLocal('account')) { setState({ ready: true }); return }
+  const { A, auth } = await sdk()
+  if (started) return
+  started = true
+  await new Promise((ok) => {
+    let first = true
+    A.onAuthStateChanged(auth, async (u) => {
+      if (!u) setState({ ready: true, user: null, profile: null, admin: false })
+      else {
+        writeLocal('account', { uid: u.uid })
+        const cached = readLocal('account.profile')
+        setState({ user: { uid: u.uid, email: u.email, password: u.providerData.some((p) => p.providerId === 'password') },
+          profile: cached && cached.uid === u.uid ? cached : null })
+        try { await loadProfile() } catch { /* offline: keep the cached profile */ }
+        setState({ ready: true })
+        sync()
+      }
+      if (first) { first = false; ok() }
+    })
+  })
+}
+
+async function loadProfile() {
+  const { F, db } = await sdk()
+  const s = await F.getDoc(F.doc(db, 'users', state.user.uid))
+  const profile = s.exists() && !s.data().deleted ? { uid: state.user.uid, name: s.data().name, start: s.data().start } : null
+  setState({ profile })
+  F.getDoc(F.doc(db, 'admins', state.user.uid)).then((x) => setState({ admin: x.exists() }), () => {})
+  if (profile) writeLocal('account.profile', profile)
+  return profile
+}
+
+export async function createProfile(name, start) {
+  const { F, db } = await sdk()
+  const clean = String(name).trim().replace(/\s+/g, ' ')
+  if (clean.length < 2 || clean.length > 30 || clean.includes('/') || /^\.{1,2}$/.test(clean)) throw new Error('The player name needs 2 to 30 characters, without “/”')
+  const key = clean.toLowerCase()
+  const uid = state.user.uid
+  if ((await F.getDoc(F.doc(db, 'names', key))).exists()) throw new Error(`The name ${clean} is already taken`)
+  const b = F.writeBatch(db)
+  b.set(F.doc(db, 'users', uid), { name: clean, key, start: Number(start), updatedAt: F.serverTimestamp() })
+  b.set(F.doc(db, 'names', key), { uid })
+  try { await b.commit() } catch (e) { throw fail(e) }
+  await loadProfile()
+  sync()
+}
+
+export async function register({ email, password, name, start }) {
+  if (String(password).length < 8) throw new Error(TEXT['auth/weak-password'])
+  await startCloud(true)
+  const { A, auth } = await sdk()
+  try { await A.createUserWithEmailAndPassword(auth, email.trim(), password) } catch (e) { throw fail(e) }
+  setState({ user: { uid: auth.currentUser.uid, email: auth.currentUser.email, password: true } })
+  await createProfile(name, start)
+}
+
+export async function logIn(email, password) {
+  await startCloud(true)
+  const { A, auth } = await sdk()
+  try { await A.signInWithEmailAndPassword(auth, email.trim(), password) } catch (e) { throw fail(e) }
+}
+
+export async function logInGoogle() {
+  await startCloud(true)
+  const { A, auth } = await sdk()
+  try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()) } catch (e) { throw fail(e) }
+}
+
+export async function resetPassword(email) {
+  const { A, auth } = await sdk()
+  try { await A.sendPasswordResetEmail(auth, email.trim()) } catch (e) { if (e.code !== 'auth/user-not-found') throw fail(e) }
+}
+
+/** Removes everything that came from the online account from this device. */
+function clearOnline() {
+  writeLocal('players', readLocal('players', []).filter((p) => !p.online))
+  writeLocal('matches', readLocal('matches', []).filter((m) => !m.online))
+  const list = readLocal('tournaments', [])
+  list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
+  writeLocal('tournaments', list.filter((t) => !t.owner))
+  for (const k of ['account', 'account.profile', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch']) removeLocal(k)
+}
+
+export async function logOut() {
+  await flush()
+  if (Object.keys(readLocal('cloud.pending', {})).length
+    && !window.confirm('Some results are not uploaded yet and will be lost. Log out anyway?')) return
+  const { A, auth } = await sdk()
+  await A.signOut(auth)
+  clearOnline()
+}
+
+export async function deleteAccount(password) {
+  const { A, F, auth, db } = await sdk()
+  try {
+    // deleting needs a fresh login
+    if (state.user.password) await A.reauthenticateWithCredential(auth.currentUser, A.EmailAuthProvider.credential(state.user.email, password))
+    else await A.reauthenticateWithPopup(auth.currentUser, new A.GoogleAuthProvider())
+    const ref = F.doc(db, 'users', state.user.uid)
+    const snap = await F.getDoc(ref)
+    if (snap.exists() && !snap.data().deleted) {
+      const b = F.writeBatch(db)
+      b.update(ref, { name: 'Deleted player', key: '', deleted: true, updatedAt: F.serverTimestamp() })
+      b.delete(F.doc(db, 'names', snap.data().key))
+      await b.commit()
+    }
+    await A.deleteUser(auth.currentUser)
+  } catch (e) { throw fail(e) }
+  clearOnline()
+}
+
+// ---------------------------------------------------------------- upload
+export const isMine = (t) => !t.owner || t.owner === state.user?.uid
+const uploading = {}
+let timer = null
+
+/** Call after every change of a tournament: remembers it and uploads a moment later. */
+export function queueTournament(t) {
+  if (!state.user || t.owner !== state.user.uid) return
+  writeLocal('cloud.pending', { ...readLocal('cloud.pending', {}), [t.id]: Date.now() })
+  clearTimeout(timer)
+  timer = setTimeout(() => { flush() }, 1200)
+}
+
+/** After an administrator reset the online data, forget the old copy instead of uploading it again. */
+async function checkEpoch() {
+  const { F, db } = await sdk()
+  const s = await F.getDoc(F.doc(db, 'meta', 'app'))
+  const epoch = s.exists() ? s.data().epoch : 0
+  if (epoch !== readLocal('cloud.epoch', 0)) {
+    const acc = readLocal('account')
+    clearOnline()
+    writeLocal('account', acc)
+    writeLocal('cloud.epoch', epoch)
+    await loadProfile()
+  }
+}
+
+export async function flush() {
+  if (!state.user || !Object.keys(readLocal('cloud.pending', {})).length) return
+  try { await checkEpoch() } catch (e) { setState({ error: fail(e).message }); return }
+  for (const id of Object.keys(readLocal('cloud.pending', {}))) {
+    if (uploading[id]) continue
+    uploading[id] = true
+    const stamp = readLocal('cloud.pending', {})[id]
+    try {
+      await upload(id)
+      const p = readLocal('cloud.pending', {})
+      if (p[id] === stamp) { delete p[id]; writeLocal('cloud.pending', p) }   // unchanged while uploading
+      setState({ error: '' })
+    } catch (e) { setState({ error: fail(e).message }) } finally { uploading[id] = false }
+  }
+}
+
+async function upload(id) {
+  const { F, db } = await sdk()
+  const t = readLocal(`tournament:${id}`)
+  const ref = F.doc(db, 'tournaments', id)
+  const sent = readLocal(`cloud.sent:${id}`, {})
+  const members = t ? [...new Set([...Object.values(t.profiles || {}), ...Object.values(sent).flatMap((x) => { const m = JSON.parse(x); return [...m.a, ...m.b] })])] : []
+  const gone = { owner: state.user.uid, name: '', members: [], deleted: true, shared: false, updatedAt: F.serverTimestamp(), json: '{}' }
+  await F.setDoc(ref, t ? { owner: state.user.uid, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared,
+    updatedAt: F.serverTimestamp(), json: JSON.stringify(t) } : gone)
+  const s = await F.getDoc(ref)
+  writeLocal('cloud.stamps', { ...readLocal('cloud.stamps', {}), [id]: s.data().updatedAt.toMillis() })
+  if (!t || !t.rated) return          // a deleted tournament keeps its matches: ratings do not change
+  const mine = recordTournament(readLocal('matches', []).filter((m) => m.tournament === id), t)
+  const now = {}
+  for (const m of mine) {
+    const json = JSON.stringify({ ...m, online: undefined })
+    now[m.id] = json
+    if (sent[m.id] !== json) {
+      await F.setDoc(F.doc(db, 'matches', m.id.replaceAll(':', '_')), { owner: state.user.uid, tournament: id, players: [...m.a, ...m.b],
+        deleted: false, updatedAt: F.serverTimestamp(), json })
+    }
+  }
+  for (const mid of Object.keys(sent)) {
+    if (now[mid]) continue
+    const old = JSON.parse(sent[mid])
+    await F.setDoc(F.doc(db, 'matches', mid.replaceAll(':', '_')), { owner: state.user.uid, tournament: id, players: [...old.a, ...old.b],
+      deleted: true, updatedAt: F.serverTimestamp(), json: sent[mid] })
+  }
+  writeLocal(`cloud.sent:${id}`, now)
+}
+
+// ---------------------------------------------------------------- download
+/** Downloaded data is untrusted: accept only well-formed matches whose players are the ones checked by the rules. */
+export function parseMatch(id, d) {
+  try {
+    const m = JSON.parse(d.json)
+    const two = (x) => Array.isArray(x) && x.length === 2 && x.every((v) => typeof v === 'string')
+    const nums = (x) => Array.isArray(x) && x.length === 2 && x.every((v) => Number.isFinite(v) && v >= 0 && v < 1000)
+    if (!two(m.a) || !two(m.b) || [...m.a, ...m.b].join() !== d.players.join()) return null
+    if (!nums(m.score) || ![0, 1, 'draw'].includes(m.result) || Number.isNaN(Date.parse(m.date))) return null
+    if (m.sets && !(Array.isArray(m.sets) && m.sets.every(nums))) return null
+    return { id, tournament: d.tournament, event: String(m.event || '').slice(0, 100), round: Number(m.round) || 0, order: Number(m.order) || 0,
+      date: String(m.date), a: m.a, b: m.b, score: m.score, sets: m.sets || null, points: !!m.points, result: m.result, online: true }
+  } catch { return null }
+}
+
+export function parseTournament(id, d) {
+  try {
+    const t = JSON.parse(d.json)
+    const names = new Set(t.players)
+    const ok = Array.isArray(t.players) && Array.isArray(t.rounds) && t.players.every((p) => typeof p === 'string')
+      && t.rounds.every((r) => Array.isArray(r.byes) && Array.isArray(r.matches) && r.matches.every((m) => [m.a, m.b].every((x) => Array.isArray(x)
+        && x.length === 2 && x.every((p) => names.has(p)))))
+    return ok && t.id === id ? { ...t, owner: d.owner, shared: !!d.shared } : null
+  } catch { return null }
+}
+
+let syncing = null
+export function sync() {
+  if (!state.user) return Promise.resolve()
+  if (!syncing) syncing = doSync().then(() => setState({ error: '' }), (e) => setState({ error: fail(e).message })).finally(() => { syncing = null; setState({ syncing: false }) })
+  return syncing
+}
+
+async function doSync() {
+  setState({ syncing: true })
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  await checkEpoch()
+  await flush()
+  const since = readLocal('cloud.since', {})
+  // only what changed since the last sync (one minute overlap)
+  const news = async (name) => {
+    const q = F.query(F.collection(db, name), F.where('updatedAt', '>', F.Timestamp.fromMillis(Math.max(0, (since[name] || 0) - 60000))))
+    const docs = (await F.getDocs(q)).docs
+    for (const s of docs) since[name] = Math.max(since[name] || 0, s.data().updatedAt.toMillis())
+    return docs
+  }
+  const users = await news('users')
+  if (users.length) {
+    const map = new Map(readLocal('players', []).map((p) => [p.id, p]))
+    for (const s of users) map.set(s.id, { id: s.id, name: s.data().name, start: s.data().start, online: true, deleted: !!s.data().deleted })
+    writeLocal('players', [...map.values()])
+  }
+  const found = await news('matches')
+  if (found.length) {
+    const map = new Map(readLocal('matches', []).map((m) => [m.id, m]))
+    for (const s of found) {
+      const id = `${s.data().tournament}:${s.id.slice(s.data().tournament.length + 1).replaceAll('_', ':')}`
+      const m = s.data().deleted ? null : parseMatch(id, s.data())
+      if (m) map.set(id, m)
+      else map.delete(id)
+    }
+    writeLocal('matches', [...map.values()])
+  }
+  writeLocal('cloud.since', since)
+
+  const col = F.collection(db, 'tournaments')
+  const [own, joined] = await Promise.all([F.getDocs(F.query(col, F.where('owner', '==', uid), F.limit(200))),
+    F.getDocs(F.query(col, F.where('members', 'array-contains', uid), F.limit(200)))])
+  const stamps = readLocal('cloud.stamps', {})
+  let list = readLocal('tournaments', [])
+  for (const s of new Map([...own.docs, ...joined.docs].map((x) => [x.id, x])).values()) {
+    const d = s.data()
+    const at = d.updatedAt.toMillis()
+    if (readLocal('cloud.pending', {})[s.id] || stamps[s.id] >= at) continue
+    stamps[s.id] = at
+    if (d.deleted) { removeLocal(`tournament:${s.id}`); list = list.filter((x) => x.id !== s.id); continue }
+    const t = parseTournament(s.id, d)
+    if (!t) continue
+    writeLocal(`tournament:${s.id}`, t)
+    const row = { id: t.id, name: t.name, format: t.format, players: t.players.length, createdAt: t.createdAt, owner: t.owner }
+    list = list.some((x) => x.id === t.id) ? list.map((x) => (x.id === t.id ? row : x)) : [row, ...list]
+  }
+  writeLocal('cloud.stamps', stamps)
+  writeLocal('tournaments', list)
+}
+
+// ---------------------------------------------------------------- share links (readable without an account)
+export const tournamentLink = (id) => `${SITE}#/view/${id}`
+export const matchLink = (id, r, c) => `${SITE}#/view/${id}/${r}/${c}`
+export const boardLink = (id) => `${SITE}#/live/${id}`
+
+/** Live copy of a shared tournament. cb(tournament | null) */
+export async function watchTournament(id, cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'tournaments', id), (s) => cb(s.exists() && !s.data().deleted ? parseTournament(id, s.data()) : null), () => cb(null))
+}
+
+export async function saveBoard(id, value) {
+  const { F, db } = await sdk()
+  await F.setDoc(F.doc(db, 'boards', id), { owner: state.user.uid, updatedAt: F.serverTimestamp(),
+    json: JSON.stringify({ match: value.match, theme: value.theme, title: value.title }) })
+}
+
+export async function watchBoard(id, cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'boards', id), (s) => {
+    try { cb(s.exists() ? JSON.parse(s.data().json) : null) } catch { cb(null) }
+  }, () => cb(null))
+}
+
+export function autoSync() {
+  let last = Date.now()
+  const again = () => { if (Date.now() - last > 60000) { last = Date.now(); sync() } }
+  window.addEventListener('online', () => sync())
+  window.addEventListener('focus', again)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else again() })
+}
+
+// ---------------------------------------------------------------- administrator
+export async function backupOnline(progress) {
+  const { F, db } = await sdk()
+  const out = { app: 'viborix', date: new Date().toISOString() }
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards']) {
+    progress(`Reading ${name}…`)
+    out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
+  }
+  return out
+}
+
+export async function resetOnline(withPlayers, progress) {
+  const { F, db } = await sdk()
+  // first the new epoch, so that devices stop uploading old results
+  const meta = F.doc(db, 'meta', 'app')
+  const old = await F.getDoc(meta)
+  await F.setDoc(meta, { epoch: (old.exists() ? old.data().epoch : 0) + 1, at: F.serverTimestamp() })
+  for (const name of ['matches', 'boards', 'tournaments', ...(withPlayers ? ['names', 'users'] : [])]) {
+    const docs = (await F.getDocs(F.collection(db, name))).docs
+    for (let i = 0; i < docs.length; i += 400) {
+      progress(`Deleting ${name} ${i}/${docs.length}…`)
+      const b = F.writeBatch(db)
+      docs.slice(i, i + 400).forEach((d) => b.delete(d.ref))
+      await b.commit()
+    }
+  }
+  if (withPlayers) removeLocal('account.profile')
+  await sync()
+}

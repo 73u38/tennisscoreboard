@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import ShareLink from '../components/ShareLink.jsx'
+import { boardLink, saveBoard, useAccount } from '../lib/cloud.js'
+import { newId } from '../lib/padel.js'
 import RulesForm from '../components/RulesForm.jsx'
 import ScoreBug, { THEMES } from '../components/ScoreBug.jsx'
 import { PRESETS, decisivePoint, newMatch, point, setsWon } from '../lib/scoring.js'
@@ -15,6 +18,21 @@ export default function Control({ query }) {
   useKeepAwake()
   const overlayUrl = `${window.location.origin}${window.location.pathname}#/overlay?board=${encodeURIComponent(board)}`
 
+  const me = useAccount()
+  const [link, setLink] = useState(null)
+  const [shareErr, setShareErr] = useState('')
+  const shareId = state?.shareId
+  useEffect(() => {
+    if (!shareId || !me.user || !state.match) return undefined
+    const t = setTimeout(() => saveBoard(shareId, state).then(() => setShareErr(''), () => setShareErr('The shared score is not updated: no connection')), 400)
+    return () => clearTimeout(t)
+  }, [shareId, me.user, state])
+  const share = async () => {
+    if (!me.user) { setShareErr('Log in to share a link'); return }
+    const id = shareId || newId('b')
+    if (!shareId && !window.confirm('Create a public link? Anyone with the link can see the names and the score.')) return
+    try { await saveBoard(id, state); patch({ shareId: id }); setLink(boardLink(id)); setShareErr('') } catch (e) { setShareErr(e.message) }
+  }
   const start = () => {
     const { names, ...config } = setup
     setState({ match: newMatch(config, names), history: [], theme: state?.theme || (config.sport === 'padel' ? 'padel' : 'grass'),
@@ -56,6 +74,8 @@ export default function Control({ query }) {
           </div>
           <div className="row">
             <button onClick={undo} disabled={!state.history.length}>↶ Undo</button>
+            <button onClick={share}>🔗 Share live score</button>
+            {shareErr && <span className="error">{shareErr}</span>}
             <button disabled={match.pointsPlayed > 0} onClick={() => patch({ match: { ...match, server: 1 - match.server } })}>Switch first server</button>
             <span className="muted keys">Keys: A / ← point left · L / → point right · Z undo</span>
           </div>
@@ -94,6 +114,7 @@ export default function Control({ query }) {
         </button>
       </details>
 
+      {link && <ShareLink title={state.title || `${match.names[0]} vs ${match.names[1]}`} url={link} onClose={() => setLink(null)} />}
       <details className="panel">
         <summary>Remote sync (optional)</summary>
         <p className="muted">Paste a Firebase Realtime Database URL (e.g. <code>https://your-project-default-rtdb.firebaseio.com</code>).

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
 import { CALIBRATION, LEVELS, computeRatings, levelName, newPlayer } from '../lib/rating.js'
+import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 
 const date = (iso) => new Date(iso).toLocaleDateString()
@@ -24,8 +25,10 @@ export default function Players() {
   const [matches] = useShared('matches', [])
   const [f, setF] = useState({ name: '', start: 2.5 })
   const [err, setErr] = useState('')
+  const me = useAccount()
   const ratings = computeRatings(players, matches)
-  const ranked = Object.values(ratings).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
+  const hidden = new Set(players.filter((p) => p.deleted).map((p) => p.id))
+  const ranked = Object.values(ratings).filter((r) => !hidden.has(r.id)).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
   const add = (e) => {
     e.preventDefault()
     try {
@@ -37,8 +40,9 @@ export default function Players() {
   }
   return (
     <div className="players">
-      <form className="panel" onSubmit={add}>
-        <h2>Register a player</h2>
+      {!me.user && <div className="panel"><a href="#/account"><b>Create an account</b></a> to have your rating online and see it on every device.</div>}
+      {!me.user && <form className="panel" onSubmit={add}>
+        <h2>Register a player on this device</h2>
         <div className="row">
           <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label>Starting level (self-assessment)<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
@@ -46,7 +50,7 @@ export default function Players() {
         <p className="muted">The first {CALIBRATION} rated matches are calibration: the rating moves fast until it fits the player.</p>
         {err && <div className="error">{err}</div>}
         <button className="primary">Register player</button>
-      </form>
+      </form>}
       <div className="panel">
         <h2>Ratings (0.5 – 7.0)</h2>
         {!ranked.length && <p className="muted">No players yet. Register the players, then create a rated tournament.</p>}
@@ -80,6 +84,7 @@ export function Player({ id }) {
   const [err, setErr] = useState('')
   const r = computeRatings(players, matches)[id]
   if (!r) return <div className="panel">Player not found on this device. <a href="#/players">Back</a></div>
+  const online = players.find((p) => p.id === id).online
   const names = Object.fromEntries(players.map((p) => [p.id, p.name]))
   const list = (ids) => ids.map((x) => names[x] || '?').join(' & ')
   const best = Math.max(r.start, ...r.history.map((h) => h.after))
@@ -102,8 +107,8 @@ export function Player({ id }) {
     <div>
       <a href="#/players">‹ Players</a>
       <div className="t-head"><div><h1>{r.name}</h1><div className="muted">{levelName(r.rating)} <Status r={r} /></div></div>
-        <div className="row"><button onClick={() => setEdit({ name: r.name, start: r.start })}>✏ Edit</button>
-          {!r.played && <button className="danger" onClick={remove}>Delete</button>}</div></div>
+        <div className="row">{!online && <button onClick={() => setEdit({ name: r.name, start: r.start })}>✏ Edit</button>}
+          {!online && !r.played && <button className="danger" onClick={remove}>Delete</button>}</div></div>
       {edit && (
         <div className="panel">
           <div className="row"><label>Name<input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>

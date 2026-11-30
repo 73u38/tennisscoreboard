@@ -68,7 +68,17 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 - Wins move it up and losses down, by how strong the opponents were and how clear the score was; draws count too.
 - **Rating chart**, best rating, win rate, last five results and full **match history** per player.
 - Rated tournaments only accept registered players. Ratings are replayed from all matches, so a corrected score corrects
-  every rating. Profiles are stored on the device for now (online accounts are on the roadmap).
+  every rating. Without an account the profiles stay on the device.
+
+## Accounts & share links (`src/lib/cloud.js`, `firestore.rules`)
+- E-mail accounts with Firebase Authentication; profiles, tournaments and rated matches in Firestore. Everything is saved locally
+  first and uploaded when there is a connection; without an account the app stays fully local.
+- Unique player names, incremental download, account deletion, no e-mail addresses in the database.
+- **Share links** for tournaments, single matches and the live score of Match control, readable without an account.
+- Deploying never touches the data. An administrator (document `admins/{uid}` added in the Firebase console) gets a reset
+  button on the account page: backup download, then delete all online results (optionally the player profiles).
+- Security rules are tested against the emulator: `npm run test:rules` (JDK 21+). Local development with emulators:
+  `npm run emulators` and `VITE_FIREBASE_EMULATOR=1 npm run dev`.
 
 ## Android & iOS apps
 
@@ -96,8 +106,6 @@ tests/               Vitest unit tests
 ```
 
 ## Roadmap
-- **Accounts**: register / log in with username & password, Google, Facebook (Firebase Authentication), tournaments
-  and match history saved per user.
 - **Share results** to Instagram, Threads and X (result card image + share links).
 
 ## Developer

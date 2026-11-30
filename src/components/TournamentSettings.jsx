@@ -13,13 +13,14 @@ export default function TournamentSettings({ t, onSave, onClose }) {
   const started = t.rounds.some(roundStarted)
   const played = new Set(t.rounds.filter(roundStarted).flatMap((r) => [...r.byes, ...r.matches.flatMap((m) => [...m.a, ...m.b])]))
   const [f, setF] = useState(() => ({
-    name: t.name, format: t.format, courts: t.courts, rounds: t.plannedRounds, scoring: t.scoring,
+    shared: !!t.shared, name: t.name, format: t.format, courts: t.courts, rounds: t.plannedRounds, scoring: t.scoring,
     rules: t.rules || { ...PRESETS.race6 }, pointsPerMatch: t.pointsPerMatch || 24,
     players: t.players.map((p, i) => ({ id: i, old: p, name: p, active: activePlayers(t).includes(p) })),
   }))
   const [err, setErr] = useState('')
   const [accounts, setAccounts] = useShared('players', [])
-  const account = (name) => accounts.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
+  const pool = accounts.filter((a) => !a.deleted && (t.owner ? a.online : !a.online))
+  const account = (name) => pool.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
   // renamed players keep their profile; only newly added names must be registered
   const missing = t.rated ? f.players.filter((p) => !p.old && p.name.trim() && !account(p.name)).map((p) => p.name.trim()) : []
   const register = (rows) => {
@@ -35,7 +36,7 @@ export default function TournamentSettings({ t, onSave, onClose }) {
   }
   const save = () => {
     const profiles = Object.fromEntries(f.players.filter((p) => !p.old && account(p.name)).map((p) => [p.name.trim(), account(p.name).id]))
-    try { onSave(editTournament(t, { ...f, courts, profiles })); onClose() } catch (e) { setErr(e.message) }
+    try { onSave({ ...editTournament(t, { ...f, courts, profiles }), shared: f.shared }); onClose() } catch (e) { setErr(e.message) }
   }
   return (
     <div className="ovl">
@@ -70,8 +71,9 @@ export default function TournamentSettings({ t, onSave, onClose }) {
             </span>
           ))}
         </div>
-        {t.rated && <datalist id="accounts-edit">{accounts.filter((a) => !Object.values(t.profiles).includes(a.id)).map((a) => <option key={a.id} value={a.name} />)}</datalist>}
-        {missing.length > 0 && <RegisterMissing names={missing} onRegister={register} />}
+        {t.rated && <datalist id="accounts-edit">{pool.filter((a) => !Object.values(t.profiles).includes(a.id)).map((a) => <option key={a.id} value={a.name} />)}</datalist>}
+        {missing.length > 0 && (t.owner ? <div className="hint">No account with this name: {missing.join(', ')}</div> : <RegisterMissing names={missing} onRegister={register} />)}
+        {t.shared && <label className="check"><input type="checkbox" checked={f.shared} onChange={(e) => setF({ ...f, shared: e.target.checked })} />Public link is on</label>}
         <div className="row">
           <label>Match scoring{started ? ' (fixed after the first score)' : ''}
             <select value={f.scoring} disabled={started} onChange={(e) => setF({ ...f, scoring: e.target.value })}>

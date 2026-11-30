@@ -2,12 +2,21 @@
 
 Developer: Kakatoa Network. Last updated: 30 November 2026.
 
-- Viborix stores player names, ratings, match history, tournaments, scores and settings **only on your device**.
-- The app has no accounts, no advertising and no analytics, and the developer receives no data from it.
-- **Optional remote sync**: if you enter your own Firebase Realtime Database URL, the match score and the names on it are
-  sent to that database, which you control. Leave the field empty to keep everything on the device.
+**Without an account** Viborix stores player names, ratings, match history, tournaments, scores and settings only on your device.
+
+**With an account** (optional):
+- Your e-mail address and login are handled by Google Firebase Authentication; the password is never visible to us or other players.
+- Your player name, starting level, tournaments and rated matches are stored in Google Firebase (database located in Jakarta).
+- Other logged-in players can see your player name, rating and rated matches, and tournaments saved online. They never see your e-mail address.
+- **Share links**: if an organiser creates a link, anyone with the link can see that tournament or match (names and scores)
+  without an account. The organiser can switch a tournament link off in its settings.
+- **Deleting your account** (Account → Delete account) removes your e-mail, login and player name. Match results stay without your
+  name in our rating data so that other players' ratings stay correct; organisers' tournaments may still show the name you were entered with.
+
+Viborix has no advertising and no analytics. Data is sent over encrypted connections and used only to run the app.
+
+- **Optional remote sync**: if you enter your own Firebase Realtime Database URL, the match score and the names on it are sent there.
 - **Sharing** the standings opens your device's share sheet; the text goes only to the app you choose.
-- Device backups made by Android or iOS may include the app's data, according to your device settings.
-- Delete a tournament in the app, or uninstall the app, to remove its data.
+- Device backups made by Android or iOS may include the app's data. Uninstalling the app removes the data on the device.
 
 Questions: open an issue at https://github.com/73u38/tennisscoreboard/issues.

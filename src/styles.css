@@ -181,3 +181,9 @@ table.history tbody tr:nth-child(-n+3) td { background: none; }
 .kind.new { background: #e3f3d0; } .kind.fixed { background: #fdecea; }
 table.history th:first-child, table.history td:first-child { text-align: left; }
 @media (max-width: 700px) { table.history th, table.history td { padding: 8px 6px; font-size: 14px; } }
+
+/* account & links */
+.account { max-width: 520px; margin: 0 auto 14px; } .account details { margin-top: 18px; }
+.google { width: 100%; justify-content: center; margin-top: 10px; }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.viewer { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; } .viewer .bug { width: 100%; min-width: 0; }

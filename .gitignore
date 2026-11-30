@@ -9,3 +9,5 @@ keystore.properties
 *.p12
 *.p8
 *.mobileprovision
+*-debug.log
+.firebase/
