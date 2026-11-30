@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import ScoreBug from '../components/ScoreBug.jsx'
 import { roundComplete, standings } from '../lib/padel.js'
+import { isNative, useKeepAwake } from '../lib/native.js'
 import { useShared } from '../lib/store.js'
 import { resultText, rulesSummary } from './Tournament.jsx'
 
@@ -8,6 +9,7 @@ import { resultText, rulesSummary } from './Tournament.jsx'
 export default function Display({ id }) {
   const [t] = useShared(`tournament:${id}`, null)
   const [, tick] = useState(0)
+  useKeepAwake()
   useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 5000); return () => clearInterval(i) }, [])
   if (!t) return <div className="display"><h1>Tournament not found</h1></div>
   const cur = t.rounds.findIndex((r) => !roundComplete(r))
@@ -16,7 +18,7 @@ export default function Display({ id }) {
   const st = standings(t)
   return (
     <div className="display">
-      <header><h1>{t.name}</h1><span>Round {ri + 1} of {t.plannedRounds} · {rulesSummary(t)}</span></header>
+      <header>{isNative && <a className="d-back" href={`#/padel/${id}`}>‹ Back</a>}<h1>{t.name}</h1><span>Round {ri + 1} of {t.plannedRounds} · {rulesSummary(t)}</span></header>
       <div className="display-grid">
         <section>
           {round.matches.map((m) => (

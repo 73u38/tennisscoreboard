@@ -3,7 +3,7 @@ import { go } from '../App.jsx'
 import RulesForm from '../components/RulesForm.jsx'
 import { defaultRounds, idealCourts, maxCourts, newTournament } from '../lib/padel.js'
 import { PRESETS } from '../lib/scoring.js'
-import { readLocal, useShared, writeLocal } from '../lib/store.js'
+import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 
 const SAMPLE = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi', 'Indra', 'Joko', 'Karin', 'Lina', 'Maya',
   'Nina', 'Oscar', 'Putri', 'Rina', 'Sari', 'Tono', 'Umar', 'Vina', 'Wati', 'Yogi', 'Zaki']
@@ -40,7 +40,7 @@ export default function Tournaments() {
   }
   const remove = (id) => {
     if (!window.confirm('Delete this tournament?')) return
-    localStorage.removeItem(`tsb:tournament:${id}`)
+    removeLocal(`tournament:${id}`)
     setList(list.filter((x) => x.id !== id))
   }
   return (

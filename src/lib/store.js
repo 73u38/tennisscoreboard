@@ -5,6 +5,7 @@
 // Remote (optional): a Firebase Realtime Database URL. Uses the plain REST API (PUT + EventSource streaming), so
 // no SDK is needed — e.g. control from a phone, overlay on the streaming PC. Protect your database with rules.
 import { useEffect, useState } from 'react'
+import { mirror } from './native.js'
 
 const PREFIX = 'tsb:'
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('tsb') : null
@@ -17,8 +18,15 @@ export function readLocal(key, fallback = null) {
 }
 
 export function writeLocal(key, value) {
-  localStorage.setItem(PREFIX + key, JSON.stringify(value))
+  const json = JSON.stringify(value)
+  localStorage.setItem(PREFIX + key, json)
+  mirror(key, json)
   channel && channel.postMessage({ key, value })
+}
+
+export function removeLocal(key) {
+  localStorage.removeItem(PREFIX + key)
+  mirror(key, null)
 }
 
 export function remoteUrl() {
@@ -51,6 +59,7 @@ export function useShared(key, initial) {
           const msg = JSON.parse(ev.data)
           if (msg && msg.path === '/' && msg.data) {
             localStorage.setItem(PREFIX + key, JSON.stringify(msg.data))
+            mirror(key, JSON.stringify(msg.data))
             setValue(msg.data)
           }
         } catch { /* ignore keep-alive */ }

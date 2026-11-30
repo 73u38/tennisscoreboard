@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { setType } from '../components/RulesForm.jsx'
 import ScoreBug from '../components/ScoreBug.jsx'
 import { addRound, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
+import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { useShared } from '../lib/store.js'
 
@@ -21,11 +22,13 @@ const team = (p) => p.join(' & ')
 export const resultText = (m) => (!m.score ? '' : m.sets ? m.sets.map((s) => s.join('-')).join(', ') : m.score.join(' - '))
 
 function LiveScorer({ t, r, c, onSave, onClose }) {
+  useBackButton(onClose)
+  useKeepAwake()
   const m = t.rounds[r].matches[c]
   const [hist, setHist] = useState([])
   const live = m.live || newMatch(t.rules, [team(m.a), team(m.b)])
   const save = (next) => onSave(setLive(t, r, c, next))
-  const score = (p) => { if (live.winner !== null) return; setHist([...hist, live]); save(point(live, p)) }
+  const score = (p) => { if (live.winner !== null) return; tap(); setHist([...hist, live]); save(point(live, p)) }
   const undo = () => { if (!hist.length) return; save(hist[hist.length - 1]); setHist(hist.slice(0, -1)) }
   return (
     <div className="ovl" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -81,6 +84,7 @@ export default function Tournament({ id }) {
   })
   const [live, setLiveOpen] = useState(null)
   const [err, setErr] = useState('')
+  const [note, setNote] = useState('')
   if (!t) return <div className="panel">Tournament not found on this device. <a href="#/padel">Back</a></div>
   const r = Math.min(sel, t.rounds.length - 1)
   const round = t.rounds[r]
@@ -88,6 +92,11 @@ export default function Tournament({ id }) {
   const games = t.scoring === 'games'
   const next = () => {
     try { const n = addRound(t); setT(n); setSel(n.rounds.length - 1); setErr('') } catch (e) { setErr(e.message) }
+  }
+  const share = async () => {
+    const lines = st.map((s) => `${s.rank}. ${s.player} — ${s.won}W ${s.drawn}D ${s.lost}L, ${s.points} ${games ? 'games' : 'pts'} (${s.diff > 0 ? '+' : ''}${s.diff})`)
+    const res = await shareText(t.name, `${t.name} — standings\n${lines.join('\n')}`)
+    if (res === 'copied') { setNote('Standings copied'); setTimeout(() => setNote(''), 1800) }
   }
   return (
     <div className="tournament">
@@ -97,8 +106,9 @@ export default function Tournament({ id }) {
           <div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {t.players.length} players · {t.courts} court(s) · {rulesSummary(t)}</div>
         </div>
         <div className="row">
-          <a className="btn" href={`#/padel/${t.id}/display`} target="_blank" rel="noreferrer">📺 Big screen</a>
-          <button onClick={() => window.print()}>🖨 Print</button>
+          <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
+          <button onClick={share}>{note || '↗ Share standings'}</button>
+          {!isNative && <button onClick={() => window.print()}>🖨 Print</button>}
         </div>
       </div>
       <div className="tabs">

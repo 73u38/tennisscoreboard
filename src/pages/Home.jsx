@@ -1,3 +1,5 @@
+import { isNative } from '../lib/native.js'
+
 export default function Home() {
   return (
     <div className="home">
@@ -13,10 +15,10 @@ export default function Home() {
           <p>Tennis or padel rules: advantage or golden point, tiebreak at 6-6, super tiebreak or advantage final set,
             undo, server indicator.</p>
         </a>
-        <a className="tile" href="#/overlay?board=main" target="_blank" rel="noreferrer">
+        {!isNative && <a className="tile" href="#/overlay?board=main" target="_blank" rel="noreferrer">
           <h2>📺 Overlay</h2>
           <p>Transparent score bug for OBS / streaming with 5 themes. Updates instantly from the control panel.</p>
-        </a>
+        </a>}
         <a className="tile" href="#/padel">
           <h2>🏆 Padel tournaments</h2>
           <p>Americano (rotating partners) and Mexicano (pairings by ranking) for any number of players and courts,

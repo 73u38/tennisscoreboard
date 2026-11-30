@@ -58,12 +58,25 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 3. Control from a phone: in *Match control → Remote sync* enter a Firebase Realtime Database URL on both devices.
    Lock the database down with rules — anyone who knows an open URL can change the score.
 
+## Android & iOS apps
+
+The same React code runs as native apps with [Capacitor](https://capacitorjs.com) (`android/`, `ios/`): vibration on every
+point, the screen stays on while scoring, Android back button, notch-safe layout, share sheet for the standings, and a
+copy of the data in native storage. Tournaments work fully offline.
+
+- **Every push builds both apps** on GitHub Actions (`.github/workflows/mobile.yml`): an installable Android debug APK, an
+  unsigned iOS simulator app, and a launch check of each on an emulator / simulator (screenshots are attached).
+- **Android locally**: JDK 21 + Android SDK 36, then `npm run android` (opens Android Studio).
+- **iOS locally**: a Mac with Xcode, then `npm run ios`. Running on a real iPhone or publishing needs an Apple Developer
+  account to sign the app.
+
 ## Project structure
 
 ```
 src/
   lib/scoring.js     tennis/padel scoring engine (pure)
   lib/padel.js       Americano / Mexicano scheduling, scores, standings (pure)
+  lib/native.js      Android/iOS features with web fallbacks
   lib/store.js       shared state: localStorage + BroadcastChannel, optional Firebase REST sync
   components/        ScoreBug (overlay), RulesForm
   pages/             Home, Control, Overlay, Tournaments, Tournament, Display
@@ -75,7 +88,6 @@ tests/               Vitest unit tests
   and match history saved per user.
 - **Share results** to Instagram, Threads and X (result card image + share links).
 - **Padel skill rating** for players, updated from tournament and match results.
-- **Native Android & iOS apps** from the same React code (Capacitor) — the logic is already UI-independent and works offline.
 
 ## License
 

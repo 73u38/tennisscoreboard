@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import RulesForm from '../components/RulesForm.jsx'
 import ScoreBug, { THEMES } from '../components/ScoreBug.jsx'
 import { PRESETS, decisivePoint, newMatch, point, setsWon } from '../lib/scoring.js'
+import { isNative, tap, useKeepAwake } from '../lib/native.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
 
 export default function Control({ query }) {
@@ -11,6 +12,7 @@ export default function Control({ query }) {
   const [remote, setRemote] = useState(() => readLocal('settings', {}).remoteUrl || '')
   const [copied, setCopied] = useState(false)
   const match = state?.match
+  useKeepAwake()
   const overlayUrl = `${window.location.origin}${window.location.pathname}#/overlay?board=${encodeURIComponent(board)}`
 
   const start = () => {
@@ -18,8 +20,11 @@ export default function Control({ query }) {
     setState({ match: newMatch(config, names), history: [], theme: state?.theme || (config.sport === 'padel' ? 'padel' : 'grass'),
       title: state?.title || '' })
   }
-  const score = (p) => setState((s) => (s && s.match.winner === null
-    ? { ...s, match: point(s.match, p), history: [...s.history.slice(-300), s.match] } : s))
+  const score = (p) => {
+    tap()
+    setState((s) => (s && s.match.winner === null
+      ? { ...s, match: point(s.match, p), history: [...s.history.slice(-300), s.match] } : s))
+  }
   const undo = () => setState((s) => (s && s.history.length ? { ...s, match: s.history[s.history.length - 1], history: s.history.slice(0, -1) } : s))
   const patch = (p) => setState((s) => ({ ...s, ...p }))
 
@@ -52,7 +57,7 @@ export default function Control({ query }) {
           <div className="row">
             <button onClick={undo} disabled={!state.history.length}>↶ Undo</button>
             <button disabled={match.pointsPlayed > 0} onClick={() => patch({ match: { ...match, server: 1 - match.server } })}>Switch first server</button>
-            <span className="muted">Keys: A / ← point left · L / → point right · Z undo</span>
+            <span className="muted keys">Keys: A / ← point left · L / → point right · Z undo</span>
           </div>
           <h3>Overlay</h3>
           <div className="row">
@@ -63,14 +68,14 @@ export default function Control({ query }) {
             </label>
             <label>Title (optional)<input value={state.title} onChange={(e) => patch({ title: e.target.value })} placeholder="Club final · Court 1" /></label>
           </div>
-          <div className="row">
+          {!isNative && <div className="row">
             <input readOnly value={overlayUrl} onFocus={(e) => e.target.select()} />
             <button onClick={() => { navigator.clipboard?.writeText(overlayUrl); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? 'Copied' : 'Copy URL'}</button>
             <a className="btn" href={overlayUrl} target="_blank" rel="noreferrer">Open</a>
-          </div>
-          <p className="muted">In OBS add this URL as a <b>Browser Source</b> (transparent background). To control from the same PC,
+          </div>}
+          <p className="muted">{isNative ? 'To show this score on a stream, set the same remote database below and in the web version, then add the web overlay to OBS.' : <>In OBS add this URL as a <b>Browser Source</b> (transparent background). To control from the same PC,
             open this control page as an OBS <b>Custom Browser Dock</b> — both share the same storage. For a phone or a second
-            computer, set a remote database below.</p>
+            computer, set a remote database below.</>}</p>
         </div>
       ) : <div className="panel muted">Set the names and rules, then press <b>Start match</b>.</div>}
 

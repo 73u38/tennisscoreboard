@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.u73u38.tennisscoreboard",
+  "appName": "Scoreboard",
+  "webDir": "dist",
+  "backgroundColor": "#12251a"
+}
