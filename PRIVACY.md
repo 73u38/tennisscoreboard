@@ -7,9 +7,11 @@ Developer: Kakatoa Network. Last updated: 30 November 2026.
 **With an account** (optional):
 - Your e-mail address and login are handled by Google Firebase Authentication; the password is never visible to us or other players.
 - Your player name, starting level, tournaments and rated matches are stored in Google Firebase (database located in Jakarta).
-- Other logged-in players can see your player name, rating and rated matches, and tournaments saved online. They never see your e-mail address.
-- **Share links**: if an organiser creates a link, anyone with the link can see that tournament or match (names and scores)
-  without an account. The organiser can switch a tournament link off in its settings.
+- Other logged-in players can see your player name, rating and rated matches and whether you confirmed a result. Nobody sees your e-mail address.
+- **Online tournaments are public**: everybody, also without an account, can see their player names and scores. A tournament that is
+  not rated can be kept offline. Matches from Match control are public only after the organiser creates a link.
+- If you log in with Google (or Facebook, when available), that company tells us your e-mail address and name.
+- **Photos** for result cards are processed on your device and are never uploaded to us.
 - **Deleting your account** (Account → Delete account) removes your e-mail, login and player name. Match results stay without your
   name in our rating data so that other players' ratings stay correct; organisers' tournaments may still show the name you were entered with.
 

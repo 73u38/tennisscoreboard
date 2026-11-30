@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import Home from './pages/Home.jsx'
 import Changelog from './pages/Changelog.jsx'
 import Account from './pages/Account.jsx'
+import Confirm, { waitingFor } from './pages/Confirm.jsx'
+import Live from './pages/Live.jsx'
+import { useShared } from './lib/store.js'
 import Control from './pages/Control.jsx'
 import Overlay from './pages/Overlay.jsx'
 import Tournaments from './pages/Tournaments.jsx'
@@ -31,11 +34,13 @@ export const go = (to) => { window.location.hash = to }
 export function Nav() {
   const { path } = useRoute()
   const { user, profile } = useAccount()
+  const [matches] = useShared('matches', [])
+  const open = user ? waitingFor(matches, user.uid).length : 0
   const link = (to, label) => <a href={`#${to}`} className={path === to || (to !== '/' && path.startsWith(to)) ? 'active' : ''}>{label}</a>
   return (
     <header className="nav">
       <a href="#/" className="logo"><img src="./favicon.svg" alt="" /> Viborix</a>
-      <nav>{link('/', 'Home')}{link('/control', 'Match control')}{link('/padel', 'Padel tournaments')}{link('/players', 'Ratings')}{link('/account', profile ? profile.name : user ? 'Account' : 'Log in')}</nav>
+      <nav>{link('/', 'Home')}{link('/control', 'Match control')}{link('/padel', 'Padel tournaments')}{link('/live', 'Live')}{link('/players', 'Ratings')}{open > 0 && <a href="#/confirm" className="todo">Confirm ({open})</a>}{link('/account', profile ? profile.name : user ? 'Account' : 'Log in')}</nav>
     </header>
   )
 }
@@ -53,6 +58,7 @@ export default function App() {
       <Nav />
       <main className="page">
         {path === '/control' ? <Control query={query} />
+          : path === '/confirm' ? <Confirm /> : path === '/live' ? <Live />
           : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
           : path === '/changelog' ? <Changelog />
           : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />

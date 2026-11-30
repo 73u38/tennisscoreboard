@@ -1,6 +1,7 @@
 // Native (Android / iOS) helpers. On the web every function is a harmless no-op or a web fallback.
 import { App as CapApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { KeepAwake } from '@capacitor-community/keep-awake'
 import { Preferences } from '@capacitor/preferences'
@@ -67,4 +68,28 @@ export async function shareText(title, text) {
     await navigator.clipboard.writeText(text)
     return 'copied'
   } catch { return 'cancelled' }
+}
+
+/** Share or save a picture. Returns 'shared' | 'saved' | 'cancelled'. */
+export async function shareImage(blob, name, title, how) {
+  if (isNative) {
+    const data = await new Promise((ok, bad) => {
+      const r = new FileReader()
+      r.onload = () => ok(String(r.result).split(',')[1])
+      r.onerror = () => bad(new Error('Cannot read the picture'))
+      r.readAsDataURL(blob)
+    })
+    const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache })
+    try { await Share.share({ title, files: [uri] }); return 'shared' } catch { return 'cancelled' }
+  }
+  const file = new File([blob], name, { type: blob.type })
+  if (how === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return 'shared' } catch (e) { if (e.name === 'AbortError') return 'cancelled' }
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+  return 'saved'
 }

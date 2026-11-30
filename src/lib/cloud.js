@@ -6,7 +6,7 @@
 //   boards/{id}        a single match from Match control, shared by link
 import { useEffect, useState } from 'react'
 import { isNative } from './native.js'
-import { recordTournament } from './rating.js'
+import { recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
@@ -17,7 +17,11 @@ const CONFIG = {
 const EMULATOR = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
 // links use the address the web app is opened from; the Android / iOS app needs the public address
 export const SITE = isNative ? 'https://73u38.github.io/tennisscoreboard/' : `${window.location.origin}${window.location.pathname}`
-export const googleEnabled = !isNative && import.meta.env.VITE_GOOGLE_LOGIN === '1'
+// Switched on after the provider is configured in the Firebase console. Web only: the login window of the providers is
+// not available inside the Android / iOS app.
+const PROVIDERS = { google: true, facebook: false }
+export const googleEnabled = !isNative && PROVIDERS.google
+export const facebookEnabled = !isNative && PROVIDERS.facebook
 
 let sdkPromise = null
 function sdk() {
@@ -55,7 +59,10 @@ const TEXT = {
   'auth/email-already-in-use': 'This e-mail already has an account — log in instead', 'auth/invalid-email': 'Check the e-mail address',
   'auth/weak-password': 'The password needs at least 8 characters', 'auth/too-many-requests': 'Too many attempts, try again later',
   'auth/network-request-failed': 'No internet connection', 'auth/requires-recent-login': 'Log in again first',
-  'auth/popup-closed-by-user': 'Login cancelled', 'permission-denied': 'Not allowed', unavailable: 'No internet connection',
+  'auth/popup-closed-by-user': 'Login cancelled', 'auth/cancelled-popup-request': 'Login cancelled',
+  'auth/popup-blocked': 'The browser blocked the login window — allow pop-ups for this site',
+  'auth/account-exists-with-different-credential': 'This e-mail already has an account — use the same way to log in as before',
+  'auth/operation-not-allowed': 'This login is not available yet', 'auth/user-mismatch': 'Choose the same account', 'permission-denied': 'Not allowed', unavailable: 'No internet connection',
 }
 const fail = (e) => new Error(TEXT[e.code] || TEXT[String(e.code || '').replace('firestore/', '')] || e.message)
 
@@ -73,7 +80,8 @@ export async function startCloud(force = false) {
       else {
         writeLocal('account', { uid: u.uid })
         const cached = readLocal('account.profile')
-        setState({ user: { uid: u.uid, email: u.email, password: u.providerData.some((p) => p.providerId === 'password') },
+        setState({ user: { uid: u.uid, email: u.email, password: u.providerData.some((p) => p.providerId === 'password'),
+          facebook: u.providerData.some((p) => p.providerId === 'facebook.com') },
           profile: cached && cached.uid === u.uid ? cached : null })
         try { await loadProfile() } catch { /* offline: keep the cached profile */ }
         setState({ ready: true })
@@ -124,10 +132,11 @@ export async function logIn(email, password) {
   try { await A.signInWithEmailAndPassword(auth, email.trim(), password) } catch (e) { throw fail(e) }
 }
 
-export async function logInGoogle() {
-  await startCloud(true)
+const provider = (A, name) => (name === 'facebook' ? new A.FacebookAuthProvider() : new A.GoogleAuthProvider())
+export async function logInWith(name) {
+  // the SDK is already loaded by the account page: the pop-up must open directly from the click
   const { A, auth } = await sdk()
-  try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()) } catch (e) { throw fail(e) }
+  try { await A.signInWithPopup(auth, provider(A, name)) } catch (e) { throw fail(e) }
 }
 
 export async function resetPassword(email) {
@@ -159,7 +168,7 @@ export async function deleteAccount(password) {
   try {
     // deleting needs a fresh login
     if (state.user.password) await A.reauthenticateWithCredential(auth.currentUser, A.EmailAuthProvider.credential(state.user.email, password))
-    else await A.reauthenticateWithPopup(auth.currentUser, new A.GoogleAuthProvider())
+    else await A.reauthenticateWithPopup(auth.currentUser, provider(A, state.user.facebook ? 'facebook' : 'google'))
     const ref = F.doc(db, 'users', state.user.uid)
     const snap = await F.getDoc(ref)
     if (snap.exists() && !snap.data().deleted) {
@@ -228,23 +237,40 @@ async function upload(id) {
   const s = await F.getDoc(ref)
   writeLocal('cloud.stamps', { ...readLocal('cloud.stamps', {}), [id]: s.data().updatedAt.toMillis() })
   if (!t || !t.rated) return          // a deleted tournament keeps its matches: ratings do not change
+  const uid = state.user.uid
   const mine = recordTournament(readLocal('matches', []).filter((m) => m.tournament === id), t)
   const now = {}
   for (const m of mine) {
-    const json = JSON.stringify({ ...m, online: undefined })
+    const json = JSON.stringify({ ...m, online: undefined, votes: undefined })
     now[m.id] = json
     if (sent[m.id] !== json) {
-      await F.setDoc(F.doc(db, 'matches', m.id.replaceAll(':', '_')), { owner: state.user.uid, tournament: id, players: [...m.a, ...m.b],
-        deleted: false, updatedAt: F.serverTimestamp(), json })
+      const mref = F.doc(db, 'matches', m.id.replaceAll(':', '_'))
+      const body = { owner: uid, tournament: id, players: [...m.a, ...m.b], deleted: false, updatedAt: F.serverTimestamp(), json }
+      const vote = m.votes?.[uid]
+      const there = await F.getDoc(mref)
+      // an update never touches the votes of the other players
+      if (there.exists()) await F.updateDoc(mref, { ...body, ...(there.data().votes ? (vote ? { [`votes.${uid}`]: vote } : {}) : { votes: vote ? { [uid]: vote } : {} }) })
+      else await F.setDoc(mref, { ...body, votes: vote ? { [uid]: vote } : {} })
     }
   }
   for (const mid of Object.keys(sent)) {
     if (now[mid]) continue
     const old = JSON.parse(sent[mid])
-    await F.setDoc(F.doc(db, 'matches', mid.replaceAll(':', '_')), { owner: state.user.uid, tournament: id, players: [...old.a, ...old.b],
-      deleted: true, updatedAt: F.serverTimestamp(), json: sent[mid] })
+    const mref = F.doc(db, 'matches', mid.replaceAll(':', '_'))
+    if ((await F.getDoc(mref)).exists()) await F.updateDoc(mref, { players: [...old.a, ...old.b], deleted: true, updatedAt: F.serverTimestamp() })
   }
   writeLocal(`cloud.sent:${id}`, now)
+}
+
+/** A player confirms (or rejects) the score of one of his matches. */
+export async function castVote(m, ok) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  const value = `${ok ? 'ok' : 'no'}:${signature(m)}`
+  try {
+    await F.updateDoc(F.doc(db, 'matches', m.id.replaceAll(':', '_')), { [`votes.${uid}`]: value, updatedAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
+  writeLocal('matches', readLocal('matches', []).map((x) => (x.id === m.id ? { ...x, votes: { ...x.votes, [uid]: value } } : x)))
 }
 
 // ---------------------------------------------------------------- download
@@ -258,7 +284,8 @@ export function parseMatch(id, d) {
     if (!nums(m.score) || ![0, 1, 'draw'].includes(m.result) || Number.isNaN(Date.parse(m.date))) return null
     if (m.sets && !(Array.isArray(m.sets) && m.sets.every(nums))) return null
     return { id, tournament: d.tournament, event: String(m.event || '').slice(0, 100), round: Number(m.round) || 0, order: Number(m.order) || 0,
-      date: String(m.date), a: m.a, b: m.b, score: m.score, sets: m.sets || null, points: !!m.points, result: m.result, online: true }
+      date: String(m.date), a: m.a, b: m.b, score: m.score, sets: m.sets || null, points: !!m.points, result: m.result, online: true,
+      votes: Object.fromEntries(d.players.filter((p) => typeof d.votes?.[p] === 'string').map((p) => [p, d.votes[p]])) }
   } catch { return null }
 }
 
@@ -314,8 +341,8 @@ async function doSync() {
   writeLocal('cloud.since', since)
 
   const col = F.collection(db, 'tournaments')
-  const [own, joined] = await Promise.all([F.getDocs(F.query(col, F.where('owner', '==', uid), F.limit(200))),
-    F.getDocs(F.query(col, F.where('members', 'array-contains', uid), F.limit(200)))])
+  const [own, joined] = await Promise.all([F.getDocs(F.query(col, F.where('owner', '==', uid), F.limit(100))),
+    F.getDocs(F.query(col, F.where('members', 'array-contains', uid), F.limit(100)))])
   const stamps = readLocal('cloud.stamps', {})
   let list = readLocal('tournaments', [])
   for (const s of new Map([...own.docs, ...joined.docs].map((x) => [x.id, x])).values()) {
@@ -338,6 +365,18 @@ async function doSync() {
 export const tournamentLink = (id) => `${SITE}#/view/${id}`
 export const matchLink = (id, r, c) => `${SITE}#/view/${id}/${r}/${c}`
 export const boardLink = (id) => `${SITE}#/live/${id}`
+
+/** Latest online tournaments of everybody (no account needed). */
+export async function publicTournaments() {
+  const { F, db } = await sdk()
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'tournaments'), F.orderBy('updatedAt', 'desc'), F.limit(60)))
+    return s.docs.filter((d) => !d.data().deleted).map((d) => {
+      const t = parseTournament(d.id, d.data())
+      return t && { ...t, updated: d.data().updatedAt.toMillis() }
+    }).filter(Boolean)
+  } catch (e) { throw fail(e) }
+}
 
 /** Live copy of a shared tournament. cb(tournament | null) */
 export async function watchTournament(id, cb) {
@@ -363,6 +402,7 @@ export function autoSync() {
   const again = () => { if (Date.now() - last > 60000) { last = Date.now(); sync() } }
   window.addEventListener('online', () => sync())
   window.addEventListener('focus', again)
+  setInterval(() => { if (!document.hidden) again() }, 120000)   // new results to confirm
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else again() })
 }
 

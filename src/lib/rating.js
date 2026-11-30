@@ -36,6 +36,22 @@ export const clamp = (v) => Math.max(MIN, Math.min(MAX, v))
 export const levelName = (rating) => LEVELS.reduce((name, [min, n]) => (rating >= min ? n : name), LEVELS[0][1])
 export const expected = (ra, rb) => 1 / (1 + 10 ** ((rb - ra) / SPREAD))
 
+/** What the players confirm: teams and score. A corrected score has another signature, so old votes do not count. */
+export const signature = (m) => JSON.stringify([m.a, m.b, m.sets || m.score, m.result])
+export function myVote(m, uid) {
+  const v = m.votes?.[uid]
+  return v === `ok:${signature(m)}` ? 'ok' : v === `no:${signature(m)}` ? 'no' : null
+}
+/** Online matches count when all four players confirmed the same score. */
+export function matchStatus(m) {
+  const ids = [...m.a, ...m.b]
+  const ok = ids.filter((x) => myVote(m, x) === 'ok')
+  const no = ids.filter((x) => myVote(m, x) === 'no')
+  const waiting = ids.filter((x) => !myVote(m, x))
+  return { ok, no, waiting, state: no.length ? 'disputed' : waiting.length ? 'waiting' : 'confirmed' }
+}
+export const counts = (m) => !m.online || matchStatus(m).state === 'confirmed'
+
 export function newPlayer(name, start, players = []) {
   const clean = String(name || '').trim()
   if (!clean) throw new Error('Enter a name')
@@ -49,7 +65,7 @@ export function newPlayer(name, start, players = []) {
 export function computeRatings(players, matches) {
   const out = Object.fromEntries(players.map((p) => [p.id, { id: p.id, name: p.name, start: p.start, rating: p.start, played: 0,
     won: 0, drawn: 0, lost: 0, calibrating: true, history: [] }]))
-  const ordered = matches.filter((m) => [...m.a, ...m.b].every((id) => out[id]))
+  const ordered = matches.filter((m) => counts(m) && [...m.a, ...m.b].every((id) => out[id]))
     .sort((x, y) => x.date.localeCompare(y.date) || (x.order ?? 0) - (y.order ?? 0) || x.id.localeCompare(y.id))
   for (const m of ordered) {
     const avg = (ids) => ids.reduce((s, id) => s + out[id].rating, 0) / ids.length
@@ -90,6 +106,7 @@ export function computeRatings(players, matches) {
 
 /** Copies the finished matches of a rated tournament into the match list (adds, updates, and removes cleared scores). */
 export function recordTournament(matches, t, now = new Date().toISOString()) {
+  const owner = t.owner && Object.values(t.profiles || {}).includes(t.owner) ? t.owner : null
   if (!t.rated || !t.profiles) return matches
   const old = Object.fromEntries(matches.map((m) => [m.id, m]))
   const rest = matches.filter((m) => m.tournament !== t.id)
@@ -102,8 +119,15 @@ export function recordTournament(matches, t, now = new Date().toISOString()) {
     if (![...a, ...b].every(Boolean)) return
     const id = `${t.id}:${ri}:${ci}`
     const result = m.result ?? (m.score[0] === m.score[1] ? 'draw' : m.score[0] > m.score[1] ? 0 : 1)
-    mine.push({ id, tournament: t.id, event: t.name, round: ri + 1, order: ri * 100 + ci, date: old[id]?.date || now, a, b,
-      score: m.score, sets: m.sets || null, points: t.scoring === 'points', result })
+    const rec = { id, tournament: t.id, event: t.name, round: ri + 1, order: ri * 100 + ci, date: old[id]?.date || now, a, b,
+      score: m.score, sets: m.sets || null, points: t.scoring === 'points', result }
+    if (t.owner) {
+      // online: everybody has to confirm; the organiser who plays himself confirms by entering the score
+      rec.online = true
+      rec.votes = { ...old[id]?.votes }
+      if (owner && [...a, ...b].includes(owner) && !myVote(rec, owner)) rec.votes[owner] = `ok:${signature(rec)}`
+    }
+    mine.push(rec)
   }))
   return [...rest, ...mine]
 }

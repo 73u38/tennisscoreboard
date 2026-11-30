@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { setType } from '../components/RulesForm.jsx'
 import TournamentSettings from '../components/TournamentSettings.jsx'
 import ScoreBug from '../components/ScoreBug.jsx'
+import ResultCard from '../components/ResultCard.jsx'
+import { matchCard, tournamentCard } from '../lib/card.js'
+import { Votes } from './Confirm.jsx'
 import ShareLink from '../components/ShareLink.jsx'
-import { flush, isMine, matchLink, queueTournament, tournamentLink, useAccount } from '../lib/cloud.js'
+import { SITE, flush, isMine, matchLink, queueTournament, tournamentLink, useAccount } from '../lib/cloud.js'
 import { activePlayers, addRound, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
-import { recordTournament } from '../lib/rating.js'
+import { matchStatus, recordTournament } from '../lib/rating.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
 
 export function rulesSummary(t) {
@@ -78,6 +81,17 @@ function SetInputs({ t, r, c, onSave }) {
   )
 }
 
+/** Who confirmed the score; a WhatsApp message reminds the others. */
+function ConfirmState({ rec, names }) {
+  if (!rec) return null
+  const s = matchStatus(rec)
+  const ask = `Please confirm the result ${rec.event}, round ${rec.round}: ${(rec.sets || [rec.score]).map((x) => x.join('-')).join(', ')}\n${SITE}#/confirm`
+  return (
+    <div className="votes"><Votes s={s} names={names} />
+      {s.state !== 'confirmed' && <a className="link" href={`https://wa.me/?text=${encodeURIComponent(ask)}`} target="_blank" rel="noreferrer">💬 Ask to confirm</a>}</div>
+  )
+}
+
 export default function Tournament({ id }) {
   const [t, saveT] = useShared(`tournament:${id}`, null)
   // every change of a rated tournament is also written to the match list the ratings are calculated from
@@ -97,6 +111,9 @@ export default function Tournament({ id }) {
   const [note, setNote] = useState('')
   const [settings, setSettings] = useState(false)
   const [link, setLink] = useState(null)
+  const [card, setCard] = useState(null)
+  const [results] = useShared('matches', [])
+  const [accounts] = useShared('players', [])
   const me = useAccount()
   if (!t) return <div className="panel">Tournament not found on this device. <a href="#/padel">Back</a></div>
   const r = Math.min(sel, t.rounds.length - 1)
@@ -113,13 +130,16 @@ export default function Tournament({ id }) {
       ? { ...x, name: next.name, format: next.format, players: activePlayers(next).length } : x)))
   }
   const mine = isMine(t)
-  // publishing a link makes this tournament readable for everybody who has the link
+  const names = Object.fromEntries(accounts.map((a) => [a.id, a.name]))
+  // a link needs an online tournament
   const openLink = async (title, url) => {
     if (mine) {
       if (!me.user) { setErr('Log in to share a link'); return }
-      if (!t.shared || !t.owner) {
-        if (!window.confirm('Create a public link? Anyone with the link can see the player names and scores.')) return
-        setT({ ...t, owner: me.user.uid, shared: true })
+      if (!t.owner) {
+        if (t.rated) { setErr('This rated tournament uses players of this device only and cannot go online'); return }
+        if (!window.confirm('Put this tournament online? Everybody can see the player names and scores.')) return
+        setT({ ...t, owner: me.user.uid })
+        writeLocal('tournaments', readLocal('tournaments', []).map((x) => (x.id === t.id ? { ...x, owner: me.user.uid } : x)))
       }
       setNote('Publishing…')
       await flush()
@@ -142,7 +162,8 @@ export default function Tournament({ id }) {
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
           {mine && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
-          {(mine || t.shared) && <button onClick={() => openLink(t.name, tournamentLink(t.id))}>🔗 Share link</button>}
+          <button onClick={() => openLink(t.name, tournamentLink(t.id))}>🔗 Share link</button>
+          <button onClick={() => setCard({ data: tournamentCard(t, st), url: t.owner ? tournamentLink(t.id) : null })}>🖼 Result card</button>
           <button onClick={share}>{note || '↗ Share standings'}</button>
           {!isNative && <button onClick={() => window.print()}>🖨 Print</button>}
         </div>
@@ -183,7 +204,9 @@ export default function Tournament({ id }) {
                     </span>
                   </div>
                 )}
-                {(mine || t.shared) && <button className="link" onClick={() => openLink(`${t.name}: ${team(m.a)} vs ${team(m.b)}`, matchLink(t.id, r, c))}>🔗 Share match</button>}
+                {m.score && <button className="link" onClick={() => setCard({ data: matchCard({ title: t.name, subtitle: `Round ${r + 1} · Court ${m.court}`, ...m, result: m.result ?? (m.score[0] === m.score[1] ? 'draw' : m.score[0] > m.score[1] ? 0 : 1) }), url: t.owner ? matchLink(t.id, r, c) : null })}>🖼 Result card</button>}
+                <button className="link" onClick={() => openLink(`${t.name}: ${team(m.a)} vs ${team(m.b)}`, matchLink(t.id, r, c))}>🔗 Share match</button>
+                {t.rated && t.owner && m.score && <ConfirmState rec={results.find((x) => x.id === `${t.id}:${r}:${c}`)} names={names} />}
               </div>
             ))}
           </div>
@@ -207,6 +230,7 @@ export default function Tournament({ id }) {
         </div>
       )}
       {settings && <TournamentSettings t={t} onSave={saveSettings} onClose={() => setSettings(false)} />}
+      {card && <ResultCard {...card} onClose={() => setCard(null)} />}
       {link && <ShareLink {...link} onClose={() => setLink(null)} />}
       {live !== null && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} />}
     </div>

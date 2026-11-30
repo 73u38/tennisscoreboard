@@ -49,7 +49,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 56 unit tests (scoring rules, tournament scheduler, standings)
+npm test           # 60 unit tests (scoring rules, tournament scheduler, standings)
 npm run build      # static build in dist/ (relative paths, deployable to GitHub Pages or any static host)
 ```
 
@@ -74,7 +74,9 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 - E-mail accounts with Firebase Authentication; profiles, tournaments and rated matches in Firestore. Everything is saved locally
   first and uploaded when there is a connection; without an account the app stays fully local.
 - Unique player names, incremental download, account deletion, no e-mail addresses in the database.
-- **Share links** for tournaments, single matches and the live score of Match control, readable without an account.
+- **Online tournaments are public** (Live page and share links, no account needed); Match control can share a live score.
+- **Confirmed results**: a rated online match counts only after all four players confirmed exactly this score.
+- **Result cards** (1080 × 1350) with an optional photo for social media.
 - Deploying never touches the data. An administrator (document `admins/{uid}` added in the Firebase console) gets a reset
   button on the account page: backup download, then delete all online results (optionally the player profiles).
 - Security rules are tested against the emulator: `npm run test:rules` (JDK 21+). Local development with emulators:
@@ -106,7 +108,7 @@ tests/               Vitest unit tests
 ```
 
 ## Roadmap
-- **Share results** to Instagram, Threads and X (result card image + share links).
+- **Facebook login** (prepared in the code, needs a Meta app) and Google login inside the Android / iOS apps.
 
 ## Developer
 

@@ -27,6 +27,10 @@ export default function Home() {
           <p>Americano (rotating partners) and Mexicano (pairings by ranking) for any number of players and courts,
             fair sit-outs, big-screen leaderboard.</p>
         </a>
+        <a className="tile" href="#/live">
+          <h2>📡 Live tournaments</h2>
+          <p>Watch online tournaments, live scores and standings — no account needed.</p>
+        </a>
         <a className="tile" href="#/players">
           <h2>📈 Players & ratings</h2>
           <p>Skill rating from 0.5 to 7.0 with calibration, rating chart and match history for every player.</p>

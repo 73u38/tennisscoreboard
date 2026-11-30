@@ -57,9 +57,9 @@ service cloud.firestore {
         && d.json is string && d.json.size() <= 300000 && d.updatedAt == request.time;
     }
     match /tournaments/{id} {
-      // a tournament shared by its organiser can be opened by anybody who has the link, but never listed
-      allow get: if signedIn() || (resource.data.shared == true && resource.data.deleted == false);
-      allow list: if signedIn();
+      // online tournaments are public: visitors can watch without an account
+      allow get: if true;
+      allow list: if isAdmin() || request.query.limit <= 100;
       allow create: if signedIn() && validTournament(request.resource.data);
       allow update: if signedIn() && resource.data.owner == request.auth.uid && validTournament(request.resource.data);
       allow delete: if isAdmin();
@@ -78,18 +78,27 @@ service cloud.firestore {
     }
 
     function validMatch(d) {
-      return d.keys().hasOnly(['owner', 'tournament', 'players', 'deleted', 'updatedAt', 'json'])
-        && d.owner == request.auth.uid && d.tournament is string
+      return d.keys().hasOnly(['owner', 'tournament', 'players', 'deleted', 'updatedAt', 'json', 'votes'])
+        && d.owner == request.auth.uid && d.tournament is string && d.votes is map
         && d.players is list && d.players.size() == 4 && d.players.toSet().size() == 4
         && d.deleted is bool && d.json is string && d.json.size() <= 5000 && d.updatedAt == request.time
         && getAfter(path('tournaments', d.tournament)).data.owner == request.auth.uid
         && getAfter(path('tournaments', d.tournament)).data.members.hasAll(d.players);
     }
+    // Votes: every player confirms or rejects the score in his own entry. Nobody, not even the organiser, can vote for others.
+    function onlyMyVote(before, after) { return after.diff(before).affectedKeys().hasOnly([request.auth.uid]); }
     match /matches/{id} {
       allow read: if signedIn();
-      allow create: if signedIn() && id.matches(request.resource.data.tournament + '_[0-9]+_[0-9]+') && validMatch(request.resource.data);
+      allow create: if signedIn() && id.matches(request.resource.data.tournament + '_[0-9]+_[0-9]+') && validMatch(request.resource.data)
+        && onlyMyVote({}, request.resource.data.votes);
       allow update: if signedIn() && resource.data.owner == request.auth.uid
-        && request.resource.data.tournament == resource.data.tournament && validMatch(request.resource.data);
+        && request.resource.data.tournament == resource.data.tournament && validMatch(request.resource.data)
+        && onlyMyVote(resource.data.get('votes', {}), request.resource.data.votes)
+        || signedIn() && request.auth.uid in resource.data.players && resource.data.deleted == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes', 'updatedAt'])
+        && onlyMyVote(resource.data.get('votes', {}), request.resource.data.votes)
+        && request.resource.data.votes[request.auth.uid] is string && request.resource.data.votes[request.auth.uid].size() <= 800
+        && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
     }
   }

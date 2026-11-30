@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
-import { CALIBRATION, LEVELS, computeRatings, levelName, newPlayer } from '../lib/rating.js'
+import { CALIBRATION, LEVELS, computeRatings, counts, levelName, newPlayer } from '../lib/rating.js'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 
@@ -87,6 +87,7 @@ export function Player({ id }) {
   const online = players.find((p) => p.id === id).online
   const names = Object.fromEntries(players.map((p) => [p.id, p.name]))
   const list = (ids) => ids.map((x) => names[x] || '?').join(' & ')
+  const waiting = matches.filter((m) => [...m.a, ...m.b].includes(id) && !counts(m)).length
   const best = Math.max(r.start, ...r.history.map((h) => h.after))
   const rate = r.played ? Math.round((100 * r.won) / r.played) : null
   const form = r.history.slice(-5).map((h) => h.result)
@@ -124,6 +125,7 @@ export function Player({ id }) {
         <div className="stat"><span>Win rate</span><b>{rate === null ? '–' : `${rate}%`}</b></div>
         <div className="stat"><span>Last 5</span><b>{form.join(' ') || '–'}</b></div>
       </div>
+      {waiting > 0 && <div className="hint">{waiting} result{waiting > 1 ? 's' : ''} not counted yet: waiting for the confirmation of all players. <a href="#/confirm">Confirm results</a></div>}
       <div className="panel"><h2>Rating history</h2>
         {r.history.length ? <RatingChart player={r} date={date} /> : <p className="muted">The chart starts after the first rated match.</p>}</div>
       <div className="panel"><h2>Match history</h2>

@@ -187,3 +187,10 @@ table.history th:first-child, table.history td:first-child { text-align: left; }
 .google { width: 100%; justify-content: center; margin-top: 10px; }
 .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .viewer { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; } .viewer .bug { width: 100%; min-width: 0; }
+
+.todo { background: #ffd65c; color: #3b2c00 !important; font-weight: 700; }
+.confirm-score { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 8px 0; font-size: 17px; }
+.confirm-score span { font-size: 20px; font-weight: 800; } .confirm-score b:last-child { text-align: right; }
+.votes { font-size: 13px; } .card-canvas { width: 100%; max-width: 280px; height: auto; margin: 0 auto; border-radius: 12px; display: block; }
+.btn.file { flex: 0 0 auto; margin: 0; flex-direction: row; font-size: 15px; color: var(--ink); } .btn.file input { position: absolute; width: 1px; height: 1px; opacity: 0; padding: 0; }
+.modal > * { flex-shrink: 0; }

@@ -1,7 +1,7 @@
 // Security rules, run against the Firestore emulator: npm run test:rules
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 let env
@@ -23,7 +23,7 @@ const signUp = (uid, name, data = profile(name), owner = uid) => {
 }
 const four = ['a', 'b', 'c', 'd']
 const tour = (owner, extra = {}) => ({ owner, name: 'T', members: four, deleted: false, shared: false, updatedAt: serverTimestamp(), json: '{}', ...extra })
-const match = (owner, extra = {}) => ({ owner, tournament: 't1', players: four, deleted: false, updatedAt: serverTimestamp(), json: '{}', ...extra })
+const match = (owner, extra = {}) => ({ owner, tournament: 't1', players: four, deleted: false, updatedAt: serverTimestamp(), json: '{}', votes: {}, ...extra })
 
 describe('profiles', () => {
   it('a user can register; visitors see nothing', async () => {
@@ -80,16 +80,30 @@ describe('tournaments and matches', () => {
     await assertFails(setDoc(doc(db('a'), 'matches', 't1_0_1'), match('a', { json: 'x'.repeat(6000) })))
     await assertFails(deleteDoc(doc(db('a'), 'matches', 't1_0_0')))
   })
-  it('a shared tournament opens with the link only, read only, until it is unshared', async () => {
-    const at = (uid) => doc(db(uid), 'tournaments', 't1')
-    await setDoc(at('a'), tour('a'))
-    await assertFails(getDoc(at(null)))
-    await setDoc(at('a'), tour('a', { shared: true }))
-    await assertSucceeds(getDoc(at(null)))
-    await assertFails(getDocs(collection(db(null), 'tournaments')))
-    await assertFails(setDoc(at(null), tour('a', { shared: true })))
-    await setDoc(at('a'), tour('a', { shared: true, deleted: true }))
-    await assertFails(getDoc(at(null)))
+  it('visitors can read online tournaments but change nothing', async () => {
+    await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
+    await assertSucceeds(getDoc(doc(db(null), 'tournaments', 't1')))
+    await assertSucceeds(getDocs(query(collection(db(null), 'tournaments'), limit(50))))
+    await assertFails(getDocs(query(collection(db(null), 'tournaments'), limit(500))))
+    await assertFails(setDoc(doc(db(null), 'tournaments', 't1'), tour('a')))
+    await assertFails(getDocs(query(collection(db(null), 'users'), limit(5))))
+  })
+  it('votes: every player only for himself, score and players cannot be changed with a vote', async () => {
+    await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
+    const at = (uid) => doc(db(uid), 'matches', 't1_0_0')
+    await assertFails(setDoc(at('a'), match('a', { votes: { b: 'ok:x' } })))
+    await assertSucceeds(setDoc(at('a'), match('a', { votes: { a: 'ok:x' } })))
+    await assertSucceeds(updateDoc(at('b'), { 'votes.b': 'ok:x', updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(at('c'), { 'votes.c': 'no:x', updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(at('c'), { 'votes.c': 'ok:x', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(at('b'), { 'votes.d': 'ok:x', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(at('z'), { 'votes.z': 'ok:x', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(at('b'), { 'votes.b': 'ok:y', json: '{"x":1}', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(at('b'), { 'votes.b': 'ok:' + 'x'.repeat(900), updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(at('b'), { votes: { b: 'ok:x' }, updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(at('a'), { 'votes.d': 'ok:x', updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(at('a'), match('a', { votes: {} })))
+    await assertSucceeds(updateDoc(at('a'), { json: '{"x":1}', 'votes.a': 'ok:z', updatedAt: serverTimestamp() }))
   })
   it('a shared match board: readable by link, changed only by its owner', async () => {
     const id = 'b1234567890abcdef'

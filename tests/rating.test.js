@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
-import { CALIBRATION, computeRatings, expected, levelName, newPlayer, recordTournament } from '../src/lib/rating.js'
+import { CALIBRATION, computeRatings, expected, levelName, matchStatus, newPlayer, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
 const M = (i, result, score = [6, 3], a = ['a', 'b'], b = ['c', 'd']) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a, b, score, result })
@@ -55,6 +55,38 @@ describe('rating', () => {
     expect(p.name).toBe('Rina')
     expect(() => newPlayer('rina', 2, [p])).toThrow('already registered')
     expect(() => newPlayer('X', 9)).toThrow()
+  })
+})
+
+describe('confirmation by all players', () => {
+  const online = (votes) => ({ ...M(0, 0), sets: [[6, 3]], online: true, votes })
+  const sig = signature(online({}))
+  const all = (v) => Object.fromEntries(['a', 'b', 'c', 'd'].map((x) => [x, v]))
+  it('counts only when all four confirmed this score', () => {
+    expect(computeRatings(P(3, 3, 3, 3), [online({})]).a.played).toBe(0)
+    expect(computeRatings(P(3, 3, 3, 3), [online({ ...all(`ok:${sig}`), d: undefined })]).a.played).toBe(0)
+    expect(computeRatings(P(3, 3, 3, 3), [online(all(`ok:${sig}`))]).a.played).toBe(1)
+  })
+  it('one player who disagrees blocks it', () => {
+    const m = online({ ...all(`ok:${sig}`), c: `no:${sig}` })
+    expect(matchStatus(m)).toMatchObject({ state: 'disputed', no: ['c'] })
+    expect(computeRatings(P(3, 3, 3, 3), [m]).a.played).toBe(0)
+  })
+  it('a corrected score has to be confirmed again', () => {
+    const m = { ...online(all(`ok:${sig}`)), sets: [[6, 4]], score: [6, 4] }
+    expect(matchStatus(m)).toMatchObject({ state: 'waiting', ok: [] })
+  })
+  it('the organiser who plays confirms by entering the score, also after a correction; other votes are kept', () => {
+    const profiles = { A: 'a', B: 'b', C: 'c', D: 'd' }
+    let t = { ...newTournament({ players: ['A', 'B', 'C', 'D'], courts: 1, rounds: 1, seed: 1, rated: true, profiles }), owner: 'a' }
+    t = setSets(t, 0, 0, [[6, 2]])
+    let ms = recordTournament([], t)
+    expect(matchStatus(ms[0]).ok).toEqual(['a'])
+    ms[0].votes.b = `ok:${signature(ms[0])}`
+    ms = recordTournament(ms, t)
+    expect(matchStatus(ms[0]).ok.sort()).toEqual(['a', 'b'])
+    ms = recordTournament(ms, setSets(t, 0, 0, [[6, 3]]))
+    expect(matchStatus(ms[0]).ok).toEqual(['a'])
   })
 })
 

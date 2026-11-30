@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import ResultCard from '../components/ResultCard.jsx'
+import { tournamentCard } from '../lib/card.js'
 import ScoreBug from '../components/ScoreBug.jsx'
-import { watchBoard, watchTournament } from '../lib/cloud.js'
+import { tournamentLink, watchBoard, watchTournament } from '../lib/cloud.js'
 import { activePlayers, roundComplete, standings } from '../lib/padel.js'
 import { resultText, rulesSummary } from './Tournament.jsx'
 
@@ -34,6 +36,7 @@ function Match({ m, title }) {
 export function ViewTournament({ id, r, c }) {
   const t = useWatch(watchTournament, id)
   const [sel, setSel] = useState(null)
+  const [card, setCard] = useState(null)
   if (!t) return <Missing value={t} />
   if (r !== undefined) {
     const m = t.rounds[r]?.matches[c]
@@ -48,7 +51,9 @@ export function ViewTournament({ id, r, c }) {
   const games = t.scoring === 'games'
   return (
     <div>
-      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {rulesSummary(t)}</div></div></div>
+      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {rulesSummary(t)}</div></div>
+        <div className="row"><button onClick={() => setCard(tournamentCard(t, standings(t)))}>🖼 Result card</button></div></div>
+      {card && <ResultCard data={card} url={tournamentLink(id)} onClose={() => setCard(null)} />}
       <div className="chips">{t.rounds.map((x, k) => <button key={k} className={`${k === i ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(k)}>R{k + 1}</button>)}</div>
       <div className="courts">{t.rounds[i].matches.map((m, k) => <Match key={k} m={m} title={`Court ${m.court}`} />)}</div>
       {t.rounds[i].byes.length > 0 && <p className="muted">Sitting out: {t.rounds[i].byes.join(', ')}</p>}

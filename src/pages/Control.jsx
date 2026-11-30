@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import ResultCard from '../components/ResultCard.jsx'
+import { matchCard } from '../lib/card.js'
 import ShareLink from '../components/ShareLink.jsx'
 import { boardLink, saveBoard, useAccount } from '../lib/cloud.js'
 import { newId } from '../lib/padel.js'
@@ -21,6 +23,7 @@ export default function Control({ query }) {
   const me = useAccount()
   const [link, setLink] = useState(null)
   const [shareErr, setShareErr] = useState('')
+  const [card, setCard] = useState(null)
   const shareId = state?.shareId
   useEffect(() => {
     if (!shareId || !me.user || !state.match) return undefined
@@ -75,6 +78,8 @@ export default function Control({ query }) {
           <div className="row">
             <button onClick={undo} disabled={!state.history.length}>↶ Undo</button>
             <button onClick={share}>🔗 Share live score</button>
+            {match.sets.length > 0 && <button onClick={() => setCard(matchCard({ title: state.title || 'Match result', subtitle: match.config.sport === 'padel' ? 'Padel' : 'Tennis', a: [match.names[0]], b: [match.names[1]],
+              sets: match.sets.map((x) => (x.super && x.tb ? x.tb : x.games)), result: match.winner }))}>🖼 Result card</button>}
             {shareErr && <span className="error">{shareErr}</span>}
             <button disabled={match.pointsPlayed > 0} onClick={() => patch({ match: { ...match, server: 1 - match.server } })}>Switch first server</button>
             <span className="muted keys">Keys: A / ← point left · L / → point right · Z undo</span>
@@ -114,6 +119,7 @@ export default function Control({ query }) {
         </button>
       </details>
 
+      {card && <ResultCard data={card} url={shareId ? boardLink(shareId) : null} onClose={() => setCard(null)} />}
       {link && <ShareLink title={state.title || `${match.names[0]} vs ${match.names[1]}`} url={link} onClose={() => setLink(null)} />}
       <details className="panel">
         <summary>Remote sync (optional)</summary>

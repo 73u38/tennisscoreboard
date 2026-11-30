@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createProfile, deleteAccount, googleEnabled, logIn, logInGoogle, logOut, register, resetPassword, startCloud, sync, useAccount } from '../lib/cloud.js'
+import { createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, startCloud, sync, useAccount } from '../lib/cloud.js'
 import AdminPanel from '../components/AdminPanel.jsx'
 import { LevelSelect } from './Players.jsx'
 
@@ -37,7 +37,7 @@ export default function Account() {
       <div className="panel account">
         <h2>{a.profile.name}</h2>
         <p className="muted">{a.user.email} · {a.syncing ? 'syncing…' : a.error ? `not synced: ${a.error}` : 'synced'}</p>
-        <div className="row"><a className="btn" href={`#/players/${a.user.uid}`}>My rating</a>
+        <div className="row"><a className="btn" href={`#/players/${a.user.uid}`}>My rating</a><a className="btn" href="#/confirm">Confirm results</a>
           <button disabled={a.syncing} onClick={run(sync)}>Sync now</button><button onClick={run(logOut)}>Log out</button></div>
         {notes}
         {a.admin && <AdminPanel />}
@@ -71,7 +71,8 @@ export default function Account() {
           {notes}<button className="primary" disabled={busy}>Create account</button>
         </form>
       )}
-      {googleEnabled && <button className="google" disabled={busy} onClick={run(logInGoogle)}>Continue with Google</button>}
+      {googleEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('google'))}>Continue with Google</button>}
+      {facebookEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('facebook'))}>Continue with Facebook</button>}
     </div>
   )
 }

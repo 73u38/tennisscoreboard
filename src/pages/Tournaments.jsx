@@ -17,7 +17,7 @@ export default function Tournaments() {
   const [history] = useShared('matches', [])
   const [f, setF] = useState({ name: 'Weekly Americano', format: 'americano', count: 8, names: Array(8).fill(''),
     courts: idealCourts(8), courtsAuto: true, rounds: '', scoring: 'games', rules: { ...PRESETS.race6, superTo: 10 },
-    pointsPerMatch: 24, rated: accounts.length >= 4 })
+    pointsPerMatch: 24, rated: accounts.length >= 4, online: true })
   const [paste, setPaste] = useState(null)
   const [err, setErr] = useState('')
   const n = f.count
@@ -54,7 +54,7 @@ export default function Tournaments() {
       const entry = f.rated ? players.map((x) => account(x).name) : players
       const t = newTournament({ ...f, players: entry, courts, rounds: f.rounds || null,
         profiles: f.rated ? Object.fromEntries(entry.map((x) => [x, account(x).id])) : null })
-      if (me.user) t.owner = me.user.uid
+      if (me.user && (f.rated || f.online)) t.owner = me.user.uid
       writeLocal(`tournament:${t.id}`, t)
       setList([{ id: t.id, name: t.name, format: t.format, players: t.players.length, createdAt: t.createdAt, owner: t.owner }, ...list])
       queueTournament(t)
@@ -103,6 +103,8 @@ export default function Tournaments() {
         </div>
         <label className="check"><input type="checkbox" checked={f.rated} onChange={(e) => setF({ ...f, rated: e.target.checked })} />
           Rated — results change the players’ ratings (every player must be registered)</label>
+        {me.user && <label className="check"><input type="checkbox" checked={f.rated || f.online} disabled={f.rated} onChange={(e) => setF({ ...f, online: e.target.checked })} />
+          Online — everybody can watch names and scores in the app, also without an account{f.rated ? ' (rated tournaments are always online)' : ''}</label>}
         <div className="names-head">
           <span>Player names <span className="muted">{f.rated ? '(choose registered players)' : '(empty = “Player 1”, “Player 2”, …)'}</span></span>
           <span>

@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.5.0', date: '2026-11-30', title: 'Confirmed results', changes: [
+    ['new', 'Rated online results count only after all four players confirm the same score; anybody can dispute it'],
+    ['new', 'Live page: everybody can watch online tournaments without an account'],
+    ['new', 'Result cards with your own photo for Instagram, Threads, WhatsApp, X and Facebook'],
+    ['new', 'Log in with Google on the web'],
+  ] },
   { version: '2.4.0', date: '2026-11-30', title: 'Accounts', changes: [
     ['new', 'Online accounts: ratings, match history and tournaments on every device'],
     ['new', 'Share links for tournaments and single matches: live scores without an account, ready for WhatsApp'],
