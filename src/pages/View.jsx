@@ -52,7 +52,7 @@ export function ViewTournament({ id, r, c }) {
   const games = t.scoring === 'games'
   return (
     <div>
-      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {rulesSummary(t)}</div></div>
+      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.finished ? '🏁 Finished · ' : ''}{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {rulesSummary(t)}</div></div>
         <div className="row"><button onClick={() => setCard(tournamentCard(t, standings(t)))}>🖼 Result card</button></div></div>
       {card && <ResultCard data={card} url={tournamentLink(id)} onClose={() => setCard(null)} />}
       <div className="chips">{t.rounds.map((x, k) => <button key={k} className={`${k === i ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(k)}>R{k + 1}</button>)}</div>

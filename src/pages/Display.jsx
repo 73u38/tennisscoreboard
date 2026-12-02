@@ -18,7 +18,7 @@ export default function Display({ id }) {
   const st = standings(t)
   return (
     <div className="display">
-      <header>{isNative && <a className="d-back" href={`#/padel/${id}`}>‹ Back</a>}<h1>{t.name}</h1><span>Round {ri + 1} of {t.plannedRounds} · {rulesSummary(t)}</span></header>
+      <header>{isNative && <a className="d-back" href={`#/padel/${id}`}>‹ Back</a>}<h1>{t.name}</h1><span>{t.finished ? 'Final standings' : `Round ${ri + 1} of ${t.plannedRounds}`} · {rulesSummary(t)}</span></header>
       <div className="display-grid">
         <section>
           {round.matches.map((m) => (

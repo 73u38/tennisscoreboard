@@ -9,7 +9,7 @@ import ShareLink from '../components/ShareLink.jsx'
 import Standings from '../components/Standings.jsx'
 import Organisers from '../components/Organisers.jsx'
 import { SITE, flush, followTournament, isMine, isOwner, matchLink, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
-import { activePlayers, addRound, num, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
+import { activePlayers, addRound, finishTournament, num, reopenTournament, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { matchStatus, recordTournament } from '../lib/rating.js'
@@ -154,6 +154,15 @@ export default function Tournament({ id }) {
       ? { ...x, name: next.name, format: next.format, players: activePlayers(next).length } : x)))
   }
   const mine = isMine(t)
+  // a finished tournament is locked: nobody enters scores any more (the owner can open it again)
+  const edit = mine && !t.finished
+  const finish = () => {
+    const open = t.rounds.flatMap((x) => x.matches).filter((m) => !m.score).length
+    if (!window.confirm(`Finish “${t.name}”? Scores, rounds and settings are locked afterwards.${open ? `
+${open} match(es) without a score stay without a score.` : ''}`)) return
+    setT(finishTournament(t)); setLiveOpen(null); setTab('standings')
+  }
+  const reopen = () => { if (window.confirm('Open the tournament again? Scores can be changed again.')) setT(reopenTournament(t)) }
   const names = Object.fromEntries(accounts.map((a) => [a.id, a.name]))
   // a link needs an online tournament
   const openLink = async (title, url) => {
@@ -185,7 +194,8 @@ export default function Tournament({ id }) {
         </div>
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
-          {mine && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
+          {edit && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
+          {edit && <button onClick={finish}>🏁 Finish tournament</button>}
           {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>👥 Organisers</button>}
           <button onClick={() => openLink(t.name, tournamentLink(t.id))}>🔗 Share link</button>
           <button onClick={() => setCard({ data: tournamentCard(t, st), url: t.owner ? tournamentLink(t.id) : null })}>🖼 Result card</button>
@@ -193,7 +203,9 @@ export default function Tournament({ id }) {
           {!isNative && <button onClick={() => window.print()}>🖨 Print</button>}
         </div>
       </div>
-      {!mine && <div className="hint">Read only: another player organises this tournament.</div>}
+      {t.finished && <div className="hint finished">🏁 Finished on {new Date(t.finished).toLocaleString()} — scores are locked.
+        {mine && isOwner(t) && <> <button className="link" onClick={reopen}>Open again</button></>}</div>}
+      {!mine && !t.finished && <div className="hint">Read only: another player organises this tournament.</div>}
       {mine && !isOwner(t) && <div className="hint">You are co-organiser of this tournament. <button className="link danger"
         onClick={() => window.confirm('Stop organising this tournament?') && removeOrganiser(t.id, me.user.uid).then(() => setNote(''), (e) => setErr(e.message))}>Stop organising</button></div>}
       {err && <div className="error">{err}</div>}
@@ -207,7 +219,7 @@ export default function Tournament({ id }) {
             {t.rounds.map((x, i) => (
               <button key={i} className={`${i === r ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(i)}>R{i + 1}{roundComplete(x) ? ' ✓' : ''}</button>
             ))}
-            {mine && <button onClick={next}>{t.format === 'mexicano' ? '+ Next round from standings' : '+ Extra round'}</button>}
+            {edit && <button onClick={next}>{t.format === 'mexicano' ? '+ Next round from standings' : '+ Extra round'}</button>}
           </div>
           <div className="courts">
             {round.matches.map((m, c) => (
@@ -216,7 +228,7 @@ export default function Tournament({ id }) {
                 <div className={`team ${m.result === 0 ? 'win' : ''}`}>{team(m.a)}</div>
                 <div className="vs">vs</div>
                 <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>
-                {!mine ? <div>{resultText(m)}</div> : games ? (
+                {!edit ? <div>{resultText(m)}</div> : games ? (
                   <>
                     <SetInputs key={`${r}:${team(m.a)}:${team(m.b)}:${t.rules.bestOf}:${m.live ? m.live.pointsPlayed : 'manual'}`} t={t} r={r} c={c} onSave={setT} />
                     <button className="primary small" onClick={() => setLiveOpen(c)}>{m.live ? 'Continue live scoring' : 'Score live'}</button>
@@ -250,7 +262,7 @@ export default function Tournament({ id }) {
       {settings && <TournamentSettings t={t} onSave={saveSettings} onClose={() => setSettings(false)} />}
       {card && <ResultCard {...card} onClose={() => setCard(null)} />}
       {link && <ShareLink {...link} onClose={() => setLink(null)} />}
-      {live !== null && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} />}
+      {live !== null && edit && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} />}
     </div>
   )
 }

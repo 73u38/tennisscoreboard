@@ -23,7 +23,7 @@ export default function Live() {
           const live = t.rounds.some((r) => r.matches.some((m) => m.live && m.live.winner === null && m.live.pointsPlayed > 0))
           return (
             <a key={t.id} className="tile" href={`#/view/${t.id}`}>
-              <h2>{t.name} {live && <span className="live">LIVE</span>}</h2>
+              <h2>{t.name} {t.finished ? <span className="muted">🏁 finished</span> : live && <span className="live">LIVE</span>}</h2>
               <p>{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {t.players.length} players · {done}/{t.plannedRounds} rounds{t.rated ? ' · rated' : ''}</p>
               <p className="muted">{new Date(t.updated).toLocaleString()}</p>
             </a>

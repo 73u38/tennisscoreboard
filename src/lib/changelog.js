@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.6.1', date: '2026-12-02', title: 'Finish a tournament', changes: [
+    ['new', 'Finish tournament: afterwards scores, rounds and settings are locked on every phone; the owner can open it again'],
+    ['better', 'Android updates install over the previous version (from 2.6.0 on, every APK has the same signature)'],
+  ] },
   { version: '2.6.0', date: '2026-12-02', title: 'Organisers', changes: [
     ['new', 'Co-organisers: an invitation link lets more people run a tournament, each from their own phone'],
     ['new', 'Scores entered on several phones are merged court by court and appear everywhere at once'],

@@ -94,6 +94,7 @@ export const roundStarted = (r) => r.matches.some(matchStarted)
  *  rules apply to matches that have not started, and only rounds without any score are planned again (when players,
  *  courts or format change). `players`: [{ old: current name or null, name, active }]. */
 export function editTournament(t, changes) {
+  if (t.finished) throw new Error(FINISHED)
   const n = structuredClone(t)
   const c = { name: n.name, format: n.format, courts: n.courts, rounds: n.plannedRounds, scoring: n.scoring,
     rules: n.rules, pointsPerMatch: n.pointsPerMatch, compensation: n.compensation || 'none', ...changes }
@@ -165,6 +166,29 @@ export function editTournament(t, changes) {
   return n
 }
 
+// ---------------------------------------------------------------- finishing
+export const FINISHED = 'The tournament is finished: scores can no longer be changed'
+
+/** Close the tournament: from now on no score, round or setting can change. */
+export function finishTournament(t) {
+  if (t.finished) return t
+  const n = structuredClone(t)
+  n.finished = new Date().toISOString()
+  n.lockAt = stamp()
+  n.editedAt = n.lockAt
+  return n
+}
+
+/** Open a finished tournament again (owner only, checked by the caller and by the security rules). */
+export function reopenTournament(t) {
+  if (!t.finished) return t
+  const n = structuredClone(t)
+  delete n.finished
+  n.lockAt = stamp()
+  n.editedAt = n.lockAt
+  return n
+}
+
 // ---------------------------------------------------------------- several organisers
 // Every change is stamped: matches with `at`, settings and new rounds with `editedAt`. When two organisers change the same
 // tournament at the same time, mergeTournament keeps the newest settings and, court by court, the newest score.
@@ -179,9 +203,17 @@ export function mergeTournament(local, remote) {
   if (!local) return remote
   const [base, other] = (remote.editedAt || 0) > (local.editedAt || 0) ? [remote, local] : [local, remote]
   const out = structuredClone(base)
+  // finished or not: the later finish / reopen decides, also when the other phone changed something afterwards
+  const lock = (remote.lockAt || 0) > (local.lockAt || 0) ? remote : local
+  if (lock.finished) { out.finished = lock.finished; out.lockAt = lock.lockAt } else { delete out.finished; if (lock.lockAt) out.lockAt = lock.lockAt }
+  // after finishing only scores entered before the finish still count
+  const until = out.finished ? out.lockAt || 0 : Infinity
+  const ok = (x) => (x.at || 0) <= until
   out.rounds.forEach((r, i) => r.matches.forEach((m, c) => {
     const o = other.rounds[i]?.matches[c]
-    if (same(m, o) && (o.at || 0) > (m.at || 0)) r.matches[c] = structuredClone(o)
+    if (!same(m, o)) return
+    const newer = (o.at || 0) > (m.at || 0)
+    if (ok(m) && ok(o) ? newer : ok(o) || (!ok(m) && !newer)) r.matches[c] = structuredClone(o)
   }))
   return out
 }
@@ -277,6 +309,7 @@ export function gamesOf(live) {
 
 /** Save the live scoring state of a match; when the match is over its result becomes the score. */
 export function setLive(t, roundIdx, courtIdx, live) {
+  if (t.finished) throw new Error(FINISHED)
   const n = structuredClone(t)
   const m = n.rounds[roundIdx].matches[courtIdx]
   m.live = live
@@ -295,6 +328,7 @@ export function setLive(t, roundIdx, courtIdx, live) {
 
 /** Enter the set scores by hand, e.g. [[6, 4]] or [[6, 3], [4, 6]] (games mode). */
 export function setSets(t, roundIdx, courtIdx, sets) {
+  if (t.finished) throw new Error(FINISHED)
   const n = structuredClone(t)
   const m = n.rounds[roundIdx].matches[courtIdx]
   m.at = stamp()
@@ -312,6 +346,7 @@ export function setSets(t, roundIdx, courtIdx, sets) {
 
 /** Add the next round (Mexicano: from standings, Americano: one more balanced round). */
 export function addRound(t) {
+  if (t.finished) throw new Error(FINISHED)
   if (t.rounds.length && !roundComplete(t.rounds[t.rounds.length - 1])) {
     throw new Error('Finish all scores of the current round first')
   }
@@ -324,6 +359,7 @@ export function addRound(t) {
 
 /** Store a score. With a points-per-match format the other side is filled automatically. */
 export function setScore(t, roundIdx, courtIdx, side, value) {
+  if (t.finished) throw new Error(FINISHED)
   const n = structuredClone(t)
   const m = n.rounds[roundIdx].matches[courtIdx]
   m.at = stamp()

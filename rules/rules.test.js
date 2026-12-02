@@ -173,6 +173,19 @@ describe('co-organisers', () => {
     await assertSucceeds(deleteDoc(doc(db('a'), 'organisers', 't1_b')))
     await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Again' })))
   })
+  it('a finished tournament is locked for co-organisers; only the owner opens it again', async () => {
+    await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
+    await setDoc(doc(db('a'), 'invites', TOKEN), invite('a'))
+    await join('b')
+    await assertSucceeds(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { finished: true })))   // a co-organiser may finish
+    await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { finished: false })))
+    await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { finished: true, name: 'Changed' })))
+    await assertFails(setDoc(doc(db('b'), 'matches', 't1_0_0'), match('a')))
+    await assertFails(setDoc(doc(db('a'), 'tournaments', 't1'), tour('a', { finished: 'yes' })))
+    await assertSucceeds(setDoc(doc(db('a'), 'matches', 't1_0_0'), match('a')))                 // the owner uploads what was played
+    await assertSucceeds(setDoc(doc(db('a'), 'tournaments', 't1'), tour('a', { finished: false })))
+    await assertSucceeds(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Open again' })))
+  })
   it('an expired or withdrawn link does not work', async () => {
     await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'invites', TOKEN), invite('a', { expires: days(-1) })))

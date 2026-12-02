@@ -98,3 +98,8 @@ android/, ios/        proyek Capacitor; jangan diedit manual kecuali konfigurasi
   pengaturan. Skor dari beberapa HP digabung per lapangan (yang terbaru menang) dan muncul langsung di HP lain. Pemilik bisa
   mencabut link (*Stop link*) atau mengeluarkan organiser (*Remove*); hanya pemilik yang bisa menghapus turnamen.
   Firestore: `invites/{token}` dan `organisers/{turnamen}_{uid}`.
+- **Turnamen selesai**: tombol **🏁 Finish tournament** (pemilik atau co-organiser) mengunci skor, ronde, dan pengaturan di semua HP.
+  Hanya pemilik yang bisa **Open again**. Dijaga juga oleh aturan Firestore (field `finished` di dokumen turnamen): co-organiser
+  tidak bisa menulis turnamen / pertandingan yang sudah selesai. Konfirmasi skor oleh pemain tetap bisa.
+- **Update APK Android**: sejak 2.6.0 semua APK ditandatangani kunci yang sama, jadi APK baru terpasang di atas yang lama
+  (dari versi ≤ 2.5.0 harus uninstall sekali). Setiap rilis wajib menaikkan `versionCode`.

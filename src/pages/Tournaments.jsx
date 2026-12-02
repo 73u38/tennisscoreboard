@@ -156,7 +156,7 @@ export default function Tournaments() {
           return (
             <div key={t.id} className="t-item">
               <a href={`#/padel/${t.id}`}><b>{t.name}</b></a>
-              <span className="muted">{t.format} · {t.players} players · {full ? `${full.rounds.length} rounds` : ''} · {new Date(t.createdAt).toLocaleDateString()}{t.owner ? (isMine(t) ? ' · online' : ' · organised by another player') : ''}</span>
+              <span className="muted">{t.format} · {t.players} players · {full ? `${full.rounds.length} rounds` : ''}{full?.finished ? ' · 🏁 finished' : ''} · {new Date(t.createdAt).toLocaleDateString()}{t.owner ? (isMine(t) ? ' · online' : ' · organised by another player') : ''}</span>
               {isMine(t) && <button className="link danger" onClick={() => remove(t.id)}>delete</button>}
             </div>
           )

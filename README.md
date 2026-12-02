@@ -43,6 +43,8 @@ required.
   missing match; can be switched off per tournament.
 - **Co-organisers**: an invitation link (7 days) lets more people run an online tournament from their own phones; scores
   entered on several phones are merged court by court and appear everywhere live.
+- **Finish tournament**: locks scores, rounds and settings for everybody (checked by the security rules); the owner can
+  open it again.
 - Live **leaderboard**, **big-screen view** for the club TV (live court scores + standings), printable schedule.
 - Everything is stored in the browser (`localStorage`) — works offline at the court.
 

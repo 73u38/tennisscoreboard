@@ -98,6 +98,6 @@ export function matchCard({ title, subtitle, a, b, sets, score, result }) {
 
 export function tournamentCard(t, rows) {
   const unit = t.scoring === 'games' ? 'games' : 'pts'
-  return { kind: 'tournament', title: t.name, subtitle: `${t.format === 'americano' ? 'Americano' : 'Mexicano'} · ${t.players.length} players`,
+  return { kind: 'tournament', title: t.name, subtitle: `${t.finished ? 'Final · ' : ''}${t.format === 'americano' ? 'Americano' : 'Mexicano'} · ${t.players.length} players`,
     date: new Date().toLocaleDateString(), rows: rows.map((s) => ({ rank: s.rank, name: s.player, info: `${num(s.wins ?? s.won)}W · ${num(s.total ?? s.points)} ${unit}` })) }
 }

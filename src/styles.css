@@ -197,3 +197,4 @@ table.history th:first-child, table.history td:first-child { text-align: left; }
 .modal > * { flex-shrink: 0; }
 
 ul.plain { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+.hint.finished { background: #e6f4ea; border-color: #9cd3ae; color: #12251a; }
