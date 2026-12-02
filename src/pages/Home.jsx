@@ -6,11 +6,8 @@ export default function Home() {
   return (
     <div className="home">
       <section className="hero">
-        <h1>Viborix</h1>
+        <img className="hero-logo" src="./logo.png" alt="Viborix — padel app" />
         <p className="tagline">Tennis & padel scoreboard and tournaments</p>
-        <p>Keep score from a phone or laptop, show a live score bug in OBS, play ranked matches, casual Americano / Mexicano
-          sessions and real tournaments with groups and a knockout bracket. No account, no server — everything runs
-          in the browser.</p>
       </section>
       <div className="tiles">
         <a className="tile" href="#/control">
@@ -46,7 +43,7 @@ export default function Home() {
           <p>Skill rating from 0.5 to 7.0 with calibration, rating chart and match history for every player.</p>
         </a>
       </div>
-      <footer className="credit">© 2026 Kakatoa Network · Viborix {VERSION} · <a href="#/changelog">Change log</a>
+      <footer className="credit">© 2026 Kakatoa Network · Viborix {VERSION} · <a href="#/about">About</a> · <a href="#/changelog">Change log</a>
         {readLocal('seenVersion') !== VERSION && <a href="#/changelog" className="tag whats-new">What’s new</a>}</footer>
     </div>
   )

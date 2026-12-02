@@ -10,6 +10,7 @@ import { useEffect } from 'react'
 
 export const isNative = Capacitor.isNativePlatform()
 const PREFIX = 'tsb:'
+const AUTH = 'fbauth:'
 const quiet = (p) => p.catch(() => {})
 
 /** Copy of every saved value in native storage: the system may clear WebView storage, Preferences survive. */
@@ -29,6 +30,13 @@ export async function initNative() {
       const { value } = await Preferences.get({ key })
       if (value !== null) localStorage.setItem(key, value)
     }
+    // the Firebase login: restored so the player stays logged in until they log out
+    for (const key of keys.filter((k) => k.startsWith(AUTH))) {
+      const name = key.slice(AUTH.length)
+      if (localStorage.getItem(name) !== null) continue
+      const { value } = await Preferences.get({ key })
+      if (value !== null) localStorage.setItem(name, value)
+    }
   } catch { /* start with what localStorage has */ }
   quiet(CapApp.addListener('backButton', () => {
     // an open dialog closes first (it cancels the event), then navigate back, then leave the app
@@ -36,6 +44,17 @@ export async function initNative() {
     if ((window.location.hash || '#/') === '#/') CapApp.exitApp()
     else window.history.back()
   }))
+}
+
+/** Copy the Firebase login (localStorage) to native storage, or remove it after logging out. */
+export async function mirrorAuth() {
+  if (!isNative) return
+  try {
+    const now = Object.keys(localStorage).filter((k) => k.startsWith('firebase:'))
+    for (const k of now) await Preferences.set({ key: AUTH + k, value: localStorage.getItem(k) })
+    const { keys } = await Preferences.keys()
+    for (const key of keys.filter((k) => k.startsWith(AUTH) && !now.includes(k.slice(AUTH.length)))) await Preferences.remove({ key })
+  } catch { /* keep the old copy */ }
 }
 
 /** Close a dialog with the Android back button. */

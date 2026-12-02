@@ -4,9 +4,9 @@ import AdminPanel from '../components/AdminPanel.jsx'
 import { LevelSelect } from './Players.jsx'
 import { readLocal } from '../lib/store.js'
 
-export default function Account() {
+export default function Account({ initialTab = 'login' }) {
   const a = useAccount()
-  const [tab, setTab] = useState('login')
+  const [tab, setTab] = useState(initialTab)
   const [f, setF] = useState({ email: '', password: '', name: '', start: 2.5 })
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')

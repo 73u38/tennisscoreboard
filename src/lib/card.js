@@ -4,7 +4,7 @@ export const W = 1080
 export const H = 1350
 import { num } from './padel.js'
 
-const LIME = '#c6e33c'
+const LIME = '#d29d2b'
 const FONT = 'Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
 
 function fit(ctx, text, max, size, weight = 700) {
@@ -20,7 +20,7 @@ export function drawCard(canvas, data, photo) {
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')
-  ctx.fillStyle = '#12251a'
+  ctx.fillStyle = '#132d46'
   ctx.fillRect(0, 0, W, H)
   if (photo) {
     const k = Math.max(W / photo.width, H / photo.height)
@@ -44,9 +44,9 @@ export function drawCard(canvas, data, photo) {
     ctx.fillText(fit(ctx, String(t), o.max || W - 140, size, o.weight), x, y)
   }
   text('VIBORIX', 70, 110, 44, { color: LIME, weight: 800 })
-  text(data.date, W - 70, 110, 34, { align: 'right', weight: 500, color: '#d5e0d8', max: 420 })
+  text(data.date, W - 70, 110, 34, { align: 'right', weight: 500, color: '#d3dde8', max: 420 })
   text(data.title, 70, 190, 54)
-  text(data.subtitle, 70, 240, 32, { weight: 500, color: '#d5e0d8' })
+  text(data.subtitle, 70, 240, 32, { weight: 500, color: '#d3dde8' })
 
   if (data.kind === 'match') {
     const top = photo ? 760 : 470
@@ -57,8 +57,8 @@ export function drawCard(canvas, data, photo) {
       ctx.beginPath(); ctx.roundRect(60, y, W - 120, 180, 28); ctx.fill()
       const scores = data.sets.map((s) => s[i])
       const width = scores.length * 96
-      text(team, 100, y + 112, 58, { color: won ? '#12251a' : '#fff', max: W - 250 - width })
-      scores.forEach((s, k) => text(s, W - 100 - width + k * 96 + 48, y + 120, 84, { align: 'center', color: won ? '#12251a' : '#fff', weight: 800, max: 92 }))
+      text(team, 100, y + 112, 58, { color: won ? '#132d46' : '#fff', max: W - 250 - width })
+      scores.forEach((s, k) => text(s, W - 100 - width + k * 96 + 48, y + 120, 84, { align: 'center', color: won ? '#132d46' : '#fff', weight: 800, max: 92 }))
     })
     if (data.winner === 'draw') text('DRAW', W / 2, top + 470, 50, { align: 'center', color: LIME, weight: 800 })
   } else {
@@ -69,13 +69,13 @@ export function drawCard(canvas, data, photo) {
       const y = top + i * h
       ctx.fillStyle = i === 0 ? 'rgba(198,227,60,.95)' : 'rgba(255,255,255,.1)'
       ctx.beginPath(); ctx.roundRect(60, y, W - 120, h - 12, 18); ctx.fill()
-      const color = i === 0 ? '#12251a' : '#fff'
+      const color = i === 0 ? '#132d46' : '#fff'
       text(r.rank, 110, y + 54, 42, { align: 'center', color, weight: 800, max: 70 })
       text(r.name, 170, y + 54, 42, { color, max: 520 })
       text(r.info, W - 90, y + 52, 34, { align: 'right', color, weight: 600, max: 270 })
     })
   }
-  text('73u38.github.io/tennisscoreboard', W / 2, H - 60, 30, { align: 'center', weight: 500, color: '#d5e0d8' })
+  text('73u38.github.io/tennisscoreboard', W / 2, H - 60, 30, { align: 'center', weight: 500, color: '#d3dde8' })
 }
 
 export const toBlob = (canvas) => new Promise((ok, bad) => { canvas.toBlob((b) => (b ? ok(b) : bad(new Error('Cannot create the picture'))), 'image/jpeg', 0.92) })

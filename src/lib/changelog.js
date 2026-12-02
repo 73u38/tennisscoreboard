@@ -1,5 +1,12 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.8.1', date: '2026-12-02', title: 'New logo & app start', changes: [
+    ['new', 'New Viborix logo and colours (navy, teal, orange, yellow) in the app, icons, splash screen and big screen'],
+    ['new', 'The app opens with a short logo screen, then a welcome page to log in or create an account (or continue without one)'],
+    ['better', 'On phones the menu opens as a window with big buttons instead of a row of links at the top'],
+    ['better', 'In the Android and iOS app you stay logged in until you log out'],
+    ['better', 'About page with the app description; the home page shows the logo in the middle'],
+  ] },
   { version: '2.8.0', date: '2026-12-02', title: 'Ranked, Casual & Tournament', changes: [
     ['new', 'Ranked play: a match of 4 registered players with the official FIP rules (best of 3, tiebreak 6-6, Star Point); only ranked matches change the level'],
     ['new', 'Tournament: group stage and knockout bracket (round of 32 / 16, quarter-finals, semi-finals, final, 3rd place) with fixed pairs or pairs drawn from single players'],

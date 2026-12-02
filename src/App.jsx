@@ -17,7 +17,9 @@ import Organise from './pages/Organise.jsx'
 import Ranked from './pages/Ranked.jsx'
 import Cups from './pages/Cups.jsx'
 import Cup from './pages/Cup.jsx'
-import { readLocal } from './lib/store.js'
+import About from './pages/About.jsx'
+import { readLocal, writeLocal } from './lib/store.js'
+import { isNative, useBackButton } from './lib/native.js'
 
 // Minimal hash router: #/path?query
 export function useRoute() {
@@ -45,17 +47,75 @@ export function Nav() {
   const id = path.match(/^\/padel\/([^/]+)/)?.[1]
   const kind = id ? readLocal(`tournament:${id}`)?.kind || 'casual' : null
   const section = kind === 'ranked' ? '/ranked' : kind === 'cup' ? '/cup' : kind ? '/padel' : null
-  const link = (to, label) => <a href={`#${to}`} className={path === to || section === to || (!section && to !== '/' && path.startsWith(to)) ? 'active' : ''}>{label}</a>
+  const active = (to) => path === to || section === to || (!section && to !== '/' && path.startsWith(to))
+  const [menu, setMenu] = useState(false)
+  useEffect(() => setMenu(false), [path])
+  const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/padel', '🔁', 'Casual'],
+    ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/players', '📈', 'Ratings'], ['/about', 'ℹ️', 'About'],
+    ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', '👤', profile ? profile.name : user ? 'Account' : 'Log in']]
+  const current = items.find(([to]) => active(to) && to !== '/') || items[0]
   return (
     <header className="nav">
-      <a href="#/" className="logo"><img src="./favicon.svg" alt="" /> Viborix</a>
-      <nav>{link('/', 'Home')}{link('/control', 'Match control')}{link('/ranked', 'Ranked')}{link('/padel', 'Casual')}{link('/cup', 'Tournament')}{link('/live', 'Live')}{link('/players', 'Ratings')}{open > 0 && <a href="#/confirm" className="todo">Confirm ({open})</a>}{link('/account', profile ? profile.name : user ? 'Account' : 'Log in')}</nav>
+      <a href="#/" className="logo"><img src="./icon-light-192.png" alt="" /> Viborix</a>
+      <nav>{items.map(([to, , label]) => <a key={to} href={`#${to}`} className={`${active(to) ? 'active' : ''} ${to === '/confirm' ? 'todo' : ''}`}>{label}</a>)}</nav>
+      <button className="menu-btn" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>
+        <span className="menu-now">{current[2]}</span>{open > 0 && <i className="menu-dot" />}<span className="burger"><b /><b /><b /></span>
+      </button>
+      {menu && <MenuSheet items={items} active={active} onClose={() => setMenu(false)} />}
     </header>
+  )
+}
+
+// phones: the menu opens as a window with big tiles instead of a row of links
+function MenuSheet({ items, active, onClose }) {
+  useBackButton(onClose)
+  return (
+    <div className="ovl menu-ovl" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal menu-sheet" role="dialog" aria-label="Menu">
+        <div className="modal-head"><img className="menu-logo" src="./logo.png" alt="Viborix" /><button className="link" onClick={onClose}>Close</button></div>
+        <div className="menu-grid">
+          {items.map(([to, icon, label], i) => (
+            <a key={to} href={`#${to}`} className={active(to) ? 'active' : ''} style={{ animationDelay: `${i * 30}ms` }} onClick={onClose}>
+              <span>{icon}</span>{label}</a>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// the app opens on its own page to log in or create an account (once skipped, the app opens on Home)
+function Welcome() {
+  const [tab, setTab] = useState(null)
+  const { user, profile } = useAccount()
+  // opened as #/welcome: back to Home once logged in
+  useEffect(() => { if (user && profile && window.location.hash === '#/welcome') go('/') }, [user, profile])
+  if (tab) {
+    return (
+      <main className="page welcome-form">
+        <button className="link" onClick={() => setTab(null)}>‹ Back</button>
+        <Account key={tab} initialTab={tab} />
+      </main>
+    )
+  }
+  return (
+    <main className="welcome">
+      <img className="welcome-logo" src="./logo-light.png" alt="Viborix — padel app" />
+      <p>Live scores, ranked matches, Americano and real tournaments — all in your pocket.</p>
+      <div className="welcome-actions">
+        <button className="primary" onClick={() => setTab('login')}>Log in</button>
+        <button onClick={() => setTab('register')}>Create account</button>
+        <button className="link" onClick={() => { writeLocal('welcome.skip', true); go('/') }}>Continue without account</button>
+      </div>
+    </main>
   )
 }
 
 export default function App() {
   const { path, query } = useRoute()
+  const account = useAccount()
+  const [skipped] = useShared('welcome.skip', false)
+  const skip = skipped && readLocal('welcome.skip')
   if (path === '/overlay') return <Overlay query={query} />
   const m = path.match(/^\/padel\/([^/]+)(\/display)?$/)
   if (m && m[2]) return <Display id={m[1]} />
@@ -63,6 +123,12 @@ export default function App() {
   const lv = path.match(/^\/live\/([A-Za-z0-9]+)$/)
   const pl = path.match(/^\/players\/([^/]+)$/)
   const og = path.match(/^\/organise\/([A-Za-z0-9]+)\/([a-f0-9]{32})$/)
+  if (path === '/welcome') return <Welcome />
+  if (isNative && path === '/' && !(account.user && account.profile) && !skip) {
+    // a saved login is still being checked: keep the screen empty (the logo screen covers it)
+    if (!account.ready && readLocal('account')) return null
+    return <Welcome />
+  }
   return (
     <>
       <Nav />
@@ -70,7 +136,7 @@ export default function App() {
         {path === '/control' ? <Control query={query} />
           : path === '/confirm' ? <Confirm /> : path === '/live' ? <Live />
           : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
-          : path === '/changelog' ? <Changelog /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
+          : path === '/changelog' ? <Changelog /> : path === '/about' ? <About /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
           : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />
           : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : path === '/cup' ? <Cups />
             : m ? (readLocal(`tournament:${m[1]}`)?.kind === 'cup' ? <Cup key={m[1]} id={m[1]} /> : <Tournament key={m[1]} id={m[1]} />)

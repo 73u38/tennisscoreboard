@@ -135,7 +135,7 @@ export default function Display({ id }) {
     <div className={`dx ${t.finished ? 'final' : ''}`}>
       <header className="dx-top">
         {isNative && <a className="dx-back" href={`#/padel/${id}`}>{'\u2039'}</a>}
-        <img className="dx-logo" src="./favicon.svg" alt="" />
+        <img className="dx-logo" src="./icon-light-192.png" alt="" />
         <div className="dx-title"><h1>{t.name}</h1><span>{rulesSummary(t)}</span></div>
         <div className="dx-status">
           {t.finished ? <b className="dx-pill final">Final standings</b> : live ? <b className="dx-pill live"><i />Live</b> : null}
@@ -191,7 +191,7 @@ function CupDisplay({ t, id, clock }) {
     <div className={`dx dx-cup ${t.finished ? 'final' : ''}`}>
       <header className="dx-top">
         {isNative && <a className="dx-back" href={`#/padel/${id}`}>{'\u2039'}</a>}
-        <img className="dx-logo" src="./favicon.svg" alt="" />
+        <img className="dx-logo" src="./icon-light-192.png" alt="" />
         <div className="dx-title"><h1>{t.name}</h1><span>{[t.venue, t.date && new Date(`${t.date}T00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })].filter(Boolean).join(' \u00B7 ') || rulesSummary(t)}</span></div>
         <div className="dx-status">
           {t.finished ? <b className="dx-pill final">Final results</b> : live.length ? <b className="dx-pill live"><i />Live</b> : null}

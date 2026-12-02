@@ -5,8 +5,18 @@ import { autoSync, startCloud } from './lib/cloud.js'
 import { initNative } from './lib/native.js'
 import './styles.css'
 
+const started = Date.now()
+// the logo stays a moment on screen (index.html already removed it for overlays and big screens)
+const hideBoot = () => {
+  const boot = document.getElementById('boot')
+  if (!boot) return
+  setTimeout(() => { boot.classList.add('done'); setTimeout(() => boot.remove(), 500) }, Math.max(0, 1200 - (Date.now() - started)))
+}
+
 initNative().finally(() => {
-  startCloud().catch(() => {})
+  const cloud = startCloud().catch(() => {})
   autoSync()
   createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>)
+  // wait (briefly) for a saved login, so a logged-in player never sees the welcome page flash
+  Promise.race([cloud, new Promise((ok) => setTimeout(ok, 2500))]).then(hideBoot)
 })

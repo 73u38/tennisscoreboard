@@ -7,7 +7,7 @@
 //   invites/{token}    invitation link to run a tournament together (7 days)
 //   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
 import { useEffect, useState } from 'react'
-import { isNative } from './native.js'
+import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
 import { recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
@@ -51,8 +51,10 @@ function sdk() {
     sdkPromise = (async () => {
       const [app, A, F] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')])
       const fb = app.initializeApp(EMULATOR ? { ...CONFIG, projectId: 'demo-viborix' } : CONFIG)
-      // initializeAuth without a redirect iframe: also works inside the Android / iOS app
-      const auth = A.initializeAuth(fb, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence],
+      // initializeAuth without a redirect iframe: also works inside the Android / iOS app.
+      // In the app localStorage comes first: it is copied to native storage (mirrorAuth), so the login survives until log out.
+      const auth = A.initializeAuth(fb, {
+        persistence: isNative ? [A.browserLocalPersistence, A.indexedDBLocalPersistence] : [A.indexedDBLocalPersistence, A.browserLocalPersistence],
         ...(isNative ? {} : { popupRedirectResolver: A.browserPopupRedirectResolver }) })
       const db = F.getFirestore(fb)
       if (EMULATOR) {
@@ -98,6 +100,7 @@ export async function startCloud(force = false) {
   await new Promise((ok) => {
     let first = true
     A.onAuthStateChanged(auth, async (u) => {
+      setTimeout(mirrorAuth, 300)
       if (!u) setState({ ready: true, user: null, profile: null, admin: false })
       else {
         writeLocal('account', { uid: u.uid })
@@ -186,6 +189,8 @@ export async function logOut() {
   const { A, auth } = await sdk()
   await A.signOut(auth)
   clearOnline()
+  removeLocal('welcome.skip')
+  mirrorAuth()
 }
 
 export async function deleteAccount(password) {
