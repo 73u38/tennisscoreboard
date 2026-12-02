@@ -58,7 +58,7 @@ export default function App() {
   return (
     <>
       <Nav />
-      <main className="page">
+      <main className="page" key={path}>
         {path === '/control' ? <Control query={query} />
           : path === '/confirm' ? <Confirm /> : path === '/live' ? <Live />
           : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />

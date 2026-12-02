@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.7.0', date: '2026-12-02', title: 'Big screen & motion', changes: [
+    ['new', 'New big screen for the club TV: large courts with live points and serve, leaderboard with rank movement, round progress, clock and a champions podium when the tournament is finished'],
+    ['better', 'Smooth animations: pages, cards, score changes and standings that slide to their new place'],
+    ['better', 'On phones dialogs open as a sheet from the bottom, like a native app'],
+  ] },
   { version: '2.6.1', date: '2026-12-02', title: 'Finish a tournament', changes: [
     ['new', 'Finish tournament: afterwards scores, rounds and settings are locked on every phone; the owner can open it again'],
     ['better', 'Android updates install over the previous version (from 2.6.0 on, every APK has the same signature)'],

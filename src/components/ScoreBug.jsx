@@ -27,8 +27,8 @@ export default function ScoreBug({ match, theme = 'grass', title }) {
               {s.super ? <sup>{s.tb[p]}</sup> : null}
             </span>
           ))}
-          {match.winner === null && <span className="bug-set current">{match.superTb ? '' : match.games[p]}</span>}
-          {match.winner === null && <span className="bug-pts">{pts[p]}</span>}
+          {match.winner === null && <span className="bug-set current"><span key={match.superTb ? 's' : match.games[p]}>{match.superTb ? '' : match.games[p]}</span></span>}
+          {match.winner === null && <span className="bug-pts"><span key={`${match.sets.length}.${match.games.join()}.${pts[p]}`}>{pts[p]}</span></span>}
         </div>
       ))}
       {status && <div className="bug-status" data-cols={cols}>{status}</div>}
