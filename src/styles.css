@@ -160,6 +160,7 @@ label.narrow { flex: 0 1 120px; }
 
 /* ratings */
 .scroll { overflow-x: auto; }
+.standings td.comp { font-size: 13px; color: var(--muted, #667); white-space: nowrap; }
 .tag { background: #fff0c2; border-radius: 99px; padding: 2px 8px; font-size: 12px; color: #6b5200; white-space: nowrap; }
 .up { color: #17663f; } .down { color: #b3261e; } td.up, td.down { white-space: nowrap; }
 .tiles.small { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-bottom: 14px; }
@@ -194,3 +195,5 @@ table.history th:first-child, table.history td:first-child { text-align: left; }
 .votes { font-size: 13px; } .card-canvas { width: 100%; max-width: 280px; height: auto; margin: 0 auto; border-radius: 12px; display: block; }
 .btn.file { flex: 0 0 auto; margin: 0; flex-direction: row; font-size: 15px; color: var(--ink); } .btn.file input { position: absolute; width: 1px; height: 1px; opacity: 0; padding: 0; }
 .modal > * { flex-shrink: 0; }
+
+ul.plain { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }

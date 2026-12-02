@@ -4,8 +4,11 @@
 //   tournaments/{id}   the organiser's tournament as JSON (readable by link once shared)
 //   matches/{id}       finished rated matches; every device calculates the ratings from them
 //   boards/{id}        a single match from Match control, shared by link
+//   invites/{token}    invitation link to run a tournament together (7 days)
+//   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
 import { useEffect, useState } from 'react'
 import { isNative } from './native.js'
+import { mergeTournament } from './padel.js'
 import { recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 
@@ -17,11 +20,30 @@ const CONFIG = {
 const EMULATOR = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
 // links use the address the web app is opened from; the Android / iOS app needs the public address
 export const SITE = isNative ? 'https://73u38.github.io/tennisscoreboard/' : `${window.location.origin}${window.location.pathname}`
-// Switched on after the provider is configured in the Firebase console. Web only: the login window of the providers is
-// not available inside the Android / iOS app.
+// Switched on after the provider is configured in the Firebase console. Facebook: web only for now.
 const PROVIDERS = { google: true, facebook: false }
-export const googleEnabled = !isNative && PROVIDERS.google
+// OAuth clients of the Google Cloud project (public identifiers, not secrets). The Android client is bound to the package
+// name and the SHA-1 of the signing key; the iOS client to the bundle id (URL scheme in ios/App/App/Info.plist).
+const GOOGLE = {
+  webClientId: '417903230923-kkoes3i4trbh3apbpg53qlra653ar7nk.apps.googleusercontent.com',
+  iOSClientId: '417903230923-nl40hejc9bvtl2s4k1d4uds9b2knrqi4.apps.googleusercontent.com',
+}
+export const googleEnabled = PROVIDERS.google
 export const facebookEnabled = !isNative && PROVIDERS.facebook
+
+/** Android / iOS: the system account picker gives a Google ID token, which signs in to Firebase. */
+async function nativeGoogle(A, auth) {
+  const { SocialLogin } = await import('@capgo/capacitor-social-login')
+  await SocialLogin.initialize({ google: { webClientId: GOOGLE.webClientId, iOSClientId: GOOGLE.iOSClientId,
+    iOSServerClientId: GOOGLE.webClientId, mode: 'online', skipAuthOnlyAuthorizationAfterSignIn: true } })
+  let res
+  try { res = await SocialLogin.login({ provider: 'google', options: {} }) } catch (e) {
+    throw new Error(/cancel/i.test(String(e?.message || e)) ? 'Login cancelled' : `Google login failed: ${e?.message || e}`)
+  }
+  const idToken = res?.result?.idToken
+  if (!idToken) throw new Error('Google login failed: no ID token')
+  await A.signInWithCredential(auth, A.GoogleAuthProvider.credential(idToken))
+}
 
 let sdkPromise = null
 function sdk() {
@@ -136,7 +158,10 @@ const provider = (A, name) => (name === 'facebook' ? new A.FacebookAuthProvider(
 export async function logInWith(name) {
   // the SDK is already loaded by the account page: the pop-up must open directly from the click
   const { A, auth } = await sdk()
-  try { await A.signInWithPopup(auth, provider(A, name)) } catch (e) { throw fail(e) }
+  try {
+    if (isNative && name === 'google') await nativeGoogle(A, auth)
+    else await A.signInWithPopup(auth, provider(A, name))
+  } catch (e) { throw fail(e) }
 }
 
 export async function resetPassword(email) {
@@ -151,7 +176,7 @@ function clearOnline() {
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
-  for (const k of ['account', 'account.profile', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch']) removeLocal(k)
+  for (const k of ['account', 'account.profile', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
 }
 
 export async function logOut() {
@@ -183,13 +208,15 @@ export async function deleteAccount(password) {
 }
 
 // ---------------------------------------------------------------- upload
-export const isMine = (t) => !t.owner || t.owner === state.user?.uid
+/** The owner or a co-organiser may change the tournament. */
+export const isMine = (t) => !t.owner || t.owner === state.user?.uid || (!!state.user && readLocal('cloud.organising', []).includes(t.id))
+export const isOwner = (t) => !t.owner || t.owner === state.user?.uid
 const uploading = {}
 let timer = null
 
 /** Call after every change of a tournament: remembers it and uploads a moment later. */
 export function queueTournament(t) {
-  if (!state.user || t.owner !== state.user.uid) return
+  if (!state.user || !t.owner || !isMine(t)) return
   writeLocal('cloud.pending', { ...readLocal('cloud.pending', {}), [t.id]: Date.now() })
   clearTimeout(timer)
   timer = setTimeout(() => { flush() }, 1200)
@@ -214,6 +241,8 @@ export async function flush() {
   try { await checkEpoch() } catch (e) { setState({ error: fail(e).message }); return }
   for (const id of Object.keys(readLocal('cloud.pending', {}))) {
     if (uploading[id]) continue
+    const lt = readLocal(`tournament:${id}`)
+    if (lt && !isMine(lt)) continue          // not an organiser (any more): sync replaces the local copy
     uploading[id] = true
     const stamp = readLocal('cloud.pending', {})[id]
     try {
@@ -227,13 +256,27 @@ export async function flush() {
 
 async function upload(id) {
   const { F, db } = await sdk()
-  const t = readLocal(`tournament:${id}`)
+  const local = readLocal(`tournament:${id}`)
   const ref = F.doc(db, 'tournaments', id)
   const sent = readLocal(`cloud.sent:${id}`, {})
-  const members = t ? [...new Set([...Object.values(t.profiles || {}), ...Object.values(sent).flatMap((x) => { const m = JSON.parse(x); return [...m.a, ...m.b] })])] : []
-  const gone = { owner: state.user.uid, name: '', members: [], deleted: true, shared: false, updatedAt: F.serverTimestamp(), json: '{}' }
-  await F.setDoc(ref, t ? { owner: state.user.uid, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared,
-    updatedAt: F.serverTimestamp(), json: JSON.stringify(t) } : gone)
+  if (!local) {
+    // deleted on this device: only the owner deletes it online
+    const s = await F.getDoc(ref)
+    if (s.exists() && s.data().owner === state.user.uid) {
+      await F.setDoc(ref, { owner: state.user.uid, name: '', members: [], deleted: true, shared: false, updatedAt: F.serverTimestamp(), json: '{}' })
+    }
+    return
+  }
+  // another organiser may have changed it meanwhile: keep the newest settings and, court by court, the newest score
+  let t = local
+  await F.runTransaction(db, async (tx) => {
+    const s = await tx.get(ref)
+    const remote = s.exists() && !s.data().deleted ? parseTournament(id, s.data()) : null
+    t = mergeTournament(local, remote)
+    const members = [...new Set([...Object.values(t.profiles || {}), ...Object.values(sent).flatMap((x) => { const m = JSON.parse(x); return [...m.a, ...m.b] })])]
+    tx.set(ref, { owner: t.owner, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared, updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
+  })
+  if (JSON.stringify(t) !== JSON.stringify(local) && JSON.stringify(readLocal(`tournament:${id}`)) === JSON.stringify(local)) writeLocal(`tournament:${id}`, t)
   const s = await F.getDoc(ref)
   writeLocal('cloud.stamps', { ...readLocal('cloud.stamps', {}), [id]: s.data().updatedAt.toMillis() })
   if (!t || !t.rated) return          // a deleted tournament keeps its matches: ratings do not change
@@ -245,7 +288,7 @@ async function upload(id) {
     now[m.id] = json
     if (sent[m.id] !== json) {
       const mref = F.doc(db, 'matches', m.id.replaceAll(':', '_'))
-      const body = { owner: uid, tournament: id, players: [...m.a, ...m.b], deleted: false, updatedAt: F.serverTimestamp(), json }
+      const body = { owner: t.owner, tournament: id, players: [...m.a, ...m.b], deleted: false, updatedAt: F.serverTimestamp(), json }
       const vote = m.votes?.[uid]
       const there = await F.getDoc(mref)
       // an update never touches the votes of the other players
@@ -343,9 +386,21 @@ async function doSync() {
   const col = F.collection(db, 'tournaments')
   const [own, joined] = await Promise.all([F.getDocs(F.query(col, F.where('owner', '==', uid), F.limit(100))),
     F.getDocs(F.query(col, F.where('members', 'array-contains', uid), F.limit(100)))])
+  // tournaments this user runs together with their owner
+  const org = await F.getDocs(F.query(F.collection(db, 'organisers'), F.where('uid', '==', uid), F.limit(100)))
+  const organising = org.docs.map((x) => x.data().tournament)
+  writeLocal('cloud.organising', organising)
   const stamps = readLocal('cloud.stamps', {})
+  // removed as co-organiser: own changes that were not uploaded are replaced by the online version
+  const pending = readLocal('cloud.pending', {})
+  const dropped = Object.keys(pending).filter((tid) => { const lt = readLocal(`tournament:${tid}`); return lt && !isMine(lt) })
+  for (const tid of dropped) { delete pending[tid]; delete stamps[tid] }
+  writeLocal('cloud.pending', pending)
+  const known = new Set([...own.docs, ...joined.docs].map((x) => x.id))
+  const ids = [...new Set([...organising, ...dropped])].filter((x) => !known.has(x))
+  const extra = (await Promise.all(ids.map((x) => F.getDoc(F.doc(db, 'tournaments', x))))).filter((x) => x.exists())
   let list = readLocal('tournaments', [])
-  for (const s of new Map([...own.docs, ...joined.docs].map((x) => [x.id, x])).values()) {
+  for (const s of new Map([...own.docs, ...joined.docs, ...extra].map((x) => [x.id, x])).values()) {
     const d = s.data()
     const at = d.updatedAt.toMillis()
     if (readLocal('cloud.pending', {})[s.id] || stamps[s.id] >= at) continue
@@ -359,6 +414,83 @@ async function doSync() {
   }
   writeLocal('cloud.stamps', stamps)
   writeLocal('tournaments', list)
+}
+
+// ---------------------------------------------------------------- co-organisers
+export const organiseLink = (id, token) => `${SITE}#/organise/${id}/${token}`
+
+/** Invitation link (valid 7 days, for any number of people) to run the tournament together. Owner only. */
+export async function createInvite(t) {
+  const { F, db } = await sdk()
+  await flush()
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  const token = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
+  const expires = Date.now() + 7 * 86400000
+  try {
+    const old = readLocal(`invite:${t.id}`)
+    if (old) await F.deleteDoc(F.doc(db, 'invites', old.token)).catch(() => {})
+    await F.setDoc(F.doc(db, 'invites', token), { tournament: t.id, owner: state.user.uid, expires: F.Timestamp.fromMillis(expires) })
+  } catch (e) { throw fail(e) }
+  const invite = { token, expires }
+  writeLocal(`invite:${t.id}`, invite)
+  return invite
+}
+
+export async function withdrawInvite(t) {
+  const { F, db } = await sdk()
+  const old = readLocal(`invite:${t.id}`)
+  if (old) { try { await F.deleteDoc(F.doc(db, 'invites', old.token)) } catch (e) { throw fail(e) } }
+  removeLocal(`invite:${t.id}`)
+}
+
+export async function listOrganisers(tid) {
+  const { F, db } = await sdk()
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'organisers'), F.where('owner', '==', state.user.uid), F.where('tournament', '==', tid)))
+    return s.docs.map((d) => ({ uid: d.data().uid, name: d.data().name }))
+  } catch (e) { throw fail(e) }
+}
+
+/** The owner removes a co-organiser, or a co-organiser stops (uid = own id). */
+export async function removeOrganiser(tid, uid) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'organisers', `${tid}_${uid}`)) } catch (e) { throw fail(e) }
+  if (uid === state.user.uid) writeLocal('cloud.organising', readLocal('cloud.organising', []).filter((x) => x !== tid))
+}
+
+/** Accept an invitation: afterwards the tournament is in the list and can be changed. */
+export async function joinTournament(tid, token) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  let t
+  try {
+    const s = await F.getDoc(F.doc(db, 'tournaments', tid))
+    t = s.exists() && !s.data().deleted ? parseTournament(tid, s.data()) : null
+    if (!t) throw new Error('This tournament does not exist any more')
+    if (t.owner !== uid) {
+      const inv = await F.getDoc(F.doc(db, 'invites', token))
+      if (!inv.exists() || inv.data().tournament !== tid || inv.data().expires.toMillis() < Date.now()) throw new Error('This link is not valid any more — ask the organiser for a new one')
+      await F.setDoc(F.doc(db, 'organisers', `${tid}_${uid}`), { tournament: tid, owner: t.owner, uid, name: (state.profile?.name || 'Organiser').slice(0, 30), token })
+      writeLocal('cloud.organising', [...new Set([...readLocal('cloud.organising', []), tid])])
+    }
+  } catch (e) { throw fail(e) }
+  writeLocal(`tournament:${tid}`, t)
+  const row = { id: t.id, name: t.name, format: t.format, players: t.players.length, createdAt: t.createdAt, owner: t.owner }
+  const list = readLocal('tournaments', [])
+  writeLocal('tournaments', list.some((x) => x.id === tid) ? list.map((x) => (x.id === tid ? row : x)) : [row, ...list])
+  return t
+}
+
+/** Brings in what other organisers changed, without losing the own changes. Returns the unsubscribe function. */
+export function followTournament(id) {
+  return watchTournament(id, (remote) => {
+    const local = readLocal(`tournament:${id}`)
+    if (!remote || !local) return
+    const merged = mergeTournament(local, remote)
+    if (JSON.stringify(merged) === JSON.stringify(local)) return
+    writeLocal(`tournament:${id}`, merged)
+    if (merged.rated) writeLocal('matches', recordTournament(readLocal('matches', []), merged))
+  })
 }
 
 // ---------------------------------------------------------------- share links (readable without an account)

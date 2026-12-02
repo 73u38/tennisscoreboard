@@ -13,6 +13,7 @@ import { ViewBoard, ViewTournament } from './pages/View.jsx'
 import { useAccount } from './lib/cloud.js'
 import Display from './pages/Display.jsx'
 import Players, { Player } from './pages/Players.jsx'
+import Organise from './pages/Organise.jsx'
 
 // Minimal hash router: #/path?query
 export function useRoute() {
@@ -53,6 +54,7 @@ export default function App() {
   const v = path.match(/^\/view\/([A-Za-z0-9]+)(?:\/(\d+)\/(\d+))?$/)
   const lv = path.match(/^\/live\/([A-Za-z0-9]+)$/)
   const pl = path.match(/^\/players\/([^/]+)$/)
+  const og = path.match(/^\/organise\/([A-Za-z0-9]+)\/([a-f0-9]{32})$/)
   return (
     <>
       <Nav />
@@ -60,7 +62,7 @@ export default function App() {
         {path === '/control' ? <Control query={query} />
           : path === '/confirm' ? <Confirm /> : path === '/live' ? <Live />
           : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
-          : path === '/changelog' ? <Changelog />
+          : path === '/changelog' ? <Changelog /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
           : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />
           : path === '/padel' ? <Tournaments />
             : m ? <Tournament id={m[1]} />

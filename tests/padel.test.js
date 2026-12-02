@@ -128,3 +128,48 @@ describe('weekly setup: player count → courts', () => {
     expect(Math.max(...v) - Math.min(...v)).toBeLessThanOrEqual(1)
   })
 })
+
+describe('compensation for fewer matches', () => {
+  // 5 players on 1 court: one player sits out every round
+  const play = (t, score) => {
+    for (let r = 0; r < t.rounds.length; r++) t = setScore(t, r, 0, 0, score)
+    return t
+  }
+  it('adds the own average for every missing match (points scoring)', () => {
+    let t = newTournament({ players: names(5), courts: 1, rounds: 4, scoring: 'points', pointsPerMatch: 24, seed: 3 })
+    expect(t.compensation).toBe('average')
+    t = play(t, 14)
+    const st = standings(t)
+    const most = Math.max(...st.map((s) => s.played))
+    for (const s of st) {
+      expect(s.missing).toBe(most - s.played)
+      expect(s.total).toBeCloseTo(s.points + (s.missing * s.points) / s.played)
+    }
+    // ranked by total with compensation
+    for (let i = 1; i < st.length; i++) expect(st[i - 1].total).toBeGreaterThanOrEqual(st[i].total - 1e-9)
+  })
+  it('compensates wins in games scoring and can be switched off', async () => {
+    const { setSets, editTournament } = await import('../src/lib/padel.js')
+    let t = newTournament({ players: names(5), courts: 1, rounds: 4, seed: 8 })
+    for (let r = 0; r < 4; r++) t = setSets(t, r, 0, [[6, 3]])
+    const sitter = t.rounds[0].byes[0]
+    const row = standings(t).find((s) => s.player === sitter)
+    expect(row.missing).toBeGreaterThan(0)
+    expect(row.wins).toBeCloseTo(row.won + (row.missing * row.won) / row.played)
+    const off = editTournament(t, { compensation: 'none' })
+    expect(standings(off).every((s) => s.comp === 0 && s.missing === 0)).toBe(true)
+    // old tournaments (no setting) stay without compensation
+    const old = { ...t }
+    delete old.compensation
+    expect(standings(old).every((s) => s.comp === 0)).toBe(true)
+  })
+  it('does not compensate players who left', async () => {
+    const { editTournament } = await import('../src/lib/padel.js')
+    let t = newTournament({ players: names(5), courts: 1, rounds: 4, scoring: 'points', pointsPerMatch: 24, seed: 3 })
+    t = setScore(t, 0, 0, 0, 14)
+    const p = t.rounds[0].matches[0].a[0]
+    t = editTournament(t, { players: t.players.map((x) => ({ old: x, name: x, active: x !== p })) })
+    t = play(t, 14)
+    expect(standings(t).find((s) => s.player === p).comp).toBe(0)
+  })
+})

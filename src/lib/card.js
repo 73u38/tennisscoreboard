@@ -2,6 +2,8 @@
 // The photo never leaves the device unless the user shares the finished picture.
 export const W = 1080
 export const H = 1350
+import { num } from './padel.js'
+
 const LIME = '#c6e33c'
 const FONT = 'Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
 
@@ -97,5 +99,5 @@ export function matchCard({ title, subtitle, a, b, sets, score, result }) {
 export function tournamentCard(t, rows) {
   const unit = t.scoring === 'games' ? 'games' : 'pts'
   return { kind: 'tournament', title: t.name, subtitle: `${t.format === 'americano' ? 'Americano' : 'Mexicano'} · ${t.players.length} players`,
-    date: new Date().toLocaleDateString(), rows: rows.map((s) => ({ rank: s.rank, name: s.player, info: `${s.won}W · ${s.points} ${unit}` })) }
+    date: new Date().toLocaleDateString(), rows: rows.map((s) => ({ rank: s.rank, name: s.player, info: `${num(s.wins ?? s.won)}W · ${num(s.total ?? s.points)} ${unit}` })) }
 }

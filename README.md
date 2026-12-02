@@ -39,6 +39,10 @@ required.
     (or any set format above) — score each court **live** point by point, or type the set score. Ranking: matches won, draws, game
     difference, games won.
   - **Total points** (classic Americano, e.g. 24 points per match; the other side fills in automatically).
+- **Fair standings**: players who played fewer matches (sat out more often, joined later) get their own average for every
+  missing match; can be switched off per tournament.
+- **Co-organisers**: an invitation link (7 days) lets more people run an online tournament from their own phones; scores
+  entered on several phones are merged court by court and appear everywhere live.
 - Live **leaderboard**, **big-screen view** for the club TV (live court scores + standings), printable schedule.
 - Everything is stored in the browser (`localStorage`) — works offline at the court.
 
@@ -49,7 +53,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 60 unit tests (scoring rules, tournament scheduler, standings)
+npm test           # 64 unit tests (scoring rules, tournament scheduler, standings, ratings)
 npm run build      # static build in dist/ (relative paths, deployable to GitHub Pages or any static host)
 ```
 
@@ -71,7 +75,7 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
   every rating. Without an account the profiles stay on the device.
 
 ## Accounts & share links (`src/lib/cloud.js`, `firestore.rules`)
-- E-mail accounts with Firebase Authentication; profiles, tournaments and rated matches in Firestore. Everything is saved locally
+- E-mail and Google accounts (web, Android and iOS) with Firebase Authentication; profiles, tournaments and rated matches in Firestore. Everything is saved locally
   first and uploaded when there is a connection; without an account the app stays fully local.
 - Unique player names, incremental download, account deletion, no e-mail addresses in the database.
 - **Online tournaments are public** (Live page and share links, no account needed); Match control can share a live score.
@@ -94,6 +98,11 @@ copy of the data in native storage. Tournaments work fully offline.
 - **iOS locally**: a Mac with Xcode, then `npm run ios`. Running on a real iPhone or publishing needs an Apple Developer
   account to sign the app.
 
+## Working on the project
+
+Step-by-step guide (Indonesian) for continuing from another PC or from a phone (GitHub Codespaces, github.dev, APK
+downloads, Firestore rules, Google login keys): [docs/PANDUAN_PENGEMBANGAN.md](docs/PANDUAN_PENGEMBANGAN.md).
+
 ## Project structure
 
 ```
@@ -108,7 +117,7 @@ tests/               Vitest unit tests
 ```
 
 ## Roadmap
-- **Facebook login** (prepared in the code, needs a Meta app) and Google login inside the Android / iOS apps.
+- **Facebook login** (prepared in the code, needs a Meta app), Sign in with Apple, store releases.
 
 ## Developer
 

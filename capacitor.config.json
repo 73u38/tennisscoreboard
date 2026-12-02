@@ -2,5 +2,16 @@
   "appId": "com.kakatoanetwork.viborix",
   "appName": "Viborix",
   "webDir": "dist",
-  "backgroundColor": "#12251a"
+  "backgroundColor": "#12251a",
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      },
+      "logLevel": 1
+    }
+  }
 }

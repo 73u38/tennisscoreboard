@@ -6,6 +6,7 @@ dist/
 keystore.properties
 *.jks
 *.keystore
+!android/app/viborix-debug.keystore
 *.p12
 *.p8
 *.mobileprovision

@@ -17,7 +17,7 @@ export default function Tournaments() {
   const [history] = useShared('matches', [])
   const [f, setF] = useState({ name: 'Weekly Americano', format: 'americano', count: 8, names: Array(8).fill(''),
     courts: idealCourts(8), courtsAuto: true, rounds: '', scoring: 'games', rules: { ...PRESETS.race6, superTo: 10 },
-    pointsPerMatch: 24, rated: accounts.length >= 4, online: true })
+    pointsPerMatch: 24, rated: accounts.length >= 4, online: true, compensation: 'average' })
   const [paste, setPaste] = useState(null)
   const [err, setErr] = useState('')
   const n = f.count
@@ -100,6 +100,12 @@ export default function Tournaments() {
           </label>
           <label>Rounds<input type="number" min={1} placeholder={n >= 4 ? `auto: ${defaultRounds(n, courts, f.format, f.scoring)}` : 'auto'}
                               value={f.rounds} onChange={(e) => setF({ ...f, rounds: e.target.value })} /></label>
+          <label>Fewer matches
+            <select value={f.compensation} onChange={(e) => setF({ ...f, compensation: e.target.value })}>
+              <option value="average">Compensate: own average per missing match</option>
+              <option value="none">No compensation</option>
+            </select>
+          </label>
         </div>
         <label className="check"><input type="checkbox" checked={f.rated} onChange={(e) => setF({ ...f, rated: e.target.checked })} />
           Rated — results change the players’ ratings (every player must be registered)</label>

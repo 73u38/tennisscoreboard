@@ -9,6 +9,9 @@
 //                      their team won; the ranking is by matches won, then game difference.
 //   scoring 'points' — classic Americano: play to a fixed total of points (e.g. 24: a 15-9 result gives 15 and 9).
 // When there are more players than court places, players sit out in turn (fewest byes first).
+// Compensation ('average'): a player who played fewer matches than the others (sat out more often, joined later) gets,
+// for every missing match, his own average per match — points/games, and in games scoring also wins and difference —
+// so that the standings compare players fairly. Players who left the tournament are not compensated.
 import { PRESETS } from './scoring.js'
 
 // ---------------------------------------------------------------- seeded random
@@ -41,13 +44,14 @@ export function newId(prefix) {
 }
 
 export function newTournament({ name = 'Padel tournament', format = 'americano', players, courts = 2,
-  scoring = 'games', rules = PRESETS.race6, pointsPerMatch = 24, rounds = null, rated = false, profiles = null, seed = Date.now() % 1e9 }) {
+  scoring = 'games', rules = PRESETS.race6, pointsPerMatch = 24, rounds = null, rated = false, profiles = null, compensation = 'average',
+  seed = Date.now() % 1e9 }) {
   const list = players.map((p) => String(p).trim()).filter(Boolean)
   if (list.length < 4) throw new Error('At least 4 players are needed')
   if (new Set(list.map((p) => p.toLowerCase())).size !== list.length) throw new Error('Player names must be unique')
   const usable = Math.max(1, Math.min(Number(courts) || 1, Math.floor(list.length / 4)))
   const t = {
-    id: newId('t'), name, format, players: list, courts: usable, scoring,
+    id: newId('t'), name, format, players: list, courts: usable, scoring, compensation: compensation === 'none' ? 'none' : 'average',
     rated: !!rated, profiles: rated ? { ...profiles } : null,   // profiles: { player name: registered player id }
     rules: scoring === 'games' ? { ...rules } : null,
     pointsPerMatch: scoring === 'points' ? Number(pointsPerMatch) || 0 : 0, seed, rounds: [], createdAt: new Date().toISOString(),
@@ -92,7 +96,7 @@ export const roundStarted = (r) => r.matches.some(matchStarted)
 export function editTournament(t, changes) {
   const n = structuredClone(t)
   const c = { name: n.name, format: n.format, courts: n.courts, rounds: n.plannedRounds, scoring: n.scoring,
-    rules: n.rules, pointsPerMatch: n.pointsPerMatch, ...changes }
+    rules: n.rules, pointsPerMatch: n.pointsPerMatch, compensation: n.compensation || 'none', ...changes }
   const anyStarted = n.rounds.some(roundStarted)
   const list = (c.players || n.players.map((p) => ({ old: p, name: p, active: activePlayers(n).includes(p) })))
     .map((p) => ({ ...p, name: String(p.name || '').trim() }))
@@ -144,6 +148,7 @@ export function editTournament(t, changes) {
   n.courts = courts
   n.format = c.format
   n.scoring = c.scoring
+  n.compensation = c.compensation === 'average' ? 'average' : 'none'
   n.rules = c.scoring === 'games' ? { ...(c.rules || PRESETS.race6) } : null
   n.pointsPerMatch = c.scoring === 'points' ? Number(c.pointsPerMatch) || 0 : 0
   n.plannedRounds = Math.max(kept, 1, Math.min(60, Math.round(Number(c.rounds) || 0)) || defaultRounds(active.length, courts, c.format, c.scoring))
@@ -156,7 +161,29 @@ export function editTournament(t, changes) {
     n.rounds = n.rounds.slice(0, Math.max(kept, 1))
     if (!n.rounds.length || (kept && kept === n.rounds.length && roundComplete(n.rounds[kept - 1]) && t.rounds.length > kept)) n.rounds.push(mexicanoRound(n))
   }
+  n.editedAt = stamp()
   return n
+}
+
+// ---------------------------------------------------------------- several organisers
+// Every change is stamped: matches with `at`, settings and new rounds with `editedAt`. When two organisers change the same
+// tournament at the same time, mergeTournament keeps the newest settings and, court by court, the newest score.
+let last = 0
+/** Strictly increasing time stamp (two changes in the same millisecond stay in order). */
+export const stamp = () => { last = Math.max(Date.now(), last + 1); return last }
+
+const same = (x, y) => x && y && x.a.join() === y.a.join() && x.b.join() === y.b.join()
+
+export function mergeTournament(local, remote) {
+  if (!remote) return local
+  if (!local) return remote
+  const [base, other] = (remote.editedAt || 0) > (local.editedAt || 0) ? [remote, local] : [local, remote]
+  const out = structuredClone(base)
+  out.rounds.forEach((r, i) => r.matches.forEach((m, c) => {
+    const o = other.rounds[i]?.matches[c]
+    if (same(m, o) && (o.at || 0) > (m.at || 0)) r.matches[c] = structuredClone(o)
+  }))
+  return out
 }
 
 // ---------------------------------------------------------------- byes
@@ -253,6 +280,7 @@ export function setLive(t, roundIdx, courtIdx, live) {
   const n = structuredClone(t)
   const m = n.rounds[roundIdx].matches[courtIdx]
   m.live = live
+  m.at = stamp()
   if (live && live.winner !== null) {
     m.score = gamesOf(live)
     m.sets = live.sets.map((x) => x.games)
@@ -269,6 +297,7 @@ export function setLive(t, roundIdx, courtIdx, live) {
 export function setSets(t, roundIdx, courtIdx, sets) {
   const n = structuredClone(t)
   const m = n.rounds[roundIdx].matches[courtIdx]
+  m.at = stamp()
   const clean = (sets || []).map((x) => [Math.max(0, Number(x[0]) || 0), Math.max(0, Number(x[1]) || 0)])
     .filter((x) => x[0] || x[1])
   if (!clean.length) { m.score = null; m.sets = null; m.result = undefined; m.live = null; return n }
@@ -289,6 +318,7 @@ export function addRound(t) {
   const n = structuredClone(t)
   n.rounds.push(n.format === 'mexicano' ? mexicanoRound(n) : americanoRound(n, n.rounds.length))
   n.plannedRounds = Math.max(n.plannedRounds, n.rounds.length)
+  n.editedAt = stamp()
   return n
 }
 
@@ -296,6 +326,7 @@ export function addRound(t) {
 export function setScore(t, roundIdx, courtIdx, side, value) {
   const n = structuredClone(t)
   const m = n.rounds[roundIdx].matches[courtIdx]
+  m.at = stamp()
   if (value === '' || value === null) { m.score = null; return n }
   const v = Math.max(0, Math.round(Number(value)))
   if (n.pointsPerMatch > 0) {
@@ -309,7 +340,8 @@ export function setScore(t, roundIdx, courtIdx, side, value) {
   return n
 }
 
-/** Leaderboard: points scored, matches, wins/draws/losses, point difference, average. */
+/** Leaderboard: points scored, matches, wins/draws/losses, point difference, average.
+ *  With compensation, `comp` (points), `compWon` and `compDiff` are added for missing matches; `total` and `wins` include them. */
 export function standings(t) {
   const rows = Object.fromEntries(t.players.map((p) => [p, { player: p, points: 0, against: 0, played: 0, won: 0,
     drawn: 0, lost: 0, byes: 0 }]))
@@ -334,12 +366,28 @@ export function standings(t) {
       }
     }
   }
-  return Object.values(rows).map((r) => ({ ...r, diff: r.points - r.against, avg: r.played ? r.points / r.played : 0 }))
-    .sort(t.scoring === 'games'
-      ? (x, y) => (y.won - x.won) || (y.drawn - x.drawn) || (y.diff - x.diff) || (y.points - x.points) || x.player.localeCompare(y.player)
-      : (x, y) => (y.points - x.points) || (y.diff - x.diff) || (y.won - x.won) || x.player.localeCompare(y.player))
+  const active = new Set(activePlayers(t))
+  const most = Math.max(0, ...Object.values(rows).filter((r) => active.has(r.player)).map((r) => r.played))
+  const out = Object.values(rows).map((r) => {
+    const diff = r.points - r.against
+    const missing = t.compensation === 'average' && active.has(r.player) && r.played ? most - r.played : 0
+    const per = (x) => (missing ? (missing * x) / r.played : 0)
+    const comp = per(r.points)
+    const compWon = per(r.won)
+    const compDrawn = per(r.drawn)
+    const compDiff = per(diff)
+    return { ...r, diff, avg: r.played ? r.points / r.played : 0, missing, comp, compWon, compDrawn, compDiff,
+      total: r.points + comp, wins: r.won + compWon }
+  })
+  const eps = (x) => (Math.abs(x) < 1e-9 ? 0 : x)
+  return out.sort(t.scoring === 'games'
+    ? (x, y) => eps(y.wins - x.wins) || eps(y.drawn + y.compDrawn - x.drawn - x.compDrawn) || eps(y.diff + y.compDiff - x.diff - x.compDiff) || eps(y.total - x.total) || x.player.localeCompare(y.player)
+    : (x, y) => eps(y.total - x.total) || eps(y.diff + y.compDiff - x.diff - x.compDiff) || (y.won - x.won) || x.player.localeCompare(y.player))
     .map((r, i) => ({ ...r, rank: i + 1 }))
 }
+
+/** 12 → "12", 12.333 → "12.3" */
+export const num = (x) => (Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : x.toFixed(1))
 
 /** How often each pair of players were partners — used to show schedule fairness. */
 export function partnerMatrix(t) {

@@ -1,7 +1,7 @@
 // Security rules, run against the Firestore emulator: npm run test:rules
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 let env
@@ -135,5 +135,51 @@ describe('tournaments and matches', () => {
   })
   it('anything else is closed', async () => {
     await assertFails(setDoc(doc(db('a'), 'other', 'x'), { a: 1 }))
+  })
+})
+
+describe('co-organisers', () => {
+  const TOKEN = 'k'.repeat(24)
+  const days = (n) => Timestamp.fromMillis(Date.now() + n * 86400000)
+  const invite = (owner, extra = {}) => ({ tournament: 't1', owner, expires: days(7), ...extra })
+  const join = (uid, extra = {}) => setDoc(doc(db(uid), 'organisers', `t1_${uid}`), { tournament: 't1', owner: 'a', uid, name: 'Bo', token: TOKEN, ...extra })
+  it('only the owner makes an invitation link, valid for a week at most', async () => {
+    await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
+    await assertFails(setDoc(doc(db('b'), 'invites', TOKEN), invite('b')))
+    await assertFails(setDoc(doc(db('a'), 'invites', 'short'), invite('a')))
+    await assertFails(setDoc(doc(db('a'), 'invites', TOKEN), invite('a', { expires: days(30) })))
+    await assertSucceeds(setDoc(doc(db('a'), 'invites', TOKEN), invite('a')))
+    await assertFails(getDocs(collection(db('b'), 'invites')))
+    await assertFails(getDoc(doc(db(null), 'invites', TOKEN)))
+  })
+  it('with the link a user becomes co-organiser and can run the tournament and its matches', async () => {
+    await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
+    await assertFails(join('b'))                                 // no invitation yet
+    await setDoc(doc(db('a'), 'invites', TOKEN), invite('a'))
+    await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Mine' })))
+    await assertFails(join('b', { owner: 'b' }))
+    await assertFails(setDoc(doc(db('b'), 'organisers', 't1_c'), { tournament: 't1', owner: 'a', uid: 'c', name: 'C', token: TOKEN }))
+    await assertSucceeds(join('b'))
+    await assertSucceeds(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Ours' })))
+    await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('b')))   // the owner never changes
+    await assertSucceeds(setDoc(doc(db('b'), 'matches', 't1_0_0'), match('a')))
+    await assertSucceeds(setDoc(doc(db('a'), 'matches', 't1_0_0'), match('a', { deleted: true })))
+    await assertFails(setDoc(doc(db('b'), 'matches', 't1_0_1'), match('b')))
+    await assertFails(setDoc(doc(db('b'), 'matches', 't1_0_1'), match('a', { votes: { a: 'ok:x' } })))   // no votes for others
+    // the owner sees his co-organisers and removes one
+    await assertSucceeds(getDocs(query(collection(db('a'), 'organisers'), where('owner', '==', 'a'))))
+    await assertSucceeds(getDocs(query(collection(db('b'), 'organisers'), where('uid', '==', 'b'))))
+    await assertFails(getDocs(collection(db('c'), 'organisers')))
+    await assertSucceeds(deleteDoc(doc(db('a'), 'organisers', 't1_b')))
+    await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Again' })))
+  })
+  it('an expired or withdrawn link does not work', async () => {
+    await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'invites', TOKEN), invite('a', { expires: days(-1) })))
+    await assertFails(join('b'))
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'invites', TOKEN), invite('a')))
+    await assertFails(deleteDoc(doc(db('b'), 'invites', TOKEN)))
+    await assertSucceeds(deleteDoc(doc(db('a'), 'invites', TOKEN)))
+    await assertFails(join('b'))
   })
 })

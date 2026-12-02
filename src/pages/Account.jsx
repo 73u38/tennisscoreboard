@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, startCloud, sync, useAccount } from '../lib/cloud.js'
 import AdminPanel from '../components/AdminPanel.jsx'
 import { LevelSelect } from './Players.jsx'
+import { readLocal } from '../lib/store.js'
 
 export default function Account() {
   const a = useAccount()
@@ -36,6 +37,7 @@ export default function Account() {
     return (
       <div className="panel account">
         <h2>{a.profile.name}</h2>
+        {readLocal('organise.pending') && <div className="hint">You opened an invitation to run a tournament. <a href={`#${readLocal('organise.pending')}`}>Continue</a></div>}
         <p className="muted">{a.user.email} · {a.syncing ? 'syncing…' : a.error ? `not synced: ${a.error}` : 'synced'}</p>
         <div className="row"><a className="btn" href={`#/players/${a.user.uid}`}>My rating</a><a className="btn" href="#/confirm">Confirm results</a>
           <button disabled={a.syncing} onClick={run(sync)}>Sync now</button><button onClick={run(logOut)}>Log out</button></div>

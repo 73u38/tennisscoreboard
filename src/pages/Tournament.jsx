@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { setType } from '../components/RulesForm.jsx'
 import TournamentSettings from '../components/TournamentSettings.jsx'
 import ScoreBug from '../components/ScoreBug.jsx'
@@ -6,8 +6,10 @@ import ResultCard from '../components/ResultCard.jsx'
 import { matchCard, tournamentCard } from '../lib/card.js'
 import { Votes } from './Confirm.jsx'
 import ShareLink from '../components/ShareLink.jsx'
-import { SITE, flush, isMine, matchLink, queueTournament, tournamentLink, useAccount } from '../lib/cloud.js'
-import { activePlayers, addRound, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
+import Standings from '../components/Standings.jsx'
+import Organisers from '../components/Organisers.jsx'
+import { SITE, flush, followTournament, isMine, isOwner, matchLink, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
+import { activePlayers, addRound, num, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { matchStatus, recordTournament } from '../lib/rating.js'
@@ -64,8 +66,20 @@ function LiveScorer({ t, r, c, onSave, onClose }) {
 function SetInputs({ t, r, c, onSave }) {
   const m = t.rounds[r].matches[c]
   const n = Math.max(1, t.rules.bestOf === 2 ? 2 : t.rules.bestOf === 1 ? 1 : (m.sets?.length || 2))
-  const [sets, setSetsState] = useState(() => Array.from({ length: Math.max(n, m.sets?.length || 0) }, (_, i) => m.sets?.[i] || ['', '']))
-  const commit = (next) => { setSetsState(next); onSave(setSets(t, r, c, next.filter((s) => String(s[0]).trim() !== '' && String(s[1]).trim() !== ''))) }
+  const fresh = () => Array.from({ length: Math.max(n, m.sets?.length || 0) }, (_, i) => m.sets?.[i] || ['', ''])
+  const [sets, setSetsState] = useState(fresh)
+  // a score entered by another organiser replaces the boxes; the own (maybe half typed) entry does not
+  const mine = useRef(JSON.stringify(m.sets || null))
+  useEffect(() => {
+    const now = JSON.stringify(m.sets || null)
+    if (now !== mine.current) { mine.current = now; setSetsState(fresh()) }
+  }, [JSON.stringify(m.sets || null)])
+  const commit = (next) => {
+    setSetsState(next)
+    const saved = setSets(t, r, c, next.filter((s) => String(s[0]).trim() !== '' && String(s[1]).trim() !== ''))
+    mine.current = JSON.stringify(saved.rounds[r].matches[c].sets || null)
+    onSave(saved)
+  }
   return (
     <div className="sets">
       {sets.map((s, i) => (
@@ -115,6 +129,16 @@ export default function Tournament({ id }) {
   const [results] = useShared('matches', [])
   const [accounts] = useShared('players', [])
   const me = useAccount()
+  const [team2, setTeam2] = useState(false)
+  // scores entered by the other organisers appear here at once
+  const online = !!(t?.owner && me.user)
+  useEffect(() => {
+    if (!online) return undefined
+    let stop = null
+    let gone = false
+    followTournament(id).then((f) => { if (gone) f(); else stop = f }, () => {})
+    return () => { gone = true; if (stop) stop() }
+  }, [id, online])
   if (!t) return <div className="panel">Tournament not found on this device. <a href="#/padel">Back</a></div>
   const r = Math.min(sel, t.rounds.length - 1)
   const round = t.rounds[r]
@@ -148,7 +172,7 @@ export default function Tournament({ id }) {
     setLink({ title, url })
   }
   const share = async () => {
-    const lines = st.map((s) => `${s.rank}. ${s.player} — ${s.won}W ${s.drawn}D ${s.lost}L, ${s.points} ${games ? 'games' : 'pts'} (${s.diff > 0 ? '+' : ''}${s.diff})`)
+    const lines = st.map((s) => `${s.rank}. ${s.player} — ${s.won}W ${s.drawn}D ${s.lost}L, ${s.points} ${games ? 'games' : 'pts'} (${s.diff > 0 ? '+' : ''}${s.diff})${s.missing ? ` + comp. ${games ? `${num(s.compWon)}W ` : ''}${num(s.comp)}` : ''}`)
     const res = await shareText(t.name, `${t.name} — standings\n${lines.join('\n')}`)
     if (res === 'copied') { setNote('Standings copied'); setTimeout(() => setNote(''), 1800) }
   }
@@ -162,6 +186,7 @@ export default function Tournament({ id }) {
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
           {mine && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
+          {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>👥 Organisers</button>}
           <button onClick={() => openLink(t.name, tournamentLink(t.id))}>🔗 Share link</button>
           <button onClick={() => setCard({ data: tournamentCard(t, st), url: t.owner ? tournamentLink(t.id) : null })}>🖼 Result card</button>
           <button onClick={share}>{note || '↗ Share standings'}</button>
@@ -169,6 +194,8 @@ export default function Tournament({ id }) {
         </div>
       </div>
       {!mine && <div className="hint">Read only: another player organises this tournament.</div>}
+      {mine && !isOwner(t) && <div className="hint">You are co-organiser of this tournament. <button className="link danger"
+        onClick={() => window.confirm('Stop organising this tournament?') && removeOrganiser(t.id, me.user.uid).then(() => setNote(''), (e) => setErr(e.message))}>Stop organising</button></div>}
       {err && <div className="error">{err}</div>}
       <div className="tabs">
         <button className={tab === 'rounds' ? 'active' : ''} onClick={() => setTab('rounds')}>Rounds</button>
@@ -216,19 +243,10 @@ export default function Tournament({ id }) {
       {(tab === 'standings' || true) && (
         <div className={tab === 'standings' ? '' : 'print-only'}>
           <h2>Standings</h2>
-          <table className="standings">
-            <thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th>
-              <th>{games ? 'Games' : 'Points'}</th><th>+/-</th>{!games && <th>Avg</th>}<th>Sat out</th></tr></thead>
-            <tbody>
-              {st.map((s) => (
-                <tr key={s.player}><td>{s.rank}</td><td>{t.rated ? <a href={`#/players/${t.profiles[s.player]}`}>{s.player}</a> : s.player}{(t.retired || []).includes(s.player) ? <span className="muted"> (left)</span> : null}</td><td>{s.played}</td><td>{s.won}</td><td>{s.drawn}</td><td>{s.lost}</td>
-                  <td><b>{s.points}</b></td><td>{s.diff > 0 ? `+${s.diff}` : s.diff}</td>{!games && <td>{s.avg.toFixed(1)}</td>}<td>{s.byes}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted">{games ? 'Ranked by matches won, then draws, game difference and games won.' : 'Ranked by total points, then point difference and wins.'}</p>
+          <Standings t={t} rows={st} />
         </div>
       )}
+      {team2 && <Organisers t={t} onClose={() => setTeam2(false)} />}
       {settings && <TournamentSettings t={t} onSave={saveSettings} onClose={() => setSettings(false)} />}
       {card && <ResultCard {...card} onClose={() => setCard(null)} />}
       {link && <ShareLink {...link} onClose={() => setLink(null)} />}

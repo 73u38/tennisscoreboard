@@ -1,0 +1,35 @@
+import { useEffect, useState } from 'react'
+import { go } from '../App.jsx'
+import { joinTournament, startCloud, useAccount } from '../lib/cloud.js'
+import { removeLocal, writeLocal } from '../lib/store.js'
+
+/** Opened from an invitation link: the user becomes co-organiser of the tournament. */
+export default function Organise({ id, token }) {
+  const a = useAccount()
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { startCloud(true).catch((e) => setErr(e.message)) }, [])
+  useEffect(() => { if (!a.user) writeLocal('organise.pending', `/organise/${id}/${token}`) }, [a.user, id, token])
+  const join = async () => {
+    setBusy(true); setErr('')
+    try {
+      await joinTournament(id, token)
+      removeLocal('organise.pending')
+      go(`/padel/${id}`)
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  if (!a.ready) return <div className="panel">Connecting…{err && <div className="error">{err}</div>}</div>
+  return (
+    <div className="panel account">
+      <h2>Run a tournament together</h2>
+      <p>You were invited as co-organiser: you can enter scores, add rounds and change the settings, just like the organiser.</p>
+      {!a.user || !a.profile ? (
+        <>
+          <p className="muted">Log in (or create an account) first, then come back to this page.</p>
+          <a className="btn primary" href="#/account">Log in</a>
+        </>
+      ) : <button className="primary" disabled={busy} onClick={join}>{busy ? 'Joining…' : `Join as ${a.profile.name}`}</button>}
+      {err && <div className="error">{err}</div>}
+    </div>
+  )
+}

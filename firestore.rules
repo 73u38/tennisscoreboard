@@ -50,9 +50,9 @@ service cloud.firestore {
         && getAfter(path('users', request.auth.uid)).data.key != key;
     }
 
-    function validTournament(d) {
+    function validTournament(d, owner) {
       return d.keys().hasOnly(['owner', 'name', 'members', 'deleted', 'shared', 'updatedAt', 'json'])
-        && d.owner == request.auth.uid && d.shared is bool && d.name is string && d.name.size() <= 100
+        && d.owner == owner && d.shared is bool && d.name is string && d.name.size() <= 100
         && d.members is list && d.members.size() <= 100 && d.deleted is bool
         && d.json is string && d.json.size() <= 300000 && d.updatedAt == request.time;
     }
@@ -60,9 +60,43 @@ service cloud.firestore {
       // online tournaments are public: visitors can watch without an account
       allow get: if true;
       allow list: if isAdmin() || request.query.limit <= 100;
-      allow create: if signedIn() && validTournament(request.resource.data);
-      allow update: if signedIn() && resource.data.owner == request.auth.uid && validTournament(request.resource.data);
+      allow create: if signedIn() && validTournament(request.resource.data, request.auth.uid);
+      // the owner and the co-organisers he invited; the owner never changes
+      allow update: if organiser(id, resource.data.owner) && validTournament(request.resource.data, resource.data.owner);
       allow delete: if isAdmin();
+    }
+    function organiser(tid, owner) {
+      return signedIn() && (owner == request.auth.uid || exists(path('organisers', tid + '_' + request.auth.uid)));
+    }
+
+    // Invitation link to run a tournament together: the document id is the secret part of the link (never listed).
+    match /invites/{token} {
+      allow get: if signedIn();
+      allow list, update: if false;
+      allow create: if signedIn() && token.size() >= 20
+        && request.resource.data.keys().hasOnly(['tournament', 'owner', 'expires'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.tournament is string
+        && get(path('tournaments', request.resource.data.tournament)).data.owner == request.auth.uid
+        && request.resource.data.expires is timestamp && request.resource.data.expires > request.time
+        && request.resource.data.expires <= request.time + duration.value(8, 'd');
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+    // Co-organiser: created by the invited user with a valid invitation, removed by the owner or by himself.
+    match /organisers/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['tournament', 'owner', 'uid', 'name', 'token'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.tournament + '_' + request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.token is string
+        && get(path('invites', request.resource.data.token)).data.tournament == request.resource.data.tournament
+        && get(path('invites', request.resource.data.token)).data.expires > request.time
+        && request.resource.data.owner == get(path('tournaments', request.resource.data.tournament)).data.owner
+        && request.resource.data.owner != request.auth.uid;
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
     }
 
     // Single match from Match control, shared by link.
@@ -79,10 +113,11 @@ service cloud.firestore {
 
     function validMatch(d) {
       return d.keys().hasOnly(['owner', 'tournament', 'players', 'deleted', 'updatedAt', 'json', 'votes'])
-        && d.owner == request.auth.uid && d.tournament is string && d.votes is map
+        && d.tournament is string && d.votes is map
+        && d.owner == getAfter(path('tournaments', d.tournament)).data.owner
+        && organiser(d.tournament, d.owner)
         && d.players is list && d.players.size() == 4 && d.players.toSet().size() == 4
         && d.deleted is bool && d.json is string && d.json.size() <= 5000 && d.updatedAt == request.time
-        && getAfter(path('tournaments', d.tournament)).data.owner == request.auth.uid
         && getAfter(path('tournaments', d.tournament)).data.members.hasAll(d.players);
     }
     // Votes: every player confirms or rejects the score in his own entry. Nobody, not even the organiser, can vote for others.
@@ -91,7 +126,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn() && id.matches(request.resource.data.tournament + '_[0-9]+_[0-9]+') && validMatch(request.resource.data)
         && onlyMyVote({}, request.resource.data.votes);
-      allow update: if signedIn() && resource.data.owner == request.auth.uid
+      allow update: if organiser(resource.data.tournament, resource.data.owner)
         && request.resource.data.tournament == resource.data.tournament && validMatch(request.resource.data)
         && onlyMyVote(resource.data.get('votes', {}), request.resource.data.votes)
         || signedIn() && request.auth.uid in resource.data.players && resource.data.deleted == false

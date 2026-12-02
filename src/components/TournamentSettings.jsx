@@ -14,7 +14,7 @@ export default function TournamentSettings({ t, onSave, onClose }) {
   const played = new Set(t.rounds.filter(roundStarted).flatMap((r) => [...r.byes, ...r.matches.flatMap((m) => [...m.a, ...m.b])]))
   const [f, setF] = useState(() => ({
     name: t.name, format: t.format, courts: t.courts, rounds: t.plannedRounds, scoring: t.scoring,
-    rules: t.rules || { ...PRESETS.race6 }, pointsPerMatch: t.pointsPerMatch || 24,
+    rules: t.rules || { ...PRESETS.race6 }, pointsPerMatch: t.pointsPerMatch || 24, compensation: t.compensation || 'none',
     players: t.players.map((p, i) => ({ id: i, old: p, name: p, active: activePlayers(t).includes(p) })),
   }))
   const [err, setErr] = useState('')
@@ -58,6 +58,12 @@ export default function TournamentSettings({ t, onSave, onClose }) {
             </select>
           </label>
           <label className="narrow">Rounds<input type="number" min={1} max={60} value={f.rounds} onChange={(e) => setF({ ...f, rounds: e.target.value })} /></label>
+          <label>Fewer matches
+            <select value={f.compensation} onChange={(e) => setF({ ...f, compensation: e.target.value })}>
+              <option value="average">Compensate: own average per missing match</option>
+              <option value="none">No compensation</option>
+            </select>
+          </label>
         </div>
         <div className="names-head"><span>Players ({n} active)</span>
           <button className="link" onClick={() => setF({ ...f, players: [...f.players, { id: Math.random(), old: null, name: '', active: true }] })}>+ Add player</button>

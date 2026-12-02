@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Standings from '../components/Standings.jsx'
 import ResultCard from '../components/ResultCard.jsx'
 import { tournamentCard } from '../lib/card.js'
 import ScoreBug from '../components/ScoreBug.jsx'
@@ -58,8 +59,7 @@ export function ViewTournament({ id, r, c }) {
       <div className="courts">{t.rounds[i].matches.map((m, k) => <Match key={k} m={m} title={`Court ${m.court}`} />)}</div>
       {t.rounds[i].byes.length > 0 && <p className="muted">Sitting out: {t.rounds[i].byes.join(', ')}</p>}
       <h2>Standings</h2>
-      <div className="scroll"><table className="standings"><thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>{games ? 'Games' : 'Points'}</th><th>+/-</th></tr></thead>
-        <tbody>{standings(t).map((s) => <tr key={s.player}><td>{s.rank}</td><td>{s.player}</td><td>{s.played}</td><td>{s.won}</td><td>{s.drawn}</td><td>{s.lost}</td><td><b>{s.points}</b></td><td>{s.diff > 0 ? `+${s.diff}` : s.diff}</td></tr>)}</tbody></table></div>
+      <Standings t={t} rows={standings(t)} full={false} />
     </div>
   )
 }

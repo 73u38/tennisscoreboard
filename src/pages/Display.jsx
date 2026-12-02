@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import ScoreBug from '../components/ScoreBug.jsx'
-import { roundComplete, standings } from '../lib/padel.js'
+import { roundComplete, num, standings } from '../lib/padel.js'
 import { isNative, useKeepAwake } from '../lib/native.js'
 import { useShared } from '../lib/store.js'
 import { resultText, rulesSummary } from './Tournament.jsx'
@@ -39,7 +39,7 @@ export default function Display({ id }) {
         <section>
           <table className="d-table">
             <thead><tr><th>#</th><th>Player</th><th>W</th><th>{t.scoring === 'games' ? 'Games' : 'Pts'}</th><th>+/-</th></tr></thead>
-            <tbody>{st.map((s) => <tr key={s.player}><td>{s.rank}</td><td>{s.player}</td><td>{s.won}</td><td>{s.points}</td><td>{s.diff > 0 ? `+${s.diff}` : s.diff}</td></tr>)}</tbody>
+            <tbody>{st.map((s) => <tr key={s.player}><td>{s.rank}</td><td>{s.player}</td><td>{s.won}{s.compWon > 0 && t.scoring === 'games' ? <small> +{num(s.compWon)}</small> : null}</td><td>{s.points}{s.comp ? <small> +{num(s.comp)}</small> : null}</td><td>{s.diff > 0 ? `+${s.diff}` : s.diff}</td></tr>)}</tbody>
           </table>
         </section>
       </div>

@@ -85,3 +85,26 @@ describe('deuce options', () => {
     expect(point(s, 1).games).toEqual([0, 1])
   })
 })
+
+describe('several organisers', () => {
+  it('keeps the newest score of every court and the newest settings', async () => {
+    const { mergeTournament, setSets } = await import('../src/lib/padel.js')
+    const t = newTournament({ players: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], courts: 2, rounds: 3, seed: 4 })
+    const one = setSets(t, 0, 0, [[6, 2]])       // organiser 1 enters court 1
+    const two = setSets(t, 0, 1, [[3, 6]])       // organiser 2 enters court 2 at the same time
+    const m = mergeTournament(one, two)
+    expect(m.rounds[0].matches[0].sets).toEqual([[6, 2]])
+    expect(m.rounds[0].matches[1].sets).toEqual([[3, 6]])
+    expect(mergeTournament(two, one)).toEqual(m)
+    // a later correction wins
+    const fix = setSets(one, 0, 0, [[6, 4]])
+    expect(mergeTournament(m, fix).rounds[0].matches[0].sets).toEqual([[6, 4]])
+    // settings changed by one organiser are kept, the other one's new score too
+    const renamed = editTournament(one, { name: 'Friday' })
+    const scored = setSets(two, 1, 0, [[6, 5]])
+    const both = mergeTournament(scored, renamed)
+    expect(both.name).toBe('Friday')
+    expect(both.rounds[0].matches[1].sets).toEqual([[3, 6]])
+    expect(both.rounds[1].matches[0].sets).toEqual([[6, 5]])
+  })
+})
