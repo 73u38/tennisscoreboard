@@ -62,7 +62,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 76 unit tests (scoring rules, tournament scheduler, groups & bracket, standings, ratings)
+npm test           # 77 unit tests (scoring rules, tournament scheduler, groups & bracket, standings, ratings)
 npm run build      # static build in dist/ (relative paths, deployed to Firebase Hosting, works on any static host)
 ```
 
@@ -72,7 +72,8 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 ### OBS
 1. Add `…/#/overlay?board=main` as a **Browser Source** (it has a transparent background).
 2. Control from the same PC: add `…/#/control` as a **Custom Browser Dock** (shares storage with the source).
-3. Control from a phone: in *Match control → Remote sync* enter a Firebase Realtime Database URL on both devices.
+3. Control from a phone: in *Match control → Remote sync* enter a Firebase Realtime Database URL on the phone, then add the
+   overlay URL shown there to OBS (it carries the database as `&remote=…`, so the OBS source needs no setup).
    Lock the database down with rules — anyone who knows an open URL can change the score.
 
 ## Player ratings (`src/lib/rating.js`)

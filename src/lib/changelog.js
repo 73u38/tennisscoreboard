@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.11.1', date: '2026-12-03', title: 'Overlay fixes', changes: [
+    ['better', 'The overlay opened in a normal browser explains why it is empty when no match is running, with a link to Match control (in OBS it stays transparent)'],
+    ['better', 'With remote sync set, the overlay URL from Match control carries the database, so an OBS Browser Source shows the score without a control dock'],
+  ] },
   { version: '2.11.0', date: '2026-12-03', title: 'Confirm your e-mail', changes: [
     ['new', 'A new account with e-mail and password gets a confirmation link by e-mail; ranked play, sync and confirming results start once the address is confirmed'],
     ['new', 'Send the confirmation e-mail again from the account page; the app notices by itself when you come back after opening the link'],
