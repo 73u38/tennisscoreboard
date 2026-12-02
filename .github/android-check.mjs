@@ -1,5 +1,5 @@
 // Drives the app running on the emulator through the WebView debugging port (debug builds only):
-// creates a 6-player tournament, scores a point live, and checks that the data reached native storage.
+// passes the welcome page, creates a 6-player tournament, scores a point live, and checks that the data reached native storage.
 const targets = await (await fetch('http://127.0.0.1:9222/json')).json()
 const page = targets.find((t) => t.type === 'page')
 if (!page) throw new Error('no WebView page found')
@@ -29,6 +29,9 @@ const result = JSON.parse(await run(`(async () => {
   const until = async (f) => { for (let i = 0; i < 50; i++) { const v = f(); if (v) return v; await wait(200) } throw new Error('not found: ' + f) }
   const button = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent.includes(text))
   const out = { native: window.Capacitor.isNativePlatform(), platform: window.Capacitor.getPlatform() }
+  // a fresh install opens on the welcome page (log in / create account / continue without account)
+  ;(await until(() => button('Continue without account'))).click()
+  out.welcome = true
   await until(() => document.body.innerText.includes('Match control'))
   location.hash = '#/padel'
   const count = await until(() => [...document.querySelectorAll('label')].find((l) => l.textContent.startsWith('Number of players'))?.querySelector('input'))
@@ -47,6 +50,7 @@ const result = JSON.parse(await run(`(async () => {
 })()`))
 check('native platform', result.native, true)
 check('platform', result.platform, 'android')
+check('welcome page first', result.welcome, true)
 check('6 players → 1 court', result.advice, true)
 check('live score after one point', result.points, '15')
 check('saved in native storage', result.saved, true)
