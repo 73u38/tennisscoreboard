@@ -45,7 +45,11 @@ required.
   entered on several phones are merged court by court and appear everywhere live.
 - **Finish tournament**: locks scores, rounds and settings for everybody (checked by the security rules); the owner can
   open it again.
-- Live **leaderboard**, **big-screen view** for the club TV (live court scores + standings), printable schedule.
+- Three ways to play: **Ranked** (4 registered players, official FIP rules, changes the level), **Casual** (Americano /
+  Mexicano) and **Tournament** (group stage + knockout bracket: round of 32 / 16, quarter-finals, semi-finals, final, 3rd place;
+  fixed pairs or pairs drawn from single players; venue, address, automatic schedule with editable times and courts).
+- Live **leaderboard**, **big-screen view** for the club TV (live courts, moving standings, group tables and bracket, champions
+  podium), smooth animations and bottom sheets on phones, printable schedule.
 - Everything is stored in the browser (`localStorage`) — works offline at the court.
 
 **Use it online:** https://73u38.github.io/tennisscoreboard/
@@ -55,7 +59,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 64 unit tests (scoring rules, tournament scheduler, standings, ratings)
+npm test           # 76 unit tests (scoring rules, tournament scheduler, groups & bracket, standings, ratings)
 npm run build      # static build in dist/ (relative paths, deployable to GitHub Pages or any static host)
 ```
 

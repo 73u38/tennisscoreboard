@@ -30,7 +30,7 @@ export function rulesSummary(t) {
 const team = (p) => p.join(' & ')
 export const resultText = (m) => (!m.score ? '' : m.sets ? m.sets.map((s) => s.join('-')).join(', ') : m.score.join(' - '))
 
-function LiveScorer({ t, r, c, onSave, onClose }) {
+export function LiveScorer({ t, r, c, onSave, onClose, title }) {
   useBackButton(onClose)
   useKeepAwake()
   const m = t.rounds[r].matches[c]
@@ -42,7 +42,7 @@ function LiveScorer({ t, r, c, onSave, onClose }) {
   return (
     <div className="ovl" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
-        <div className="modal-head"><b>Round {r + 1} · Court {m.court}</b><button className="link" onClick={onClose}>Close</button></div>
+        <div className="modal-head"><b>{title || `Round ${r + 1} · Court ${m.court}`}</b><button className="link" onClick={onClose}>Close</button></div>
         <ScoreBug match={live} theme="padel" />
         {decisivePoint(live) && <div className="hint">Decisive point — the receiving pair chooses the side to receive.</div>}
         {live.changeEnds && <div className="hint">Change ends.</div>}
@@ -63,7 +63,7 @@ function LiveScorer({ t, r, c, onSave, onClose }) {
   )
 }
 
-function SetInputs({ t, r, c, onSave }) {
+export function SetInputs({ t, r, c, onSave }) {
   const m = t.rounds[r].matches[c]
   const n = Math.max(1, t.rules.bestOf === 2 ? 2 : t.rules.bestOf === 1 ? 1 : (m.sets?.length || 2))
   const fresh = () => Array.from({ length: Math.max(n, m.sets?.length || 0) }, (_, i) => m.sets?.[i] || ['', ''])
@@ -154,6 +154,7 @@ export default function Tournament({ id }) {
       ? { ...x, name: next.name, format: next.format, players: activePlayers(next).length } : x)))
   }
   const mine = isMine(t)
+  const ranked = t.kind === 'ranked'
   // a finished tournament is locked: nobody enters scores any more (the owner can open it again)
   const edit = mine && !t.finished
   const finish = () => {
@@ -186,20 +187,21 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
     if (res === 'copied') { setNote('Standings copied'); setTimeout(() => setNote(''), 1800) }
   }
   return (
-    <div className="tournament">
+    <div className={`tournament ${ranked ? 'is-ranked' : ''}`}>
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {t.courts} court(s) · {rulesSummary(t)}{t.rated ? ' · rated' : ''}</div>
+          <div className="muted">{ranked ? <>Ranked match{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · {rulesSummary(t)}</>
+            : <>{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {t.courts} court(s) · {rulesSummary(t)}{t.rated ? ' · rated' : ''}</>}</div>
         </div>
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
-          {edit && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
-          {edit && <button onClick={finish}>🏁 Finish tournament</button>}
+          {edit && !ranked && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
+          {edit && <button onClick={finish}>🏁 {ranked ? 'Finish match' : 'Finish tournament'}</button>}
           {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>👥 Organisers</button>}
           <button onClick={() => openLink(t.name, tournamentLink(t.id))}>🔗 Share link</button>
           <button onClick={() => setCard({ data: tournamentCard(t, st), url: t.owner ? tournamentLink(t.id) : null })}>🖼 Result card</button>
-          <button onClick={share}>{note || '↗ Share standings'}</button>
+          {!ranked && <button onClick={share}>{note || '↗ Share standings'}</button>}
           {!isNative && <button onClick={() => window.print()}>🖨 Print</button>}
         </div>
       </div>
@@ -224,7 +226,7 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
           <div className="courts">
             {round.matches.map((m, c) => (
               <div key={c} className={`court ${m.score ? 'scored' : ''}`}>
-                <div className="court-head">Court {m.court}{m.live && m.live.winner === null ? <span className="live">LIVE</span> : null}</div>
+                <div className="court-head">{ranked ? 'Ranked match' : `Court ${m.court}`}{m.live && m.live.winner === null ? <span className="live">LIVE</span> : null}</div>
                 <div className={`team ${m.result === 0 ? 'win' : ''}`}>{team(m.a)}</div>
                 <div className="vs">vs</div>
                 <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>
@@ -253,7 +255,7 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
         </>
       )}
       {(tab === 'standings' || true) && (
-        <div className={tab === 'standings' ? '' : 'print-only'}>
+        <div className={`t-standings ${tab === 'standings' ? '' : 'print-only'}`}>
           <h2>Standings</h2>
           <Standings t={t} rows={st} />
         </div>

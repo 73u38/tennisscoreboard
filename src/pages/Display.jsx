@@ -6,6 +6,8 @@ import { useShared } from '../lib/store.js'
 import { followTournament, tournamentLink, useAccount } from '../lib/cloud.js'
 import { useFlip } from '../lib/motion.js'
 import { rulesSummary } from './Tournament.jsx'
+import { matchLabel, playable, podium, resolve, teamName, timeline } from '../lib/cup.js'
+import { Bracket, GroupTables } from '../components/CupParts.jsx'
 
 const sign = (x) => (x > 0 ? `+${num(x)}` : num(x))
 const pad = (n) => String(n).padStart(2, '0')
@@ -119,6 +121,7 @@ export default function Display({ id }) {
   useKeepAwake()
   useFollow(id, t)
   if (!t) return <div className="dx"><div className="dx-empty">Tournament not found</div></div>
+  if (t.kind === 'cup') return <CupDisplay t={t} id={id} clock={clock} />
   const cur = t.rounds.findIndex((r) => !roundComplete(r))
   const ri = cur === -1 ? t.rounds.length - 1 : cur
   const round = t.rounds[ri]
@@ -158,6 +161,60 @@ export default function Display({ id }) {
       </main>
       <footer className="dx-foot">
         <span>{!t.finished && round.byes.length > 0 ? <>Sitting out: <b>{round.byes.join(', ')}</b></> : t.finished ? 'Thanks for playing!' : ''}</span>
+        <span>{t.owner ? <>Follow live: <b>{tournamentLink(id).replace(/^https?:\/\//, '')}</b></> : 'Viborix'}</span>
+      </footer>
+    </div>
+  )
+}
+const BOARD_SECONDS = 15
+
+/** Big screen of a tournament with groups and bracket: courts now and next, group tables / bracket (alternating), schedule. */
+function CupDisplay({ t, id, clock }) {
+  const rt = resolve(t)
+  const tl = timeline(t)
+  const hasGroups = t.groups.length > 0
+  const koKnown = rt.rounds.some((r) => r.stage !== 'group' && r.matches.some((m) => playable(m)))
+  const views = [hasGroups && 'groups', rt.rounds.some((r) => r.stage !== 'group') && 'bracket'].filter(Boolean)
+  const [tick, setTick] = useState(0)
+  useEffect(() => { const i = setInterval(() => setTick((x) => x + 1), BOARD_SECONDS * 1000); return () => clearInterval(i) }, [])
+  // groups first; once the knockout pairs are known the bracket is shown more often
+  const view = views.length < 2 ? views[0] : koKnown ? (tick % 3 === 0 ? 'groups' : 'bracket') : (tick % 3 === 2 ? 'bracket' : 'groups')
+  const live = tl.filter((x) => x.m.live && x.m.live.winner === null)
+  const next = tl.filter((x) => !x.m.score && !(x.m.live && x.m.live.winner === null) && playable(x.m))
+  const courts = [...live, ...next].slice(0, Math.max(2, Math.min(6, t.courts || 2)))
+  const upcoming = tl.filter((x) => !x.m.score).slice(courts.length, courts.length + 8)
+  const done = tl.filter((x) => x.m.score).length
+  const stage = (rt.rounds.find((r) => r.matches.some((m) => !m.bye && !m.score)) || rt.rounds.at(-1))?.name
+  const top = podium(t)
+  const cols = courts.length <= 2 ? 1 : 2
+  return (
+    <div className={`dx dx-cup ${t.finished ? 'final' : ''}`}>
+      <header className="dx-top">
+        {isNative && <a className="dx-back" href={`#/padel/${id}`}>{'\u2039'}</a>}
+        <img className="dx-logo" src="./favicon.svg" alt="" />
+        <div className="dx-title"><h1>{t.name}</h1><span>{[t.venue, t.date && new Date(`${t.date}T00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })].filter(Boolean).join(' \u00B7 ') || rulesSummary(t)}</span></div>
+        <div className="dx-status">
+          {t.finished ? <b className="dx-pill final">Final results</b> : live.length ? <b className="dx-pill live"><i />Live</b> : null}
+          {!t.finished && stage && <b className="dx-pill">{stage}</b>}
+        </div>
+        {clock}
+      </header>
+      <div className="dx-progress one"><span><i style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /></span></div>
+      <main className="dx-main">
+        {t.finished || (top.length && !courts.length) ? <Podium rows={top.map((x) => ({ player: x.name, rank: x.rank }))} sub={(s) => (s.rank === 1 ? 'Champions' : s.rank === 2 ? 'Runner-up' : 'Third place')} />
+          : (
+            <section className="dx-courts" style={{ '--cols': cols }}>
+              {courts.map(({ m }) => <Court key={m.id} m={m} label={`${matchLabel(t, m)}${m.court ? ` \u00B7 Court ${m.court}` : ''}${m.time && !(m.live && m.live.winner === null) ? ` \u00B7 ${m.time}` : ''}`} />)}
+              {!courts.length && <div className="dx-court next"><div className="dx-court-head"><span>Waiting for the next pairs</span></div></div>}
+            </section>
+          )}
+        <section className="dx-board dx-cupboard" key={view}>
+          <div className="dx-tabs">{views.map((v) => <span key={v} className={v === view ? 'on' : ''}>{v === 'groups' ? 'Groups' : 'Bracket'}</span>)}</div>
+          {view === 'groups' ? <GroupTables t={rt} compact /> : <Bracket t={rt} />}
+        </section>
+      </main>
+      <footer className="dx-foot dx-ticker">
+        <span>{upcoming.length ? <>Next: {upcoming.slice(0, 4).map(({ m }) => <b key={m.id}>{m.time || ''} {matchLabel(t, m)}{m.a && m.b ? `: ${teamName(m.a)} vs ${teamName(m.b)}` : ''}</b>)}</> : t.address ? <>{'\uD83D\uDCCD'} <b>{t.venue} {t.address}</b></> : ''}</span>
         <span>{t.owner ? <>Follow live: <b>{tournamentLink(id).replace(/^https?:\/\//, '')}</b></> : 'Viborix'}</span>
       </footer>
     </div>

@@ -17,7 +17,7 @@ export default function Tournaments() {
   const [history] = useShared('matches', [])
   const [f, setF] = useState({ name: 'Weekly Americano', format: 'americano', count: 8, names: Array(8).fill(''),
     courts: idealCourts(8), courtsAuto: true, rounds: '', scoring: 'games', rules: { ...PRESETS.race6, superTo: 10 },
-    pointsPerMatch: 24, rated: accounts.length >= 4, online: true, compensation: 'average' })
+    pointsPerMatch: 24, rated: false, online: true, compensation: 'average' })
   const [paste, setPaste] = useState(null)
   const [err, setErr] = useState('')
   const n = f.count
@@ -56,7 +56,7 @@ export default function Tournaments() {
         profiles: f.rated ? Object.fromEntries(entry.map((x) => [x, account(x).id])) : null })
       if (me.user && (f.rated || f.online)) t.owner = me.user.uid
       writeLocal(`tournament:${t.id}`, t)
-      setList([{ id: t.id, name: t.name, format: t.format, players: t.players.length, createdAt: t.createdAt, owner: t.owner }, ...list])
+      setList([{ id: t.id, name: t.name, format: t.format, kind: 'casual', players: t.players.length, createdAt: t.createdAt, owner: t.owner }, ...list])
       queueTournament(t)
       go(`/padel/${t.id}`)
     } catch (e) { setErr(e.message) }
@@ -71,7 +71,8 @@ export default function Tournaments() {
   return (
     <div className="tournaments">
       <div className="panel">
-        <h2>New padel tournament</h2>
+        <h2>New casual tournament</h2>
+        <p className="muted">Americano / Mexicano for any number of players: rotating partners, fair sit-outs, live leaderboard. Casual play does not change ratings — use <a href="#/ranked">Ranked play</a> for that.</p>
         <div className="row">
           <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label>Format
@@ -107,8 +108,6 @@ export default function Tournaments() {
             </select>
           </label>
         </div>
-        <label className="check"><input type="checkbox" checked={f.rated} onChange={(e) => setF({ ...f, rated: e.target.checked })} />
-          Rated — results change the players’ ratings (every player must be registered)</label>
         {me.user && <label className="check"><input type="checkbox" checked={f.rated || f.online} disabled={f.rated} onChange={(e) => setF({ ...f, online: e.target.checked })} />
           Online — everybody can watch names and scores in the app, also without an account{f.rated ? ' (rated tournaments are always online)' : ''}</label>}
         <div className="names-head">
@@ -149,9 +148,9 @@ export default function Tournaments() {
         <button className="primary" onClick={create}>Create tournament</button>
       </div>
       <div className="panel">
-        <h2>Tournaments</h2>
-        {!list.length && <p className="muted">None yet.</p>}
-        {list.map((t) => {
+        <h2>Casual tournaments</h2>
+        {!list.some((t) => !t.kind || t.kind === 'casual') && <p className="muted">None yet.</p>}
+        {list.filter((t) => !t.kind || t.kind === 'casual').map((t) => {
           const full = readLocal(`tournament:${t.id}`)
           return (
             <div key={t.id} className="t-item">

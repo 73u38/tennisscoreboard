@@ -340,8 +340,9 @@ export function parseTournament(id, d) {
     const t = JSON.parse(d.json)
     const names = new Set(t.players)
     const ok = Array.isArray(t.players) && Array.isArray(t.rounds) && t.players.every((p) => typeof p === 'string')
-      && t.rounds.every((r) => Array.isArray(r.byes) && Array.isArray(r.matches) && r.matches.every((m) => [m.a, m.b].every((x) => Array.isArray(x)
-        && x.length === 2 && x.every((p) => names.has(p)))))
+      && t.rounds.every((r) => Array.isArray(r.byes) && Array.isArray(r.matches) && r.matches.every((m) => [m.a, m.b].every((x) => (x === null && Array.isArray(m.src)) || (Array.isArray(x)
+        && x.length === 2 && x.every((p) => names.has(p))))))
+      && (t.kind !== 'cup' || (Array.isArray(t.teams) && Array.isArray(t.groups) && t.teams.every((x) => Array.isArray(x.players) && x.players.every((p) => names.has(p)))))
     return ok && t.id === id ? { ...t, owner: d.owner, shared: !!d.shared } : null
   } catch { return null }
 }
@@ -412,7 +413,7 @@ async function doSync() {
     const t = parseTournament(s.id, d)
     if (!t) continue
     writeLocal(`tournament:${s.id}`, t)
-    const row = { id: t.id, name: t.name, format: t.format, players: t.players.length, createdAt: t.createdAt, owner: t.owner }
+    const row = { id: t.id, name: t.name, format: t.format, kind: t.kind, players: t.players.length, createdAt: t.createdAt, owner: t.owner }
     list = list.some((x) => x.id === t.id) ? list.map((x) => (x.id === t.id ? row : x)) : [row, ...list]
   }
   writeLocal('cloud.stamps', stamps)
@@ -478,7 +479,7 @@ export async function joinTournament(tid, token) {
     }
   } catch (e) { throw fail(e) }
   writeLocal(`tournament:${tid}`, t)
-  const row = { id: t.id, name: t.name, format: t.format, players: t.players.length, createdAt: t.createdAt, owner: t.owner }
+  const row = { id: t.id, name: t.name, format: t.format, kind: t.kind, players: t.players.length, createdAt: t.createdAt, owner: t.owner }
   const list = readLocal('tournaments', [])
   writeLocal('tournaments', list.some((x) => x.id === tid) ? list.map((x) => (x.id === tid ? row : x)) : [row, ...list])
   return t

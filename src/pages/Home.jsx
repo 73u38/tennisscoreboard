@@ -8,8 +8,8 @@ export default function Home() {
       <section className="hero">
         <h1>Viborix</h1>
         <p className="tagline">Tennis & padel scoreboard and tournaments</p>
-        <p>Keep score from a phone or laptop, show a live score bug in OBS, and run social padel tournaments
-          (Americano & Mexicano) with automatic rotation and a live leaderboard. No account, no server — everything runs
+        <p>Keep score from a phone or laptop, show a live score bug in OBS, play ranked matches, casual Americano / Mexicano
+          sessions and real tournaments with groups and a knockout bracket. No account, no server — everything runs
           in the browser.</p>
       </section>
       <div className="tiles">
@@ -22,10 +22,20 @@ export default function Home() {
           <h2>📺 Overlay</h2>
           <p>Transparent score bug for OBS / streaming with 5 themes. Updates instantly from the control panel.</p>
         </a>}
-        <a className="tile" href="#/padel">
-          <h2>🏆 Padel tournaments</h2>
+        <a className="tile mode ranked" href="#/ranked">
+          <h2>⚔️ Ranked play</h2>
+          <p>Four players, official FIP rules (best of 3, tiebreak 6-6, Star Point). The result moves your level — like
+            the competitive matches you know from the big padel apps.</p>
+        </a>
+        <a className="tile mode casual" href="#/padel">
+          <h2>🎉 Casual play</h2>
           <p>Americano (rotating partners) and Mexicano (pairings by ranking) for any number of players and courts,
             fair sit-outs, big-screen leaderboard.</p>
+        </a>
+        <a className="tile mode cup" href="#/cup">
+          <h2>🏆 Tournament</h2>
+          <p>Group stage and knockout bracket (round of 32 / 16, quarter-finals, semi-finals, final) with schedule,
+            venue and match times — bracket on the big screen.</p>
         </a>
         <a className="tile" href="#/live">
           <h2>📡 Live tournaments</h2>

@@ -66,6 +66,8 @@ Dua akun sekaligus di satu PC: buka `http://localhost:5173` dan `http://helper.l
 ```
 src/lib/scoring.js    mesin skor tenis/padel (deuce, golden point, Star Point FIP, tiebreak, super tiebreak)
 src/lib/padel.js      Americano / Mexicano: jadwal, skor, klasemen + kompensasi, edit turnamen, gabung perubahan antar organiser
+src/lib/cup.js        Tournament: grup (round robin), bracket gugur, jadwal jam & lapangan, juara
+src/lib/motion.js     animasi klasemen (baris bergeser ke posisi baru)
 src/lib/rating.js     rating 0,5–7, kalibrasi, konfirmasi skor oleh 4 pemain
 src/lib/cloud.js      Firebase: akun, login Google (web + Android/iOS), sinkron, link share, co-organiser
 src/lib/card.js       kartu hasil 1080×1350 untuk Instagram dll.
@@ -89,6 +91,19 @@ android/, ios/        proyek Capacitor; jangan diedit manual kecuali konfigurasi
 - **App Store**: Apple mewajibkan "Sign in with Apple" bila ada login Google (perlu akun Apple Developer).
 
 ## 6. Fitur turnamen penting
+
+- **Tiga mode** (menu atas): **Ranked** (`#/ranked`) = 1 match 4 pemain terdaftar, aturan FIP tetap (best of 3, tiebreak 6-6,
+  Star Point), selalu dihitung rating setelah dikonfirmasi ke-4 pemain — satu-satunya yang mengubah level. **Casual** (`#/padel`)
+  = Americano / Mexicano (tidak lagi mengubah rating; turnamen rated lama tetap di riwayat). **Tournament** (`#/cup`) = grup +
+  bracket. Semua disimpan sebagai dokumen turnamen yang sama (`t.kind` = `ranked` / `cup`, kosong = casual), jadi online,
+  co-organiser, gabung skor dari beberapa HP dan *Finish* berlaku untuk ketiganya.
+- **Tournament**: peserta pasangan tetap, atau pemain perorangan yang dipasangkan aplikasi (acak / urutan). Grup diisi
+  *snake* (A B C D D C B A) menurut urutan unggulan; juara grup ketemu runner-up grup lain; kalau jumlah lolos bukan 2ⁿ,
+  unggulan teratas dapat *bye*. Match gugur menyimpan asalnya (`src`), pasangan diisi otomatis oleh `resolve()` setelah grup
+  selesai. Jadwal otomatis (jam mulai, menit per match, jumlah lapangan); jam/lapangan yang diketik manual tidak ditimpa
+  kecuali dicentang. Venue + alamat (link Google Maps) + tanggal tampil di halaman, link publik dan big screen.
+- **Big screen** (`📺`): Casual = lapangan ronde ini + klasemen bergerak + podium; Tournament = lapangan yang sedang/akan main,
+  tabel grup dan bracket bergantian tiap 15 detik, jadwal berikutnya, podium juara.
 
 - **Kompensasi main lebih sedikit**: pemain yang main lebih sedikit (karena giliran istirahat / masuk belakangan) mendapat
   rata-ratanya sendiri per pertandingan yang tidak dimainkan (poin; mode games juga menang & selisih). Bisa dimatikan di

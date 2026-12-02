@@ -196,7 +196,8 @@ let last = 0
 /** Strictly increasing time stamp (two changes in the same millisecond stay in order). */
 export const stamp = () => { last = Math.max(Date.now(), last + 1); return last }
 
-const same = (x, y) => x && y && x.a.join() === y.a.join() && x.b.join() === y.b.join()
+// cup matches have an id (their pairs may not be known yet); social matches are the same match when the players are
+const same = (x, y) => x && y && (x.id || y.id ? x.id === y.id : x.a.join() === y.a.join() && x.b.join() === y.b.join())
 
 export function mergeTournament(local, remote) {
   if (!remote) return local

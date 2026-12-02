@@ -1,5 +1,12 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.8.0', date: '2026-12-02', title: 'Ranked, Casual & Tournament', changes: [
+    ['new', 'Ranked play: a match of 4 registered players with the official FIP rules (best of 3, tiebreak 6-6, Star Point); only ranked matches change the level'],
+    ['new', 'Tournament: group stage and knockout bracket (round of 32 / 16, quarter-finals, semi-finals, final, 3rd place) with fixed pairs or pairs drawn from single players'],
+    ['new', 'Tournament schedule: venue, address (Google Maps), date, automatic match times and courts, every time and court can be changed'],
+    ['new', 'Big screen for tournaments: courts now and next, group tables and bracket in turn, upcoming matches, champions podium'],
+    ['better', 'Casual play (Americano / Mexicano) no longer changes ratings; earlier rated tournaments stay in the history'],
+  ] },
   { version: '2.7.0', date: '2026-12-02', title: 'Big screen & motion', changes: [
     ['new', 'New big screen for the club TV: large courts with live points and serve, leaderboard with rank movement, round progress, clock and a champions podium when the tournament is finished'],
     ['better', 'Smooth animations: pages, cards, score changes and standings that slide to their new place'],

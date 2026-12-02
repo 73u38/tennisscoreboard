@@ -6,6 +6,7 @@ import ScoreBug from '../components/ScoreBug.jsx'
 import { tournamentLink, watchBoard, watchTournament } from '../lib/cloud.js'
 import { activePlayers, roundComplete, standings } from '../lib/padel.js'
 import { resultText, rulesSummary } from './Tournament.jsx'
+import { CupView } from './Cup.jsx'
 
 function useWatch(watch, id) {
   const [value, setValue] = useState(undefined)
@@ -39,6 +40,7 @@ export function ViewTournament({ id, r, c }) {
   const [sel, setSel] = useState(null)
   const [card, setCard] = useState(null)
   if (!t) return <Missing value={t} />
+  if (t.kind === 'cup') return <CupView t={t} />
   if (r !== undefined) {
     const m = t.rounds[r]?.matches[c]
     if (!m) return <Missing value={null} />
