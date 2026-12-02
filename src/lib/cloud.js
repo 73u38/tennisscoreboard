@@ -276,8 +276,8 @@ async function upload(id) {
     // finished online: only the owner may still write (to open it again); the others take the online version
     if (remote?.finished && s.data().finished && t.owner !== state.user.uid) { t = remote; return }
     const members = [...new Set([...Object.values(t.profiles || {}), ...Object.values(sent).flatMap((x) => { const m = JSON.parse(x); return [...m.a, ...m.b] })])]
-    tx.set(ref, { owner: t.owner, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared, finished: !!t.finished,
-      updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
+    tx.set(ref, { owner: t.owner, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared,
+      ...(t.finished ? { finished: true } : {}), updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
   })
   if (JSON.stringify(t) !== JSON.stringify(local) && JSON.stringify(readLocal(`tournament:${id}`)) === JSON.stringify(local)) writeLocal(`tournament:${id}`, t)
   const s = await F.getDoc(ref)
