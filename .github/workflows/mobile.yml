@@ -36,9 +36,9 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           {
             echo "storeFile=$RUNNER_TEMP/release.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "storePassword=${KEYSTORE_PASSWORD//\\/\\\\}"
             echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyPassword=${KEY_PASSWORD//\\/\\\\}"
           } > android/keystore.properties
           echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
       - run: ./gradlew assembleDebug bundleRelease --no-daemon
