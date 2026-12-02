@@ -13,8 +13,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
@@ -25,7 +25,7 @@ jobs:
       - run: npx cap sync android
       - run: ./gradlew assembleDebug bundleRelease --no-daemon
         working-directory: android
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: viborix-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -43,15 +43,15 @@ jobs:
           target: google_apis
           profile: pixel_6
           script: bash .github/android-smoke.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with: { name: screenshot-android, path: android-home.png }
 
   ios:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
@@ -64,13 +64,13 @@ jobs:
           -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
           -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - run: ditto -c -k --keepParent ios/App/build/Build/Products/Debug-iphonesimulator/App.app viborix-ios-simulator.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: viborix-ios-simulator
           path: viborix-ios-simulator.zip
           if-no-files-found: error
       - name: Install and launch on an iPhone simulator
         run: bash .github/ios-smoke.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with: { name: screenshot-ios, path: ios-home.png }
