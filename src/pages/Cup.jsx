@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Bracket, GroupTables } from '../components/CupParts.jsx'
 import Organisers from '../components/Organisers.jsx'
+import ScreenRemote from '../components/ScreenRemote.jsx'
 import ShareLink from '../components/ShareLink.jsx'
 import { flush, isMine, isOwner, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
 import { editCup, matchLabel, playable, podium, resolve, schedule, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
@@ -43,6 +44,7 @@ export default function Cup({ id }) {
   const [link, setLink] = useState(null)
   const [err, setErr] = useState('')
   const [onlyOpen, setOnlyOpen] = useState(false)
+  const [remote, setRemote] = useState(false)
   if (!t) return <div className="panel">Tournament not found on this device. <a href="#/cup">Back</a></div>
   const rt = resolve(t)
   const mine = isMine(t)
@@ -81,6 +83,7 @@ export default function Cup({ id }) {
         </div>
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
+          {mine && <button onClick={() => setRemote(true)}>🎮 Remote screen</button>}
           {edit && <button onClick={() => setInfo(!info)}>✏️ Venue & date</button>}
           {edit && <button onClick={() => setPlan(!plan)}>🕘 Schedule</button>}
           {edit && <button onClick={finish}>🏁 Finish tournament</button>}
@@ -153,6 +156,7 @@ export default function Cup({ id }) {
       {tab === 'bracket' && <div className="scroll"><Bracket t={rt} onOpen={edit ? openScore : undefined} /></div>}
       {live && edit && <LiveScorer t={rt} r={live[0]} c={live[1]} title={matchLabel(t, rt.rounds[live[0]].matches[live[1]])} onSave={setT} onClose={() => setLive(null)} />}
       {team2 && <Organisers t={t} onClose={() => setTeam2(false)} />}
+      {remote && <ScreenRemote t={t} onClose={() => setRemote(false)} />}
       {link && <ShareLink {...link} onClose={() => setLink(null)} />}
     </div>
   )

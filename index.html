@@ -27,7 +27,7 @@
       @keyframes boot-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
       @media (prefers-reduced-motion: reduce) { #boot img, #boot .boot-bar i { animation: none; } }
     </style>
-    <script>if (/^#\/(overlay|padel\/[^/]+\/display)/.test(location.hash)) document.getElementById('boot').remove()</script>
+    <script>if (/^#\/(overlay|tv|padel\/[^/]+\/display)/.test(location.hash)) document.getElementById('boot').remove()</script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

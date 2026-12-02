@@ -43,6 +43,9 @@ required.
   missing match; can be switched off per tournament.
 - **Co-organisers**: an invitation link (7 days) lets more people run an online tournament from their own phones; scores
   entered on several phones are merged court by court and appear everywhere live.
+- **Remote screen** (🎮): open `#/tv` on the TV browser, type the 6-character code from the app, then choose on the phone what the
+  TV shows (automatic, courts, standings, groups, bracket, schedule, podium). Works for online tournaments; offline it controls a
+  big screen window on the same device.
 - **Finish tournament**: locks scores, rounds and settings for everybody (checked by the security rules); the owner can
   open it again.
 - Three ways to play: **Ranked** (4 registered players, official FIP rules, changes the level), **Casual** (Americano /

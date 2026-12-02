@@ -18,6 +18,7 @@ import Ranked from './pages/Ranked.jsx'
 import Cups from './pages/Cups.jsx'
 import Cup from './pages/Cup.jsx'
 import About from './pages/About.jsx'
+import Tv, { TvCode } from './pages/Tv.jsx'
 import { readLocal, writeLocal } from './lib/store.js'
 import { isNative, useBackButton } from './lib/native.js'
 
@@ -118,7 +119,10 @@ export default function App() {
   const skip = skipped && readLocal('welcome.skip')
   if (path === '/overlay') return <Overlay query={query} />
   const m = path.match(/^\/padel\/([^/]+)(\/display)?$/)
-  if (m && m[2]) return <Display id={m[1]} />
+  if (m && m[2]) return <Display id={m[1]} code={query.remote} />
+  if (path === '/tv') return <TvCode />
+  const tv = path.match(/^\/tv\/([A-Z0-9]{6})$/)
+  if (tv) return <Tv key={tv[1]} code={tv[1]} />
   const v = path.match(/^\/view\/([A-Za-z0-9]+)(?:\/(\d+)\/(\d+))?$/)
   const lv = path.match(/^\/live\/([A-Za-z0-9]+)$/)
   const pl = path.match(/^\/players\/([^/]+)$/)

@@ -8,6 +8,7 @@ import { useFlip } from '../lib/motion.js'
 import { rulesSummary } from './Tournament.jsx'
 import { matchLabel, playable, podium, resolve, teamName, timeline } from '../lib/cup.js'
 import { Bracket, GroupTables } from '../components/CupParts.jsx'
+import { useScreenView } from '../components/ScreenRemote.jsx'
 
 const sign = (x) => (x > 0 ? `+${num(x)}` : num(x))
 const pad = (n) => String(n).padStart(2, '0')
@@ -115,13 +116,15 @@ export function useFollow(id, t) {
 }
 
 // Big-screen view for the club TV / projector: courts of the current round with live points, leaderboard, final podium.
-export default function Display({ id }) {
+export default function Display({ id, code }) {
   const [t] = useShared(`tournament:${id}`, null)
+  // what to show: chosen from the organiser's phone (Remote screen), otherwise automatic
+  const view = useScreenView(id, code)
   const clock = useClock()
   useKeepAwake()
   useFollow(id, t)
   if (!t) return <div className="dx"><div className="dx-empty">Tournament not found</div></div>
-  if (t.kind === 'cup') return <CupDisplay t={t} id={id} clock={clock} />
+  if (t.kind === 'cup') return <CupDisplay t={t} id={id} clock={clock} view={view} />
   const cur = t.rounds.findIndex((r) => !roundComplete(r))
   const ri = cur === -1 ? t.rounds.length - 1 : cur
   const round = t.rounds[ri]
@@ -150,14 +153,14 @@ export default function Display({ id }) {
           return <span key={i} className={i === ri && !t.finished ? 'now' : ''}><i style={{ width: `${f * 100}%` }} /></span>
         })}
       </div>
-      <main className="dx-main">
-        {t.finished ? <Podium rows={st} sub={(s) => (games ? `${num(s.won)} W \u00B7 ${sign(s.diff)}` : `${num(s.points)} pts`)} />
+      <main className={`dx-main ${view !== 'auto' ? 'solo' : ''}`} key={view}>
+        {view === 'standings' ? null : t.finished || view === 'podium' ? <Podium rows={st} sub={(s) => (games ? `${num(s.won)} W \u00B7 ${sign(s.diff)}` : `${num(s.points)} pts`)} />
           : (
-            <section className="dx-courts" style={{ '--cols': cols }} key={ri}>
+            <section className="dx-courts" style={{ '--cols': view === 'courts' ? Math.min(n, n <= 2 ? n : 3) : cols }} key={ri}>
               {round.matches.map((m) => <Court key={m.court} m={m} />)}
             </section>
           )}
-        <Board t={t} rows={st} />
+        {(view === 'auto' || view === 'standings') && <Board t={t} rows={st} />}
       </main>
       <footer className="dx-foot">
         <span>{!t.finished && round.byes.length > 0 ? <>Sitting out: <b>{round.byes.join(', ')}</b></> : t.finished ? 'Thanks for playing!' : ''}</span>
@@ -169,7 +172,7 @@ export default function Display({ id }) {
 const BOARD_SECONDS = 15
 
 /** Big screen of a tournament with groups and bracket: courts now and next, group tables / bracket (alternating), schedule. */
-function CupDisplay({ t, id, clock }) {
+function CupDisplay({ t, id, clock, view: pick = 'auto' }) {
   const rt = resolve(t)
   const tl = timeline(t)
   const hasGroups = t.groups.length > 0
@@ -178,7 +181,8 @@ function CupDisplay({ t, id, clock }) {
   const [tick, setTick] = useState(0)
   useEffect(() => { const i = setInterval(() => setTick((x) => x + 1), BOARD_SECONDS * 1000); return () => clearInterval(i) }, [])
   // groups first; once the knockout pairs are known the bracket is shown more often
-  const view = views.length < 2 ? views[0] : koKnown ? (tick % 3 === 0 ? 'groups' : 'bracket') : (tick % 3 === 2 ? 'bracket' : 'groups')
+  const auto = views.length < 2 ? views[0] : koKnown ? (tick % 3 === 0 ? 'groups' : 'bracket') : (tick % 3 === 2 ? 'bracket' : 'groups')
+  const view = pick === 'groups' && hasGroups ? 'groups' : pick === 'bracket' && views.includes('bracket') ? 'bracket' : auto
   const live = tl.filter((x) => x.m.live && x.m.live.winner === null)
   const next = tl.filter((x) => !x.m.score && !(x.m.live && x.m.live.winner === null) && playable(x.m))
   const courts = [...live, ...next].slice(0, Math.max(2, Math.min(6, t.courts || 2)))
@@ -200,23 +204,40 @@ function CupDisplay({ t, id, clock }) {
         {clock}
       </header>
       <div className="dx-progress one"><span><i style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /></span></div>
-      <main className="dx-main">
-        {t.finished || (top.length && !courts.length) ? <Podium rows={top.map((x) => ({ player: x.name, rank: x.rank }))} sub={(s) => (s.rank === 1 ? 'Champions' : s.rank === 2 ? 'Runner-up' : 'Third place')} />
+      <main className={`dx-main ${pick !== 'auto' ? 'solo' : ''}`} key={pick}>
+        {pick === 'schedule' ? <Schedule t={t} rows={tl.filter((x) => !x.m.score).slice(0, 14)} />
+          : pick === 'groups' || pick === 'bracket' ? null
+          : pick === 'podium' && !top.length ? <div className="dx-court next"><div className="dx-court-head"><span>The podium appears when the final is played</span></div></div>
+          : t.finished || pick === 'podium' || (top.length && !courts.length) ? <Podium rows={top.map((x) => ({ player: x.name, rank: x.rank }))} sub={(s) => (s.rank === 1 ? 'Champions' : s.rank === 2 ? 'Runner-up' : 'Third place')} />
           : (
             <section className="dx-courts" style={{ '--cols': cols }}>
               {courts.map(({ m }) => <Court key={m.id} m={m} label={`${matchLabel(t, m)}${m.court ? ` \u00B7 Court ${m.court}` : ''}${m.time && !(m.live && m.live.winner === null) ? ` \u00B7 ${m.time}` : ''}`} />)}
               {!courts.length && <div className="dx-court next"><div className="dx-court-head"><span>Waiting for the next pairs</span></div></div>}
             </section>
           )}
-        <section className="dx-board dx-cupboard" key={view}>
+        {(pick === 'auto' || pick === 'groups' || pick === 'bracket') && <section className="dx-board dx-cupboard" key={view}>
           <div className="dx-tabs">{views.map((v) => <span key={v} className={v === view ? 'on' : ''}>{v === 'groups' ? 'Groups' : 'Bracket'}</span>)}</div>
-          {view === 'groups' ? <GroupTables t={rt} compact /> : <Bracket t={rt} />}
-        </section>
+          {view === 'groups' ? <GroupTables t={rt} compact={pick === 'auto'} /> : <Bracket t={rt} />}
+        </section>}
       </main>
       <footer className="dx-foot dx-ticker">
         <span>{upcoming.length ? <>Next: {upcoming.slice(0, 4).map(({ m }) => <b key={m.id}>{m.time || ''} {matchLabel(t, m)}{m.a && m.b ? `: ${teamName(m.a)} vs ${teamName(m.b)}` : ''}</b>)}</> : t.address ? <>{'\uD83D\uDCCD'} <b>{t.venue} {t.address}</b></> : ''}</span>
         <span>{t.owner ? <>Follow live: <b>{tournamentLink(id).replace(/^https?:\/\//, '')}</b></> : 'Viborix'}</span>
       </footer>
     </div>
+  )
+}
+/** Full-screen schedule of the next matches (Remote screen → Schedule). */
+function Schedule({ t, rows }) {
+  return (
+    <section className="dx-board dx-schedule">
+      <div className="dx-tabs"><span className="on">Schedule</span></div>
+      {rows.length ? rows.map(({ m }) => (
+        <div key={m.id} className={`dx-sched-row ${m.live && m.live.winner === null ? 'live' : ''}`}>
+          <b>{m.time || '–'}</b><span>{m.court ? `Court ${m.court}` : ''}</span><span>{matchLabel(t, m)}</span>
+          <span>{m.a && m.b ? `${teamName(m.a)} vs ${teamName(m.b)}` : 'to be decided'}</span>
+        </div>
+      )) : <div className="dx-sched-row"><span>All matches are played</span></div>}
+    </section>
   )
 }

@@ -531,6 +531,23 @@ export async function saveBoard(id, value) {
     json: JSON.stringify({ match: value.match, theme: value.theme, title: value.title }) })
 }
 
+// Remote big screen: the organiser's phone chooses what the TV shows. Stored as a board document whose id holds the
+// 6-character code (the TV only reads it, without an account), so no extra security rules are needed.
+const screenDoc = (code) => `viborix-screen-${code}`
+export async function saveScreen(code, value) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error('Log in first')
+  try {
+    await F.setDoc(F.doc(db, 'boards', screenDoc(code)), { owner: state.user.uid, updatedAt: F.serverTimestamp(), json: JSON.stringify({ screen: value }) })
+  } catch (e) { throw fail(e) }
+}
+export async function watchScreen(code, cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'boards', screenDoc(code)), (s) => {
+    try { cb(s.exists() ? JSON.parse(s.data().json).screen || null : null) } catch { cb(null) }
+  }, () => cb(null))
+}
+
 export async function watchBoard(id, cb) {
   const { F, db } = await sdk()
   return F.onSnapshot(F.doc(db, 'boards', id), (s) => {

@@ -8,6 +8,7 @@ import { Votes } from './Confirm.jsx'
 import ShareLink from '../components/ShareLink.jsx'
 import Standings from '../components/Standings.jsx'
 import Organisers from '../components/Organisers.jsx'
+import ScreenRemote from '../components/ScreenRemote.jsx'
 import { SITE, flush, followTournament, isMine, isOwner, matchLink, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
 import { activePlayers, addRound, finishTournament, num, reopenTournament, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
@@ -126,6 +127,7 @@ export default function Tournament({ id }) {
   const [settings, setSettings] = useState(false)
   const [link, setLink] = useState(null)
   const [card, setCard] = useState(null)
+  const [remote, setRemote] = useState(false)
   const [results] = useShared('matches', [])
   const [accounts] = useShared('players', [])
   const me = useAccount()
@@ -196,6 +198,7 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
         </div>
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
+          {mine && <button onClick={() => setRemote(true)}>🎮 Remote screen</button>}
           {edit && !ranked && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
           {edit && <button onClick={finish}>🏁 {ranked ? 'Finish match' : 'Finish tournament'}</button>}
           {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>👥 Organisers</button>}
@@ -261,6 +264,7 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
         </div>
       )}
       {team2 && <Organisers t={t} onClose={() => setTeam2(false)} />}
+      {remote && <ScreenRemote t={t} onClose={() => setRemote(false)} />}
       {settings && <TournamentSettings t={t} onSave={saveSettings} onClose={() => setSettings(false)} />}
       {card && <ResultCard {...card} onClose={() => setCard(null)} />}
       {link && <ShareLink {...link} onClose={() => setLink(null)} />}

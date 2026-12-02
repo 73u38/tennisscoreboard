@@ -493,3 +493,27 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .welcome-actions button { justify-content: center; text-align: center; }
 .hero { text-align: center; } .hero .hero-logo { margin: 0 auto 6px; }
 .about .hero-logo { margin: 0 auto 10px; width: 180px; }
+
+/* 2.9.0: remote big screen */
+.dx-main.solo { grid-template-columns: minmax(0, 1fr); }
+.dx-main.solo .dx-board { animation: rise .45s var(--ease) backwards; }
+.remote-pair { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
+.remote-url { font-size: 15px; overflow-wrap: anywhere; }
+.remote-code { font: 800 44px/1.1 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .18em; color: var(--navy); margin: 4px 0 8px; }
+.remote-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.remote-views button { display: grid; justify-items: center; gap: 6px; padding: 16px 8px; border-radius: 14px; font-weight: 600; }
+.remote-views button span { font-size: 28px; line-height: 1; }
+.remote-views button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tv-pair { display: grid; place-content: center; justify-items: center; gap: 3vh; text-align: center; grid-template-rows: none; font-size: 2.4vh; }
+.tv-pair img { width: min(30vh, 60vw); }
+.tv-pair .remote-code { color: #fff; font-size: 10vh; }
+.tv-pair form { display: flex; gap: 1vw; align-items: end; }
+.tv-pair label { display: grid; gap: 1vh; text-align: left; color: #9fb1c4; }
+.tv-pair input { font: 800 6vh/1 ui-monospace, Consolas, monospace; letter-spacing: .2em; width: 8.5em; text-transform: uppercase; padding: 1vh 1vw; border-radius: 1.2vh; }
+.tv-pair button { font-size: 3vh; padding: 2vh 2.5vw; border-radius: 1.2vh; }
+.tv-pair a { color: #d29d2b; }
+.dx-schedule { display: grid; align-content: start; gap: .9vh; overflow: hidden; }
+.dx-sched-row { display: grid; grid-template-columns: 7vw 8vw 14vw minmax(0, 1fr); gap: 1vw; align-items: center; padding: 1.2vh 1.2vw; border-radius: 1vh;
+  background: var(--card); border: 1px solid var(--edge); font-size: 2.6vh; animation: rise .4s var(--ease) backwards; }
+.dx-sched-row b { color: #d29d2b; font-size: 3vh; } .dx-sched-row span:last-child { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dx-sched-row.live { border-color: #b14a21; box-shadow: 0 0 0 1px #b14a21 inset; }

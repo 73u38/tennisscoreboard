@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.9.0', date: '2026-12-02', title: 'Remote big screen', changes: [
+    ['new', 'Remote screen: the organiser chooses from the phone what the TV shows — automatic, courts & live score, standings, group tables, bracket, schedule or podium'],
+    ['new', 'TV pairing with a 6-character code: open …/#/tv on the TV browser and type the code from the app; no account needed on the TV'],
+    ['new', 'Full-screen schedule of the next matches on the big screen'],
+  ] },
   { version: '2.8.1', date: '2026-12-02', title: 'New logo & app start', changes: [
     ['new', 'New Viborix logo and colours (navy, teal, orange, yellow) in the app, icons, splash screen and big screen'],
     ['new', 'The app opens with a short logo screen, then a welcome page to log in or create an account (or continue without one)'],
