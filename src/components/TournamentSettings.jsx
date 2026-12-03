@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { activePlayers, editTournament, maxCourts, roundStarted } from '../lib/padel.js'
 import { useBackButton } from '../lib/native.js'
-import { newPlayer } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { useShared } from '../lib/store.js'
-import RegisterMissing from './RegisterMissing.jsx'
 import RulesForm from './RulesForm.jsx'
 
 /** Edit a tournament, before or while it is played. */
@@ -18,14 +16,11 @@ export default function TournamentSettings({ t, onSave, onClose }) {
     players: t.players.map((p, i) => ({ id: i, old: p, name: p, active: activePlayers(t).includes(p) })),
   }))
   const [err, setErr] = useState('')
-  const [accounts, setAccounts] = useShared('players', [])
+  const [accounts] = useShared('players', [])
   const pool = accounts.filter((a) => !a.deleted && (t.owner ? a.online : !a.online))
   const account = (name) => pool.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
   // renamed players keep their profile; only newly added names must be registered
   const missing = t.rated ? f.players.filter((p) => !p.old && p.name.trim() && !account(p.name)).map((p) => p.name.trim()) : []
-  const register = (rows) => {
-    try { setAccounts((all) => rows.reduce((acc, [name, start]) => [...acc, newPlayer(name, start, acc)], all)); setErr('') } catch (e) { setErr(e.message) }
-  }
   const n = f.players.filter((p) => p.active).length
   const top = Math.max(1, maxCourts(n))
   const courts = Math.min(Number(f.courts) || 1, top)
@@ -78,7 +73,7 @@ export default function TournamentSettings({ t, onSave, onClose }) {
           ))}
         </div>
         {t.rated && <datalist id="accounts-edit">{pool.filter((a) => !Object.values(t.profiles).includes(a.id)).map((a) => <option key={a.id} value={a.name} />)}</datalist>}
-        {missing.length > 0 && (t.owner ? <div className="hint">No account with this name: {missing.join(', ')}</div> : <RegisterMissing names={missing} onRegister={register} />)}
+        {missing.length > 0 && <div className="hint">No account with this name: {missing.join(', ')}</div>}
         <div className="row">
           <label>Match scoring{started ? ' (fixed after the first score)' : ''}
             <select value={f.scoring} disabled={started} onChange={(e) => setF({ ...f, scoring: e.target.value })}>
