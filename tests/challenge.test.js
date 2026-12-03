@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boardSlots, challengeState, clashes, lineupProblem, parseChallenge, ratingGap, searchTeams, startsAt } from '../src/lib/challenge.js'
 
 const H = 3600000
-const base = { id: 'c1', a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 3, venue: 'Club', date: '2026-12-20', time: '19:00', locks: [false, false], host: '', match: '', invite: '' }
+const base = { id: 'c1', a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 3, booking: 'bk', venue: 'Club', date: '2026-12-20', time: '19:00', locks: [false, false], host: '', match: '', invite: '' }
 
 describe('challenge state', () => {
   const start = startsAt(base)

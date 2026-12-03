@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { FORMATS, expiresAt, freeStarts, liveStatus, monthRecap, newBooking, slotsOf, startAt, whatsappLink } from '../src/lib/booking.js'
+
+const venue = { id: 'v1', name: 'Padel Club', courts: 3, open: 7, close: 23, tz: 7, formats: ['duo', 'trio', 'quatro', 'sextet'], active: true, whatsapp: '0812-3456' }
+const H = 3600000
+const now = startAt('2026-12-10', 6, 7)   // 06:00 at the venue
+
+describe('formats', () => {
+  it('courts and hours as agreed', () => {
+    expect([FORMATS.duo, FORMATS.trio, FORMATS.quatro, FORMATS.sextet].map((f) => [f.size, f.courts, f.hours]))
+      .toEqual([[2, 1, 2], [3, 1, 3], [4, 2, 2], [6, 3, 2]])
+  })
+})
+
+describe('free start hours', () => {
+  it('an empty day offers every start that fits before closing', () => {
+    const s = freeStarts(venue, 'trio', '2026-12-10', new Set(), now)
+    expect(s[0]).toEqual({ hour: 7, courts: [1] })
+    expect(s.at(-1).hour).toBe(20)
+  })
+  it('sextet needs all three courts for two hours', () => {
+    const taken = new Set(['10_2'])
+    const s = freeStarts(venue, 'sextet', '2026-12-10', taken, now).map((x) => x.hour)
+    expect(s).not.toContain(9)
+    expect(s).not.toContain(10)
+    expect(s).toContain(11)
+    expect(s).toContain(8)
+  })
+  it('quatro picks the free courts', () => {
+    const s = freeStarts(venue, 'quatro', '2026-12-10', new Set(['7_1', '8_1']), now)
+    expect(s[0]).toEqual({ hour: 7, courts: [2, 3] })
+  })
+  it('no start in the past or without 30 minutes notice, and only offered formats', () => {
+    const late = startAt('2026-12-10', 7, 7) - 10 * 60000
+    expect(freeStarts(venue, 'duo', '2026-12-10', new Set(), late)[0].hour).toBe(8)
+    expect(freeStarts({ ...venue, formats: ['duo'] }, 'trio', '2026-12-10', new Set(), now)).toEqual([])
+  })
+})
+
+describe('bookings', () => {
+  it('a new booking locks every court and hour', () => {
+    const b = { ...newBooking({ venue, format: 'quatro', date: '2026-12-10', hour: 18, courts: [1, 2], team: 'A', captain: 'u', now }), id: 'x' }
+    expect(b).toMatchObject({ status: 'pending', hours: 2, month: '2026-12', start: startAt('2026-12-10', 18, 7) })
+    expect(slotsOf(b)).toEqual(['v1_2026-12-10_18_1', 'v1_2026-12-10_19_1', 'v1_2026-12-10_18_2', 'v1_2026-12-10_19_2'])
+  })
+  it('wrong number of courts, closed hours, own team as opponent', () => {
+    const base = { venue, format: 'sextet', date: '2026-12-10', hour: 18, courts: [1, 2, 3], team: 'A', captain: 'u', now }
+    expect(() => newBooking({ ...base, courts: [1, 2] })).toThrow()
+    expect(() => newBooking({ ...base, hour: 22 })).toThrow()
+    expect(() => newBooking({ ...base, opponent: 'A' })).toThrow()
+    expect(() => newBooking({ ...base, venue: { ...venue, active: false } })).toThrow()
+  })
+  it('the venue has 12 hours to confirm, at the latest 3 hours before the start', () => {
+    expect(expiresAt(now + 48 * H, now)).toBe(now + 12 * H)
+    expect(expiresAt(now + 10 * H, now)).toBe(now + 7 * H)
+    expect(expiresAt(now + 2 * H, now)).toBe(now + 30 * 60000)
+    expect(liveStatus({ status: 'pending', expiresAt: now }, now + 1)).toBe('expired')
+    expect(liveStatus({ status: 'confirmed', expiresAt: now }, now + 1)).toBe('confirmed')
+  })
+  it('monthly recap counts only played matches', () => {
+    const r = monthRecap([{ format: 'trio', status: 'done' }, { format: 'sextet', status: 'done' }, { format: 'duo', status: 'cancelled' }])
+    expect(r.total).toEqual({ matches: 2, players: 18, courtHours: 9 })
+    expect(r.rows.trio.players).toBe(6)
+  })
+  it('WhatsApp link to the venue with the code', () => {
+    const url = whatsappLink(venue, { id: 'abcde123', format: 'duo', date: '2026-12-10', hour: 18, hours: 2 }, 'Startomic')
+    expect(url.startsWith('https://wa.me/628123456?text=')).toBe(true)
+    expect(decodeURIComponent(url)).toContain('VBX-ABCDE')
+  })
+})

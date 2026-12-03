@@ -254,8 +254,11 @@ describe('Startomic challenges', () => {
     const t = (owner, members) => ({ owner, name: owner === 'a' ? 'Xen' : 'Yaw', members, start: 3, deleted: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
     await setDoc(doc(d, 'teams', 'x'), t('a', ['a', 'b', 'c', 's']))
     await setDoc(doc(d, 'teams', 'y'), t('p', ['p', 'q', 'r', 's']))
+    await setDoc(doc(d, 'bookings', 'bk'), { team: 'x', captain: 'a', format: 'duo', date: '2026-12-20', status: 'pending' })
+    await setDoc(doc(d, 'bookings', 'bky'), { team: 'y', captain: 'p', format: 'duo', date: '2026-12-20', status: 'pending' })
   })
-  const ch = (extra = {}) => ({ a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 2, venue: 'Club', date: '2026-12-20', time: '19:00', status: 'sent', locks: [false, false],
+  const bookingStatus = (status) => env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'bookings', 'bk'), { status }))
+  const ch = (extra = {}) => ({ a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 2, booking: 'bk', venue: 'Club', date: '2026-12-20', time: '19:00', status: 'sent', locks: [false, false],
     host: '', match: '', invite: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra })
   const at = (uid, ...p) => doc(db(uid), 'challenges', 'c1', ...p)
   const set = (uid, data) => updateDoc(at(uid), { ...data, updatedAt: serverTimestamp() })
@@ -263,9 +266,11 @@ describe('Startomic challenges', () => {
   const lineup = (uid, side, players, locked) => setDoc(at(uid, 'lineups', side), { players, locked, updatedAt: serverTimestamp() })
   beforeEach(seedTeams)
 
-  it('only a captain challenges, with his own team, a real format and a time', async () => {
+  it('only a captain challenges, with his own team and its own court booking', async () => {
     await assertFails(setDoc(at('b'), ch()))
-    await assertFails(setDoc(at('a'), ch({ n: 5 })))
+    await assertFails(setDoc(at('a'), ch({ n: 3 })))
+    await assertFails(setDoc(at('a'), ch({ booking: 'bky' })))
+    await assertFails(setDoc(at('a'), ch({ date: '2026-12-21' })))
     await assertFails(setDoc(at('a'), ch({ b: 'x' })))
     await assertFails(setDoc(at('a'), ch({ time: '' })))
     await assertFails(setDoc(at('a'), ch({ status: 'accepted' })))
@@ -274,16 +279,18 @@ describe('Startomic challenges', () => {
     await assertSucceeds(setDoc(at('a'), ch()))
     await assertSucceeds(getDoc(at('z')))
   })
-  it('the challenged captain answers or proposes another time; the challenger answers the proposal', async () => {
+  it('only the challenged captain answers; either captain cancels', async () => {
     await setDoc(at('a'), ch())
     await assertFails(set('a', { status: 'accepted' }))
     await assertFails(set('q', { status: 'accepted' }))
-    await assertFails(set('p', { status: 'countered', venue: 'Elsewhere' }))
-    await assertSucceeds(set('p', { status: 'countered', time: '20:00' }))
-    await assertFails(set('p', { status: 'accepted' }))
-    await assertSucceeds(set('a', { status: 'accepted' }))
-    await assertFails(set('a', { status: 'declined' }))
+    await assertFails(set('p', { status: 'accepted', time: '20:00' }))
+    await assertSucceeds(set('p', { status: 'accepted' }))
+    await assertFails(set('p', { status: 'declined' }))
     await assertSucceeds(set('p', { status: 'cancelled' }))
+  })
+  it('a booking that was rejected cannot be used', async () => {
+    await bookingStatus('rejected')
+    await assertFails(setDoc(at('a'), ch()))
   })
   it('an open slot on the board is taken by another captain with his own team', async () => {
     await setDoc(at('a'), ch({ status: 'open', b: '', names: ['Xen', ''] }))
@@ -323,6 +330,9 @@ describe('Startomic challenges', () => {
     await assertSucceeds(pick('p', 'b'))
     await assertSucceeds(pick('q', 'b'))
     await assertSucceeds(lineup('p', 'b', ['p', 'q'], true))
+    // not before the venue confirmed the court
+    await assertFails(set('p', { status: 'revealed', host: 'p', match: 't1' }))
+    await bookingStatus('confirmed')
     await assertFails(set('q', { status: 'revealed', host: 'q', match: 't1' }))
     await assertFails(set('p', { status: 'revealed', host: 'a', match: 't1' }))
     await assertSucceeds(set('p', { status: 'revealed', host: 'p', match: 't1' }))
@@ -330,5 +340,100 @@ describe('Startomic challenges', () => {
     await assertFails(lineup('a', 'a', ['a', 'b'], false))
     await assertFails(set('a', { invite: 'tok' }))
     await assertSucceeds(set('p', { invite: 'tok' }))
+  })
+})
+
+describe('partner courts (Startomic)', () => {
+  const H = 3600000
+  const VENUE = { name: 'Padel Club', city: 'Surabaya', address: '', maps: '', whatsapp: '0812', courts: 3, open: 7, close: 23, tz: 7,
+    formats: ['duo', 'trio', 'quatro', 'sextet'], priceNote: '', admins: ['adm'], active: true }
+  // a date a few days ahead, 18:00 at the venue (UTC+7)
+  const date = new Date(Date.now() + 5 * 24 * H).toISOString().slice(0, 10)
+  const start = Date.parse(`${date}T00:00:00Z`) + (18 - 7) * H
+  const pad = (n) => String(n).padStart(2, '0')
+  const booking = (extra = {}) => ({ venue: 'v1', format: 'quatro', date, month: date.slice(0, 7), hour: 18, hours: 2, courts: [1, 2],
+    start: Timestamp.fromMillis(start), team: 'tA', captain: 'a', opponent: '', status: 'pending', expiresAt: Timestamp.fromMillis(Date.now() + 12 * H),
+    reason: '', decidedBy: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra })
+  const locks = (b) => b.courts.flatMap((court) => Array.from({ length: b.hours }, (_, i) => ({ venue: b.venue, date: b.date, hour: b.hour + i, court })))
+  const book = (uid, id, extra = {}, only = null) => {
+    const d = db(uid)
+    const b = booking({ captain: uid, ...extra })
+    const w = writeBatch(d)
+    w.set(doc(d, 'bookings', id), b)
+    for (const s of only || locks(b)) w.set(doc(d, 'slots', `${s.venue}_${s.date}_${pad(s.hour)}_${s.court}`), { ...s, booking: id, by: uid })
+    return w.commit()
+  }
+  const release = (uid, id, status, extra = {}) => {
+    const d = db(uid)
+    const w = writeBatch(d)
+    w.update(doc(d, 'bookings', id), { status, updatedAt: serverTimestamp(), ...extra })
+    for (const s of locks(booking())) w.delete(doc(d, 'slots', `${s.venue}_${s.date}_${pad(s.hour)}_${s.court}`))
+    return w.commit()
+  }
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const f = c.firestore()
+      await setDoc(doc(f, 'admins', 'boss'), {})
+      await setDoc(doc(f, 'venues', 'v1'), { ...VENUE, updatedAt: Timestamp.now() })
+      await setDoc(doc(f, 'teams', 'tA'), { owner: 'a', name: 'A', members: ['a', 'b'], start: 3, deleted: false })
+      await setDoc(doc(f, 'teams', 'tB'), { owner: 'z', name: 'B', members: ['z'], start: 3, deleted: false })
+    })
+  })
+
+  it('only Viborix administrators add partner venues; everybody sees them', async () => {
+    await assertSucceeds(getDoc(doc(db(null), 'venues', 'v1')))
+    await assertFails(setDoc(doc(db('a'), 'venues', 'v2'), { ...VENUE, updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('adm'), 'venues', 'v2'), { ...VENUE, updatedAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'venues', 'v2'), { ...VENUE, updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('boss'), 'venues', 'v3'), { ...VENUE, formats: ['octet'], updatedAt: serverTimestamp() }))
+  })
+  it('the captain books with the courts locked; nobody can take the same court and hour', async () => {
+    await assertSucceeds(book('a', 'bk1'))
+    await assertFails(book('z', 'bk2', { team: 'tB', courts: [2, 3] }))
+    await assertSucceeds(book('z', 'bk3', { team: 'tB', courts: [3], format: 'trio', hours: 3 }))
+  })
+  it('no booking for another team, without locks, with the wrong courts or hours, or outside opening hours', async () => {
+    await assertFails(book('b', 'bk1', { team: 'tA' }))
+    await assertFails(book('a', 'bk1', {}, []))
+    await assertFails(book('a', 'bk1', { courts: [1] }))
+    await assertFails(book('a', 'bk1', { hours: 3 }))
+    await assertFails(book('a', 'bk1', { courts: [1, 4] }))
+    await assertFails(book('a', 'bk1', { hour: 22, start: Timestamp.fromMillis(start + 4 * H) }))
+    await assertFails(book('a', 'bk1', { start: Timestamp.fromMillis(start + H) }))
+    await assertFails(book('a', 'bk1', { status: 'confirmed' }))
+    await assertFails(book('a', 'bk1', { expiresAt: Timestamp.fromMillis(Date.now() + 24 * H) }))
+  })
+  it('the venue admin confirms; the captain cannot', async () => {
+    await book('a', 'bk1')
+    const set = (uid, status) => updateDoc(doc(db(uid), 'bookings', 'bk1'), { status, decidedBy: uid, updatedAt: serverTimestamp() })
+    await assertFails(set('a', 'confirmed'))
+    await assertFails(set('z', 'confirmed'))
+    await assertSucceeds(set('adm', 'confirmed'))
+    await assertFails(release('a', 'bk1', 'cancelled'))
+    await assertSucceeds(set('adm', 'done'))
+  })
+  it('cancel or reject frees the courts', async () => {
+    await book('a', 'bk1')
+    await assertFails(release('z', 'bk1', 'cancelled'))
+    await assertSucceeds(release('a', 'bk1', 'cancelled'))
+    await assertSucceeds(book('z', 'bk2', { team: 'tB' }))
+    await assertSucceeds(release('adm', 'bk2', 'rejected', { decidedBy: 'adm', reason: 'closed' }))
+  })
+  it('an expired booking can no longer be confirmed and its locks can be removed', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const f = c.firestore()
+      await setDoc(doc(f, 'bookings', 'old'), { ...booking(), expiresAt: Timestamp.fromMillis(Date.now() - 1000), createdAt: Timestamp.now(), updatedAt: Timestamp.now() })
+      await setDoc(doc(f, 'slots', `v1_${date}_18_1`), { venue: 'v1', date, hour: 18, court: 1, booking: 'old', by: 'a' })
+    })
+    await assertFails(updateDoc(doc(db('adm'), 'bookings', 'old'), { status: 'confirmed', decidedBy: 'adm', updatedAt: serverTimestamp() }))
+    await assertSucceeds(deleteDoc(doc(db('z'), 'slots', `v1_${date}_18_1`)))
+  })
+  it('the venue admin closes and opens a court hour', async () => {
+    const lock = { venue: 'v1', date, hour: 9, court: 2, booking: '' }
+    await assertFails(setDoc(doc(db('a'), 'slots', `v1_${date}_09_2`), { ...lock, by: 'a' }))
+    await assertFails(setDoc(doc(db('adm'), 'slots', `v1_${date}_09_4`), { ...lock, court: 4, by: 'adm' }))
+    await assertSucceeds(setDoc(doc(db('adm'), 'slots', `v1_${date}_09_2`), { ...lock, by: 'adm' }))
+    await assertFails(deleteDoc(doc(db('a'), 'slots', `v1_${date}_09_2`)))
+    await assertSucceeds(deleteDoc(doc(db('adm'), 'slots', `v1_${date}_09_2`)))
   })
 })

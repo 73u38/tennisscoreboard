@@ -2,16 +2,15 @@
 // and every challenge of the own teams: answer, sealed lineups, "I play", reveal and the team match.
 import { useEffect, useState } from 'react'
 import { go } from '../App.jsx'
-import { hostMatch, loadChallenge, revealChallenge, saveLineup, sendChallenge, setPick, updateChallenge } from '../lib/cloud.js'
+import { hostMatch, loadChallenge, revealChallenge, saveLineup, sendChallenge, setBookingOpponent, setPick, updateChallenge } from '../lib/cloud.js'
+import { FORMATS, STATUS, bookingCode, hourLabel, liveStatus } from '../lib/booking.js'
 import { FORMAT_NAMES, formatName } from '../lib/brand.js'
-import { TEAM_FORMATS } from '../lib/rating.js'
 import { newTeamMatch, teamPlan } from '../lib/team.js'
 import { ANSWER_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, ratingGap, searchTeams, sideOf } from '../lib/challenge.js'
 import { readLocal, writeLocal } from '../lib/store.js'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 const when = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-const inDays = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10)
 const where = (c) => `${when(Date.parse(`${c.date}T${c.time}`))}${c.venue ? ` · ${c.venue}` : ''}`
 
 function Warning({ gap, ra, rb, na, nb }) {
@@ -21,85 +20,86 @@ function Warning({ gap, ra, rb, na, nb }) {
   )
 }
 
-/** A captain challenges another team, found by its name, or posts an open slot on the board. */
-export function NewChallenge({ captainOf, teams, rate, byId }) {
-  const [f, setF] = useState({ mine: '', n: TEAM_FORMATS[1], q: '', opp: '', board: false, venue: '', date: inDays(1), time: '19:00' })
+/** A captain challenges another team, found by its name, or posts an open slot on the board, for a court his team booked. */
+export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenges, venues }) {
+  const [f, setF] = useState({ booking: '', q: '', opp: '', board: false })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState('')
   const set = (x) => { setF({ ...f, ...x }); setErr(''); setDone('') }
-  const mine = captainOf.find((t) => t.id === f.mine) || captainOf[0]
-  const formats = TEAM_FORMATS.filter((x) => x <= mine.members.length)
-  const n = formats.includes(f.n) ? f.n : formats.at(-1) || 0
-  const opp = !f.board && teams.find((t) => t.id === f.opp && t.id !== mine.id)
-  const found = f.q.trim() ? searchTeams(teams, f.q, [mine.id]).slice(0, 8) : []
-  const gap = opp && n ? ratingGap(rate(mine.id, n), rate(opp.id, n)) : null
+  // a booking serves one challenge at a time
+  const used = new Set(challenges.filter((c) => ['open', 'sent', 'accepted', 'revealed'].includes(challengeState(c, { a: c.locks[0], b: c.locks[1] }).phase)).map((c) => c.booking))
+  const free = bookings.filter((b) => !used.has(b.id) && !b.opponent)
+  const bk = free.find((b) => b.id === f.booking) || free[0]
+  const mine = bk && captainOf.find((t) => t.id === bk.team)
+  const n = bk ? FORMATS[bk.format].size : 0
+  const venueName = (b) => venues.find((v) => v.id === b.venue)?.name || ''
+  const opp = !f.board && mine && teams.find((t) => t.id === f.opp && t.id !== mine.id)
+  const found = mine && f.q.trim() ? searchTeams(teams, f.q, [mine.id]).slice(0, 8) : []
+  const gap = opp ? ratingGap(rate(mine.id, n), rate(opp.id, n)) : null
   const plan = n ? teamPlan(n) : null
   const send = async () => {
     setErr(''); setBusy(true)
     try {
-      if (!n) throw new Error(`Your team needs at least ${TEAM_FORMATS[0]} players`)
+      if (!bk) throw new Error('Book a partner court first')
+      if (mine.members.length < n) throw new Error(`${mine.name} needs at least ${n} players for ${formatName(n)}`)
       if (!f.board && !opp) throw new Error('Search and choose the team you challenge, or post the match on the board')
       if (opp && opp.members.length < n) throw new Error(`${opp.name} has fewer than ${n} players`)
-      await sendChallenge({ team: mine, opp: f.board ? null : opp, n, venue: f.venue, date: f.date, time: f.time })
+      await sendChallenge({ team: mine, opp: f.board ? null : opp, booking: bk, venueName: venueName(bk) })
       setDone(f.board ? 'Posted on the board. Any team can take it.' : `Challenge sent to ${opp.name}. They have ${ANSWER_HOURS} hours to answer.`)
-      setF({ ...f, q: '', opp: '' })
+      setF({ ...f, booking: '', q: '', opp: '' })
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   return (
     <div className="panel">
       <h2>Challenge a team</h2>
-      <div className="row">
-        {captainOf.length > 1 && (
-          <label>Your team<select value={mine.id} onChange={(e) => set({ mine: e.target.value })}>
-            {captainOf.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-        )}
-        <label className="narrow">Format<select value={n} onChange={(e) => set({ n: Number(e.target.value) })}>
-          {formats.map((x) => <option key={x} value={x}>{FORMAT_NAMES[x]} · {x} vs {x}</option>)}</select></label>
-      </div>
-      <div className="row">
-        <button className={!f.board ? 'primary small' : 'small'} onClick={() => set({ board: false })}>Challenge a team</button>
-        <button className={f.board ? 'primary small' : 'small'} onClick={() => set({ board: true, opp: '' })}>Post on Find an opponent</button>
-      </div>
-      {!f.board && !opp && (
+      {!bk ? <p className="muted">A challenge is played on a court your team booked. Book a partner court above; every booking without an opponent
+        can be used for one challenge.</p> : (
         <>
-          <label>Search team name<input value={f.q} placeholder="Type a team name" onChange={(e) => set({ q: e.target.value })} /></label>
-          {f.q.trim() && !found.length && <p className="muted">No team with that name.</p>}
-          {found.length > 0 && (
-            <ul className="plain pick-list">
-              {found.map((t) => {
-                const g = n ? ratingGap(rate(mine.id, n), rate(t.id, n)) : null
-                return (
-                  <li key={t.id}>
-                    <button className="link" disabled={t.members.length < n} onClick={() => set({ opp: t.id })}><b>{t.name}</b></button>
-                    <span className="muted"> · captain {byId[t.owner]?.name || '?'} · {t.members.length} players · {FORMAT_NAMES[n]} {rate(t.id, n).toFixed(2)}
-                      {t.members.length < n ? ' · too few players' : g?.warn ? ' · ⚠ rating far apart' : ''}</span>
-                  </li>
-                )
-              })}
-            </ul>
+          <label>Your booking<select value={bk.id} onChange={(e) => set({ booking: e.target.value, opp: '' })}>
+            {free.map((b) => <option key={b.id} value={b.id}>{bookingCode(b.id)} · {captainOf.find((t) => t.id === b.team)?.name} · {FORMATS[b.format].label} · {b.date} {hourLabel(b.hour)} · {venueName(b)}{b.status === 'pending' ? ' · waiting for the court' : ''}</option>)}
+          </select></label>
+          <div className="row">
+            <button className={!f.board ? 'primary small' : 'small'} onClick={() => set({ board: false })}>Challenge a team</button>
+            <button className={f.board ? 'primary small' : 'small'} onClick={() => set({ board: true, opp: '' })}>Post on Find an opponent</button>
+          </div>
+          {!f.board && !opp && (
+            <>
+              <label>Search team name<input value={f.q} placeholder="Type a team name" onChange={(e) => set({ q: e.target.value })} /></label>
+              {f.q.trim() && !found.length && <p className="muted">No team with that name.</p>}
+              {found.length > 0 && (
+                <ul className="plain pick-list">
+                  {found.map((t) => {
+                    const g = ratingGap(rate(mine.id, n), rate(t.id, n))
+                    return (
+                      <li key={t.id}>
+                        <button className="link" disabled={t.members.length < n} onClick={() => set({ opp: t.id })}><b>{t.name}</b></button>
+                        <span className="muted"> · captain {byId[t.owner]?.name || '?'} · {t.members.length} players · {FORMAT_NAMES[n]} {rate(t.id, n).toFixed(2)}
+                          {t.members.length < n ? ' · too few players' : g.warn ? ' · ⚠ rating far apart' : ''}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </>
           )}
+          {opp && (
+            <div className="row">
+              <span>Opponent: <b>{opp.name}</b> <span className="muted">· {FORMAT_NAMES[n]} rating {rate(opp.id, n).toFixed(2)}</span></span>
+              <button className="link" onClick={() => set({ opp: '' })}>change</button>
+            </div>
+          )}
+          {f.board && <p className="muted">Your booking appears on Find an opponent. Any captain can take it with a team of at least {n} players;
+            teams with a similar rating see it first.</p>}
+          {gap?.warn && <Warning gap={gap.gap} ra={rate(mine.id, n)} rb={rate(opp.id, n)} na={mine.name} nb={opp.name} />}
+          {plan && <p className="muted">{formatName(n)}: {plan.sets} sets on {plan.courts} court{plan.courts > 1 ? 's' : ''}.
+            Each captain picks his own lineup; the other team only sees it once both are locked ({LOCK_HOURS} hours before the start at the
+            latest) and the venue confirmed the booking.</p>}
+          {err && <div className="error">{err}</div>}
+          <button className="primary" disabled={busy} onClick={send}>{f.board ? 'Post the match' : 'Send challenge'}</button>
         </>
       )}
-      {opp && (
-        <div className="row">
-          <span>Opponent: <b>{opp.name}</b> <span className="muted">· {FORMAT_NAMES[n]} rating {rate(opp.id, n).toFixed(2)}</span></span>
-          <button className="link" onClick={() => set({ opp: '' })}>change</button>
-        </div>
-      )}
-      {f.board && <p className="muted">Your slot appears on Find an opponent. Any captain can take it with a team of at least {n} players;
-        teams with a similar rating see it first.</p>}
-      {gap?.warn && <Warning gap={gap.gap} ra={rate(mine.id, n)} rb={rate(opp.id, n)} na={mine.name} nb={opp.name} />}
-      <div className="row">
-        <label>Court<input value={f.venue} maxLength={60} placeholder="e.g. Padel Club Surabaya" onChange={(e) => set({ venue: e.target.value })} /></label>
-        <label className="narrow">Date<input type="date" value={f.date} onChange={(e) => set({ date: e.target.value })} /></label>
-        <label className="narrow">Time<input type="time" value={f.time} onChange={(e) => set({ time: e.target.value })} /></label>
-      </div>
-      {plan && <p className="muted">{formatName(n)}: {plan.sets} sets on {plan.courts} court{plan.courts > 1 ? 's' : ''}, about {plan.minutes / 60} hours.
-        Each captain picks his own lineup; the other team only sees it once both are locked ({LOCK_HOURS} hours before the start at the latest).</p>}
-      {err && <div className="error">{err}</div>}
       {done && <div className="hint">{done}</div>}
-      <button className="primary" disabled={busy} onClick={send}>{f.board ? 'Post the match' : 'Send challenge'}</button>
     </div>
   )
 }
@@ -141,17 +141,17 @@ export function Board({ challenges, captainOf, rate }) {
 }
 
 const PHASE = {
-  open: 'On the board, waiting for an opponent', sent: 'Waiting for an answer', countered: 'Another time proposed',
+  open: 'On the board, waiting for an opponent', sent: 'Waiting for an answer',
   accepted: 'Accepted · lineups', declined: 'Declined', cancelled: 'Cancelled', revealed: 'Lineups revealed',
   expired: 'Expired without an answer', walkover: 'Walkover',
 }
 
 /** All challenges of the own teams (as captain or player), newest match first. */
-export function Challenges({ challenges, teams, uid, byId, ratings, rate }) {
+export function Challenges({ challenges, teams, uid, byId, ratings, rate, bookings, venues }) {
   const mineIds = teams.filter((t) => !t.deleted && t.members.includes(uid)).map((t) => t.id)
   const list = challenges.filter((c) => mineIds.includes(c.a) || mineIds.includes(c.b))
   const now = Date.now()
-  const active = (c) => ['open', 'sent', 'countered', 'accepted'].includes(challengeState(c, { a: c.locks[0], b: c.locks[1] }, now).phase)
+  const active = (c) => ['open', 'sent', 'accepted'].includes(challengeState(c, { a: c.locks[0], b: c.locks[1] }, now).phase)
   const sorted = [...list].sort((x, y) => (active(y) ? 1 : 0) - (active(x) ? 1 : 0) || `${y.date}${y.time}`.localeCompare(`${x.date}${x.time}`))
   const [all, setAll] = useState(false)
   const shown = all ? sorted : sorted.filter((c, i) => active(c) || i < 3)
@@ -159,13 +159,13 @@ export function Challenges({ challenges, teams, uid, byId, ratings, rate }) {
     <div className="panel">
       <h2>Your challenges</h2>
       {!list.length && <p className="muted">None yet.</p>}
-      {shown.map((c) => <ChallengeCard key={c.id} c={c} teams={teams} uid={uid} byId={byId} ratings={ratings} rate={rate} all={challenges} />)}
+      {shown.map((c) => <ChallengeCard key={c.id} c={c} teams={teams} uid={uid} byId={byId} ratings={ratings} rate={rate} all={challenges} booking={bookings.find((b) => b.id === c.booking)} />)}
       {shown.length < sorted.length && <button className="link" onClick={() => setAll(true)}>Show all {sorted.length}</button>}
     </div>
   )
 }
 
-function ChallengeCard({ c, teams, uid, byId, ratings, rate, all }) {
+function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking }) {
   const teamOf = (side) => teams.find((t) => t.id === (side === 'a' ? c.a : c.b))
   const [ta, tb] = [teamOf('a'), teamOf('b')]
   const capSide = ta?.owner === uid ? 'a' : tb?.owner === uid ? 'b' : null
@@ -174,7 +174,6 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all }) {
   const [info, setInfo] = useState(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const [counter, setCounter] = useState(null)
   const needsInfo = ['accepted', 'revealed'].includes(c.status)
   const reload = async () => {
     try {
@@ -196,6 +195,13 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all }) {
       venue: ch.venue, date: ch.date, time: ch.time })
   }
   const gap = c.b ? ratingGap(rate(c.a, c.n), rate(c.b, c.n)) : null
+  const court = booking ? liveStatus(booking) : null
+  const confirmed = court === 'confirmed' || court === 'done'
+  // the home captain names the opponent on his booking once the challenge is accepted
+  useEffect(() => {
+    if (capSide === 'a' && booking && ['accepted', 'revealed'].includes(c.status) && c.b && booking.opponent !== c.b
+      && ['pending', 'confirmed'].includes(booking.status)) setBookingOpponent(booking.id, c.b).catch(() => {})
+  }, [c.status, c.b, booking?.opponent, booking?.status])   // eslint-disable-line react-hooks/exhaustive-deps
   const hasMatch = !!readLocal(`tournament:${c.match}`)
   return (
     <div className="challenge">
@@ -205,12 +211,13 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all }) {
       </div>
       <div className="muted">{PHASE[st.phase] || st.phase}
         {st.phase === 'sent' && ` · ${c.names[1]} answers by ${when(st.answerBy)}`}
-        {st.phase === 'countered' && ` · ${c.names[0]} answers by ${when(st.answerBy)}`}
         {st.phase === 'accepted' && ` · lock by ${when(st.lockBy)}`}
         {st.phase === 'walkover' && (st.walkover === 'none' ? ' · no lineup was locked in time, the match does not count'
           : ` · ${c.names[st.walkover === 'a' ? 0 : 1]} wins, the other lineup was not locked ${LOCK_HOURS} hours before. Ratings do not change.`)}
       </div>
-      {gap?.warn && ['sent', 'countered', 'accepted'].includes(st.phase) && (
+      {court && <div className="muted">Court booking {bookingCode(c.booking)}: <b>{court === 'expired' ? 'expired, the venue did not confirm in time' : STATUS[court]}</b>
+        {court === 'pending' && ' · the lineups are revealed once the venue confirmed'}</div>}
+      {gap?.warn && ['sent', 'accepted'].includes(st.phase) && (
         <Warning gap={gap.gap} ra={rate(c.a, c.n)} rb={rate(c.b, c.n)} na={c.names[0]} nb={c.names[1]} />
       )}
 
@@ -218,23 +225,8 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all }) {
         <div className="row">
           <button className="primary small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'accepted'))}>Accept</button>
           <button className="small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'declined'))}>Decline</button>
-          {!counter && <button className="link" onClick={() => setCounter({ date: c.date, time: c.time })}>Propose another time</button>}
         </div>
       )}
-      {counter && st.phase === 'sent' && capSide === 'b' && (
-        <div className="row">
-          <label className="narrow">Date<input type="date" value={counter.date} onChange={(e) => setCounter({ ...counter, date: e.target.value })} /></label>
-          <label className="narrow">Time<input type="time" value={counter.time} onChange={(e) => setCounter({ ...counter, time: e.target.value })} /></label>
-          <button className="small" disabled={busy} onClick={() => run(async () => { await updateChallenge(c, 'countered', counter); setCounter(null) })}>Send proposal</button>
-        </div>
-      )}
-      {st.phase === 'countered' && capSide === 'a' && (
-        <div className="row">
-          <button className="primary small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'accepted'))}>Accept the new time</button>
-          <button className="small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'declined'))}>Decline</button>
-        </div>
-      )}
-
       {st.phase === 'accepted' && info && (
         <div className="versus">
           {['a', 'b'].map((side, i) => (
@@ -252,7 +244,9 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all }) {
         </div>
       )}
       {st.phase === 'accepted' && info && <MyPick c={c} capSide={capSide} info={info} uid={uid} all={all} busy={busy} run={run} />}
-      {st.phase === 'accepted' && c.locks[0] && c.locks[1] && capSide && (
+      {st.phase === 'accepted' && c.locks[0] && c.locks[1] && capSide && !confirmed && booking && (
+        <p className="muted">Both lineups are locked. They are revealed once the venue confirmed the court booking.</p>)}
+      {st.phase === 'accepted' && c.locks[0] && c.locks[1] && capSide && (confirmed || !booking) && (
         <button className="primary" disabled={busy} onClick={() => run(async () => { const t = await revealChallenge(c, make); if (t) go(`/padel/${t.id}`) })}>
           Reveal lineups and start the team match</button>
       )}
@@ -270,7 +264,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all }) {
       )}
       {c.status === 'revealed' && !hasMatch && c.host !== uid && <p className="muted">The team match appears here after the next sync.</p>}
 
-      {['open', 'sent', 'countered', 'accepted'].includes(st.phase) && capSide && (
+      {['open', 'sent', 'accepted'].includes(st.phase) && capSide && (
         <button className="link danger" disabled={busy} onClick={() => window.confirm('Cancel this match?') && run(() => updateChallenge(c, 'cancelled'))}>Cancel match</button>
       )}
       {err && <div className="error">{err}</div>}

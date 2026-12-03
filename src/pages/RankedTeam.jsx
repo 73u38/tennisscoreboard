@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { isMine, leaveTeam, queueTournament, saveTeam, useAccount } from '../lib/cloud.js'
+import { useEffect, useState } from 'react'
+import { createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
+import { FORMATS, FORMAT_IDS, STATUS, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
+import { useVenues } from '../lib/venues.js'
 import { FORMAT_NAMES, MODE_NAME, formatName } from '../lib/brand.js'
 import { TEAM_FORMATS, TEAM_MAX, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { teamStatus } from '../lib/team.js'
@@ -31,6 +33,23 @@ export default function RankedTeam() {
   const table = live.map((t) => ({ t, f: teamRatings[t.id]?.formats[fmt] }))
     .sort((x, y) => (y.f?.played ? 1 : 0) - (x.f?.played ? 1 : 0) || (y.f?.rating ?? y.t.start) - (x.f?.rating ?? x.t.start) || x.t.name.localeCompare(y.t.name))
   const matches = list.filter((x) => x.kind === 'team')
+  const venues = useVenues(!!uid)
+  const [bookings, setBookings] = useState([])
+  const myIds = mine.map((t) => t.id).sort().join(',')
+  useEffect(() => {
+    const ids = myIds ? myIds.split(',') : []
+    const per = {}
+    const offs = []
+    let alive = true
+    setBookings([])
+    for (const id of ids) {
+      watchTeamBookings(id, (list) => {
+        per[id] = list
+        setBookings([...new Map(Object.values(per).flat().map((b) => [b.id, b])).values()].sort((a, b) => b.start - a.start))
+      }).then((u) => { if (alive) offs.push(u); else u() }, () => {})
+    }
+    return () => { alive = false; offs.forEach((u) => u()) }
+  }, [myIds])
   const remove = (id) => {
     if (!window.confirm('Delete this team match?')) return
     const t = readLocal(`tournament:${id}`)
@@ -47,13 +66,18 @@ export default function RankedTeam() {
           at 6-6, Star Point</b>, and a second round repeats it. Every player plays 4 sets. <b>The team with the most games wins</b> (then
           the most sets, then a super tie-break to 10). Every set changes the players’ levels by half a ranked match; the result changes
           the team rating of that format.</p>
+        <p><b>Played only at partner courts:</b> the home captain books a court here, pays the venue directly, and the match can start
+          once the venue has confirmed the booking.</p>
       </section>
       {!me.user && <div className="hint"><a href="#/account"><b>Log in</b></a> to create a team and play team matches. Every player needs their own Viborix account.</div>}
       {me.user && mine.map((t) => <MyTeam key={t.id} team={t} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />)}
       {me.user && (!mine.length || adding ? <NewTeam uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(false)} first={!mine.length} />
         : <button className="link" onClick={() => setAdding(true)}>+ Create another team</button>)}
-      {me.user && mine.length > 0 && <Challenges challenges={challenges} teams={live} uid={uid} byId={byId} ratings={ratings} rate={rate} />}
-      {me.user && captainOf.length > 0 && <NewChallenge captainOf={captainOf} teams={live} rate={rate} byId={byId} />}
+      {me.user && captainOf.length > 0 && <BookCourt mineList={captainOf} teams={live} venues={venues} />}
+      {me.user && mine.length > 0 && <TeamBookings bookings={bookings} mine={mine} teams={teams} venues={venues} uid={uid} />}
+      {me.user && mine.length > 0 && <Challenges challenges={challenges} teams={live} uid={uid} byId={byId} ratings={ratings} rate={rate} bookings={bookings} venues={venues} />}
+      {me.user && captainOf.length > 0 && <NewChallenge captainOf={captainOf} teams={live} rate={rate} byId={byId} challenges={challenges} venues={venues}
+        bookings={bookings.filter((b) => ['pending', 'confirmed'].includes(liveStatus(b)) && captainOf.some((t) => t.id === b.team))} />}
       {me.user && <Board challenges={challenges} captainOf={captainOf} rate={rate} />}
       <div className="panel">
         <h2>Team ranking</h2>
@@ -239,6 +263,116 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
         {captain && edit && <button className="link" onClick={() => setEdit(false)}>Cancel</button>}
         <button className="link danger" disabled={busy} onClick={leave}>{captain ? 'Delete team' : 'Leave team'}</button>
       </div>
+    </div>
+  )
+}
+
+/** The home captain books a partner court: the format decides courts and hours; payment goes to the venue outside the app. */
+function BookCourt({ mineList, teams, venues }) {
+  const active = venues.filter((v) => v.active)
+  const [f, setF] = useState({ team: '', format: 'trio', venue: '', date: '', opp: '' })
+  const mine = mineList.find((t) => t.id === f.team) || mineList[0]
+  const [free, setFree] = useState(null)
+  const [hour, setHour] = useState(null)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(null)
+  const [again, setAgain] = useState(0)
+  const offered = active.filter((v) => v.formats.includes(f.format))
+  const venue = offered.find((v) => v.id === f.venue) || offered[0]
+  const date = f.date || (venue ? venueToday(venue.tz) : '')
+  const fmt = FORMATS[f.format]
+  useEffect(() => {
+    setFree(null); setHour(null)
+    if (!venue || !date) return undefined
+    let alive = true
+    takenSlots(venue.id, date).then((taken) => alive && setFree(freeStarts(venue, f.format, date, taken)), (e) => alive && setErr(e.message))
+    return () => { alive = false }
+  }, [venue?.id, date, f.format, again])
+  const book = async () => {
+    setErr(''); setBusy(true)
+    try {
+      const pick = free?.find((x) => x.hour === hour)
+      if (!pick) throw new Error('Choose a start time')
+      const b = newBooking({ venue, format: f.format, date, hour, courts: pick.courts, team: mine.id, captain: mine.owner, opponent: '' })
+      const id = await createBooking(b)
+      setDone({ ...b, id })
+      setAgain((x) => x + 1)
+    } catch (e) { setErr(e.message); setAgain((x) => x + 1) } finally { setBusy(false) }
+  }
+  if (!active.length) return <div className="panel"><h2>Book a partner court</h2><p className="muted">There are no partner courts yet.</p></div>
+  return (
+    <div className="panel">
+      <h2>Book a partner court</h2>
+      <div className="chips">
+        {FORMAT_IDS.map((k) => (
+          <button key={k} className={f.format === k ? 'active' : ''} onClick={() => setF({ ...f, format: k })}>
+            {FORMATS[k].label} · {FORMATS[k].size} vs {FORMATS[k].size}</button>
+        ))}
+      </div>
+      <p className="muted">{fmt.label}: <b>{fmt.courts} court{fmt.courts > 1 ? 's' : ''} for {fmt.hours} hours</b>.</p>
+      {!offered.length ? <div className="hint">No partner court offers {fmt.label} yet.</div> : (
+        <>
+          <div className="row">
+            {mineList.length > 1 && (
+              <label>Your team<select value={mine.id} onChange={(e) => setF({ ...f, team: e.target.value })}>
+                {mineList.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+            )}
+            <label>Court<select value={venue.id} onChange={(e) => setF({ ...f, venue: e.target.value })}>
+              {offered.map((v) => <option key={v.id} value={v.id}>{v.name}{v.city ? ` · ${v.city}` : ''}</option>)}</select></label>
+            <label className="narrow">Date<input type="date" value={date} min={venueToday(venue.tz)} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+          </div>
+          {(venue.address || venue.priceNote) && <p className="muted">{venue.address}{venue.maps && <> · <a href={venue.maps} target="_blank" rel="noreferrer">map</a></>}{venue.priceNote && <><br />{venue.priceNote}</>}</p>}
+          {free === null ? <p className="muted">Looking for free courts…</p> : !free.length ? <div className="hint">No free time for {fmt.label} on {date}. Try another date.</div> : (
+            <div className="chips">
+              {free.map((x) => <button key={x.hour} className={hour === x.hour ? 'active' : ''} onClick={() => setHour(x.hour)}>{hourLabel(x.hour)}-{hourLabel(x.hour + fmt.hours)}</button>)}
+            </div>
+          )}
+          {err && <div className="error">{err}</div>}
+          <button className="primary" disabled={busy || hour === null} onClick={book}>Book {fmt.courts > 1 ? `${fmt.courts} courts` : 'the court'}</button>
+          <p className="muted">You pay the venue directly. The venue confirms within 12 hours (at the latest 3 hours before the start), otherwise the booking lapses.</p>
+        </>
+      )}
+      {done && (
+        <div className="hint">
+          Booked <b>{bookingCode(done.id)}</b>: {done.date} {hourLabel(done.hour)}-{hourLabel(done.hour + done.hours)}. Now send the code to the venue to pay.
+          {' '}<a className="btn" href={whatsappLink(venues.find((v) => v.id === done.venue) || venue, done, teams.find((t) => t.id === done.team)?.name || '')} target="_blank" rel="noreferrer">Pay via WhatsApp</a>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Bookings of my team (home or as opponent). The captain can still cancel before the venue confirms. */
+function TeamBookings({ bookings, mine, teams, venues, uid }) {
+  const [err, setErr] = useState('')
+  if (!bookings.length) return null
+  const now = Date.now()
+  const team = (id) => teams.find((t) => t.id === id)?.name || 'team'
+  const cancel = (b) => async () => {
+    if (!window.confirm(`Cancel booking ${bookingCode(b.id)}?`)) return
+    setErr('')
+    try { await setBookingStatus(b, 'cancelled') } catch (e) { setErr(e.message) }
+  }
+  return (
+    <div className="panel">
+      <h2>Court bookings</h2>
+      {bookings.map((b) => {
+        const v = venues.find((x) => x.id === b.venue)
+        const s = liveStatus(b, now)
+        const mineHome = mine.some((t) => t.id === b.team)
+        return (
+          <div key={b.id} className="t-item booking">
+            <b>{bookingCode(b.id)}</b>
+            <span>{FORMATS[b.format]?.label} · {b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {v?.name || ''}</span>
+            <span className="muted">{team(mineHome ? b.team : b.opponent)} · {mineHome ? (b.opponent ? `vs ${team(b.opponent)}` : 'opponent not chosen') : `away at ${team(b.team)}`}</span>
+            <span className={`tag status-${s}`}>{s === 'expired' ? 'Expired: the venue did not confirm in time' : STATUS[s]}{b.reason ? `: ${b.reason}` : ''}</span>
+            {s === 'pending' && b.captain === uid && v && <a className="btn" href={whatsappLink(v, b, team(b.team))} target="_blank" rel="noreferrer">Pay via WhatsApp</a>}
+            {s === 'pending' && b.captain === uid && <button className="link danger" onClick={cancel(b)}>cancel</button>}
+          </div>
+        )
+      })}
+      {err && <div className="error">{err}</div>}
     </div>
   )
 }

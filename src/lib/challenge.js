@@ -1,4 +1,5 @@
-// Startomic matchmaking: team A challenges team B (or posts an open slot on the "Find an opponent" board). Each captain
+// Startomic matchmaking: team A challenges team B (or posts an open slot on the "Find an opponent" board) for a partner
+// court that team A booked (the booking fixes format, day and time; the venue must confirm it). Each captain
 // picks his own lineup by hand and keeps it sealed; the picked players confirm with "I play"; once both lineups are
 // locked they are revealed to both teams and the team match is created. Online documents: challenges/{id} with the
 // sub-collections lineups/{a|b} and picks/{uid} (see firestore.rules).
@@ -73,11 +74,11 @@ export function lineupProblem(players, n, picks, side) {
 export function parseChallenge(id, d) {
   const str = (x, max) => typeof x === 'string' && x.length <= max
   const ok = str(d.a, 64) && d.a && str(d.b, 64) && Array.isArray(d.names) && d.names.length === 2 && d.names.every((x) => str(x, 30))
-    && [2, 3, 4, 6].includes(d.n) && str(d.venue, 60) && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && /^\d{2}:\d{2}$/.test(d.time)
+    && [2, 3, 4, 6].includes(d.n) && str(d.booking, 64) && d.booking && str(d.venue, 60) && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && /^\d{2}:\d{2}$/.test(d.time)
     && Array.isArray(d.locks) && d.locks.length === 2 && d.locks.every((x) => typeof x === 'boolean')
     && ['open', 'sent', 'countered', 'accepted', 'declined', 'cancelled', 'revealed'].includes(d.status)
     && str(d.host, 128) && str(d.match, 64) && str(d.invite, 64)
   if (!ok) return null
-  return { id, a: d.a, b: d.b, names: [...d.names], n: d.n, venue: d.venue, date: d.date, time: d.time, status: d.status, locks: [...d.locks],
+  return { id, a: d.a, b: d.b, names: [...d.names], n: d.n, booking: d.booking, venue: d.venue, date: d.date, time: d.time, status: d.status, locks: [...d.locks],
     host: d.host, match: d.match, invite: d.invite, createdAt: d.createdAt?.toMillis?.() ?? null, updatedAt: d.updatedAt?.toMillis?.() ?? null }
 }
