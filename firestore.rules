@@ -129,6 +129,110 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Startomic challenge: team a challenges team b (or posts an open slot on the "Find an opponent" board, b == '')
+    // for a court booking of team a, which fixes format, day and time. sent → accepted | declined.
+    // Each captain fills a sealed lineup; once both are locked and the venue confirmed the booking, a captain reveals
+    // the lineups and hosts the team match.
+    function teamDoc(tid) { return get(path('teams', tid)).data; }
+    function captainOf(tid) { return signedIn() && tid != '' && teamDoc(tid).owner == request.auth.uid && teamDoc(tid).deleted == false; }
+    function validChallenge(d) {
+      return d.keys().hasOnly(['a', 'b', 'names', 'n', 'booking', 'venue', 'date', 'time', 'status', 'locks', 'host', 'match', 'invite', 'createdAt', 'updatedAt'])
+        && d.locks is list && d.locks.size() == 2 && d.locks[0] is bool && d.locks[1] is bool
+        && d.a is string && d.a.size() > 0 && d.b is string && d.names is list && d.names.size() == 2
+        && d.names[0] is string && d.names[0].size() <= 30 && d.names[1] is string && d.names[1].size() <= 30
+        && d.n in [2, 3, 4, 6] && d.booking is string && d.booking.size() > 0 && d.venue is string && d.venue.size() <= 60
+        && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d.time is string && d.time.matches('[0-9]{2}:[0-9]{2}')
+        && d.status in ['open', 'sent', 'accepted', 'declined', 'cancelled', 'revealed']
+        && d.host is string && d.match is string && d.match.size() <= 64 && d.invite is string && d.invite.size() <= 64
+        && d.updatedAt == request.time;
+    }
+    function bookingOf(d) { return get(path('bookings', d.booking)).data; }
+    function sizeOf(f) { return { 'duo': 2, 'trio': 3, 'quatro': 4, 'sextet': 6 }[f]; }
+    function inTime(o) { return request.time < o.updatedAt + duration.value(48, 'h'); }
+    function lineupDoc(cid, side) { return get(/databases/$(database)/documents/challenges/$(cid)/lineups/$(side)).data; }
+    match /challenges/{id} {
+      allow read: if signedIn();
+      allow create: if validChallenge(request.resource.data) && captainOf(request.resource.data.a)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.host == '' && request.resource.data.match == '' && request.resource.data.invite == ''
+        && request.resource.data.locks == [false, false]
+        // the booking of the own team, still open or confirmed, with the same format and day
+        && bookingOf(request.resource.data).team == request.resource.data.a
+        && bookingOf(request.resource.data).status in ['pending', 'confirmed']
+        && sizeOf(bookingOf(request.resource.data).format) == request.resource.data.n
+        && bookingOf(request.resource.data).date == request.resource.data.date
+        && (request.resource.data.status == 'open' && request.resource.data.b == ''
+          || request.resource.data.status == 'sent' && request.resource.data.b != request.resource.data.a
+            && teamDoc(request.resource.data.b).deleted == false);
+      allow update: if validChallenge(request.resource.data) && (
+        // somebody takes an open slot with his own team
+        resource.data.status == 'open' && request.resource.data.status == 'accepted'
+          && request.resource.data.b != resource.data.a && captainOf(request.resource.data.b)
+          && request.resource.data.names[0] == resource.data.names[0]
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['b', 'names', 'status', 'updatedAt'])
+        // b answers within 48 hours
+        || resource.data.status == 'sent' && captainOf(resource.data.b) && inTime(resource.data)
+          && request.resource.data.status in ['accepted', 'declined']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        // either captain cancels before the lineups are revealed
+        || resource.data.status in ['open', 'sent', 'accepted'] && request.resource.data.status == 'cancelled'
+          && (captainOf(resource.data.a) || captainOf(resource.data.b))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        // a captain shows whether his (sealed) lineup is locked, written together with the lineup
+        || resource.data.status == 'accepted' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['locks', 'updatedAt'])
+          && (captainOf(resource.data.a) && request.resource.data.locks[1] == resource.data.locks[1]
+              && request.resource.data.locks[0] == getAfter(/databases/$(database)/documents/challenges/$(id)/lineups/a).data.locked
+            || captainOf(resource.data.b) && request.resource.data.locks[0] == resource.data.locks[0]
+              && request.resource.data.locks[1] == getAfter(/databases/$(database)/documents/challenges/$(id)/lineups/b).data.locked)
+        // either captain reveals once both lineups are locked and the venue confirmed the booking, and hosts the team match
+        || resource.data.status == 'accepted' && request.resource.data.status == 'revealed'
+          && (captainOf(resource.data.a) || captainOf(resource.data.b))
+          && request.resource.data.host == request.auth.uid && request.resource.data.match.size() > 0
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'host', 'match', 'updatedAt'])
+          && lineupDoc(id, 'a').locked == true && lineupDoc(id, 'b').locked == true
+          && bookingOf(resource.data).status == 'confirmed'
+        // the host adds the invitation that makes the other captain a co-organiser
+        || resource.data.status == 'revealed' && resource.data.host == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invite', 'updatedAt']));
+      allow delete: if isAdmin();
+
+      function challenge() { return get(path('challenges', id)).data; }
+      function sideTeam(side) { return teamDoc(side == 'a' ? challenge().a : challenge().b); }
+      function picked(side, players, i) {
+        return players.size() <= i || get(/databases/$(database)/documents/challenges/$(id)/picks/$(players[i])).data.side == side;
+      }
+      // Sealed lineup: only the own team reads it until it is revealed. Locking needs every player's own "I play".
+      match /lineups/{side} {
+        allow get: if signedIn() && side in ['a', 'b']
+          && (challenge().status == 'revealed' || request.auth.uid in sideTeam(side).members);
+        allow list, delete: if false;
+        allow create, update: if signedIn() && side in ['a', 'b'] && challenge().status == 'accepted'
+          && sideTeam(side).owner == request.auth.uid
+          && request.resource.data.keys().hasOnly(['players', 'locked', 'updatedAt'])
+          && request.resource.data.players is list && request.resource.data.players.size() == challenge().n
+          && request.resource.data.players.toSet().size() == challenge().n
+          && sideTeam(side).members.hasAll(request.resource.data.players)
+          && request.resource.data.locked is bool && request.resource.data.updatedAt == request.time
+          && (request.resource.data.locked == false
+            || picked(side, request.resource.data.players, 0) && picked(side, request.resource.data.players, 1)
+              && picked(side, request.resource.data.players, 2) && picked(side, request.resource.data.players, 3)
+              && picked(side, request.resource.data.players, 4) && picked(side, request.resource.data.players, 5));
+      }
+      // A player's own "I play" for one side of this challenge (one document per player, so never for both sides).
+      // His captain may look; a missing one reads as missing, somebody else's is hidden.
+      match /picks/{uid} {
+        allow get: if me(uid) || signedIn() && (resource == null || sideTeam(resource.data.side).owner == request.auth.uid);
+        allow list, update: if false;
+        allow create: if me(uid) && challenge().status == 'accepted'
+          && request.resource.data.keys().hasOnly(['side', 'updatedAt']) && request.resource.data.side in ['a', 'b']
+          && uid in sideTeam(request.resource.data.side).members && request.resource.data.updatedAt == request.time;
+        // not while he is in a locked lineup
+        allow delete: if me(uid) && challenge().status == 'accepted'
+          && (!exists(/databases/$(database)/documents/challenges/$(id)/lineups/$(resource.data.side))
+            || lineupDoc(id, resource.data.side).locked == false || !(uid in lineupDoc(id, resource.data.side).players));
+      }
+    }
+
     // Single match from Match control, shared by link.
     match /boards/{id} {
       allow get: if true;

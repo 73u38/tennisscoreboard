@@ -247,6 +247,102 @@ describe('Ranked Team', () => {
   })
 })
 
+describe('Startomic challenges', () => {
+  // team x: captain a with b, c, s · team y: captain p with q, r, s (s plays in both teams)
+  const seedTeams = () => env.withSecurityRulesDisabled(async (ctx) => {
+    const d = ctx.firestore()
+    const t = (owner, members) => ({ owner, name: owner === 'a' ? 'Xen' : 'Yaw', members, start: 3, deleted: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+    await setDoc(doc(d, 'teams', 'x'), t('a', ['a', 'b', 'c', 's']))
+    await setDoc(doc(d, 'teams', 'y'), t('p', ['p', 'q', 'r', 's']))
+    await setDoc(doc(d, 'bookings', 'bk'), { team: 'x', captain: 'a', format: 'duo', date: '2026-12-20', status: 'pending' })
+    await setDoc(doc(d, 'bookings', 'bky'), { team: 'y', captain: 'p', format: 'duo', date: '2026-12-20', status: 'pending' })
+  })
+  const bookingStatus = (status) => env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'bookings', 'bk'), { status }))
+  const ch = (extra = {}) => ({ a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 2, booking: 'bk', venue: 'Club', date: '2026-12-20', time: '19:00', status: 'sent', locks: [false, false],
+    host: '', match: '', invite: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra })
+  const at = (uid, ...p) => doc(db(uid), 'challenges', 'c1', ...p)
+  const set = (uid, data) => updateDoc(at(uid), { ...data, updatedAt: serverTimestamp() })
+  const pick = (uid, side) => setDoc(at(uid, 'picks', uid), { side, updatedAt: serverTimestamp() })
+  const lineup = (uid, side, players, locked) => setDoc(at(uid, 'lineups', side), { players, locked, updatedAt: serverTimestamp() })
+  beforeEach(seedTeams)
+
+  it('only a captain challenges, with his own team and its own court booking', async () => {
+    await assertFails(setDoc(at('b'), ch()))
+    await assertFails(setDoc(at('a'), ch({ n: 3 })))
+    await assertFails(setDoc(at('a'), ch({ booking: 'bky' })))
+    await assertFails(setDoc(at('a'), ch({ date: '2026-12-21' })))
+    await assertFails(setDoc(at('a'), ch({ b: 'x' })))
+    await assertFails(setDoc(at('a'), ch({ time: '' })))
+    await assertFails(setDoc(at('a'), ch({ status: 'accepted' })))
+    await assertFails(setDoc(at('a'), ch({ match: 't1' })))
+    await assertFails(setDoc(at('a'), ch({ locks: [true, false] })))
+    await assertSucceeds(setDoc(at('a'), ch()))
+    await assertSucceeds(getDoc(at('z')))
+  })
+  it('only the challenged captain answers; either captain cancels', async () => {
+    await setDoc(at('a'), ch())
+    await assertFails(set('a', { status: 'accepted' }))
+    await assertFails(set('q', { status: 'accepted' }))
+    await assertFails(set('p', { status: 'accepted', time: '20:00' }))
+    await assertSucceeds(set('p', { status: 'accepted' }))
+    await assertFails(set('p', { status: 'declined' }))
+    await assertSucceeds(set('p', { status: 'cancelled' }))
+  })
+  it('a booking that was rejected cannot be used', async () => {
+    await bookingStatus('rejected')
+    await assertFails(setDoc(at('a'), ch()))
+  })
+  it('an open slot on the board is taken by another captain with his own team', async () => {
+    await setDoc(at('a'), ch({ status: 'open', b: '', names: ['Xen', ''] }))
+    await assertFails(set('q', { status: 'accepted', b: 'y', names: ['Xen', 'Yaw'] }))
+    await assertFails(set('a', { status: 'accepted', b: 'x', names: ['Xen', 'Xen'] }))
+    await assertSucceeds(set('p', { status: 'accepted', b: 'y', names: ['Xen', 'Yaw'] }))
+  })
+  it('lineups are sealed until both are locked, and every player says "I play" for one side only', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'challenges', 'c1'), ch({ status: 'accepted' })))
+    await assertSucceeds(lineup('a', 'a', ['a', 's'], false))
+    await assertFails(lineup('a', 'b', ['p', 'q'], false))
+    await assertFails(lineup('a', 'a', ['a', 'p'], false))
+    await assertFails(lineup('a', 'a', ['a', 'b', 'c'], false))
+    // the other team cannot peek
+    await assertSucceeds(getDoc(at('b', 'lineups', 'a')))
+    await assertFails(getDoc(at('p', 'lineups', 'a')))
+    await assertFails(getDoc(at('z', 'lineups', 'a')))
+    // locking needs the players' own "I play"
+    await assertFails(lineup('a', 'a', ['a', 's'], true))
+    await assertFails(pick('a', 'b'))
+    await assertFails(setDoc(at('s', 'picks', 'a'), { side: 'a', updatedAt: serverTimestamp() }))
+    await assertSucceeds(pick('a', 'a'))
+    await assertSucceeds(pick('s', 'a'))
+    await assertFails(setDoc(at('s', 'picks', 's'), { side: 'b', updatedAt: serverTimestamp() }))
+    await assertSucceeds(lineup('a', 'a', ['a', 's'], true))
+    // the lock is shown to the other team on the challenge, only as it really is
+    await assertFails(set('a', { locks: [false, true] }))
+    await assertFails(set('p', { locks: [true, false] }))
+    await assertSucceeds(set('a', { locks: [true, false] }))
+    // a player in a locked lineup cannot step out; the other captain sees nothing of him
+    await assertFails(deleteDoc(at('s', 'picks', 's')))
+    await assertFails(getDoc(at('p', 'picks', 's')))
+    await assertSucceeds(getDoc(at('a', 'picks', 's')))
+    await assertSucceeds(getDoc(at('p', 'picks', 'q')))
+    // no reveal before both are locked
+    await assertFails(set('p', { status: 'revealed', host: 'p', match: 't1' }))
+    await assertSucceeds(pick('p', 'b'))
+    await assertSucceeds(pick('q', 'b'))
+    await assertSucceeds(lineup('p', 'b', ['p', 'q'], true))
+    // not before the venue confirmed the court
+    await assertFails(set('p', { status: 'revealed', host: 'p', match: 't1' }))
+    await bookingStatus('confirmed')
+    await assertFails(set('q', { status: 'revealed', host: 'q', match: 't1' }))
+    await assertFails(set('p', { status: 'revealed', host: 'a', match: 't1' }))
+    await assertSucceeds(set('p', { status: 'revealed', host: 'p', match: 't1' }))
+    await assertSucceeds(getDoc(at('a', 'lineups', 'b')))
+    await assertFails(lineup('a', 'a', ['a', 'b'], false))
+    await assertFails(set('a', { invite: 'tok' }))
+    await assertSucceeds(set('p', { invite: 'tok' }))
+  })
+})
+
 describe('partner courts (Startomic)', () => {
   const H = 3600000
   const VENUE = { name: 'Padel Club', city: 'Surabaya', address: '', maps: '', whatsapp: '0812', courts: 3, open: 7, close: 23, tz: 7,

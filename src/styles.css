@@ -605,6 +605,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; margin: 8px 0 12px; align-items: end; }
 .versus-team select { width: 100%; }
 
+/* Startomic matchmaking */
+.challenge { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 8px; }
+.challenge:first-of-type { border-top: 0; }
+.challenge ol { margin: 4px 0 10px; padding-left: 22px; }
+.hint.warn { background: #fdecea; border-color: #f0b4ad; color: #7a1d12; font-weight: 500; }
+.pick-list li { padding: 4px 0; }
 /* Premium (Viborix Plus / Club) */
 .plan-badge { display: inline-block; vertical-align: middle; border-radius: 99px; padding: 1px 8px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .plan-badge.plus { background: #e3f1ee; color: var(--accent); }
