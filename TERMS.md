@@ -24,6 +24,10 @@ By using Viborix you agree to them. If you do not agree, do not use Viborix.
 - Online tournaments are public. Only enter other people's names when they agree to it, and do not enter content that is
   unlawful, hateful, sexual, or that infringes someone else's rights.
 - We may hide or remove content, or a tournament, that breaks these terms or the law.
+- Your profile photo, city and "about you" text are public to logged-in players unless you make the profile private. Use only a
+  photo of yourself, and no insults, advertising, sexual content or other people's personal data.
+- Any player can **report** a player or a team in the app, and **block** a player so that they no longer see them. We look at
+  reports, usually within 24 hours, and may remove a photo or text, or close an account that breaks these terms.
 
 ## 4. Ranked matches and fair play
 - Ratings must reflect real matches. Enter only matches that were really played, with the real players and the real score.
@@ -107,6 +111,10 @@ Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS
 - Turnamen online bersifat publik. Masukkan nama orang lain hanya jika mereka setuju, dan jangan memasukkan konten yang
   melanggar hukum, mengandung kebencian, bersifat seksual, atau melanggar hak orang lain.
 - Kami dapat menyembunyikan atau menghapus konten atau turnamen yang melanggar ketentuan ini atau hukum.
+- Foto profil, kota dan teks "tentang Anda" terlihat oleh pemain lain yang sudah masuk, kecuali profil Anda dibuat privat. Gunakan
+  hanya foto diri sendiri, dan jangan memuat hinaan, iklan, konten seksual atau data pribadi orang lain.
+- Setiap pemain dapat **melaporkan** pemain atau tim di aplikasi, dan **memblokir** pemain agar tidak lagi melihatnya. Kami memeriksa
+  laporan, biasanya dalam 24 jam, dan dapat menghapus foto atau teks, atau menutup akun yang melanggar ketentuan ini.
 
 ## 4. Pertandingan ranked dan sportivitas
 - Rating harus mencerminkan pertandingan yang sebenarnya. Masukkan hanya pertandingan yang benar-benar dimainkan, dengan

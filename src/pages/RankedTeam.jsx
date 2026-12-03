@@ -7,6 +7,7 @@ import { FORMAT_NAMES, MODE_NAME, formatName } from '../lib/brand.js'
 import { TEAM_FORMATS, TEAM_MAX, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { newTeamMatch, teamPlan, teamStatus } from '../lib/team.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
+import { ReportDialog } from '../components/Social.jsx'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
@@ -20,6 +21,7 @@ export default function RankedTeam() {
   const me = useAccount()
   const uid = me.user?.uid
   const [adding, setAdding] = useState(false)
+  const [reporting, setReporting] = useState(null)
   const [fmt, setFmt] = useState(TEAM_FORMATS[1])
   const pool = accounts.filter((a) => !a.deleted && a.online)
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
@@ -90,17 +92,19 @@ export default function RankedTeam() {
         {!table.length && <p className="muted">No teams yet.</p>}
         {table.length > 0 && (
           <table className="standings">
-            <thead><tr><th>#</th><th>Team</th><th>{FORMAT_NAMES[fmt]} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th></tr></thead>
+            <thead><tr><th>#</th><th>Team</th><th>{FORMAT_NAMES[fmt]} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th>{me.user && <th aria-label="Report" />}</tr></thead>
             <tbody>
               {table.map(({ t, f }, i) => (
                 <tr key={t.id} className={t.members.includes(uid) ? 'me' : ''}>
                   <td>{i + 1}</td><td><b>{t.name}</b></td><td>{(f?.rating ?? t.start).toFixed(2)}</td><td>{f?.played || 0}</td><td>{f?.won || 0}</td><td>{f?.lost || 0}</td>
                   <td>{t.members.length}</td>
+                  {me.user && <td>{!t.members.includes(uid) && <button className="link muted" title={`Report ${t.name}`} aria-label={`Report ${t.name}`} onClick={() => setReporting(t)}>⚑</button>}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         )}
+        {reporting && <ReportDialog kind="team" target={reporting.id} name={reporting.name} onClose={() => setReporting(null)} />}
         <p className="muted">Every format has its own team rating. It starts at the average level of the roster when the team is created
           and then only moves with team results in that format: K × (result − chance to win), K 0.40 in the first team match down to
           0.15 after five.</p>
