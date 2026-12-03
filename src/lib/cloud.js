@@ -937,6 +937,16 @@ export async function watchVenueBookings(venue, month, cb) {
   return F.onSnapshot(q, (s) => cb(s.docs.map((x) => parseBooking(x.id, x.data())).sort((a, b) => a.start - b.start)), () => cb([]))
 }
 
+/** All bookings of a venue in some months ['YYYY-MM', …] (pilot metrics). At most 30 months per call. */
+export async function loadVenueBookings(venue, months) {
+  if (!months.length) return []
+  const { F, db } = await sdk()
+  const q = F.query(F.collection(db, 'bookings'), F.where('venue', '==', venue), F.where('month', 'in', months.slice(0, 30)))
+  try {
+    return (await F.getDocs(q)).docs.map((x) => parseBooking(x.id, x.data()))
+  } catch (e) { throw fail(e) }
+}
+
 /** Live bookings where a team plays (as home team or as opponent). */
 export async function watchTeamBookings(team, cb) {
   const { F, db } = await sdk()
