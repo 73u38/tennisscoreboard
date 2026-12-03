@@ -7,11 +7,15 @@
 //   invites/{token}    invitation link to run a tournament together (7 days)
 //   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
 //   teams/{id}         Ranked Team: name, captain and roster (up to 10 accounts); every device calculates the team ratings
+//   venues/{id}        partner courts (Startomic), added by Viborix administrators; admins = venue admins
+//   bookings/{id}      court bookings of a home captain; the venue admin confirms (payment outside the app)
+//   slots/{v_d_h_c}    one lock per court and hour, so two bookings never take the same court
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
 import { TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
+import { slotId, slotsOf } from './booking.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
 const CONFIG = {
@@ -535,6 +539,134 @@ export async function leaveTeam(team) {
   await sync()
 }
 
+// ---------------------------------------------------------------- partner courts (Startomic)
+const ms = (t) => t?.toMillis?.() ?? null
+
+export function parseVenue(id, d) {
+  if (typeof d.name !== 'string' || !Number.isInteger(d.courts)) return null
+  return { id, name: d.name, city: d.city || '', address: d.address || '', maps: d.maps || '', whatsapp: d.whatsapp || '',
+    courts: d.courts, open: d.open, close: d.close, tz: d.tz, formats: [...(d.formats || [])], priceNote: d.priceNote || '',
+    admins: [...(d.admins || [])], active: !!d.active }
+}
+
+export function parseBooking(id, d) {
+  return { id, venue: d.venue, format: d.format, date: d.date, month: d.month, hour: d.hour, hours: d.hours, courts: [...d.courts],
+    start: ms(d.start), team: d.team, captain: d.captain, opponent: d.opponent || '', status: d.status, expiresAt: ms(d.expiresAt),
+    reason: d.reason || '', decidedBy: d.decidedBy || '', createdAt: ms(d.createdAt) }
+}
+
+/** Live list of partner venues. cb(venues) */
+export async function watchVenues(cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.collection(db, 'venues'), (s) => cb(s.docs.map((x) => parseVenue(x.id, x.data())).filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name))), () => cb([]))
+}
+
+/** Viborix administrator: add (id null) or change a partner venue. */
+export async function saveVenue(v) {
+  const { F, db } = await sdk()
+  const ref = v.id ? F.doc(db, 'venues', v.id) : F.doc(F.collection(db, 'venues'))
+  const int = (x) => Math.round(Number(x))
+  const body = { name: String(v.name).trim(), city: String(v.city || '').trim(), address: String(v.address || '').trim(), maps: String(v.maps || '').trim(),
+    whatsapp: String(v.whatsapp || '').trim(), courts: int(v.courts), open: int(v.open), close: int(v.close), tz: int(v.tz), formats: [...v.formats],
+    priceNote: String(v.priceNote || '').trim(), admins: [...new Set(v.admins)], active: !!v.active, updatedAt: F.serverTimestamp() }
+  try { await F.setDoc(ref, body) } catch (e) { throw fail(e) }
+  return ref.id
+}
+
+/** Locks on one date of a venue: Set of 'hour_court'. Locks of cancelled, rejected or expired bookings are removed first. */
+export async function takenSlots(venue, date) {
+  const { F, db } = await sdk()
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'slots'), F.where('venue', '==', venue), F.where('date', '==', date)))
+    const ids = [...new Set(s.docs.map((x) => x.data().booking).filter(Boolean))]
+    const books = Object.fromEntries((await Promise.all(ids.map((id) => F.getDoc(F.doc(db, 'bookings', id)))))
+      .map((x) => [x.id, x.exists() ? parseBooking(x.id, x.data()) : null]))
+    const now = Date.now()
+    const taken = new Set()
+    const gone = []
+    for (const x of s.docs) {
+      const d = x.data()
+      const b = d.booking ? books[d.booking] : null
+      const dead = b && (['cancelled', 'rejected'].includes(b.status) || (b.status === 'pending' && b.expiresAt <= now))
+      if (dead) gone.push(F.deleteDoc(x.ref).catch(() => taken.add(`${d.hour}_${d.court}`)))
+      else taken.add(`${d.hour}_${d.court}`)
+    }
+    await Promise.all(gone)
+    return taken
+  } catch (e) { throw fail(e) }
+}
+
+/** The home captain books: the booking and all its court locks in one write. b from newBooking(). Returns the id. */
+export async function createBooking(b) {
+  const { F, db } = await sdk()
+  const uid = state.user?.uid
+  if (!uid) throw new Error('Log in first')
+  const ref = F.doc(F.collection(db, 'bookings'))
+  const w = F.writeBatch(db)
+  w.set(ref, { ...b, captain: uid, start: F.Timestamp.fromMillis(b.start), expiresAt: F.Timestamp.fromMillis(b.expiresAt),
+    decidedBy: '', createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp() })
+  for (const court of b.courts) {
+    for (let hour = b.hour; hour < b.hour + b.hours; hour++) {
+      w.set(F.doc(db, 'slots', slotId(b.venue, b.date, hour, court)), { venue: b.venue, date: b.date, hour, court, booking: ref.id, by: uid })
+    }
+  }
+  try { await w.commit() } catch (e) {
+    throw /permission/i.test(e?.code || e?.message || '') ? new Error('That time was just taken or is no longer possible. Choose another time.') : fail(e)
+  }
+  return ref.id
+}
+
+/** Change the status of a booking. Cancelling or rejecting also frees its courts. */
+export async function setBookingStatus(b, status, reason = '') {
+  const { F, db } = await sdk()
+  const uid = state.user?.uid
+  const w = F.writeBatch(db)
+  const ref = F.doc(db, 'bookings', b.id)
+  const captain = b.captain === uid && status === 'cancelled' && b.status === 'pending'
+  w.update(ref, captain ? { status, updatedAt: F.serverTimestamp() }
+    : { status, reason: String(reason).slice(0, 200), decidedBy: uid, updatedAt: F.serverTimestamp() })
+  if (['cancelled', 'rejected'].includes(status)) for (const id of slotsOf(b)) w.delete(F.doc(db, 'slots', id))
+  try { await w.commit() } catch (e) { throw fail(e) }
+}
+
+/** Venue admin: close (booking '') or open one court hour. */
+export async function setClosed(venue, date, hour, court, closed) {
+  const { F, db } = await sdk()
+  const ref = F.doc(db, 'slots', slotId(venue, date, hour, court))
+  try {
+    if (closed) await F.setDoc(ref, { venue, date, hour, court, booking: '', by: state.user.uid })
+    else await F.deleteDoc(ref)
+  } catch (e) { throw fail(e) }
+}
+
+/** Closed hours (by the venue admin) on a date: Set of 'hour_court'. */
+export async function closedSlots(venue, date) {
+  const { F, db } = await sdk()
+  const s = await F.getDocs(F.query(F.collection(db, 'slots'), F.where('venue', '==', venue), F.where('date', '==', date)))
+  return new Set(s.docs.filter((x) => !x.data().booking).map((x) => `${x.data().hour}_${x.data().court}`))
+}
+
+/** Live bookings of a venue in a month ('YYYY-MM'). */
+export async function watchVenueBookings(venue, month, cb) {
+  const { F, db } = await sdk()
+  const q = F.query(F.collection(db, 'bookings'), F.where('venue', '==', venue), F.where('month', '==', month))
+  return F.onSnapshot(q, (s) => cb(s.docs.map((x) => parseBooking(x.id, x.data())).sort((a, b) => a.start - b.start)), () => cb([]))
+}
+
+/** Live bookings where a team plays (as home team or as opponent). */
+export async function watchTeamBookings(team, cb) {
+  const { F, db } = await sdk()
+  const col = F.collection(db, 'bookings')
+  let home = []
+  let away = []
+  const send = () => cb([...new Map([...home, ...away].map((b) => [b.id, b])).values()].sort((a, b) => b.start - a.start))
+  const parse = (s) => s.docs.map((x) => parseBooking(x.id, x.data()))
+  const u1 = F.onSnapshot(F.query(col, F.where('team', '==', team), F.limit(100)), (s) => { home = parse(s); send() }, () => {})
+  const u2 = F.onSnapshot(F.query(col, F.where('opponent', '==', team), F.limit(100)), (s) => { away = parse(s); send() }, () => {})
+  return () => { u1(); u2() }
+}
+
 // ---------------------------------------------------------------- co-organisers
 export const organiseLink = (id, token) => `${SITE}#/organise/${id}/${token}`
 
@@ -678,7 +810,7 @@ export function autoSync() {
 export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
-  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams']) {
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'venues', 'bookings', 'slots']) {
     progress(`Reading ${name}…`)
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }

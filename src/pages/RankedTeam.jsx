@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { go } from '../App.jsx'
-import { isMine, leaveTeam, queueTournament, saveTeam, useAccount } from '../lib/cloud.js'
+import { createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
+import { FORMATS, FORMAT_IDS, STATUS, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
+import { useVenues } from '../lib/venues.js'
 import { TEAM_MAX, TEAM_MIN, computeRatings, computeTeamRatings } from '../lib/rating.js'
 import { newTeamMatch, teamStatus } from '../lib/team.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 
-const today = () => new Date().toISOString().slice(0, 10)
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
 /** Ranked Team: teams of up to 10 accounts play N vs N (3 … 10) with the official FIP rules; team rating and player ratings. */
@@ -24,6 +25,15 @@ export default function RankedTeam() {
   const mine = live.find((t) => t.members.includes(uid))
   const table = live.map((t) => teamRatings[t.id]).filter(Boolean).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
   const matches = list.filter((x) => x.kind === 'team')
+  const venues = useVenues(!!uid)
+  const [bookings, setBookings] = useState([])
+  useEffect(() => {
+    if (!mine?.id) { setBookings([]); return undefined }
+    let off = () => {}
+    let alive = true
+    watchTeamBookings(mine.id, setBookings).then((u) => { if (alive) off = u; else u() }, () => {})
+    return () => { alive = false; off() }
+  }, [mine?.id])
   const remove = (id) => {
     if (!window.confirm('Delete this team match?')) return
     const t = readLocal(`tournament:${id}`)
@@ -34,17 +44,22 @@ export default function RankedTeam() {
   return (
     <div className="ranked">
       <section className="mode-hero team-hero">
-        <h1>Ranked Team</h1>
+        <h1>Ranked Team · Startomic</h1>
         <p>Teams of up to {TEAM_MAX} players play <b>{TEAM_MIN} to {TEAM_MAX} vs the same number</b>. The pairs (1-2, 2-3 … last-1) play one
           official FIP set against the pair with the same numbers: <b>race to 6, 7-5, tiebreak at 6-6, Star Point</b>, and a second round
           repeats it. Every player plays 4 sets. <b>The team with the most games wins</b> (then the most sets, then a super tie-break to 10).
           Every set changes the players’ levels by half a ranked match; the result changes the team rating.</p>
+        <p><b>Played only at partner courts:</b> the home captain books a court here, pays the venue directly, and the match can start
+          once the venue has confirmed the booking.</p>
       </section>
       {!me.user && <div className="hint"><a href="#/account"><b>Log in</b></a> to create a team and play team matches. Every player needs their own Viborix account.</div>}
       {me.user && (mine ? <MyTeam team={mine} uid={uid} pool={pool} teams={live} byId={byId} ratings={ratings} tr={teamRatings[mine.id]} />
         : <NewTeam uid={uid} pool={pool} teams={live} ratings={ratings} />)}
+      {me.user && mine && mine.owner === uid && <BookCourt mine={mine} teams={live} venues={venues} />}
+      {me.user && mine && <TeamBookings bookings={bookings} mine={mine} teams={teams} venues={venues} uid={uid} />}
       {me.user && mine && mine.owner === uid && (
-        <NewMatch mine={mine} teams={live} byId={byId} ratings={ratings} uid={uid}
+        <NewMatch mine={mine} teams={live} byId={byId} ratings={ratings} uid={uid} venues={venues}
+          bookings={bookings.filter((b) => b.status === 'confirmed' && b.team === mine.id)}
           onCreate={(t) => {
             writeLocal(`tournament:${t.id}`, t)
             setList([{ id: t.id, name: t.name, format: t.format, kind: 'team', players: t.players.length, createdAt: t.createdAt, owner: t.owner }, ...list])
@@ -208,26 +223,32 @@ function MyTeam({ team, uid, pool, teams, byId, ratings, tr }) {
   )
 }
 
-function NewMatch({ mine, teams, byId, ratings, uid, onCreate }) {
+function NewMatch({ mine, teams, byId, ratings, uid, venues, bookings, onCreate }) {
   const others = teams.filter((t) => t.id !== mine.id)
-  const [f, setF] = useState({ opp: others[0]?.id || '', n: TEAM_MIN, a: [], b: [], venue: '', date: today(), time: '' })
+  const [f, setF] = useState({ booking: bookings[0]?.id || '', opp: bookings[0]?.opponent || others[0]?.id || '', a: [], b: [] })
   const [err, setErr] = useState('')
-  const opp = others.find((t) => t.id === f.opp)
+  const bk = bookings.find((b) => b.id === f.booking) || bookings[0]
+  const venue = bk && venues.find((v) => v.id === bk.venue)
+  const opp = others.find((t) => t.id === (bk?.opponent || f.opp))
+  const size = bk ? FORMATS[bk.format].size : TEAM_MIN
   const max = Math.min(mine.members.length, opp?.members.length || 0)
-  const n = Math.min(f.n, max)
+  const n = size
   const pick = (side, i, v) => { const x = [...f[side]]; x[i] = v; setF({ ...f, [side]: x }) }
   const create = () => {
     try {
+      if (!bk) throw new Error('Choose a confirmed booking at a partner court')
       if (!opp) throw new Error('Choose the opposing team')
-      if (n < TEAM_MIN) throw new Error(`Both teams need at least ${TEAM_MIN} players`)
+      if (n < TEAM_MIN) throw new Error(`${FORMATS[bk.format].label} cannot be played as a team match yet`)
+      if (max < n) throw new Error(`Both teams need at least ${n} players`)
       const ids = (side) => Array.from({ length: n }, (_, i) => f[side][i] || '')
       const [la, lb] = [ids('a'), ids('b')]
       if ([...la, ...lb].some((x) => !x)) throw new Error('Choose a player for every place')
       const name = (id) => byId[id]?.name || id
       const profiles = Object.fromEntries([...la, ...lb].map((id) => [name(id), id]))
       const t = newTeamMatch({ teamA: mine, teamB: opp, lineupA: la.map(name), lineupB: lb.map(name), profiles,
-        venue: f.venue.trim(), date: f.date, time: f.time })
+        venue: venue?.name || '', date: bk.date, time: hourLabel(bk.hour) })
       t.owner = uid
+      t.booking = bk.id
       onCreate(t)
     } catch (e) { setErr(e.message) }
   }
@@ -248,28 +269,133 @@ function NewMatch({ mine, teams, byId, ratings, uid, onCreate }) {
   return (
     <div className="panel">
       <h2>New team match</h2>
-      {!others.length ? <p className="muted">There is no other team yet. Ask another captain to create one.</p> : (
+      {!bookings.length ? <p className="muted">A Startomic match starts from a <b>confirmed booking</b> at a partner court. Book a court above;
+        once the venue has confirmed it, it shows up here.</p> : !others.length ? <p className="muted">There is no other team yet. Ask another captain to create one.</p> : (
         <>
           <div className="row">
-            <label>Opponent<select value={f.opp} onChange={(e) => setF({ ...f, opp: e.target.value, b: [] })}>
+            <label>Booking<select value={f.booking} onChange={(e) => { const b = bookings.find((x) => x.id === e.target.value); setF({ ...f, booking: e.target.value, opp: b?.opponent || f.opp, a: [], b: [] }) }}>
+              {bookings.map((b) => <option key={b.id} value={b.id}>{bookingCode(b.id)} · {FORMATS[b.format].label} · {b.date} {hourLabel(b.hour)} · {venues.find((v) => v.id === b.venue)?.name || ''}</option>)}</select></label>
+            <label>Opponent<select value={opp?.id || ''} disabled={!!bk?.opponent} onChange={(e) => setF({ ...f, opp: e.target.value, b: [] })}>
               {others.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.members.length} players)</option>)}</select></label>
-            <label className="narrow">Players a team<select value={n} onChange={(e) => setF({ ...f, n: Number(e.target.value) })}>
-              {Array.from({ length: Math.max(0, max - TEAM_MIN + 1) }, (_, i) => TEAM_MIN + i).map((x) => <option key={x} value={x}>{x} vs {x}</option>)}</select></label>
           </div>
-          {max < TEAM_MIN ? <div className="hint">Both teams need at least {TEAM_MIN} players.</div> : (
-            <div className="versus">{lineup(mine, 'a')}<div className="versus-vs">VS</div>{opp && lineup(opp, 'b')}</div>
-          )}
-          <p className="muted">{n >= TEAM_MIN && `${2 * n} sets on ${n === 3 ? 1 : Math.floor(n / 2)} court(s). `}Pairs: 1-2, 2-3 … {n}-1 against the pair
+          {n < TEAM_MIN ? <div className="hint">{FORMATS[bk.format].label} cannot be played as a team match yet.</div>
+            : max < n ? <div className="hint">Both teams need at least {n} players for {FORMATS[bk.format].label}.</div> : (
+              <div className="versus">{lineup(mine, 'a')}<div className="versus-vs">VS</div>{opp && lineup(opp, 'b')}</div>
+            )}
+          <p className="muted">{n >= TEAM_MIN && `${n} vs ${n}: ${2 * n} sets. `}Pairs: 1-2, 2-3 … {n}-1 against the pair
             with the same numbers. Each player confirms the score of his sets before the levels change.</p>
-          <div className="row">
-            <label>Club / court<input value={f.venue} placeholder="e.g. Padel Club Surabaya" onChange={(e) => setF({ ...f, venue: e.target.value })} /></label>
-            <label className="narrow">Date<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
-            <label className="narrow">Time<input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
-          </div>
           {err && <div className="error">{err}</div>}
           <button className="primary" onClick={create}>Create team match</button>
         </>
       )}
+    </div>
+  )
+}
+
+/** The home captain books a partner court: the format decides courts and hours; payment goes to the venue outside the app. */
+function BookCourt({ mine, teams, venues }) {
+  const active = venues.filter((v) => v.active)
+  const [f, setF] = useState({ format: 'trio', venue: '', date: '', opp: '' })
+  const [free, setFree] = useState(null)
+  const [hour, setHour] = useState(null)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(null)
+  const [again, setAgain] = useState(0)
+  const offered = active.filter((v) => v.formats.includes(f.format))
+  const venue = offered.find((v) => v.id === f.venue) || offered[0]
+  const date = f.date || (venue ? venueToday(venue.tz) : '')
+  const fmt = FORMATS[f.format]
+  useEffect(() => {
+    setFree(null); setHour(null)
+    if (!venue || !date) return undefined
+    let alive = true
+    takenSlots(venue.id, date).then((taken) => alive && setFree(freeStarts(venue, f.format, date, taken)), (e) => alive && setErr(e.message))
+    return () => { alive = false }
+  }, [venue?.id, date, f.format, again])
+  const book = async () => {
+    setErr(''); setBusy(true)
+    try {
+      const pick = free?.find((x) => x.hour === hour)
+      if (!pick) throw new Error('Choose a start time')
+      const b = newBooking({ venue, format: f.format, date, hour, courts: pick.courts, team: mine.id, captain: mine.owner, opponent: f.opp })
+      const id = await createBooking(b)
+      setDone({ ...b, id })
+      setAgain((x) => x + 1)
+    } catch (e) { setErr(e.message); setAgain((x) => x + 1) } finally { setBusy(false) }
+  }
+  if (!active.length) return <div className="panel"><h2>Book a partner court</h2><p className="muted">There are no partner courts yet.</p></div>
+  return (
+    <div className="panel">
+      <h2>Book a partner court</h2>
+      <div className="chips">
+        {FORMAT_IDS.map((k) => (
+          <button key={k} className={f.format === k ? 'active' : ''} onClick={() => setF({ ...f, format: k })}>
+            {FORMATS[k].label} · {FORMATS[k].size} vs {FORMATS[k].size}</button>
+        ))}
+      </div>
+      <p className="muted">{fmt.label}: <b>{fmt.courts} court{fmt.courts > 1 ? 's' : ''} for {fmt.hours} hours</b>.</p>
+      {!offered.length ? <div className="hint">No partner court offers {fmt.label} yet.</div> : (
+        <>
+          <div className="row">
+            <label>Court<select value={venue.id} onChange={(e) => setF({ ...f, venue: e.target.value })}>
+              {offered.map((v) => <option key={v.id} value={v.id}>{v.name}{v.city ? ` · ${v.city}` : ''}</option>)}</select></label>
+            <label className="narrow">Date<input type="date" value={date} min={venueToday(venue.tz)} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+            <label>Opponent<select value={f.opp} onChange={(e) => setF({ ...f, opp: e.target.value })}>
+              <option value="">Decide later</option>
+              {teams.filter((t) => t.id !== mine.id).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          </div>
+          {(venue.address || venue.priceNote) && <p className="muted">{venue.address}{venue.maps && <> · <a href={venue.maps} target="_blank" rel="noreferrer">map</a></>}{venue.priceNote && <><br />{venue.priceNote}</>}</p>}
+          {free === null ? <p className="muted">Looking for free courts…</p> : !free.length ? <div className="hint">No free time for {fmt.label} on {date}. Try another date.</div> : (
+            <div className="chips">
+              {free.map((x) => <button key={x.hour} className={hour === x.hour ? 'active' : ''} onClick={() => setHour(x.hour)}>{hourLabel(x.hour)}-{hourLabel(x.hour + fmt.hours)}</button>)}
+            </div>
+          )}
+          {err && <div className="error">{err}</div>}
+          <button className="primary" disabled={busy || hour === null} onClick={book}>Book {fmt.courts > 1 ? `${fmt.courts} courts` : 'the court'}</button>
+          <p className="muted">You pay the venue directly. The venue confirms within 12 hours (at the latest 3 hours before the start), otherwise the booking lapses.</p>
+        </>
+      )}
+      {done && (
+        <div className="hint">
+          Booked <b>{bookingCode(done.id)}</b>: {done.date} {hourLabel(done.hour)}-{hourLabel(done.hour + done.hours)}. Now send the code to the venue to pay.
+          {' '}<a className="btn" href={whatsappLink(venue, done, mine.name)} target="_blank" rel="noreferrer">Pay via WhatsApp</a>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Bookings of my team (home or as opponent). The captain can still cancel before the venue confirms. */
+function TeamBookings({ bookings, mine, teams, venues, uid }) {
+  const [err, setErr] = useState('')
+  if (!bookings.length) return null
+  const now = Date.now()
+  const team = (id) => teams.find((t) => t.id === id)?.name || 'team'
+  const cancel = (b) => async () => {
+    if (!window.confirm(`Cancel booking ${bookingCode(b.id)}?`)) return
+    setErr('')
+    try { await setBookingStatus(b, 'cancelled') } catch (e) { setErr(e.message) }
+  }
+  return (
+    <div className="panel">
+      <h2>Court bookings</h2>
+      {bookings.map((b) => {
+        const v = venues.find((x) => x.id === b.venue)
+        const s = liveStatus(b, now)
+        const mineHome = b.team === mine.id
+        return (
+          <div key={b.id} className="t-item booking">
+            <b>{bookingCode(b.id)}</b>
+            <span>{FORMATS[b.format]?.label} · {b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {v?.name || ''}</span>
+            <span className="muted">{mineHome ? (b.opponent ? `vs ${team(b.opponent)}` : 'opponent not chosen') : `away at ${team(b.team)}`}</span>
+            <span className={`tag status-${s}`}>{s === 'expired' ? 'Expired: the venue did not confirm in time' : STATUS[s]}{b.reason ? `: ${b.reason}` : ''}</span>
+            {s === 'pending' && b.captain === uid && v && <a className="btn" href={whatsappLink(v, b, mine.name)} target="_blank" rel="noreferrer">Pay via WhatsApp</a>}
+            {s === 'pending' && b.captain === uid && <button className="link danger" onClick={cancel(b)}>cancel</button>}
+          </div>
+        )
+      })}
+      {err && <div className="error">{err}</div>}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PRIVACY_URL, checkVerified, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, sendVerification, startCloud, sync, useAccount, wantedProfile } from '../lib/cloud.js'
 import AdminPanel from '../components/AdminPanel.jsx'
+import VenueAdmin from '../components/VenueAdmin.jsx'
 import { LevelSelect } from './Players.jsx'
 import { readLocal } from '../lib/store.js'
 
@@ -66,6 +67,7 @@ export default function Account({ initialTab = 'login' }) {
         <div className="row"><a className="btn" href="#/me">My level</a><a className="btn" href="#/confirm">Confirm results</a>
           <button disabled={a.syncing} onClick={run(sync)}>Sync now</button><button onClick={run(logOut)}>Log out</button></div>
         {notes}
+        {a.admin && <VenueAdmin />}
         {a.admin && <AdminPanel />}
         <details open={!!del}><summary className="danger">Delete account</summary>
           <p className="muted">Your e-mail, login and player name are removed. Results of matches you played stay, without your name, so that the

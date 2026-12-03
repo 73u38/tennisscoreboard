@@ -1,0 +1,124 @@
+// Partner courts (Startomic): ranked team matches are only played at partner venues. The home captain books from the app,
+// pays the venue admin outside the app, and the venue admin confirms the booking. The app works out how many courts and
+// hours a format needs, keeps bookings from overlapping (one lock document per court and hour) and counts every match
+// for the monthly recap.
+
+/** Courts and hours per format. Keep in step with FORMATS in firestore.rules. */
+export const FORMATS = {
+  duo: { label: 'Startomic Duo', size: 2, courts: 1, hours: 2 },
+  trio: { label: 'Startomic Trio', size: 3, courts: 1, hours: 3 },
+  quatro: { label: 'Startomic Quatro', size: 4, courts: 2, hours: 2 },
+  sextet: { label: 'Startomic Sextet', size: 6, courts: 3, hours: 2 },
+}
+export const FORMAT_IDS = Object.keys(FORMATS)
+export const formatFor = (size) => FORMAT_IDS.find((k) => FORMATS[k].size === size) || null
+
+/** The venue admin has this long to confirm (and at the latest this many hours before the start). */
+export const CONFIRM_HOURS = 12
+export const CONFIRM_BEFORE_START = 3
+export const MIN_NOTICE_MIN = 30
+
+export const STATUS = {
+  pending: 'Waiting for the court',
+  confirmed: 'Confirmed',
+  rejected: 'Rejected',
+  cancelled: 'Cancelled',
+  done: 'Played',
+  noshow: 'No-show',
+}
+/** Statuses that keep the court taken. */
+export const HOLDS = ['pending', 'confirmed', 'done', 'noshow']
+
+const H = 3600000
+const pad = (n) => String(n).padStart(2, '0')
+
+/** Start of a booking as a time (ms): date 'YYYY-MM-DD' and hour at the venue, whose clock is UTC + tz hours. */
+export const startAt = (date, hour, tz = 7) => Date.parse(`${date}T00:00:00Z`) + (hour - tz) * H
+
+/** Today's date at the venue. */
+export const venueToday = (tz = 7, now = Date.now()) => new Date(now + tz * H).toISOString().slice(0, 10)
+
+/** When an unconfirmed booking lapses: 12 h after booking, but no later than 3 h before the start (and at least 30 min). */
+export function expiresAt(start, now = Date.now()) {
+  return Math.max(now + MIN_NOTICE_MIN * 60000, Math.min(now + CONFIRM_HOURS * H, start - CONFIRM_BEFORE_START * H))
+}
+
+/** The status as everybody sees it: an unconfirmed booking past its deadline has expired. */
+export function liveStatus(b, now = Date.now()) {
+  return b.status === 'pending' && b.expiresAt <= now ? 'expired' : b.status
+}
+export const holds = (b, now = Date.now()) => HOLDS.includes(liveStatus(b, now))
+
+export const slotId = (venue, date, hour, court) => `${venue}_${date}_${pad(hour)}_${court}`
+export const bookingCode = (id) => `VBX-${id.slice(0, 5).toUpperCase()}`
+export const hourLabel = (h) => `${pad(h)}:00`
+
+/** Every court-hour lock a booking needs. */
+export function slotsOf(b) {
+  const out = []
+  for (const court of b.courts) for (let h = b.hour; h < b.hour + b.hours; h++) out.push(slotId(b.venue, b.date, h, court))
+  return out
+}
+
+/**
+ * Start hours on a date that still have enough free courts for the whole format.
+ * taken: Set of 'hour_court' that are locked (by a booking that holds or by the venue admin).
+ * Returns [{ hour, courts: [court numbers to use] }]. Courts are numbered 1 … venue.courts.
+ */
+export function freeStarts(venue, format, date, taken, now = Date.now()) {
+  const f = FORMATS[format]
+  if (!f || !venue.formats?.includes(format)) return []
+  const out = []
+  for (let hour = venue.open; hour + f.hours <= venue.close; hour++) {
+    if (startAt(date, hour, venue.tz) - now < MIN_NOTICE_MIN * 60000) continue
+    const courts = []
+    for (let c = 1; c <= venue.courts && courts.length < f.courts; c++) {
+      let free = true
+      for (let h = hour; h < hour + f.hours && free; h++) free = !taken.has(`${h}_${c}`)
+      if (free) courts.push(c)
+    }
+    if (courts.length === f.courts) out.push({ hour, courts })
+  }
+  return out
+}
+
+/** A new booking (without its id). */
+export function newBooking({ venue, format, date, hour, courts, team, captain, opponent = '', now = Date.now() }) {
+  const f = FORMATS[format]
+  if (!f) throw new Error('Choose a format')
+  if (!venue.active) throw new Error('This court is no longer a partner')
+  if (!venue.formats.includes(format)) throw new Error(`${venue.name} does not offer ${f.label}`)
+  if (courts.length !== f.courts) throw new Error(`${f.label} needs ${f.courts} court(s)`)
+  if (hour < venue.open || hour + f.hours > venue.close) throw new Error('Outside the opening hours')
+  const start = startAt(date, hour, venue.tz)
+  if (start - now < MIN_NOTICE_MIN * 60000) throw new Error('Book at least 30 minutes before the start')
+  if (opponent && opponent === team) throw new Error('Choose another team as opponent')
+  return { venue: venue.id, format, date, month: date.slice(0, 7), hour, hours: f.hours, courts: [...courts], start,
+    team, captain, opponent, status: 'pending', expiresAt: expiresAt(start, now), reason: '' }
+}
+
+/** Monthly recap of a venue: played matches, players and court-hours per format (the basis of the per-player fee). */
+export function monthRecap(bookings) {
+  const rows = Object.fromEntries(FORMAT_IDS.map((k) => [k, { matches: 0, players: 0, courtHours: 0 }]))
+  for (const b of bookings) {
+    if (b.status !== 'done') continue
+    const f = FORMATS[b.format]
+    if (!f) continue
+    const r = rows[b.format]
+    r.matches++
+    r.players += 2 * f.size
+    r.courtHours += f.courts * f.hours
+  }
+  const total = Object.values(rows).reduce((s, r) => ({ matches: s.matches + r.matches, players: s.players + r.players, courtHours: s.courtHours + r.courtHours }),
+    { matches: 0, players: 0, courtHours: 0 })
+  return { rows, total }
+}
+
+/** WhatsApp link to the venue admin with the booking details filled in. */
+export function whatsappLink(venue, b, teamName) {
+  const f = FORMATS[b.format]
+  const num = String(venue.whatsapp || '').replace(/\D/g, '').replace(/^0/, '62')
+  const text = `Halo ${venue.name}, saya mau bayar booking Startomic ${bookingCode(b.id)}: ${f.label}, ${f.courts} lapangan, `
+    + `${b.date} jam ${hourLabel(b.hour)}-${hourLabel(b.hour + b.hours)}, tim ${teamName}.`
+  return `https://wa.me/${num}?text=${encodeURIComponent(text)}`
+}
