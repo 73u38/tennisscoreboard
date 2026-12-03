@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { CALIBRATION, LEVELS, computeRatings, levelName, newPlayer } from '../lib/rating.js'
+import { CALIBRATION, LEVELS, computeRatings, levelName } from '../lib/rating.js'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 
@@ -19,39 +18,20 @@ export function Status({ r }) {
 }
 
 export default function Players() {
-  const [players, setPlayers] = useShared('players', [])
+  const [players] = useShared('players', [])
   const [matches] = useShared('matches', [])
-  const [f, setF] = useState({ name: '', start: 2.5 })
-  const [err, setErr] = useState('')
   const me = useAccount()
   const ratings = computeRatings(players, matches)
-  const hidden = new Set(players.filter((p) => p.deleted).map((p) => p.id))
-  const ranked = Object.values(ratings).filter((r) => !hidden.has(r.id)).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
-  const add = (e) => {
-    e.preventDefault()
-    try {
-      const p = newPlayer(f.name, f.start, players)
-      setPlayers((list) => [...list, p])
-      setF({ ...f, name: '' })
-      setErr('')
-    } catch (ex) { setErr(ex.message) }
-  }
+  // a rating belongs to one Viborix account: only account profiles are listed (no players registered on a device)
+  const shown = new Set(players.filter((p) => p.online && !p.deleted).map((p) => p.id))
+  const ranked = Object.values(ratings).filter((r) => shown.has(r.id)).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
   return (
     <div className="players">
-      {!me.user && <div className="panel"><a href="#/account"><b>Create an account</b></a> to have your rating online and see it on every device.</div>}
-      {!me.user && <form className="panel" onSubmit={add}>
-        <h2>Register a player on this device</h2>
-        <div className="row">
-          <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-          <label>Starting level (self-assessment)<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
-        </div>
-        <p className="muted">The first {CALIBRATION} rated matches are calibration: the rating moves fast until it fits the player.</p>
-        {err && <div className="error">{err}</div>}
-        <button className="primary">Register player</button>
-      </form>}
+      {!me.user && <div className="panel"><a href="#/account"><b>Log in or create an account</b></a> to get your own rating.
+        Every account has exactly one rating — its own — built only from the ranked matches that player confirmed.</div>}
       <div className="panel">
         <h2>Ratings (0.5 – 7.0)</h2>
-        {!ranked.length && <p className="muted">No players yet. Register the players, then create a rated tournament.</p>}
+        {!ranked.length && <p className="muted">No players yet. Every player creates their own account; then play a ranked match.</p>}
         {ranked.length > 0 && (
           <div className="scroll">
             <table className="standings">
