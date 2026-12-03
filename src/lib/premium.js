@@ -10,6 +10,7 @@ import { PLANS, RANK } from '../../functions/plans.js'
 import { accountToken, currentPlan } from '../../functions/entitlement.js'
 import { account, useAccount, verifyPurchase, watchEntitlement } from './cloud.js'
 import { readLocal, writeLocal } from './store.js'
+import { setAdFree } from './ads.js'
 
 export { PLANS }
 export const LAUNCHED = import.meta.env.VITE_PREMIUM === '1'
@@ -26,33 +27,41 @@ export const premiumVisible = (acc = account()) => LAUNCHED || !!acc.admin
 export function usePremiumVisible() { return premiumVisible(useAccount()) }
 
 // ---------------------------------------------------------------- plan of the logged-in account
-let ent = { uid: null, plan: 'free', until: 0 }
+// at start-up the last known plan of the saved login, so a Plus player never sees an ad while the app connects
+const saved = readLocal('premium.plan')
+let ent = saved && saved.uid && saved.uid === readLocal('account')?.uid ? saved : { uid: null, plan: 'free', until: 0 }
 let stop = null
 const listeners = new Set()
-const set = (v) => { ent = v; listeners.forEach((f) => f(v)) }
+// ads.js removes the banner and stops requesting ads while 'ads.off' is set
+const syncAds = () => { if (!!readLocal('ads.off') !== can(currentPlan(ent), 'adFree')) setAdFree(can(currentPlan(ent), 'adFree')) }
+const set = (v) => { ent = v; syncAds(); listeners.forEach((f) => f(v)) }
+syncAds()
 
+let watching
 function watch(uid) {
-  if (ent.uid === uid) return
+  if (watching === uid) return
+  watching = uid
   if (stop) { stop(); stop = null }
   const cached = readLocal('premium.plan')
-  set(uid && cached?.uid === uid ? cached : { uid, plan: 'free', until: 0 })
+  if (ent.uid !== uid) set(uid && cached?.uid === uid ? cached : { uid, plan: 'free', until: 0 })
   if (!uid) return
   watchEntitlement(uid, (e) => {
-    if (ent.uid !== uid) return
+    if (watching !== uid) return
     const v = { uid, plan: e?.plan || 'free', until: e?.until || 0 }
     writeLocal('premium.plan', v)
     set(v)
-  }).then((f) => { if (ent.uid === uid) stop = f; else f() }, () => {})
+  }).then((f) => { if (watching === uid) stop = f; else f() }, () => {})
 }
 
 /** 'free' | 'plus' | 'club' for the logged-in account; an ended period counts as free even before the server notices. */
 export const plan = () => (ent.uid && ent.uid === account().user?.uid ? currentPlan(ent) : 'free')
 
 export function usePlan() {
-  const { user } = useAccount()
+  const { user, ready } = useAccount()
   const uid = user?.uid || null
   const [, setV] = useState(ent)
-  useEffect(() => { listeners.add(setV); watch(uid); setV(ent); return () => listeners.delete(setV) }, [uid])
+  // while a saved login is still being checked, keep the cached plan (no ads flashing up for a Plus player)
+  useEffect(() => { listeners.add(setV); if (ready) watch(uid); setV(ent); return () => listeners.delete(setV) }, [uid, ready])
   return { plan: ent.uid === uid ? currentPlan(ent) : 'free', until: ent.uid === uid ? ent.until : 0 }
 }
 export const useCan = (feature) => can(usePlan().plan, feature)

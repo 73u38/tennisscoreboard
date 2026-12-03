@@ -29,6 +29,7 @@ import { isNative, useBackButton } from './lib/native.js'
 import Premium from './pages/Premium.jsx'
 import Wall from './pages/Wall.jsx'
 import { usePlan, usePremiumVisible } from './lib/premium.js'
+import { useBanner } from './lib/ads.js'
 
 // Minimal hash router: #/path?query
 export function useRoute() {
@@ -133,6 +134,10 @@ export default function App() {
   const account = useAccount()
   const [skipped] = useShared('welcome.skip', false)
   const skip = skipped && readLocal('welcome.skip')
+  // full-screen views (overlay, big screen, TV) and the welcome page return early below and count as pages without ads
+  const fullScreen = path === '/overlay' || /^\/padel\/[^/]+\/display$/.test(path) || /^\/tv(\/|$)/.test(path)
+  const welcome = path === '/welcome' || (isNative && path === '/' && !(account.user && account.profile) && !skip)
+  useBanner(fullScreen || welcome ? '/welcome' : path)
   if (path === '/overlay') return <Overlay query={query} />
   const m = path.match(/^\/padel\/([^/]+)(\/display)?$/)
   if (m && m[2]) return <Display id={m[1]} code={query.remote} />

@@ -62,7 +62,7 @@ const DELETE = `<h1>Delete your Viborix account</h1>
 Tournaments run by other organisers may still show the name you were entered with.</li>
 <li>Data stored only on your device is removed when you uninstall the app or clear the browser data.</li>
 </ul></div>
-<p>Can't log in any more? Ask for the deletion through the contact e-mail of Viborix on Google Play; we delete the account within 30 days.</p>`
+<p>Can't log in any more? Ask for the deletion by e-mail to <a href="mailto:viborix@kakatoa.my.id">viborix@kakatoa.my.id</a> from the address of the account; we delete the account within 30 days.</p>`
 
 export default function legalPages() {
   return {
