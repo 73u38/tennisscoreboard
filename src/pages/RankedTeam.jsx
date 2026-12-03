@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
-import { FORMATS, FORMAT_IDS, STATUS, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
+import { FORMATS, FORMAT_IDS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
 import { FORMAT_NAMES, MODE_NAME, formatName } from '../lib/brand.js'
-import { TEAM_FORMATS, TEAM_MAX, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
+import { ROSTER_MAX, TEAM_FORMATS, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { teamStatus } from '../lib/team.js'
 import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
+import { ReportDialog } from '../components/Social.jsx'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
@@ -21,6 +22,7 @@ export default function RankedTeam() {
   const me = useAccount()
   const uid = me.user?.uid
   const [adding, setAdding] = useState(false)
+  const [reporting, setReporting] = useState(null)
   const [fmt, setFmt] = useState(TEAM_FORMATS[1])
   const pool = accounts.filter((a) => !a.deleted && a.online)
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
@@ -86,17 +88,19 @@ export default function RankedTeam() {
         {!table.length && <p className="muted">No teams yet.</p>}
         {table.length > 0 && (
           <table className="standings">
-            <thead><tr><th>#</th><th>Team</th><th>{FORMAT_NAMES[fmt]} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th></tr></thead>
+            <thead><tr><th>#</th><th>Team</th><th>{FORMAT_NAMES[fmt]} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th>{me.user && <th aria-label="Report" />}</tr></thead>
             <tbody>
               {table.map(({ t, f }, i) => (
                 <tr key={t.id} className={t.members.includes(uid) ? 'me' : ''}>
                   <td>{i + 1}</td><td><b>{t.name}</b></td><td>{(f?.rating ?? t.start).toFixed(2)}</td><td>{f?.played || 0}</td><td>{f?.won || 0}</td><td>{f?.lost || 0}</td>
                   <td>{t.members.length}</td>
+                  {me.user && <td>{!t.members.includes(uid) && <button className="link muted" title={`Report ${t.name}`} aria-label={`Report ${t.name}`} onClick={() => setReporting(t)}>⚑</button>}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         )}
+        {reporting && <ReportDialog kind="team" target={reporting.id} name={reporting.name} onClose={() => setReporting(null)} />}
         <p className="muted">Every format has its own team rating. It starts at the average level of the roster when the team is created
           and then only moves with team results in that format: K × (result − chance to win), K 0.40 in the first team match down to
           0.15 after five.</p>
@@ -166,7 +170,7 @@ function Roster({ names, setNames, options, ratings, captain }) {
           </label>
         )
       })}
-      {names.length < TEAM_MAX - 1 && <button className="link" onClick={() => setNames([...names, ''])}>+ player</button>}
+      {names.length < ROSTER_MAX - 1 && <button className="link" onClick={() => setNames([...names, ''])}>+ player</button>}
       <datalist id="team-accounts">{options.filter((o) => !names.includes(o.name)).map((o) => <option key={o.id} value={o.name} />)}</datalist>
     </div>
   )
@@ -204,7 +208,7 @@ function NewTeam({ uid, pool, ratings, onDone, first }) {
   return (
     <div className="panel">
       <h2>{first ? 'Create your team' : 'Create another team'}</h2>
-      <p className="muted">You are the captain. Add up to {TEAM_MAX - 1} more players with their own Viborix account. A player may be in
+      <p className="muted">You are the captain. Add up to {ROSTER_MAX - 1} more players with their own Viborix account. A player may be in
         several teams, and the captain can change the roster at any time.</p>
       <label>Team name<input value={name} maxLength={30} placeholder="e.g. Startomic" onChange={(e) => setName(e.target.value)} /></label>
       <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={me?.name || 'You'} />
@@ -241,8 +245,9 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
           const f = tr?.formats[n]
           return <div key={n}><b>{(f?.rating ?? team.start).toFixed(2)}</b><span>{FORMAT_NAMES[n]}{f?.played ? ` · ${f.won}-${f.lost}` : ''}</span></div>
         })}
-        <div><b>{team.members.length}/{TEAM_MAX}</b><span>Players</span></div>
+        <div><b>{team.members.length}/{ROSTER_MAX}</b><span>Players</span></div>
       </div>
+      {team.members.length > ROSTER_MAX && <div className="hint">A team now has at most {ROSTER_MAX} players.{captain ? ' Remove players before you change the team.' : ''}</div>}
       {!edit && (
         <ul className="plain">
           {team.members.map((id) => (
@@ -269,7 +274,7 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
 
 /** The home captain books a partner court: the format decides courts and hours; payment goes to the venue outside the app. */
 function BookCourt({ mineList, teams, venues }) {
-  const active = venues.filter((v) => v.active)
+  const active = bookableVenues(venues)
   const [f, setF] = useState({ team: '', format: 'trio', venue: '', date: '', opp: '' })
   const mine = mineList.find((t) => t.id === f.team) || mineList[0]
   const [free, setFree] = useState(null)

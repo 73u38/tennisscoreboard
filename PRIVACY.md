@@ -21,7 +21,12 @@ iOS may include them; uninstalling the app removes them from the device.
 - **Partner courts**: when a captain books a court, the venue's admins see the booking (team names, captain's player name,
   format, date, time and booking code). Contacting the venue by WhatsApp happens in WhatsApp, outside Viborix, under WhatsApp's
   own terms. Payment for the court goes directly to the venue; Viborix never handles payment details.
-- **Photos** for result cards are processed on your device and are never uploaded.
+- **Public profile** (optional): a profile photo, your city and a short text about you. Logged-in players see them and can find
+  you by name, level and city. A **private profile** shows only your name and level, keeps you out of search and the ratings
+  list, and hides your photo. Removing the photo deletes it from our database.
+- **Reports and blocks**: a report (reason, optional text, the reported player or team and who sent it) is seen only by the
+  Viborix administrators. Your block list is private: only you can read it.
+- **Photos** for result cards are processed on your device and are never uploaded. Only a profile photo you choose is uploaded.
 - **Optional remote sync**: if you enter your own Firebase Realtime Database URL, the match score and names on it are sent
   there.
 - **Sharing** opens your device's share sheet; the text goes only to the app you choose.
@@ -55,7 +60,7 @@ under its own retention rules.
 
 ## 6. Your choices and rights
 - **Delete your account** in the app (Account → Delete account) or as described at https://viborix-9a6c6.web.app/delete-account.
-  This removes your e-mail, login, player name and profile.
+  This removes your e-mail, login, player name, profile photo, city, text and profile.
 - You can ask us for a copy of your data, to correct it or to delete it, by e-mail to viborix@kakatoa.my.id. We answer within
   30 days. Indonesian users have these rights under Law No. 27 of 2022 on Personal Data Protection; EEA and UK users under the
   GDPR.
@@ -93,7 +98,12 @@ yang dibuat Android atau iOS dapat ikut menyimpannya; menghapus aplikasi menghap
 - **Lapangan mitra**: saat kapten memesan lapangan, admin venue melihat pemesanan itu (nama tim, nama pemain kapten, format,
   tanggal, jam, dan kode booking). Menghubungi venue lewat WhatsApp terjadi di WhatsApp, di luar Viborix, menurut ketentuan
   WhatsApp. Pembayaran lapangan langsung ke venue; Viborix tidak pernah memproses data pembayaran.
-- **Foto** untuk kartu hasil diproses di perangkat Anda dan tidak pernah diunggah.
+- **Profil publik** (opsional): foto profil, kota, dan teks singkat tentang Anda. Pemain yang login dapat melihatnya dan
+  mencari Anda berdasarkan nama, level, dan kota. **Profil privat** hanya menampilkan nama dan level, tidak muncul di pencarian
+  dan daftar rating, serta menyembunyikan foto. Menghapus foto berarti menghapusnya dari database kami.
+- **Laporan dan blokir**: laporan (alasan, teks opsional, pemain atau tim yang dilaporkan, dan pengirimnya) hanya dilihat oleh
+  administrator Viborix. Daftar blokir Anda bersifat pribadi: hanya Anda yang dapat membacanya.
+- **Foto** untuk kartu hasil diproses di perangkat Anda dan tidak pernah diunggah. Hanya foto profil yang Anda pilih yang diunggah.
 - **Sinkronisasi jarak jauh opsional**: bila Anda memasukkan URL Firebase Realtime Database milik Anda sendiri, skor dan nama
   pada pertandingan dikirim ke sana.
 - **Berbagi** membuka menu bagikan perangkat; teks hanya dikirim ke aplikasi yang Anda pilih.
@@ -129,7 +139,7 @@ iklan menurut aturan penyimpanannya sendiri.
 
 ## 6. Pilihan dan hak Anda
 - **Hapus akun** di aplikasi (Account → Delete account) atau seperti dijelaskan di https://viborix-9a6c6.web.app/delete-account.
-  Ini menghapus e-mail, login, nama pemain, dan profil Anda.
+  Ini menghapus e-mail, login, nama pemain, foto profil, kota, teks, dan profil Anda.
 - Anda dapat meminta salinan data, perbaikan, atau penghapusan data melalui e-mail ke viborix@kakatoa.my.id. Kami menjawab dalam
   30 hari. Hak ini dijamin oleh Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi; bagi pengguna di Eropa dan
   Inggris juga oleh GDPR.

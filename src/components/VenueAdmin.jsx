@@ -5,7 +5,7 @@ import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 
 const EMPTY = { id: null, name: '', city: '', address: '', maps: '', whatsapp: '', courts: 2, open: 7, close: 23, tz: 7,
-  formats: [...FORMAT_IDS], priceNote: '', admins: [], active: true }
+  formats: [...FORMAT_IDS], priceNote: '', admins: [], active: true, exclusive: false }
 
 /** Viborix administrators: add and change partner venues (Startomic) and choose their venue admins. */
 export default function VenueAdmin() {
@@ -28,6 +28,7 @@ export default function VenueAdmin() {
     try {
       if (f.name.trim().length < 2) throw new Error('Name of the venue')
       if (!f.formats.length) throw new Error('Choose at least one format')
+      if (f.exclusive && !f.city.trim()) throw new Error('An exclusive venue needs a city')
       if (Number(f.open) >= Number(f.close)) throw new Error('Opening hours: open before close')
       await saveVenue(f)
       setF(null)
@@ -35,13 +36,14 @@ export default function VenueAdmin() {
   }
   return (
     <details className="admin"><summary>Administrator: partner courts (Startomic)</summary>
-      <p className="muted">Startomic is only played at these venues. Venue admins confirm bookings in the Partner panel.</p>
+      <p className="muted">Startomic is only played at these venues. In a city with an exclusive venue only that venue can be booked; in other
+        cities every partner venue can. Venue admins confirm bookings in the Partner panel.</p>
       {!f && (
         <>
           {venues.map((v) => (
             <div key={v.id} className="t-item">
               <b>{v.name}</b><span className="muted">{v.city} · {v.courts} courts · {v.open}:00-{v.close}:00 · admins: {v.admins.map((id) => byId[id]?.name || '?').join(', ') || 'none'}
-                {!v.active && ' · inactive'}</span>
+                {v.exclusive && ` · exclusive in ${v.city}`}{!v.active && ' · inactive'}</span>
               <button className="link" onClick={() => setF({ ...EMPTY, ...v })}>edit</button>
             </div>
           ))}
@@ -80,6 +82,7 @@ export default function VenueAdmin() {
             <button onClick={addAdmin}>Add admin</button>
             <datalist id="venue-admins">{accounts.filter((a) => !a.deleted).map((a) => <option key={a.id} value={a.name} />)}</datalist>
           </div>
+          <label className="check"><input type="checkbox" checked={f.exclusive} onChange={(e) => setF({ ...f, exclusive: e.target.checked })} /> Exclusive in {f.city.trim() || 'its city'}: Startomic in this city can only be booked at exclusive venues (other partner venues there are not offered)</label>
           <label className="check"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Active partner (can be booked)</label>
           {err && <div className="error">{err}</div>}
           <div className="row"><button className="primary" disabled={busy} onClick={save}>Save venue</button><button className="link" onClick={() => setF(null)}>Cancel</button></div>
