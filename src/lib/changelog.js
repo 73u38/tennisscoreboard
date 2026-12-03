@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.12.1', date: '2026-12-03', title: 'Overlay fixes', changes: [
+    ['better', 'The overlay opened in a normal browser explains why it is empty when no match is running, with a link to Match control (in OBS it stays transparent)'],
+    ['better', 'With remote sync set, the overlay URL from Match control carries the database, so an OBS Browser Source shows the score without a control dock'],
+  ] },
   { version: '2.12.0', date: '2026-12-03', title: 'Ranked Team', changes: [
     ['new', 'Ranked Team: create a team of up to 10 players (you are the captain) and play team matches of 3 vs 3 up to 10 vs 10'],
     ['new', 'Pairs 1-2, 2-3 … last-1 each play one official FIP set (race to 6, 7-5, tiebreak 6-6, Star Point) against the pair with the same numbers, twice; sets without a shared player run at the same time on several courts'],

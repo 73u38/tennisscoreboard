@@ -73,6 +73,7 @@ button.point small { font-size: 12px; font-weight: 500; color: var(--muted); }
 .theme-minimal { background: rgba(10, 12, 16, .72); color: #fff; backdrop-filter: blur(6px); } .theme-minimal .bug-pts { background: #fff; color: #111; } .theme-minimal .bug-status { background: rgba(255, 255, 255, .15); }
 .theme-padel { background: #132d46; color: #fff; } .theme-padel .bug-pts { background: var(--lime); color: #132d46; } .theme-padel .bug-status { background: var(--lime); color: #132d46; }
 .overlay { padding: 20px; transform-origin: top left; display: inline-block; }
+.overlay-hint { max-width: 420px; margin: 40px auto; }
 
 /* tournaments */
 .t-item { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
