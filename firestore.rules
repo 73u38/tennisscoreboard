@@ -105,7 +105,8 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
     }
 
-    // Ranked Team: the captain (owner) keeps the name and the roster (1 to 10 accounts, the captain included).
+    // Ranked Team: the captain (owner) keeps the name and the roster (1 to 8 accounts, the captain included; teams from
+    // before 2.16.0 may still hold 10 until the captain makes it smaller).
     // A player can only leave; the starting team rating is fixed when the team is created.
     function validTeam(d) {
       return d.keys().hasOnly(['owner', 'name', 'members', 'start', 'deleted', 'createdAt', 'updatedAt'])
@@ -117,8 +118,9 @@ service cloud.firestore {
     match /teams/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validTeam(request.resource.data)
-        && request.resource.data.deleted == false && request.resource.data.createdAt == request.time;
+        && request.resource.data.members.size() <= 8 && request.resource.data.deleted == false && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && validTeam(request.resource.data)
+        && (request.resource.data.members.size() <= 8 || request.resource.data.members.size() < resource.data.members.size())
         && request.resource.data.owner == resource.data.owner && request.resource.data.start == resource.data.start
         && request.resource.data.createdAt == resource.data.createdAt
         && (resource.data.owner == request.auth.uid
@@ -280,7 +282,8 @@ service cloud.firestore {
 
     // A partner venue: only Viborix administrators add and change it. Anybody can see the partner list.
     function validVenue(d) {
-      return d.keys().hasOnly(['name', 'city', 'address', 'maps', 'whatsapp', 'courts', 'open', 'close', 'tz', 'formats', 'priceNote', 'admins', 'active', 'updatedAt'])
+      return d.keys().hasOnly(['name', 'city', 'address', 'maps', 'whatsapp', 'courts', 'open', 'close', 'tz', 'formats', 'priceNote', 'admins', 'active', 'exclusive', 'updatedAt'])
+        && d.get('exclusive', false) is bool
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 60 && d.city is string && d.city.size() <= 40
         && d.address is string && d.address.size() <= 200 && d.maps is string && d.maps.size() <= 300
         && d.whatsapp is string && d.whatsapp.size() <= 20 && d.priceNote is string && d.priceNote.size() <= 300
@@ -293,6 +296,17 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isAdmin() && validVenue(request.resource.data);
       allow delete: if isAdmin();
+    }
+    // Exclusive cities: id = city in lower case; venues = the exclusive partner venues there. In such a city only those
+    // venues take Startomic bookings; in other cities every partner venue does. Kept up to date by the administrator's app.
+    match /cities/{city} {
+      allow read: if true;
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['venues', 'updatedAt'])
+        && request.resource.data.venues is list && request.resource.data.venues.size() >= 1 && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+    function cityAllows(venueId, v) {
+      return !exists(path('cities', v.city.lower())) || venueId in get(path('cities', v.city.lower())).data.venues;
     }
 
     // A booking: the home captain books, pays the venue outside the app; the venue admin confirms or rejects.
@@ -324,6 +338,7 @@ service cloud.firestore {
         && get(path('teams', request.resource.data.team)).data.owner == request.auth.uid
         && get(path('teams', request.resource.data.team)).data.deleted == false
         && fitsVenue(request.resource.data, get(path('venues', request.resource.data.venue)).data)
+        && cityAllows(request.resource.data.venue, get(path('venues', request.resource.data.venue)).data)
         && request.resource.data.start > request.time && request.resource.data.expiresAt <= request.resource.data.start
         && request.resource.data.expiresAt <= request.time + duration.value(12 * 60 + 10, 'm')
         // the courts are locked in the same write

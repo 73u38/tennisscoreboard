@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.16.0', date: '2026-12-03', title: 'Exclusive cities', changes: [
+    ['new', 'A partner venue can be exclusive in its city: there Startomic can only be booked at the exclusive venue; in other cities every partner venue can be booked'],
+    ['better', 'A Startomic team now has at most 8 players (Sextet plus 2 substitutes); larger teams keep playing but the captain has to remove players before changing the team'],
+  ] },
   { version: '2.15.0', date: '2026-12-03', title: 'Startomic matchmaking', changes: [
     ['new', 'Challenge a team: search it by name, choose the format, court, day and time; the other captain accepts, declines or proposes another time within 48 hours'],
     ['new', 'Find an opponent: post an open match that any team can take; teams with a similar rating see it first'],

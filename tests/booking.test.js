@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORMATS, expiresAt, freeStarts, liveStatus, monthRecap, newBooking, slotsOf, startAt, whatsappLink } from '../src/lib/booking.js'
+import { FORMATS, bookableVenues, expiresAt, freeStarts, liveStatus, monthRecap, newBooking, slotsOf, startAt, whatsappLink } from '../src/lib/booking.js'
 
 const venue = { id: 'v1', name: 'Padel Club', courts: 3, open: 7, close: 23, tz: 7, formats: ['duo', 'trio', 'quatro', 'sextet'], active: true, whatsapp: '0812-3456' }
 const H = 3600000
@@ -66,5 +66,16 @@ describe('bookings', () => {
     const url = whatsappLink(venue, { id: 'abcde123', format: 'duo', date: '2026-12-10', hour: 18, hours: 2 }, 'Startomic')
     expect(url.startsWith('https://wa.me/628123456?text=')).toBe(true)
     expect(decodeURIComponent(url)).toContain('VBX-ABCDE')
+  })
+})
+
+describe('exclusive cities', () => {
+  const v = (id, city, extra = {}) => ({ id, city, active: true, exclusive: false, ...extra })
+  it('in a city with an exclusive venue only that venue is offered; other cities keep every partner', () => {
+    const list = [v('s1', 'Surabaya', { exclusive: true }), v('s2', ' surabaya '), v('j1', 'Jakarta'), v('j2', 'Jakarta'), v('x', 'Malang', { active: false })]
+    expect(bookableVenues(list).map((x) => x.id)).toEqual(['s1', 'j1', 'j2'])
+  })
+  it('an inactive exclusive venue does not lock its city', () => {
+    expect(bookableVenues([v('s1', 'Surabaya', { exclusive: true, active: false }), v('s2', 'Surabaya')]).map((x) => x.id)).toEqual(['s2'])
   })
 })
