@@ -10,6 +10,12 @@ import { matchLabel, playable, podium, resolve, teamName, timeline } from '../li
 import { Bracket, GroupTables } from '../components/CupParts.jsx'
 import { useScreenView } from '../components/ScreenRemote.jsx'
 
+/** Viborix Club: the organiser's sponsor in the footer of the big screen. */
+function Sponsor({ t }) {
+  if (!t.sponsor?.name && !t.sponsor?.logo) return null
+  return <span className="dx-sponsor">Supported by {t.sponsor.logo && <img src={t.sponsor.logo} alt="" />}{t.sponsor.name && <b>{t.sponsor.name}</b>}</span>
+}
+
 const sign = (x) => (x > 0 ? `+${num(x)}` : num(x))
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -164,6 +170,7 @@ export default function Display({ id, code }) {
       </main>
       <footer className="dx-foot">
         <span>{!t.finished && round.byes.length > 0 ? <>Sitting out: <b>{round.byes.join(', ')}</b></> : t.finished ? 'Thanks for playing!' : ''}</span>
+        <Sponsor t={t} />
         <span>{t.owner ? <>Follow live: <b>{tournamentLink(id).replace(/^https?:\/\//, '')}</b></> : 'Viborix'}</span>
       </footer>
     </div>
@@ -222,6 +229,7 @@ function CupDisplay({ t, id, clock, view: pick = 'auto' }) {
       </main>
       <footer className="dx-foot dx-ticker">
         <span>{upcoming.length ? <>Next: {upcoming.slice(0, 4).map(({ m }) => <b key={m.id}>{m.time || ''} {matchLabel(t, m)}{m.a && m.b ? `: ${teamName(m.a)} vs ${teamName(m.b)}` : ''}</b>)}</> : t.address ? <>{'\uD83D\uDCCD'} <b>{t.venue} {t.address}</b></> : ''}</span>
+        <Sponsor t={t} />
         <span>{t.owner ? <>Follow live: <b>{tournamentLink(id).replace(/^https?:\/\//, '')}</b></> : 'Viborix'}</span>
       </footer>
     </div>

@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.20.0', date: '2026-12-03', title: 'Groundwork for Premium', changes: [
+    ['better', 'Preparation for optional Viborix Premium subscriptions (not available yet); everything in the app stays free'],
+  ] },
   { version: '2.19.0', date: '2026-12-03', title: 'Pilot metrics', changes: [
     ['new', 'Pilot metrics for Viborix administrators and venue admins: Startomic matches per week, unique players, players with 2 or more matches a month and matches by format'],
     ['new', 'The monthly fee for the venue (Rp2.500 per player, both teams count) from the bookings marked as played'],

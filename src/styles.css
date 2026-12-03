@@ -638,3 +638,28 @@ td.warn { color: var(--orange); font-weight: 700; }
 .report-item { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; } .report-item p { margin: 0; overflow-wrap: anywhere; }
 .public-profile { margin: 12px 0; } .public-profile summary { font-weight: 700; cursor: pointer; margin-bottom: 8px; }
 .pp-photo { align-items: center; gap: 10px; }
+
+/* Premium (Viborix Plus / Club) */
+.plan-badge { display: inline-block; vertical-align: middle; border-radius: 99px; padding: 1px 8px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.plan-badge.plus { background: #e3f1ee; color: var(--accent); }
+.plan-badge.club { background: #f7ead0; color: #7a5410; }
+.locked { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.locked > div { flex: 1 1 220px; }
+.locked p { margin: 4px 0 0; }
+.premium h1 { margin-bottom: 10px; }
+.pm-now { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.pm-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.pm-plan { display: flex; flex-direction: column; gap: 10px; margin-bottom: 0; }
+.pm-plan.club { border-color: #e8cf98; }
+.pm-head h2 { margin: 6px 0 0; }
+.pm-plan ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; flex: 1; }
+.pm-plan li { display: grid; }
+.pm-plan li b::before { content: '✓ '; color: var(--accent); }
+.pm-price b { font-size: 22px; }
+.premium .small { font-size: 13px; margin-top: 14px; }
+.pm-partner { justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+.dx-sponsor { display: inline-flex; align-items: center; gap: 10px; }
+.dx-sponsor img { height: 1.8em; max-width: 8em; object-fit: contain; }
+.wall-grid { flex: 1; display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 2vh; padding: 2vh 2vw; align-content: center; }
+.wall-tile .scorebug { width: 100%; }
+.wall-tile { min-height: 28vh; }

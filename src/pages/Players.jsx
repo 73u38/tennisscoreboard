@@ -2,6 +2,8 @@ import { CALIBRATION, LEVELS, computeRatings, levelName } from '../lib/rating.js
 import { useState } from 'react'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
+import { planOf, usePremiumVisible } from '../lib/premium.js'
+import { PlanBadge } from './Premium.jsx'
 import { searchPlayers } from '../lib/social.js'
 import { Avatar } from './Profile.jsx'
 
@@ -27,6 +29,8 @@ export default function Players() {
   const me = useAccount()
   const viewer = me.user?.uid
   const ratings = computeRatings(players, matches)
+  const premium = usePremiumVisible()
+  const byId = new Map(players.map((p) => [p.id, p]))
   // a rating belongs to one Viborix account: only account profiles are listed (no players registered on a device);
   // private profiles and blocked players are left out (your own profile always shows)
   const shown = new Set(players.filter((p) => p.online && !p.deleted && !blocked.includes(p.id) && (p.visibility !== 'private' || p.id === viewer)).map((p) => p.id))
@@ -48,7 +52,7 @@ export default function Players() {
                   const last = r.history[r.history.length - 1]
                   return (
                     <tr key={r.id}><td>{i + 1}</td>
-                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> <Status r={r} /><div className="muted">{levelName(r.rating)}</div></span></td>
+                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted">{levelName(r.rating)}</div></span></td>
                       <td><b className="lvl">{r.rating.toFixed(2)}</b></td><td className={last ? tone(last.change) : ''}>{last ? signed(last.change) : '–'}</td>
                       <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td></tr>
                   )

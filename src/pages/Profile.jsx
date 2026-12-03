@@ -6,6 +6,9 @@ import { useShared } from '../lib/store.js'
 import { canSeeDetails, teamsOf } from '../lib/social.js'
 import { ReportDialog, usePhoto } from '../components/Social.jsx'
 import { LevelSelect, Status } from './Players.jsx'
+import { planOf, useCan, usePremiumVisible } from '../lib/premium.js'
+import { advancedStats } from '../lib/stats.js'
+import { Locked, PlanBadge } from './Premium.jsx'
 
 const date = (iso) => new Date(iso).toLocaleDateString()
 const short = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -46,6 +49,8 @@ export function MyLevel() {
 }
 
 export function Player({ id, mine }) {
+  const premium = usePremiumVisible()
+  const stats = useCan('stats')
   const [players, setPlayers] = useShared('players', [])
   const [matches] = useShared('matches', [])
   const [edit, setEdit] = useState(null)
@@ -78,6 +83,7 @@ export function Player({ id, mine }) {
     try { await setBlocked(id, on); setErr('') } catch (e) { setErr(e.message) }
   }
   const myTeams = details ? teamsOf(teams, id) : []
+  const badge = planOf(account)
   const name = (x) => all[x]?.name || players.find((p) => p.id === x)?.name || '?'
   const level = (x) => all[x]?.rating
   const waiting = matches.filter((m) => [...m.a, ...m.b].includes(id) && !counts(m)).length
@@ -112,7 +118,7 @@ export function Player({ id, mine }) {
       {!mine && <a href="#/players">‹ Ratings</a>}
       <section className="pf-head">
         <Avatar name={r.name} size="big" photo={details && !isBlocked ? photo : null} />
-        <div className="pf-name"><h1>{r.name}</h1><div className="muted">{levelName(r.rating)} <Status r={r} />
+        <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted">{levelName(r.rating)} <Status r={r} />
           {!details && <> · Level {r.rating.toFixed(2)}</>}{details && account.city ? <> · 📍 {account.city}</> : null}</div>
           {details && account.bio && <p className="pf-bio">{account.bio}</p>}</div>
         {own && online && <a className="btn" href="#/account">Edit profile</a>}
@@ -211,6 +217,9 @@ export function Player({ id, mine }) {
         </div>
       </section>
 
+      {mine && r.history.length > 0 && (stats ? <AdvancedStats r={r} name={name} />
+        : <Locked plan="plus"><b>Advanced statistics</b><p className="muted">Your trend over 30 and 90 days, streaks, results against stronger pairs and your best partners.</p></Locked>)}
+
       {myTeams.length > 0 && (
         <section className="pf-section">
           <h2>Startomic teams</h2>
@@ -240,5 +249,34 @@ export function Player({ id, mine }) {
       )}
       </>}
     </div>
+  )
+}
+const move = (v) => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2))
+const ratio = (x) => (x.played ? `${x.rate}% (${x.won}/${x.played})` : '–')
+
+/** Viborix Plus: more about the player's own results. */
+function AdvancedStats({ r, name }) {
+  const s = advancedStats(r)
+  return (
+    <section className="pf-section">
+      <h2>Advanced statistics <span className="plan-badge plus">Plus</span></h2>
+      <div className="panel pf-stats">
+        <div className="pf-grid">
+          <div className={s.d30.change > 0 ? 'up' : s.d30.change < 0 ? 'down' : ''}><b>{s.d30.played ? move(s.d30.change) : '–'}</b><span>30 days ({s.d30.played})</span></div>
+          <div className={s.d90.change > 0 ? 'up' : s.d90.change < 0 ? 'down' : ''}><b>{s.d90.played ? move(s.d90.change) : '–'}</b><span>90 days ({s.d90.played})</span></div>
+          <div><b>{s.current.n ? `${s.current.n}${s.current.result}` : '–'}</b><span>Current streak</span></div>
+          <div><b>{s.bestStreak}</b><span>Best win streak</span></div>
+          <div><b>{ratio(s.stronger)}</b><span>vs stronger pairs</span></div>
+          <div><b>{ratio(s.weaker)}</b><span>vs weaker pairs</span></div>
+        </div>
+      </div>
+      {s.upset && <p className="muted">Biggest upset: won with {s.upset.chance}% chance against {s.upset.opponents.map(name).join(' & ')} ({short(s.upset.date)}).</p>}
+      {s.partners.length > 0 && (
+        <div className="panel">
+          <b>Best partners</b>
+          {s.partners.map((p) => <div key={p.id} className="row pm-partner"><a href={`#/players/${p.id}`}>{name(p.id)}</a><span>{p.rate}% won of {p.played}</span><span className={p.change > 0 ? 'up' : p.change < 0 ? 'down' : ''}>{move(p.change)}</span></div>)}
+        </div>
+      )}
+    </section>
   )
 }

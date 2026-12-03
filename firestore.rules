@@ -433,5 +433,32 @@ service cloud.firestore {
         || resource.data.booking == '' && venueAdmin(resource.data.venue)
         || signedIn() && resource.data.booking != '' && released(getAfter(path('bookings', resource.data.booking)).data);
     }
+
+    // ---------------------------------------------------------------- Premium (Viborix Plus / Club)
+    // Written only by the Cloud Functions after Google Play confirmed the purchase (functions/index.js); the app only reads.
+    match /entitlements/{uid} {
+      allow get: if me(uid);
+      allow list, write: if false;
+    }
+    match /purchases/{key} {
+      allow read, write: if false;
+    }
+    function club(uid) {
+      let e = get(path('entitlements', uid)).data;
+      return e.plan == 'club' && e.until > request.time;
+    }
+    // Score wall (Club): one TV shows the shared scores of several courts. Anyone with the link may watch, like a board.
+    match /walls/{id} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if signedIn() && id.size() >= 16 && club(request.auth.uid) && validWall(request.resource.data);
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && club(request.auth.uid) && validWall(request.resource.data);
+      allow delete: if isAdmin() || signedIn() && resource.data.owner == request.auth.uid;
+    }
+    function validWall(d) {
+      return d.keys().hasOnly(['owner', 'title', 'boards', 'sponsor', 'updatedAt']) && d.owner == request.auth.uid
+        && d.title is string && d.title.size() <= 60 && d.boards is list && d.boards.size() >= 1 && d.boards.size() <= 6
+        && d.get('sponsor', '') is string && d.get('sponsor', '').size() <= 300 && d.updatedAt == request.time;
+    }
   }
 }

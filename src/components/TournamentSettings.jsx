@@ -4,6 +4,7 @@ import { useBackButton } from '../lib/native.js'
 import { PRESETS } from '../lib/scoring.js'
 import { useShared } from '../lib/store.js'
 import RulesForm from './RulesForm.jsx'
+import { useCan, usePremiumVisible } from '../lib/premium.js'
 
 /** Edit a tournament, before or while it is played. */
 export default function TournamentSettings({ t, onSave, onClose }) {
@@ -16,6 +17,9 @@ export default function TournamentSettings({ t, onSave, onClose }) {
     players: t.players.map((p, i) => ({ id: i, old: p, name: p, active: activePlayers(t).includes(p) })),
   }))
   const [err, setErr] = useState('')
+  const [sponsor, setSponsor] = useState(() => ({ name: t.sponsor?.name || '', logo: t.sponsor?.logo || '' }))
+  const club = useCan('sponsor')
+  const premium = usePremiumVisible()
   const [accounts] = useShared('players', [])
   const pool = accounts.filter((a) => !a.deleted && (t.owner ? a.online : !a.online))
   const account = (name) => pool.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
@@ -31,7 +35,16 @@ export default function TournamentSettings({ t, onSave, onClose }) {
   }
   const save = () => {
     const profiles = Object.fromEntries(f.players.filter((p) => !p.old && account(p.name)).map((p) => [p.name.trim(), account(p.name).id]))
-    try { onSave(editTournament(t, { ...f, courts, profiles })); onClose() } catch (e) { setErr(e.message) }
+    try {
+      const next = editTournament(t, { ...f, courts, profiles })
+      // sponsor on the big screen (Viborix Club)
+      if (club) {
+        if (sponsor.logo && !/^https:\/\//.test(sponsor.logo.trim())) throw new Error('The sponsor logo needs an https:// link')
+        if (sponsor.name.trim() || sponsor.logo.trim()) next.sponsor = { name: sponsor.name.trim().slice(0, 40), logo: sponsor.logo.trim().slice(0, 300) }
+        else delete next.sponsor
+      }
+      onSave(next); onClose()
+    } catch (e) { setErr(e.message) }
   }
   return (
     <div className="ovl">
@@ -84,6 +97,12 @@ export default function TournamentSettings({ t, onSave, onClose }) {
           {f.scoring === 'points' && <label>Points per match<input type="number" value={f.pointsPerMatch} onChange={(e) => setF({ ...f, pointsPerMatch: e.target.value })} /></label>}
         </div>
         {f.scoring === 'games' && <RulesForm value={f.rules} onChange={(rules) => setF({ ...f, rules })} />}
+        {club ? (
+          <div className="row">
+            <label>Sponsor name<input value={sponsor.name} maxLength={40} onChange={(e) => setSponsor({ ...sponsor, name: e.target.value })} /></label>
+            <label>Sponsor logo (https link)<input value={sponsor.logo} onChange={(e) => setSponsor({ ...sponsor, logo: e.target.value })} /></label>
+          </div>
+        ) : premium && <p className="muted">Sponsor logo on the big screen: <a href="#/premium">Viborix Club</a></p>}
         {err && <div className="error">{err}</div>}
         <div className="row"><button className="primary" onClick={save}>Save settings</button><button onClick={onClose}>Cancel</button></div>
       </div>

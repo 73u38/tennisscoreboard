@@ -12,6 +12,8 @@
 //   venues/{id}        partner courts (Startomic), added by Viborix administrators; admins = venue admins
 //   bookings/{id}      court bookings of a home captain; the venue admin confirms (payment outside the app)
 //   slots/{v_d_h_c}    one lock per court and hour, so two bookings never take the same court
+//   entitlements/{uid} Premium plan of the account, written only by the Cloud Functions after Google Play confirmed it
+//   walls/{id}         score wall (Club): several shared scores on one TV
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
@@ -447,7 +449,8 @@ async function doSync() {
     for (const s of users) {
       const d = s.data()
       map.set(s.id, { id: s.id, name: d.name, start: d.start, online: true, deleted: !!d.deleted, ...publicFields(d), photo: !!d.photo,
-        photoAt: d.photo ? d.updatedAt.toMillis() : 0 })
+        photoAt: d.photo ? d.updatedAt.toMillis() : 0,
+        ...(d.plan ? { plan: d.plan, planUntil: d.planUntil?.toMillis() || 0 } : {}) })
     }
     writeLocal('players', [...map.values()])
   }
@@ -1085,6 +1088,40 @@ export async function watchBoard(id, cb) {
   return F.onSnapshot(F.doc(db, 'boards', id), (s) => {
     try { cb(s.exists() ? JSON.parse(s.data().json) : null) } catch { cb(null) }
   }, () => cb(null))
+}
+
+// ---------------------------------------------------------------- Premium
+/** Live plan of the logged-in account. cb({ plan, until } | null) */
+export async function watchEntitlement(uid, cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'entitlements', uid), (s) => cb(s.exists() ? { plan: s.data().plan, until: s.data().until?.toMillis() || 0 } : null),
+    () => cb(null))
+}
+
+let fnEmulator = false
+/** Sends a Google Play purchase to the server, which checks it with Google and saves the plan. */
+export async function verifyPurchase(productId, purchaseToken) {
+  await sdk()
+  const [{ getApp }, Fn] = await Promise.all([import('firebase/app'), import('firebase/functions')])
+  const fns = Fn.getFunctions(getApp(), 'asia-southeast2')
+  if (EMULATOR && !fnEmulator) { Fn.connectFunctionsEmulator(fns, '127.0.0.1', 5001); fnEmulator = true }
+  try {
+    return (await Fn.httpsCallable(fns, 'verifyPurchase')({ productId, purchaseToken })).data
+  } catch (e) {
+    throw new Error(e.code === 'functions/not-found' || e.code === 'functions/internal' ? 'Purchases cannot be checked yet. Try again later.' : e.message)
+  }
+}
+
+export const wallLink = (id) => `${SITE}#/wall/${id}`
+export async function saveWall(id, { title, boards, sponsor = '' }) {
+  const { F, db } = await sdk()
+  try {
+    await F.setDoc(F.doc(db, 'walls', id), { owner: state.user.uid, title: title.slice(0, 60), boards: boards.slice(0, 6), sponsor, updatedAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
+}
+export async function watchWall(id, cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'walls', id), (s) => cb(s.exists() ? s.data() : null), () => cb(null))
 }
 
 export function autoSync() {
