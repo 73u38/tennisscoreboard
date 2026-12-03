@@ -1,0 +1,196 @@
+import { useState } from 'react'
+import RatingChart from '../components/RatingChart.jsx'
+import { CALIBRATION, computeRatings, counts, levelName } from '../lib/rating.js'
+import { useAccount } from '../lib/cloud.js'
+import { useShared } from '../lib/store.js'
+import { LevelSelect, Status } from './Players.jsx'
+
+const date = (iso) => new Date(iso).toLocaleDateString()
+const short = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const signed = (v) => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2))
+export const initials = (name = '?') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
+
+/** How much the level can be trusted: low while calibrating, high after many confirmed matches. */
+export function reliability(r) {
+  const pct = r.played < CALIBRATION ? Math.round((r.played / CALIBRATION) * 45) : Math.min(100, 45 + (r.played - CALIBRATION) * 5)
+  return { pct, label: pct < 40 ? 'Low' : pct < 75 ? 'Medium' : 'High' }
+}
+
+export function Avatar({ name, level, size = '' }) {
+  return (
+    <span className={`avatar ${size}`}>
+      <i>{initials(name)}</i>
+      {level !== undefined && <b>{level.toFixed(1)}</b>}
+    </span>
+  )
+}
+
+/** #/me: the logged-in player's own level page. */
+export function MyLevel() {
+  const me = useAccount()
+  if (!me.ready) return <div className="panel">Connecting…</div>
+  if (!me.user) {
+    return (
+      <div className="panel mylevel-empty">
+        <h2>Your level</h2>
+        <p>Log in to get a level from 0.5 to 7.0 that follows your ranked matches, with your progression, statistics and the
+          players you meet most.</p>
+        <a className="btn primary" href="#/account">Log in or create an account</a>
+      </div>
+    )
+  }
+  return <Player id={me.user.uid} mine />
+}
+
+export function Player({ id, mine }) {
+  const [players, setPlayers] = useShared('players', [])
+  const [matches] = useShared('matches', [])
+  const [edit, setEdit] = useState(null)
+  const [err, setErr] = useState('')
+  const [range, setRange] = useState(5)
+  const [allMatches, setAllMatches] = useState(false)
+  const all = computeRatings(players, matches)
+  const r = all[id]
+  if (!r) {
+    return (
+      <div className="panel">{mine ? <>Your level appears after your account is synced. <a href="#/account">Account</a></>
+        : <>Player not found on this device. <a href="#/players">Back</a></>}</div>
+    )
+  }
+  const online = players.find((p) => p.id === id).online
+  const name = (x) => all[x]?.name || players.find((p) => p.id === x)?.name || '?'
+  const level = (x) => all[x]?.rating
+  const waiting = matches.filter((m) => [...m.a, ...m.b].includes(id) && !counts(m)).length
+  const best = Math.max(r.start, ...r.history.map((h) => h.after))
+  const rate = r.played ? Math.round((100 * r.won) / r.played) : 0
+  const rel = reliability(r)
+  const hist = [...r.history].reverse()
+  const latest = hist[0]
+  const form = r.history.slice(-5)
+  // who you play with and against most
+  const met = {}
+  for (const h of r.history) {
+    for (const x of h.partner) (met[x] ??= { id: x, with: 0, against: 0 }).with++
+    for (const x of h.opponents) (met[x] ??= { id: x, with: 0, against: 0 }).against++
+  }
+  const mates = Object.values(met).sort((a, b) => b.with + b.against - (a.with + a.against)).slice(0, 8)
+  const save = () => {
+    const n = edit.name.trim()
+    if (!n) return setErr('Enter a name')
+    if (players.some((p) => p.id !== id && p.name.toLowerCase() === n.toLowerCase())) return setErr(`${n} is already registered`)
+    setPlayers((list) => list.map((p) => (p.id === id ? { ...p, name: n, start: edit.start } : p)))
+    setEdit(null)
+    return setErr('')
+  }
+  const remove = () => {
+    if (!window.confirm(`Delete ${r.name}?`)) return
+    setPlayers((list) => list.filter((p) => p.id !== id))
+    window.location.hash = '/players'
+  }
+  return (
+    <div className="profile">
+      {!mine && <a href="#/players">‹ Ratings</a>}
+      <section className="pf-head">
+        <Avatar name={r.name} size="big" />
+        <div className="pf-name"><h1>{r.name}</h1><div className="muted">{levelName(r.rating)} <Status r={r} /></div></div>
+        {!online && (
+          <div className="row">
+            <button onClick={() => setEdit({ name: r.name, start: r.start })}>Edit</button>
+            {!r.played && <button className="danger" onClick={remove}>Delete</button>}
+          </div>
+        )}
+      </section>
+      <div className="pf-counts">
+        <div><b>{r.played}</b><span>Matches</span></div><div><b>{r.won}</b><span>Won</span></div><div><b>{rate}%</b><span>Win rate</span></div>
+      </div>
+      {edit && (
+        <div className="panel">
+          <div className="row"><label>Name<input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
+            {!r.played && <label>Starting level<LevelSelect value={edit.start} onChange={(start) => setEdit({ ...edit, start })} /></label>}</div>
+          {err && <div className="error">{err}</div>}
+          <div className="row"><button className="primary" onClick={save}>Save</button><button onClick={() => setEdit(null)}>Cancel</button></div>
+        </div>
+      )}
+
+      <section className="level-card">
+        <div className="lc-sport">Padel</div>
+        <div className="lc-level">Level <b>{r.rating.toFixed(2)}</b></div>
+        <div className="lc-rel">Level reliability: {rel.pct}% <span className={`lc-pill ${rel.label.toLowerCase()}`}>{rel.label}</span></div>
+        <div className="lc-meter"><i style={{ width: `${rel.pct}%` }} /></div>
+        {r.calibrating && <div className="lc-note">Calibrating: {r.played} of {CALIBRATION} matches. Your level moves faster until then.</div>}
+      </section>
+
+      {waiting > 0 && <div className="hint">{waiting} result{waiting > 1 ? 's' : ''} not counted yet: waiting for the confirmation of all players. <a href="#/confirm">Confirm results</a></div>}
+
+      <section className="pf-section">
+        <h2>Level progression</h2>
+        <div className="chips">
+          {[[5, '5 results'], [10, '10 results'], [0, 'All results']].map(([n, label]) => (
+            <button key={n} className={range === n ? 'active' : ''} onClick={() => setRange(n)}>{label}</button>
+          ))}
+        </div>
+        {latest && (
+          <a className="pf-latest" href="#latest" onClick={(e) => e.preventDefault()}>
+            <div><b>{latest.event || 'Ranked match'}</b><span className="muted">{short(latest.date)}</span></div>
+            <div className="pf-sets">{latest.sets.map((s, i) => <span key={i}><i>{s[0]}</i><i>{s[1]}</i></span>)}</div>
+            <div className={`pf-move ${latest.change > 0 ? 'up' : latest.change < 0 ? 'down' : ''}`}>
+              <span>{latest.change > 0 ? 'Up' : latest.change < 0 ? 'Down' : 'Same'}</span><b>{signed(latest.change)}</b></div>
+          </a>
+        )}
+        <div className="panel pf-chart">
+          {r.history.length ? <RatingChart player={r} date={date} last={range} /> : <p className="muted">The chart starts after your first ranked match.</p>}
+        </div>
+      </section>
+
+      <section className="pf-section">
+        <div className="pf-title"><h2>Matches</h2>{hist.length > 4 && <button className="link" onClick={() => setAllMatches(!allMatches)}>{allMatches ? 'Show less' : `See all (${hist.length})`}</button>}</div>
+        {!hist.length && <p className="muted">No ranked matches yet. <a href="#/ranked">Play a ranked match</a></p>}
+        <div className="pf-matches">
+          {(allMatches ? hist : hist.slice(0, 4)).map((h) => (
+            <div key={h.matchId} className={`pf-match ${h.result}`}>
+              <div className="pf-teams">
+                <div>{[id, ...h.partner].map((x) => <span key={x} className="pf-pl"><Avatar name={name(x)} level={level(x)} /><small>{name(x).split(' ')[0]}</small></span>)}</div>
+                <div>{h.opponents.map((x) => <span key={x} className="pf-pl"><Avatar name={name(x)} level={level(x)} /><small>{name(x).split(' ')[0]}</small></span>)}</div>
+              </div>
+              <div className="pf-score">
+                <div className="muted">{short(h.date)}</div>
+                <div className="pf-row">{h.sets.map((s, i) => <b key={i} className={s[0] > s[1] ? 'w' : ''}>{s[0]}</b>)}</div>
+                <div className="pf-res">{{ W: 'Won', D: 'Tie', L: 'Lost' }[h.result]} <span className={h.change > 0 ? 'up' : h.change < 0 ? 'down' : ''}>{signed(h.change)}</span></div>
+                <div className="pf-row">{h.sets.map((s, i) => <b key={i} className={s[1] > s[0] ? 'w' : ''}>{s[1]}</b>)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="pf-section">
+        <h2>Statistics</h2>
+        <div className="panel pf-stats">
+          <div className="pf-grid">
+            <div><b>{r.played}</b><span>Total</span></div><div className="up"><b>{r.won}</b><span>Won</span></div>
+            <div className="down"><b>{r.lost}</b><span>Lost</span></div><div><b>{r.drawn}</b><span>Tie</span></div>
+            <div><b>{best.toFixed(2)}</b><span>Best level</span></div>
+            <div><b className="pf-form">{form.map((h, i) => <i key={i} className={h.result}>{h.result}</i>)}{!form.length && '–'}</b><span>Last 5</span></div>
+          </div>
+          <div className="ring" style={{ '--p': rate }}><div><b>{rate}%</b><span>Effectiveness</span></div></div>
+        </div>
+      </section>
+
+      {mates.length > 0 && (
+        <section className="pf-section">
+          <h2>People you play most with</h2>
+          <div className="pf-mates">
+            {mates.map((m) => (
+              <a key={m.id} href={`#/players/${m.id}`} className="pf-mate">
+                <Avatar name={name(m.id)} size="mid" />
+                <b>{name(m.id)}</b>
+                <span>Level {level(m.id)?.toFixed(2) ?? '–'}</span>
+                <span className="muted">{m.with ? `${m.with} as partner` : ''}{m.with && m.against ? ' · ' : ''}{m.against ? `${m.against} as opponent` : ''}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

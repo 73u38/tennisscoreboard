@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { go } from '../App.jsx'
-import RegisterMissing from '../components/RegisterMissing.jsx'
 import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
 import { newTournament } from '../lib/padel.js'
-import { computeRatings, newPlayer } from '../lib/rating.js'
+import { computeRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { resultText } from './Tournament.jsx'
@@ -13,23 +12,22 @@ const today = () => new Date().toISOString().slice(0, 10)
 /** Ranked play: one match of 4 registered players with the official FIP rules; the result changes their ratings. */
 export default function Ranked() {
   const [list, setList] = useShared('tournaments', [])
-  const [accounts, setAccounts] = useShared('players', [])
+  const [accounts] = useShared('players', [])
   const [history] = useShared('matches', [])
   const me = useAccount()
   const [f, setF] = useState({ names: ['', '', '', ''], venue: '', date: today(), time: '' })
   const [err, setErr] = useState('')
-  const pool = accounts.filter((a) => !a.deleted && (me.user ? a.online : !a.online))
+  // only Viborix accounts can play ranked: one rating per account, never players registered on a device
+  const pool = accounts.filter((a) => !a.deleted && a.online)
   const account = (name) => pool.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
   const ratings = computeRatings(accounts, history)
   const missing = [...new Set(f.names.map((x) => x.trim()).filter((x) => x && !account(x)))]
   const setName = (i, v) => { const names = [...f.names]; names[i] = v; setF({ ...f, names }) }
-  const register = (rows) => {
-    try { setAccounts((all) => rows.reduce((acc, [name, start]) => [...acc, newPlayer(name, start, acc)], all)); setErr('') } catch (e) { setErr(e.message) }
-  }
   const create = () => {
     try {
+      if (!me.user) throw new Error('Log in to create a ranked match')
       if (f.names.some((x) => !x.trim())) throw new Error('A ranked match needs 4 players')
-      if (missing.length) throw new Error(`Register first: ${missing.join(', ')}`)
+      if (missing.length) throw new Error(`No account with this name: ${missing.join(', ')}`)
       const entry = f.names.map((x) => account(x).name)
       if (new Set(entry).size !== 4) throw new Error('Choose 4 different players')
       const name = `${entry[0]} & ${entry[1]} vs ${entry[2]} & ${entry[3]}`
@@ -37,7 +35,7 @@ export default function Ranked() {
         compensation: 'none', profiles: Object.fromEntries(entry.map((x) => [x, account(x).id])) })
       Object.assign(t, { kind: 'ranked', venue: f.venue.trim(), date: f.date, time: f.time })
       t.rounds = [{ matches: [{ court: 1, a: [entry[0], entry[1]], b: [entry[2], entry[3]], score: null }], byes: [] }]
-      if (me.user) t.owner = me.user.uid
+      t.owner = me.user.uid
       writeLocal(`tournament:${t.id}`, t)
       setList([{ id: t.id, name: t.name, format: t.format, kind: 'ranked', players: 4, createdAt: t.createdAt, owner: t.owner }, ...list])
       queueTournament(t)
@@ -81,16 +79,15 @@ export default function Ranked() {
         <datalist id="ranked-accounts">
           {pool.filter((a) => !f.names.includes(a.name)).map((a) => <option key={a.id} value={a.name}>{`level ${ratings[a.id]?.rating.toFixed(2)}`}</option>)}
         </datalist>
-        {missing.length > 0 && (me.user ? <div className="hint">No account with this name: {missing.join(', ')}. Every player of a ranked match needs a Viborix account (Log in → Create account).</div>
-          : <RegisterMissing names={missing} onRegister={register} />)}
+        {me.user && missing.length > 0 && <div className="hint">No account with this name: {missing.join(', ')}. Every player of a ranked match needs their own Viborix account (Log in → Create account).</div>}
         <div className="row">
           <label>Club / court<input value={f.venue} placeholder="e.g. Padel Club Surabaya, court 3" onChange={(e) => setF({ ...f, venue: e.target.value })} /></label>
           <label className="narrow">Date<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
           <label className="narrow">Time<input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
         </div>
-        {!me.user && <p className="muted">Without an account the match is kept on this device only. Log in to let all four players confirm the result online.</p>}
+        {!me.user && <div className="hint"><a href="#/account"><b>Log in</b></a> to play ranked. Every player needs their own Viborix account: a level belongs to one account and only changes with the matches that player confirmed.</div>}
         {err && <div className="error">{err}</div>}
-        <button className="primary" onClick={create}>Create ranked match</button>
+        <button className="primary" disabled={!me.user} onClick={create}>Create ranked match</button>
       </div>
       <div className="panel">
         <h2>Ranked matches</h2>

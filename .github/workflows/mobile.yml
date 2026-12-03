@@ -23,12 +23,40 @@ jobs:
       - run: npm run test:rules
       - run: npm run build
       - run: npx cap sync android
+      # Release signing: only when the repository secrets are set (they are never available to pull requests from forks).
+      # ANDROID_KEYSTORE_BASE64 = base64 of the upload keystore (.jks); the other three are its passwords and alias.
+      - name: Write release keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "No release keystore secret: release bundle stays unsigned."; exit 0; fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=${KEYSTORE_PASSWORD//\\/\\\\}"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=${KEY_PASSWORD//\\/\\\\}"
+          } > android/keystore.properties
+          echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
       - run: ./gradlew assembleDebug bundleRelease --no-daemon
         working-directory: android
+      - name: Remove release keystore
+        if: always()
+        run: rm -f android/keystore.properties "$RUNNER_TEMP/release.jks"
       - uses: actions/upload-artifact@v6
         with:
           name: viborix-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload signed release bundle (for Google Play)
+        if: env.SIGNED_RELEASE == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: viborix-android-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
       - name: Enable KVM for the emulator
         run: |

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, startCloud, sync, useAccount } from '../lib/cloud.js'
+import { PRIVACY_URL, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, startCloud, sync, useAccount } from '../lib/cloud.js'
 import AdminPanel from '../components/AdminPanel.jsx'
 import { LevelSelect } from './Players.jsx'
 import { readLocal } from '../lib/store.js'
@@ -39,7 +39,7 @@ export default function Account({ initialTab = 'login' }) {
         <h2>{a.profile.name}</h2>
         {readLocal('organise.pending') && <div className="hint">You opened an invitation to run a tournament. <a href={`#${readLocal('organise.pending')}`}>Continue</a></div>}
         <p className="muted">{a.user.email} · {a.syncing ? 'syncing…' : a.error ? `not synced: ${a.error}` : 'synced'}</p>
-        <div className="row"><a className="btn" href={`#/players/${a.user.uid}`}>My rating</a><a className="btn" href="#/confirm">Confirm results</a>
+        <div className="row"><a className="btn" href="#/me">My level</a><a className="btn" href="#/confirm">Confirm results</a>
           <button disabled={a.syncing} onClick={run(sync)}>Sync now</button><button onClick={run(logOut)}>Log out</button></div>
         {notes}
         {a.admin && <AdminPanel />}
@@ -69,7 +69,7 @@ export default function Account({ initialTab = 'login' }) {
           <label>E-mail{field('email', { type: 'email', required: true, autoComplete: 'email' })}</label>
           <label>Password (at least 8 characters){field('password', { type: 'password', required: true, minLength: 8, autoComplete: 'new-password' })}</label>
           <label>Starting level (self-assessment)<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
-          <p className="muted">Other players see your name, rating and rated matches, never your e-mail. <a href="https://github.com/73u38/tennisscoreboard/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy policy</a></p>
+          <p className="muted">Other players see your name, rating and rated matches, never your e-mail. <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy policy</a></p>
           {notes}<button className="primary" disabled={busy}>Create account</button>
         </form>
       )}
