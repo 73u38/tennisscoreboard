@@ -17,7 +17,7 @@
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
-import { TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
+import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
 import { FORMATS, hourLabel, slotId, slotsOf } from './booking.js'
@@ -544,7 +544,7 @@ export async function saveTeam({ id = null, name, members, start }) {
   if (clean.length < 2 || clean.length > 30) throw new Error('The team name needs 2 to 30 characters')
   const list = [...new Set(members)]
   if (!list.includes(uid)) throw new Error('The captain plays in the team')
-  if (list.length > TEAM_MAX) throw new Error(`A team has at most ${TEAM_MAX} players`)
+  if (list.length > ROSTER_MAX) throw new Error(`A team has at most ${ROSTER_MAX} players`)
   const ref = id ? F.doc(db, 'teams', id) : F.doc(F.collection(db, 'teams'))
   const body = { owner: uid, name: clean, members: list, deleted: false, updatedAt: F.serverTimestamp() }
   try {
@@ -818,7 +818,7 @@ export function parseVenue(id, d) {
   if (typeof d.name !== 'string' || !Number.isInteger(d.courts)) return null
   return { id, name: d.name, city: d.city || '', address: d.address || '', maps: d.maps || '', whatsapp: d.whatsapp || '',
     courts: d.courts, open: d.open, close: d.close, tz: d.tz, formats: [...(d.formats || [])], priceNote: d.priceNote || '',
-    admins: [...(d.admins || [])], active: !!d.active }
+    admins: [...(d.admins || [])], active: !!d.active, exclusive: !!d.exclusive }
 }
 
 export function parseBooking(id, d) {
@@ -839,10 +839,21 @@ export async function saveVenue(v) {
   const { F, db } = await sdk()
   const ref = v.id ? F.doc(db, 'venues', v.id) : F.doc(F.collection(db, 'venues'))
   const int = (x) => Math.round(Number(x))
-  const body = { name: String(v.name).trim(), city: String(v.city || '').trim(), address: String(v.address || '').trim(), maps: String(v.maps || '').trim(),
+  const body = { name: String(v.name).trim(), city: cleanCity(v.city), address: String(v.address || '').trim(), maps: String(v.maps || '').trim(),
     whatsapp: String(v.whatsapp || '').trim(), courts: int(v.courts), open: int(v.open), close: int(v.close), tz: int(v.tz), formats: [...v.formats],
-    priceNote: String(v.priceNote || '').trim(), admins: [...new Set(v.admins)], active: !!v.active, updatedAt: F.serverTimestamp() }
-  try { await F.setDoc(ref, body) } catch (e) { throw fail(e) }
+    priceNote: String(v.priceNote || '').trim(), admins: [...new Set(v.admins)], active: !!v.active, exclusive: !!v.exclusive, updatedAt: F.serverTimestamp() }
+  try {
+    await F.setDoc(ref, body)
+    // exclusive cities follow the venues: one document per city that has an active exclusive venue
+    const all = (await F.getDocs(F.collection(db, 'venues'))).docs.map((x) => parseVenue(x.id, x.data())).filter(Boolean)
+    const want = {}
+    for (const x of all) if (x.active && x.exclusive && x.city) (want[cityKey(x.city)] ||= []).push(x.id)
+    const have = (await F.getDocs(F.collection(db, 'cities'))).docs.map((x) => x.id)
+    const w = F.writeBatch(db)
+    for (const [k, venues] of Object.entries(want)) w.set(F.doc(db, 'cities', k), { venues: venues.sort(), updatedAt: F.serverTimestamp() })
+    for (const k of have) if (!want[k]) w.delete(F.doc(db, 'cities', k))
+    await w.commit()
+  } catch (e) { throw fail(e) }
   return ref.id
 }
 

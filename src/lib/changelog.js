@@ -1,7 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.18.0', date: '2026-12-03', title: 'Groundwork for Premium', changes: [
+  { version: '2.19.0', date: '2026-12-03', title: 'Groundwork for Premium', changes: [
     ['better', 'Preparation for optional Viborix Premium subscriptions (not available yet); everything in the app stays free'],
+  ] },
+  { version: '2.17.0', date: '2026-12-03', title: 'Exclusive cities', changes: [
+    ['new', 'A partner venue can be exclusive in its city: there Startomic can only be booked at the exclusive venue; in other cities every partner venue can be booked'],
+    ['better', 'A Startomic team now has at most 8 players (Sextet plus 2 substitutes); larger teams keep playing but the captain has to remove players before changing the team'],
   ] },
   { version: '2.16.0', date: '2026-12-03', title: 'Player profiles', changes: [
     ['new', 'Public profile: add a photo, your city and a short text about you; your profile also shows your Startomic teams'],
