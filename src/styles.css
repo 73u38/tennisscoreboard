@@ -590,3 +590,16 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .pf-sets i { font-style: normal; }
 .pf-title { display: flex; justify-content: space-between; align-items: baseline; }
 .avatar i { font-style: normal; }
+/* ---------- Ranked Team (2.12.0) ---------- */
+.team-hero { background: linear-gradient(120deg, #132d46, #3b1d6e 55%, #b14a21); }
+.is-team .tabs, .is-team .t-standings { display: none !important; }
+.team-score { text-align: center; }
+.team-board { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-bottom: 8px; }
+.team-board > div:not(.team-vs) { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 14px; background: #f5f7fa; border: 1px solid var(--line); }
+.team-board > div.win { background: #e3efed; border-color: #9cc3bc; }
+.team-board span { font-weight: 700; } .team-board b { font-size: 40px; line-height: 1.1; } .team-board small { color: var(--muted, #667); }
+.team-vs { font-weight: 900; color: #b14a21; text-transform: uppercase; font-size: 13px; }
+.team-stats { gap: 18px; margin-bottom: 10px; }
+.team-stats > div { display: flex; flex-direction: column; } .team-stats b { font-size: 24px; } .team-stats span { font-size: 13px; opacity: .75; }
+.roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; margin: 8px 0 12px; align-items: end; }
+.versus-team select { width: 100%; }
