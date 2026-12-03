@@ -99,6 +99,19 @@ export function newBooking({ venue, format, date, hour, courts, team, captain, o
     team, captain, opponent, status: 'pending', expiresAt: expiresAt(start, now), reason: '' }
 }
 
+/** City as stored: trimmed, single spaces. cityKey: the same in lower case (id of the cities/{key} document). */
+export const cleanCity = (c) => String(c || '').trim().replace(/\s+/g, ' ')
+export const cityKey = (c) => cleanCity(c).toLowerCase()
+
+/**
+ * Venues that take Startomic bookings: active partners; in a city with an active exclusive venue (e.g. Surabaya) only
+ * the exclusive one(s). Same rule as cities/{key} in firestore.rules.
+ */
+export function bookableVenues(venues) {
+  const locked = new Set(venues.filter((v) => v.active && v.exclusive && cleanCity(v.city)).map((v) => cityKey(v.city)))
+  return venues.filter((v) => v.active && (!locked.has(cityKey(v.city)) || v.exclusive))
+}
+
 /** Monthly recap of a venue: played matches, players and court-hours per format (the basis of the per-player fee). */
 export function monthRecap(bookings) {
   const rows = Object.fromEntries(FORMAT_IDS.map((k) => [k, { matches: 0, players: 0, courtHours: 0 }]))

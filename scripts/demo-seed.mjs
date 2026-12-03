@@ -61,8 +61,8 @@ const avg = (ids) => Math.round((ids.reduce((s, x) => s + start[x], 0) / ids.len
 
 const ALL = ['duo', 'trio', 'quatro', 'sextet']
 const venues = [
-  { id: 'demo-sby', name: 'Demo Padel Surabaya', city: 'Surabaya', address: 'Jl. Contoh No. 1, Surabaya', courts: 4 },
-  { id: 'demo-jkt', name: 'Demo Padel Jakarta', city: 'Jakarta', address: 'Jl. Contoh No. 2, Jakarta', courts: 3 },
+  { id: 'demo-sby', name: 'Demo Padel Surabaya', city: 'Surabaya', address: 'Jl. Contoh No. 1, Surabaya', courts: 4, exclusive: true },
+  { id: 'demo-jkt', name: 'Demo Padel Jakarta', city: 'Jakarta', address: 'Jl. Contoh No. 2, Jakarta', courts: 3, exclusive: false },
 ].map((v) => ({ ...v, maps: '', whatsapp: '081200000000', open: 7, close: 23, tz: 7, formats: ALL,
   priceNote: 'Demo: bayar langsung ke admin lapangan', admins: [uid('lapangan')], active: true }))
 
@@ -130,6 +130,8 @@ async function seed() {
       const { id, ...body } = v
       await put(`venues/${id}`, { ...body, updatedAt: serverTimestamp() })
     }
+    // Surabaya is exclusive: only the exclusive demo venue takes bookings there (Jakarta stays open to every partner)
+    await put('cities/surabaya', { venues: venues.filter((v) => v.exclusive).map((v) => v.id), updatedAt: serverTimestamp() })
     for (const [i, g] of played.entries()) {
       const t = teamMatch(g, i)
       await put(`tournaments/${t.id}`, { owner: t.owner, name: t.name, members: Object.values(t.profiles), deleted: false, shared: false,

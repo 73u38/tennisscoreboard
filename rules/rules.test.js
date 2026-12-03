@@ -226,6 +226,8 @@ describe('Ranked Team', () => {
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('b')))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { members: ['b', 'c'] })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { members: ['a', ...'bcdefghijk'] })))
+    await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { members: ['a', ...'bcdefghi'] })))
+    await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x3'), team('a', { members: ['a', ...'bcdefgh'] })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { members: ['a', 'b', 'b'] })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { start: 9 })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { name: 'X' })))
@@ -427,6 +429,17 @@ describe('partner courts (Startomic)', () => {
     })
     await assertFails(updateDoc(doc(db('adm'), 'bookings', 'old'), { status: 'confirmed', decidedBy: 'adm', updatedAt: serverTimestamp() }))
     await assertSucceeds(deleteDoc(doc(db('z'), 'slots', `v1_${date}_18_1`)))
+  })
+  it('in an exclusive city only the exclusive venue takes bookings', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const f = c.firestore()
+      await setDoc(doc(f, 'venues', 'v2'), { ...VENUE, admins: [], updatedAt: Timestamp.now() })
+      await setDoc(doc(f, 'cities', 'surabaya'), { venues: ['v2'], updatedAt: Timestamp.now() })
+    })
+    await assertFails(book('a', 'bk1'))
+    await assertSucceeds(book('a', 'bk2', { venue: 'v2' }))
+    await assertFails(setDoc(doc(db('a'), 'cities', 'surabaya'), { venues: ['v1'], updatedAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'cities', 'surabaya'), { venues: ['v1'], updatedAt: serverTimestamp() }))
   })
   it('the venue admin closes and opens a court hour', async () => {
     const lock = { venue: 'v1', date, hour: 9, court: 2, booking: '' }
