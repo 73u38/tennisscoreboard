@@ -1,5 +1,5 @@
 import { VERSION } from '../lib/changelog.js'
-import { PRIVACY_URL } from '../lib/cloud.js'
+import { PRIVACY_URL, TERMS_URL } from '../lib/cloud.js'
 
 export default function About() {
   return (
@@ -10,7 +10,8 @@ export default function About() {
         sessions and real tournaments with groups and a knockout bracket. No account needed to keep score — everything runs
         on your device; log in to play ranked matches and share tournaments online.</p>
       <p className="muted">Viborix {VERSION} · © 2026 Kakatoa Network · <a href="#/changelog">Change log</a> ·{' '}
-        <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy policy</a></p>
+        <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy policy</a> ·{' '}
+        <a href={TERMS_URL} target="_blank" rel="noreferrer">Terms of service</a></p>
     </div>
   )
 }

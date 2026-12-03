@@ -21,6 +21,7 @@ const EMULATOR = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
 // Public web address (Firebase Hosting). Links use the address the web app is opened from; the Android / iOS app needs the public one.
 export const WEB = 'https://viborix-9a6c6.web.app/'
 export const PRIVACY_URL = `${WEB}privacy`
+export const TERMS_URL = `${WEB}terms`
 export const SITE = isNative ? WEB : `${window.location.origin}${window.location.pathname}`
 // Switched on after the provider is configured in the Firebase console. Facebook: web only for now.
 const PROVIDERS = { google: true, facebook: false }
