@@ -1,5 +1,12 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.13.0', date: '2026-12-03', title: 'Startomic', changes: [
+    ['new', 'Ranked Team is now called Startomic and is played in four fixed formats: Duo 2 vs 2 (4 sets, 1 court), Trio 3 vs 3 (6 sets, 1 court), Quatro 4 vs 4 (8 sets, 2 courts) and Sextet 6 vs 6 (12 sets, 3 courts)'],
+    ['new', 'Every format has its own team rating and its own team ranking'],
+    ['new', 'Startomic per month: how many team matches were played, by court, team and player'],
+    ['better', 'A player can be in several teams; when a player is in both teams, they play for one side only'],
+    ['fixed', 'New team match: the opponent list is no longer empty when the other teams load after the page opened'],
+  ] },
   { version: '2.12.1', date: '2026-12-03', title: 'Overlay fixes', changes: [
     ['better', 'The overlay opened in a normal browser explains why it is empty when no match is running, with a link to Match control (in OBS it stays transparent)'],
     ['better', 'With remote sync set, the overlay URL from Match control carries the database, so an OBS Browser Source shows the score without a control dock'],
