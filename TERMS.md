@@ -2,7 +2,7 @@
 
 Publisher: Kakatoa Network (Viborix Team). Last updated: 3 December 2026. [Bahasa Indonesia](#id)
 
-These terms apply when you use the Viborix app on Android or iOS or the website https://viborix-9a6c6.web.app ("Viborix").
+These terms apply when you use the Viborix app on Android or iOS or the website https://viborix.kakatoa.my.id ("Viborix").
 By using Viborix you agree to them. If you do not agree, do not use Viborix.
 
 ## 1. Who can use Viborix
@@ -15,8 +15,8 @@ By using Viborix you agree to them. If you do not agree, do not use Viborix.
 - Give a real e-mail address and keep your password secret. You are responsible for what happens with your account.
 - One account per person. Do not create accounts for other people, share an account, or use a player name that copies
   someone else, is offensive, or misleads other players.
-- You can delete your account at any time (Account → Delete account), see https://viborix-9a6c6.web.app/delete-account.
-  What happens with your data is explained in the [privacy policy](https://viborix-9a6c6.web.app/privacy).
+- You can delete your account at any time (Account → Delete account), see https://viborix.kakatoa.my.id/delete-account.
+  What happens with your data is explained in the [privacy policy](https://viborix.kakatoa.my.id/privacy).
 
 ## 3. Tournaments and other content you enter
 - You own what you enter: player names, tournaments, scores and results. You give Kakatoa Network a free, worldwide licence
@@ -83,7 +83,7 @@ Kakatoa Network (Viborix Team) · e-mail: [CONTACT EMAIL — to be filled in] ·
 
 Penerbit: Kakatoa Network (Tim Viborix). Terakhir diperbarui: 3 Desember 2026. [English](#en)
 
-Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS atau situs https://viborix-9a6c6.web.app
+Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS atau situs https://viborix.kakatoa.my.id
 ("Viborix"). Dengan menggunakan Viborix, Anda menyetujui ketentuan ini. Jika tidak setuju, jangan gunakan Viborix.
 
 ## 1. Siapa yang boleh menggunakan Viborix
@@ -97,8 +97,8 @@ Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS
   akun Anda.
 - Satu akun untuk satu orang. Jangan membuat akun untuk orang lain, berbagi akun, atau memakai nama pemain yang meniru orang
   lain, menyinggung, atau menyesatkan pemain lain.
-- Anda dapat menghapus akun kapan saja (Akun → Hapus akun), lihat https://viborix-9a6c6.web.app/delete-account. Apa yang
-  terjadi dengan data Anda dijelaskan di [kebijakan privasi](https://viborix-9a6c6.web.app/privacy).
+- Anda dapat menghapus akun kapan saja (Akun → Hapus akun), lihat https://viborix.kakatoa.my.id/delete-account. Apa yang
+  terjadi dengan data Anda dijelaskan di [kebijakan privasi](https://viborix.kakatoa.my.id/privacy).
 
 ## 3. Turnamen dan konten lain yang Anda masukkan
 - Apa yang Anda masukkan tetap milik Anda: nama pemain, turnamen, skor dan hasil. Anda memberi Kakatoa Network lisensi gratis
