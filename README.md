@@ -104,8 +104,9 @@ The same React code runs as native apps with [Capacitor](https://capacitorjs.com
 point, the screen stays on while scoring, Android back button, notch-safe layout, share sheet for the standings, and a
 copy of the data in native storage. Tournaments work fully offline.
 
-- **Every push builds both apps** on GitHub Actions (`.github/workflows/mobile.yml`): an installable Android debug APK, an
-  unsigned iOS simulator app, and a launch check of each on an emulator / simulator (screenshots are attached).
+- **Every push builds the Android app** on GitHub Actions (`.github/workflows/mobile.yml`): an installable debug APK, and
+  on main the signed bundle that goes to Play internal testing. To save Actions minutes, the unsigned iOS simulator app
+  and the launch checks on an emulator / simulator (with screenshots) run only on a manual run with "smoke" ticked.
 - **Android locally**: JDK 21 + Android SDK 36, then `npm run android` (opens Android Studio).
 - **iOS locally**: a Mac with Xcode, then `npm run ios`. Running on a real iPhone or publishing needs an Apple Developer
   account to sign the app.

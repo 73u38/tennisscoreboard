@@ -1,17 +1,36 @@
 name: Build web, Android and iOS
 
+# Saving Actions minutes (the repository is private, so every minute counts against the monthly quota):
+# - changes that only touch docs, Markdown or the licence do not run this workflow;
+# - a newer push to the same pull request cancels the run still going for the older commit;
+# - pull requests build only the debug APK; the signed bundle and the Play upload run on main;
+# - the iOS build (macOS minutes count 10x) and the emulator / simulator launch checks run only when
+#   started by hand: Actions > "Build web, Android and iOS" > Run workflow, with "launch checks" ticked.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   workflow_dispatch:
+    inputs:
+      smoke:
+        description: 'Also build iOS and run the launch checks on an Android emulator and an iPhone simulator'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: mobile-${{ github.event.pull_request.number || github.ref }}
+  # never cancel a run on main: it may be uploading a bundle to Google Play
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
@@ -43,8 +62,12 @@ jobs:
             echo "keyPassword=${KEY_PASSWORD//\\/\\\\}"
           } > android/keystore.properties
           echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
-      - run: ./gradlew assembleDebug bundleRelease --no-daemon
+      - name: Build with Gradle
         working-directory: android
+        env:
+          # the signed release bundle is only needed on main (Play upload) and on manual runs
+          TASKS: ${{ github.event_name == 'pull_request' && 'assembleDebug' || 'assembleDebug bundleRelease' }}
+        run: ./gradlew $TASKS --no-daemon
       - name: Remove release keystore
         if: always()
         run: rm -f android/keystore.properties "$RUNNER_TEMP/release.jks"
@@ -53,8 +76,9 @@ jobs:
           name: viborix-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
       - name: Upload signed release bundle (for Google Play)
-        if: env.SIGNED_RELEASE == 'true'
+        if: env.SIGNED_RELEASE == 'true' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v6
         with:
           name: viborix-android-release-aab
@@ -73,12 +97,15 @@ jobs:
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
           track: internal
           status: completed
+      # Launch check on an emulator: about 11 minutes and it often fails to boot on hosted runners, so manual runs only.
       - name: Enable KVM for the emulator
+        if: inputs.smoke
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install and launch on an Android emulator
+        if: inputs.smoke
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -87,11 +114,14 @@ jobs:
           profile: pixel_6
           script: bash .github/android-smoke.sh
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: always() && inputs.smoke
         with: { name: screenshot-android, path: android-home.png }
 
   ios:
+    # macOS minutes count 10x against the quota, so iOS builds only on a manual run with "smoke" ticked
+    if: inputs.smoke
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
