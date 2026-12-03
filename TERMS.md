@@ -77,7 +77,7 @@ does not work, it goes to the competent court in Indonesia, without limiting the
 If these terms exist in more than one language and they differ, the Indonesian version applies.
 
 ## 12. Contact
-Kakatoa Network (Viborix Team) · e-mail: [CONTACT EMAIL — to be filled in] · address: [BUSINESS ADDRESS — to be filled in]
+Kakatoa Network (Viborix Team) · e-mail: viborix@kakatoa.my.id · address: [BUSINESS ADDRESS — to be filled in]
 
 # Viborix — Ketentuan Layanan {#id}
 
@@ -166,4 +166,4 @@ hukum perlindungan konsumen. Jika ketentuan ini tersedia dalam lebih dari satu b
 Indonesia yang berlaku.
 
 ## 12. Kontak
-Kakatoa Network (Tim Viborix) · e-mail: [EMAIL KONTAK — belum diisi] · alamat: [ALAMAT USAHA — belum diisi]
+Kakatoa Network (Tim Viborix) · e-mail: viborix@kakatoa.my.id · alamat: [ALAMAT USAHA — belum diisi]
