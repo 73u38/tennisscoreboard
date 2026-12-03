@@ -1,5 +1,19 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.14.0', date: '2026-12-03', title: 'Partner courts', changes: [
+    ['new', 'Startomic is played at partner courts: the home captain books a court in the app, chooses the format and a free start time; the app takes the courts and hours the format needs (Duo 1 court 2 h, Trio 1 court 3 h, Quatro 2 courts 2 h, Sextet 3 courts 2 h)'],
+    ['new', 'Payment goes directly to the venue: send the booking code with one tap via WhatsApp; the venue confirms the booking in the app'],
+    ['new', 'Partner panel for venue admins: confirm or reject bookings, mark played or no-show, close court hours and see the monthly recap'],
+    ['better', 'A Startomic match now starts from a confirmed booking, which sets the format, court and time'],
+    ['better', 'An unconfirmed booking lapses after 12 hours (at the latest 3 hours before the start) and frees the courts'],
+  ] },
+  { version: '2.13.0', date: '2026-12-03', title: 'Startomic', changes: [
+    ['new', 'Ranked Team is now called Startomic and is played in four fixed formats: Duo 2 vs 2 (4 sets, 1 court), Trio 3 vs 3 (6 sets, 1 court), Quatro 4 vs 4 (8 sets, 2 courts) and Sextet 6 vs 6 (12 sets, 3 courts)'],
+    ['new', 'Every format has its own team rating and its own team ranking'],
+    ['new', 'Startomic per month: how many team matches were played, by court, team and player'],
+    ['better', 'A player can be in several teams; when a player is in both teams, they play for one side only'],
+    ['fixed', 'New team match: the opponent list is no longer empty when the other teams load after the page opened'],
+  ] },
   { version: '2.12.1', date: '2026-12-03', title: 'Overlay fixes', changes: [
     ['better', 'The overlay opened in a normal browser explains why it is empty when no match is running, with a link to Match control (in OBS it stays transparent)'],
     ['better', 'With remote sync set, the overlay URL from Match control carries the database, so an OBS Browser Source shows the score without a control dock'],

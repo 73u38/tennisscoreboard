@@ -6,7 +6,7 @@
 //   boards/{id}        a single match from Match control, shared by link
 //   invites/{token}    invitation link to run a tournament together (7 days)
 //   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
-//   teams/{id}         Ranked Team: name, captain and roster (up to 10 accounts); every device calculates the team ratings
+//   teams/{id}         Startomic (team mode): name, captain and roster (up to 10 accounts); every device calculates the team ratings
 //   venues/{id}        partner courts (Startomic), added by Viborix administrators; admins = venue admins
 //   bookings/{id}      court bookings of a home captain; the venue admin confirms (payment outside the app)
 //   slots/{v_d_h_c}    one lock per court and hour, so two bookings never take the same court
@@ -394,6 +394,8 @@ export function parseMatch(id, d) {
         && Number.isInteger(tm.n) && tm.n >= TEAM_MIN && tm.n <= TEAM_MAX
       if (!ok) return null
       Object.assign(out, { group: d.tournament, team: { a: tm.a, b: tm.b, n: tm.n }, factor: m.decider ? 0 : TEAM_FACTOR, ...(m.decider ? { decider: true } : {}) })
+      if (typeof m.venue === 'string' && m.venue.trim()) out.venue = m.venue.trim().slice(0, 60)
+      if (typeof m.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.day)) out.day = m.day
     }
     return out
   } catch { return null }

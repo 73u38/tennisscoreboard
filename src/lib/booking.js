@@ -3,12 +3,14 @@
 // hours a format needs, keeps bookings from overlapping (one lock document per court and hour) and counts every match
 // for the monthly recap.
 
-/** Courts and hours per format. Keep in step with FORMATS in firestore.rules. */
+import { formatName } from './brand.js'
+
+/** Courts and hours per format. Keep in step with formats() in firestore.rules. */
 export const FORMATS = {
-  duo: { label: 'Startomic Duo', size: 2, courts: 1, hours: 2 },
-  trio: { label: 'Startomic Trio', size: 3, courts: 1, hours: 3 },
-  quatro: { label: 'Startomic Quatro', size: 4, courts: 2, hours: 2 },
-  sextet: { label: 'Startomic Sextet', size: 6, courts: 3, hours: 2 },
+  duo: { label: formatName(2), size: 2, courts: 1, hours: 2 },
+  trio: { label: formatName(3), size: 3, courts: 1, hours: 3 },
+  quatro: { label: formatName(4), size: 4, courts: 2, hours: 2 },
+  sextet: { label: formatName(6), size: 6, courts: 3, hours: 2 },
 }
 export const FORMAT_IDS = Object.keys(FORMATS)
 export const formatFor = (size) => FORMAT_IDS.find((k) => FORMATS[k].size === size) || null
@@ -118,7 +120,7 @@ export function monthRecap(bookings) {
 export function whatsappLink(venue, b, teamName) {
   const f = FORMATS[b.format]
   const num = String(venue.whatsapp || '').replace(/\D/g, '').replace(/^0/, '62')
-  const text = `Halo ${venue.name}, saya mau bayar booking Startomic ${bookingCode(b.id)}: ${f.label}, ${f.courts} lapangan, `
+  const text = `Halo ${venue.name}, saya mau bayar booking ${bookingCode(b.id)}: ${f.label}, ${f.courts} lapangan, `
     + `${b.date} jam ${hourLabel(b.hour)}-${hourLabel(b.hour + b.hours)}, tim ${teamName}.`
   return `https://wa.me/${num}?text=${encodeURIComponent(text)}`
 }
