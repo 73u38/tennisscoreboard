@@ -1,0 +1,39 @@
+name: Deploy web app to Firebase Hosting
+
+# Publishes dist/ to https://viborix-9a6c6.web.app on every push to main.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT: the JSON key of a service account of the Firebase project
+# viborix-9a6c6 with the role "Firebase Hosting Admin". Without it the job builds and skips the deploy.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: No Firebase key yet
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT is not set; the site was built but not deployed."
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: env.HAS_KEY == 'true'
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: viborix-9a6c6
+          channelId: live

@@ -75,7 +75,7 @@ export function drawCard(canvas, data, photo) {
       text(r.info, W - 90, y + 52, 34, { align: 'right', color, weight: 600, max: 270 })
     })
   }
-  text('73u38.github.io/tennisscoreboard', W / 2, H - 60, 30, { align: 'center', weight: 500, color: '#d3dde8' })
+  text('viborix-9a6c6.web.app', W / 2, H - 60, 30, { align: 'center', weight: 500, color: '#d3dde8' })
 }
 
 export const toBlob = (canvas) => new Promise((ok, bad) => { canvas.toBlob((b) => (b ? ok(b) : bad(new Error('Cannot create the picture'))), 'image/jpeg', 0.92) })

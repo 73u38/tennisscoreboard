@@ -55,7 +55,7 @@ required.
   podium), smooth animations and bottom sheets on phones, printable schedule.
 - Everything is stored in the browser (`localStorage`) — works offline at the court.
 
-**Use it online:** https://73u38.github.io/tennisscoreboard/
+**Use it online:** https://viborix-9a6c6.web.app/ (Firebase Hosting)
 
 ## Getting started
 
@@ -63,7 +63,7 @@ required.
 npm install
 npm run dev        # http://localhost:5173
 npm test           # 76 unit tests (scoring rules, tournament scheduler, groups & bracket, standings, ratings)
-npm run build      # static build in dist/ (relative paths, deployable to GitHub Pages or any static host)
+npm run build      # static build in dist/ (relative paths, deployed to Firebase Hosting, works on any static host)
 ```
 
 Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay · `#/padel` tournaments ·
@@ -130,7 +130,7 @@ tests/               Vitest unit tests
 
 ## Developer
 
-Developed by **Kakatoa Network**. Privacy policy: [PRIVACY.md](PRIVACY.md).
+Developed by **Kakatoa Network**. Privacy policy: https://viborix-9a6c6.web.app/privacy (source: [PRIVACY.md](PRIVACY.md)) · Delete an account: https://viborix-9a6c6.web.app/delete-account
 
 ## License
 
