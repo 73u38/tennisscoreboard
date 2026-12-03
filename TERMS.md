@@ -37,8 +37,10 @@ By using Viborix you agree to them. If you do not agree, do not use Viborix.
   playing level, not an official ranking, and it has no money value.
 
 ## 5. Advertising
-- The free version of Viborix may show advertisements, also from third parties such as Google. Ads are shown by those
-  partners under their own terms; we are not responsible for the products or websites in an ad.
+- The free version of the Viborix app shows advertisements from Google AdMob. Ads are shown by Google under its own terms; we
+  are not responsible for the products or websites in an ad. Which data is used for ads, and how to choose personalised or
+  non-personalised ads, is explained in the [privacy policy](https://viborix-9a6c6.web.app/privacy).
+- Do not click your own or anyone's ads on purpose, or ask others to; this is ad fraud and can close an account.
 
 ## 6. Premium (paid features)
 - Viborix may offer paid features or a subscription ("Premium"). In the Android app they are bought through Google Play
@@ -81,7 +83,7 @@ does not work, it goes to the competent court in Indonesia, without limiting the
 If these terms exist in more than one language and they differ, the Indonesian version applies.
 
 ## 12. Contact
-Kakatoa Network (Viborix Team) · e-mail: [CONTACT EMAIL — to be filled in] · address: [BUSINESS ADDRESS — to be filled in]
+Kakatoa Network (Viborix Team) · e-mail: viborix@kakatoa.my.id · address: [BUSINESS ADDRESS — to be filled in]
 
 # Viborix — Ketentuan Layanan {#id}
 
@@ -125,8 +127,10 @@ Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS
   akun. Rating adalah panduan tingkat permainan, bukan peringkat resmi, dan tidak memiliki nilai uang.
 
 ## 5. Iklan
-- Versi gratis Viborix dapat menampilkan iklan, termasuk dari pihak ketiga seperti Google. Iklan ditampilkan oleh mitra
-  tersebut menurut ketentuan mereka sendiri; kami tidak bertanggung jawab atas produk atau situs dalam iklan.
+- Versi gratis aplikasi Viborix menampilkan iklan dari Google AdMob. Iklan ditampilkan oleh Google menurut ketentuannya
+  sendiri; kami tidak bertanggung jawab atas produk atau situs dalam iklan. Data yang digunakan untuk iklan, dan cara memilih
+  iklan personal atau non-personal, dijelaskan dalam [kebijakan privasi](https://viborix-9a6c6.web.app/privacy).
+- Jangan sengaja mengklik iklan, atau meminta orang lain melakukannya; itu penipuan iklan dan dapat membuat akun ditutup.
 
 ## 6. Premium (fitur berbayar)
 - Viborix dapat menawarkan fitur berbayar atau langganan ("Premium"). Di aplikasi Android, pembelian dilakukan melalui Google
@@ -174,4 +178,4 @@ hukum perlindungan konsumen. Jika ketentuan ini tersedia dalam lebih dari satu b
 Indonesia yang berlaku.
 
 ## 12. Kontak
-Kakatoa Network (Tim Viborix) · e-mail: [EMAIL KONTAK — belum diisi] · alamat: [ALAMAT USAHA — belum diisi]
+Kakatoa Network (Tim Viborix) · e-mail: viborix@kakatoa.my.id · alamat: [ALAMAT USAHA — belum diisi]

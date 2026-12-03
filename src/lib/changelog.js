@@ -1,9 +1,14 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.18.0', date: '2026-12-03', title: 'Pilot metrics', changes: [
+  { version: '2.19.0', date: '2026-12-03', title: 'Pilot metrics', changes: [
     ['new', 'Pilot metrics for Viborix administrators and venue admins: Startomic matches per week, unique players, players with 2 or more matches a month and matches by format'],
     ['new', 'The monthly fee for the venue (Rp2.500 per player, both teams count) from the bookings marked as played'],
     ['new', 'Export to CSV: a monthly summary for the invoice and the list of played matches behind it'],
+  ] },
+  { version: '2.18.0', date: '2026-12-03', title: 'Free with ads', changes: [
+    ['new', 'The free Android and iOS app shows a small Google AdMob banner at the bottom of the screen; scoring screens, tournament pages, the big screen, the overlay and the website stay without ads'],
+    ['new', 'Where the law asks for it (EEA, UK, Switzerland), the app first asks whether ads may be personalised; change your choice any time in About → Ad privacy choices'],
+    ['better', 'New privacy policy in English and Bahasa Indonesia: what Google AdMob collects, your choices and rights, and the contact e-mail viborix@kakatoa.my.id'],
   ] },
   { version: '2.17.0', date: '2026-12-03', title: 'Exclusive cities', changes: [
     ['new', 'A partner venue can be exclusive in its city: there Startomic can only be booked at the exclusive venue; in other cities every partner venue can be booked'],
