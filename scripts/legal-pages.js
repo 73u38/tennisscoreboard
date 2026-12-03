@@ -46,7 +46,7 @@ li{margin:.35em 0}.card{background:#fff;border-radius:12px;padding:16px 20px;mar
 const DELETE = `<h1>Delete your Viborix account</h1>
 <p>Viborix by Kakatoa Network. You can delete your account and its data yourself, from the app or from this website.</p>
 <div class="card"><h2>Steps</h2><ol>
-<li>Open the Viborix app, or open <a href="./#/account">viborix-9a6c6.web.app/#/account</a> in any browser.</li>
+<li>Open the Viborix app, or open <a href="./#/account">viborix.kakatoa.my.id/#/account</a> in any browser.</li>
 <li>Log in with the same account (e-mail and password, or Google).</li>
 <li>Go to <b>Account → Delete account</b>, enter your password if asked and press <b>Delete my account</b>.</li>
 </ol></div>

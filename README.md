@@ -55,7 +55,7 @@ required.
   podium), smooth animations and bottom sheets on phones, printable schedule.
 - Everything is stored in the browser (`localStorage`) — works offline at the court.
 
-**Use it online:** https://viborix-9a6c6.web.app/ (Firebase Hosting)
+**Use it online:** https://viborix.kakatoa.my.id/ (Firebase Hosting; https://viborix-9a6c6.web.app/ also works)
 
 ## Getting started
 
@@ -130,7 +130,7 @@ tests/               Vitest unit tests
 
 ## Developer
 
-Developed by **Kakatoa Network**. Privacy policy: https://viborix-9a6c6.web.app/privacy (source: [PRIVACY.md](PRIVACY.md)) · Delete an account: https://viborix-9a6c6.web.app/delete-account
+Developed by **Kakatoa Network**. Privacy policy: https://viborix.kakatoa.my.id/privacy (source: [PRIVACY.md](PRIVACY.md)) · Delete an account: https://viborix.kakatoa.my.id/delete-account
 
 ## License
 

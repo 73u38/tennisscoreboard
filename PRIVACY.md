@@ -21,4 +21,4 @@ Viborix has no advertising and no analytics. Data is sent over encrypted connect
 - **Sharing** the standings opens your device's share sheet; the text goes only to the app you choose.
 - Device backups made by Android or iOS may include the app's data. Uninstalling the app removes the data on the device.
 
-Questions or a request to delete your data: use the contact e-mail of Viborix on Google Play. How to delete an account: https://viborix-9a6c6.web.app/delete-account
+Questions or a request to delete your data: use the contact e-mail of Viborix on Google Play. How to delete an account: https://viborix.kakatoa.my.id/delete-account
