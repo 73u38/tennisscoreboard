@@ -2,7 +2,7 @@
   "name": "viborix",
   "private": true,
   "author": "Kakatoa Network",
-  "version": "2.16.0",
+  "version": "2.17.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --project demo-viborix --only firestore \"vitest run --config vitest.rules.config.js\"",
     "emulators": "firebase emulators:start --project demo-viborix",
+    "demo": "firebase emulators:exec --project demo-viborix --only auth,firestore \"node scripts/demo-seed.mjs && vite --mode demo --open\"",
+    "demo:confirm": "node scripts/demo-confirm.mjs",
     "sync": "vite build && cap sync",
     "android": "npm run sync && cap open android",
     "ios": "npm run sync && cap open ios"
