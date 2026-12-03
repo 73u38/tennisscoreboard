@@ -42,7 +42,7 @@ export const go = (to) => { window.location.hash = to }
 
 export function Nav() {
   const { path } = useRoute()
-  const { user, profile } = useAccount()
+  const { user, profile, unverified } = useAccount()
   const [matches] = useShared('matches', [])
   const open = user ? waitingFor(matches, user.uid).length : 0
   // a tournament page belongs to the menu of its kind (ranked match, casual, tournament)
@@ -54,7 +54,7 @@ export function Nav() {
   useEffect(() => setMenu(false), [path])
   const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/padel', '🔁', 'Casual'],
     ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/me', '⭐', 'My level'], ['/players', '📈', 'Ratings'], ['/about', 'ℹ️', 'About'],
-    ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', '👤', profile ? profile.name : user ? 'Account' : 'Log in']]
+    ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', '👤', profile ? profile.name : user ? 'Account' : unverified ? 'Confirm e-mail' : 'Log in']]
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
   return (
     <header className="nav">
@@ -89,14 +89,15 @@ function MenuSheet({ items, active, onClose }) {
 // the app opens on its own page to log in or create an account (once skipped, the app opens on Home)
 function Welcome() {
   const [tab, setTab] = useState(null)
-  const { user, profile } = useAccount()
+  const { user, profile, unverified } = useAccount()
   // opened as #/welcome: back to Home once logged in
   useEffect(() => { if (user && profile && window.location.hash === '#/welcome') go('/') }, [user, profile])
-  if (tab) {
+  // a new e-mail account goes straight to "Confirm your e-mail"
+  if (tab || unverified) {
     return (
       <main className="page welcome-form">
-        <button className="link" onClick={() => setTab(null)}>‹ Back</button>
-        <Account key={tab} initialTab={tab} />
+        {!unverified && <button className="link" onClick={() => setTab(null)}>‹ Back</button>}
+        <Account key={tab} initialTab={tab || 'login'} />
       </main>
     )
   }

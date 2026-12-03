@@ -86,6 +86,8 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 ## Accounts & share links (`src/lib/cloud.js`, `firestore.rules`)
 - E-mail and Google accounts (web, Android and iOS) with Firebase Authentication; profiles, tournaments and rated matches in Firestore. Everything is saved locally
   first and uploaded when there is a connection; without an account the app stays fully local.
+- E-mail accounts must confirm their address (link by e-mail, can be sent again) before they can use anything online; the security
+  rules check it too. Google accounts are confirmed already.
 - Unique player names, incremental download, account deletion, no e-mail addresses in the database.
 - **Online tournaments are public** (Live page and share links, no account needed); Match control can share a live score.
 - **Confirmed results**: a rated online match counts only after all four players confirmed exactly this score.
