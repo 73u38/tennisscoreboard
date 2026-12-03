@@ -611,3 +611,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .challenge ol { margin: 4px 0 10px; padding-left: 22px; }
 .hint.warn { background: #fdecea; border-color: #f0b4ad; color: #7a1d12; font-weight: 500; }
 .pick-list li { padding: 4px 0; }
+/* pilot metrics */
+.table-scroll { overflow-x: auto; margin-bottom: 8px; }
+.table-scroll table { min-width: 640px; }
+td.warn { color: var(--orange); font-weight: 700; }
+.week-bars { display: flex; align-items: flex-end; gap: 4px; height: 160px; padding: 4px 0 0; overflow-x: auto; }
+.week-bar { flex: 1 0 22px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.week-fill { width: 70%; min-height: 1px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.week-val { font-size: 12px; font-weight: 700; min-height: 16px; }
+.week-day { font-size: 10px; color: var(--muted); margin-top: 4px; white-space: nowrap; }
