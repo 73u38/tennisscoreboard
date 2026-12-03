@@ -3,9 +3,12 @@ import { CALIBRATION, MAX, MIN } from '../lib/rating.js'
 
 // Rating after every match (one series, one axis). Hover / touch / arrow keys show the values;
 // the match history below the chart is the table view.
-export default function RatingChart({ player, date }) {
+export default function RatingChart({ player, date, last: only = 0 }) {
   const [hi, setHi] = useState(null)
-  const pts = [{ label: 'Start', v: player.start }, ...player.history.map((h) => ({ label: date(h.date), v: h.after, change: h.change, result: h.result }))]
+  const all = [{ label: 'Start', v: player.start }, ...player.history.map((h) => ({ label: date(h.date), v: h.after, change: h.change, result: h.result }))]
+  // only the last N results (the point before them is the starting point of the line)
+  const from = only ? Math.max(0, all.length - 1 - only) : 0
+  const pts = all.slice(from)
   const W = 720, H = 240, L = 40, R = 20, T = 30, B = 28
   const vals = pts.map((p) => p.v)
   let lo = Math.max(MIN, Math.floor((Math.min(...vals) - 0.15) * 2) / 2)
@@ -15,7 +18,7 @@ export default function RatingChart({ player, date }) {
   const y = (v) => T + ((up - v) * (H - T - B)) / (up - lo)
   const ticks = []
   for (let v = lo; v <= up + 1e-9; v += 0.5) ticks.push(v)
-  const cal = Math.min(CALIBRATION, pts.length - 1)
+  const cal = Math.max(0, Math.min(CALIBRATION, all.length - 1) - from)
   const move = (e) => {
     const box = e.currentTarget.getBoundingClientRect()
     const px = ((e.clientX - box.left) / box.width) * W
@@ -46,13 +49,13 @@ export default function RatingChart({ player, date }) {
         <circle cx={x(last)} cy={y(pts[last].v)} r={5} className="rc-dot" />
         {!p && <text x={x(last) + 6} y={y(pts[last].v) - 12} textAnchor="end" className="rc-value">{pts[last].v.toFixed(2)}</text>}
         {p && <circle cx={x(hi)} cy={y(p.v)} r={6} className="rc-dot" />}
-        <text x={L} y={H - 8} className="rc-text">Start</text>
-        {last > 0 && <text x={W - R} y={H - 8} textAnchor="end" className="rc-text">match {last}</text>}
+        <text x={L} y={H - 8} className="rc-text">{from ? `match ${from}` : 'Start'}</text>
+        {last > 0 && <text x={W - R} y={H - 8} textAnchor="end" className="rc-text">match {from + last}</text>}
       </svg>
       {p && (
         <div className="rc-tip" style={{ left: `${(x(hi) / W) * 100}%`, transform: `translateX(${hi > last / 2 ? '-105%' : '5%'})` }}>
           <b>{p.v.toFixed(2)}</b>{p.change !== undefined && <span> {p.change > 0 ? '▲ +' : p.change < 0 ? '▼ ' : ''}{p.change.toFixed(2)}</span>}
-          <div>{hi === 0 ? 'Starting level' : `Match ${hi} · ${p.label} · ${{ W: 'won', D: 'draw', L: 'lost' }[p.result]}`}</div>
+          <div>{hi + from === 0 ? 'Starting level' : hi === 0 ? `Before match ${from + 1}` : `Match ${hi + from} · ${p.label} · ${{ W: 'won', D: 'draw', L: 'lost' }[p.result]}`}</div>
         </div>
       )}
     </div>

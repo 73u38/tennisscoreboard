@@ -39,7 +39,7 @@ export default function Account({ initialTab = 'login' }) {
         <h2>{a.profile.name}</h2>
         {readLocal('organise.pending') && <div className="hint">You opened an invitation to run a tournament. <a href={`#${readLocal('organise.pending')}`}>Continue</a></div>}
         <p className="muted">{a.user.email} · {a.syncing ? 'syncing…' : a.error ? `not synced: ${a.error}` : 'synced'}</p>
-        <div className="row"><a className="btn" href={`#/players/${a.user.uid}`}>My rating</a><a className="btn" href="#/confirm">Confirm results</a>
+        <div className="row"><a className="btn" href="#/me">My level</a><a className="btn" href="#/confirm">Confirm results</a>
           <button disabled={a.syncing} onClick={run(sync)}>Sync now</button><button onClick={run(logOut)}>Log out</button></div>
         {notes}
         {a.admin && <AdminPanel />}

@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.10.0', date: '2026-12-03', title: 'My level', changes: [
+    ['new', 'My level: your own menu with a big level card and level reliability, level progression (last 5, 10 or all results), match cards showing every player’s level, statistics with win percentage and the people you play most with'],
+    ['better', 'Player pages of other players use the same profile design; the ratings list shows initials'],
+  ] },
   { version: '2.9.0', date: '2026-12-02', title: 'Remote big screen', changes: [
     ['new', 'Remote screen: the organiser chooses from the phone what the TV shows — automatic, courts & live score, standings, group tables, bracket, schedule or podium'],
     ['new', 'TV pairing with a 6-character code: open …/#/tv on the TV browser and type the code from the app; no account needed on the TV'],
