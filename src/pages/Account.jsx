@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PRIVACY_URL, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, startCloud, sync, useAccount } from '../lib/cloud.js'
+import { PRIVACY_URL, checkVerified, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, sendVerification, startCloud, sync, useAccount, wantedProfile } from '../lib/cloud.js'
 import AdminPanel from '../components/AdminPanel.jsx'
 import { LevelSelect } from './Players.jsx'
 import { readLocal } from '../lib/store.js'
@@ -7,12 +7,20 @@ import { readLocal } from '../lib/store.js'
 export default function Account({ initialTab = 'login' }) {
   const a = useAccount()
   const [tab, setTab] = useState(initialTab)
-  const [f, setF] = useState({ email: '', password: '', name: '', start: 2.5 })
+  const [f, setF] = useState(() => ({ email: '', password: '', name: wantedProfile()?.name || '', start: wantedProfile()?.start || 2.5 }))
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [del, setDel] = useState(null)
   useEffect(() => { startCloud(true).catch((e) => setErr(e.message)) }, [])
+  // back from the e-mail app or browser tab: check whether the link was opened
+  useEffect(() => {
+    if (!a.unverified) return undefined
+    const check = () => { if (document.visibilityState === 'visible') checkVerified().catch(() => {}) }
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    return () => { document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check) }
+  }, [a.unverified])
   const run = (fn, done = '') => async (e) => {
     e?.preventDefault()
     setBusy(true); setErr(''); setMsg('')
@@ -22,6 +30,22 @@ export default function Account({ initialTab = 'login' }) {
   const notes = <>{err && <div className="error">{err}</div>}{msg && <div className="hint">{msg}</div>}</>
 
   if (!a.ready) return <div className="panel">Connecting…{err && <div className="error">{err}</div>}</div>
+  if (a.unverified) {
+    return (
+      <div className="panel account">
+        <h2>Confirm your e-mail</h2>
+        <p>We sent a link to <b>{a.unverified.email}</b>. Open it to confirm the address, then come back here.</p>
+        <p className="muted">No e-mail? Look in the spam folder, or send it again. Until the address is confirmed you cannot play ranked,
+          sync tournaments or confirm results.</p>
+        {notes}
+        <div className="row">
+          <button className="primary" disabled={busy} onClick={run(async () => { if (!(await checkVerified())) throw new Error('Not confirmed yet — open the link in the e-mail first') })}>I confirmed it</button>
+          <button disabled={busy} onClick={run(sendVerification, `E-mail sent again to ${a.unverified.email}.`)}>Send e-mail again</button>
+          <button type="button" onClick={run(logOut)}>Log out</button>
+        </div>
+      </div>
+    )
+  }
   if (a.user && !a.profile) {
     return (
       <form className="panel account" onSubmit={run(() => createProfile(f.name, f.start))}>
@@ -29,7 +53,7 @@ export default function Account({ initialTab = 'login' }) {
         <label>Player name{field('name', { required: true, maxLength: 30 })}</label>
         <label>Starting level<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
         <p className="muted">The name is visible to other players. The starting level cannot be changed later.</p>
-        {notes}<div className="row"><button className="primary" disabled={busy}>Save profile</button><button type="button" onClick={run(logOut)}>Log out</button></div>
+        {!err && a.error && <div className="error">{a.error}</div>}{notes}<div className="row"><button className="primary" disabled={busy}>Save profile</button><button type="button" onClick={run(logOut)}>Log out</button></div>
       </form>
     )
   }

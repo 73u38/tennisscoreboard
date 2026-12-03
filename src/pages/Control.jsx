@@ -18,7 +18,9 @@ export default function Control({ query }) {
   const [copied, setCopied] = useState(false)
   const match = state?.match
   useKeepAwake()
+  const savedRemote = readLocal('settings', {}).remoteUrl || ''
   const overlayUrl = `${window.location.origin}${window.location.pathname}#/overlay?board=${encodeURIComponent(board)}`
+    + (savedRemote ? `&remote=${encodeURIComponent(savedRemote)}` : '')
 
   const me = useAccount()
   const [link, setLink] = useState(null)
@@ -100,7 +102,7 @@ export default function Control({ query }) {
           </div>}
           <p className="muted">{isNative ? 'To show this score on a stream, set the same remote database below and in the web version, then add the web overlay to OBS.' : <>In OBS add this URL as a <b>Browser Source</b> (transparent background). To control from the same PC,
             open this control page as an OBS <b>Custom Browser Dock</b> — both share the same storage. For a phone or a second
-            computer, set a remote database below.</>}</p>
+            computer, set a remote database below: the overlay URL then includes it, so the OBS source syncs on its own.</>}</p>
         </div>
       ) : <div className="panel muted">Set the names and rules, then press <b>Start match</b>.</div>}
 

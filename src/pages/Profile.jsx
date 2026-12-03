@@ -12,7 +12,8 @@ export const initials = (name = '?') => name.split(/\s+/).filter(Boolean).slice(
 
 /** How much the level can be trusted: low while calibrating, high after many confirmed matches. */
 export function reliability(r) {
-  const pct = r.played < CALIBRATION ? Math.round((r.played / CALIBRATION) * 45) : Math.min(100, 45 + (r.played - CALIBRATION) * 5)
+  const steps = r.steps ?? r.played
+  const pct = steps < CALIBRATION ? Math.round((steps / CALIBRATION) * 45) : Math.min(100, 45 + (steps - CALIBRATION) * 5)
   return { pct, label: pct < 40 ? 'Low' : pct < 75 ? 'Medium' : 'High' }
 }
 
@@ -117,7 +118,7 @@ export function Player({ id, mine }) {
         <div className="lc-level">Level <b>{r.rating.toFixed(2)}</b></div>
         <div className="lc-rel">Level reliability: {rel.pct}% <span className={`lc-pill ${rel.label.toLowerCase()}`}>{rel.label}</span></div>
         <div className="lc-meter"><i style={{ width: `${rel.pct}%` }} /></div>
-        {r.calibrating && <div className="lc-note">Calibrating: {r.played} of {CALIBRATION} matches. Your level moves faster until then.</div>}
+        {r.calibrating && <div className="lc-note">Calibrating: {r.steps ?? r.played} of {CALIBRATION} matches. Your level moves faster until then.</div>}
       </section>
 
       {waiting > 0 && <div className="hint">{waiting} result{waiting > 1 ? 's' : ''} not counted yet: waiting for the confirmation of all players. <a href="#/confirm">Confirm results</a></div>}

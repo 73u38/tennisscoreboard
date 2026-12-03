@@ -62,7 +62,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 76 unit tests (scoring rules, tournament scheduler, groups & bracket, standings, ratings)
+npm test           # 92 unit tests (scoring rules, tournament scheduler, groups & bracket, standings, ratings)
 npm run build      # static build in dist/ (relative paths, deployed to Firebase Hosting, works on any static host)
 ```
 
@@ -72,7 +72,8 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 ### OBS
 1. Add `…/#/overlay?board=main` as a **Browser Source** (it has a transparent background).
 2. Control from the same PC: add `…/#/control` as a **Custom Browser Dock** (shares storage with the source).
-3. Control from a phone: in *Match control → Remote sync* enter a Firebase Realtime Database URL on both devices.
+3. Control from a phone: in *Match control → Remote sync* enter a Firebase Realtime Database URL on the phone, then add the
+   overlay URL shown there to OBS (it carries the database as `&remote=…`, so the OBS source needs no setup).
    Lock the database down with rules — anyone who knows an open URL can change the score.
 
 ## Player ratings (`src/lib/rating.js`)
@@ -86,6 +87,8 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 ## Accounts & share links (`src/lib/cloud.js`, `firestore.rules`)
 - E-mail and Google accounts (web, Android and iOS) with Firebase Authentication; profiles, tournaments and rated matches in Firestore. Everything is saved locally
   first and uploaded when there is a connection; without an account the app stays fully local.
+- E-mail accounts must confirm their address (link by e-mail, can be sent again) before they can use anything online; the security
+  rules check it too. Google accounts are confirmed already.
 - Unique player names, incremental download, account deletion, no e-mail addresses in the database.
 - **Online tournaments are public** (Live page and share links, no account needed); Match control can share a live score.
 - **Confirmed results**: a rated online match counts only after all four players confirmed exactly this score.

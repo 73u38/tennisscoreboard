@@ -16,6 +16,7 @@ import Players from './pages/Players.jsx'
 import { MyLevel, Player } from './pages/Profile.jsx'
 import Organise from './pages/Organise.jsx'
 import Ranked from './pages/Ranked.jsx'
+import RankedTeam from './pages/RankedTeam.jsx'
 import Cups from './pages/Cups.jsx'
 import Cup from './pages/Cup.jsx'
 import About from './pages/About.jsx'
@@ -42,19 +43,19 @@ export const go = (to) => { window.location.hash = to }
 
 export function Nav() {
   const { path } = useRoute()
-  const { user, profile } = useAccount()
+  const { user, profile, unverified } = useAccount()
   const [matches] = useShared('matches', [])
   const open = user ? waitingFor(matches, user.uid).length : 0
   // a tournament page belongs to the menu of its kind (ranked match, casual, tournament)
   const id = path.match(/^\/padel\/([^/]+)/)?.[1]
   const kind = id ? readLocal(`tournament:${id}`)?.kind || 'casual' : null
-  const section = kind === 'ranked' ? '/ranked' : kind === 'cup' ? '/cup' : kind ? '/padel' : null
+  const section = kind === 'ranked' ? '/ranked' : kind === 'team' ? '/team' : kind === 'cup' ? '/cup' : kind ? '/padel' : null
   const active = (to) => path === to || section === to || (!section && to !== '/' && path.startsWith(to))
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [path])
-  const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/padel', '🔁', 'Casual'],
+  const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/team', '🛡️', 'Ranked Team'], ['/padel', '🔁', 'Casual'],
     ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/me', '⭐', 'My level'], ['/players', '📈', 'Ratings'], ['/about', 'ℹ️', 'About'],
-    ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', '👤', profile ? profile.name : user ? 'Account' : 'Log in']]
+    ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', '👤', profile ? profile.name : user ? 'Account' : unverified ? 'Confirm e-mail' : 'Log in']]
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
   return (
     <header className="nav">
@@ -89,14 +90,15 @@ function MenuSheet({ items, active, onClose }) {
 // the app opens on its own page to log in or create an account (once skipped, the app opens on Home)
 function Welcome() {
   const [tab, setTab] = useState(null)
-  const { user, profile } = useAccount()
+  const { user, profile, unverified } = useAccount()
   // opened as #/welcome: back to Home once logged in
   useEffect(() => { if (user && profile && window.location.hash === '#/welcome') go('/') }, [user, profile])
-  if (tab) {
+  // a new e-mail account goes straight to "Confirm your e-mail"
+  if (tab || unverified) {
     return (
       <main className="page welcome-form">
-        <button className="link" onClick={() => setTab(null)}>‹ Back</button>
-        <Account key={tab} initialTab={tab} />
+        {!unverified && <button className="link" onClick={() => setTab(null)}>‹ Back</button>}
+        <Account key={tab} initialTab={tab || 'login'} />
       </main>
     )
   }
@@ -143,7 +145,7 @@ export default function App() {
           : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
           : path === '/changelog' ? <Changelog /> : path === '/about' ? <About /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
           : path === '/me' ? <MyLevel /> : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />
-          : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : path === '/cup' ? <Cups />
+          : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : path === '/team' ? <RankedTeam /> : path === '/cup' ? <Cups />
             : m ? (readLocal(`tournament:${m[1]}`)?.kind === 'cup' ? <Cup key={m[1]} id={m[1]} /> : <Tournament key={m[1]} id={m[1]} />)
               : <Home />}
       </main>

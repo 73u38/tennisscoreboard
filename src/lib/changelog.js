@@ -1,5 +1,21 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.12.1', date: '2026-12-03', title: 'Overlay fixes', changes: [
+    ['better', 'The overlay opened in a normal browser explains why it is empty when no match is running, with a link to Match control (in OBS it stays transparent)'],
+    ['better', 'With remote sync set, the overlay URL from Match control carries the database, so an OBS Browser Source shows the score without a control dock'],
+  ] },
+  { version: '2.12.0', date: '2026-12-03', title: 'Ranked Team', changes: [
+    ['new', 'Ranked Team: create a team of up to 10 players (you are the captain) and play team matches of 3 vs 3 up to 10 vs 10'],
+    ['new', 'Pairs 1-2, 2-3 … last-1 each play one official FIP set (race to 6, 7-5, tiebreak 6-6, Star Point) against the pair with the same numbers, twice; sets without a shared player run at the same time on several courts'],
+    ['new', 'The team with the most games wins, then the most sets, then a super tie-break to 10'],
+    ['new', 'Team rating and team ranking: starts at the average level of the roster and moves with every confirmed team result'],
+    ['better', 'Every set of a team match changes the players’ own level by half a ranked match, calculated from the levels before the team match; a team match counts as one calibration step'],
+  ] },
+  { version: '2.11.0', date: '2026-12-03', title: 'Confirm your e-mail', changes: [
+    ['new', 'A new account with e-mail and password gets a confirmation link by e-mail; ranked play, sync and confirming results start once the address is confirmed'],
+    ['new', 'Send the confirmation e-mail again from the account page; the app notices by itself when you come back after opening the link'],
+    ['better', 'Accounts made with Google are confirmed right away'],
+  ] },
   { version: '2.10.1', date: '2026-12-03', title: 'One rating per account', changes: [
     ['better', 'A rating now belongs to one Viborix account only: players can no longer be registered on a device, so nobody keeps ratings for other people'],
     ['better', 'Ranked play needs a login and four players with their own account; the ratings list only shows accounts'],

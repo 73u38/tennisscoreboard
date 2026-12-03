@@ -24,6 +24,11 @@ export default function Home() {
           <p>Four players, official FIP rules (best of 3, tiebreak 6-6, Star Point). The result moves your level — like
             the competitive matches you know from the big padel apps.</p>
         </a>
+        <a className="tile mode ranked" href="#/team">
+          <h2>🛡️ Ranked Team</h2>
+          <p>Teams of up to 10 players, 3 to 10 a side. Pairs play one FIP set each, the team with the most games wins.
+            Team rating plus your own level.</p>
+        </a>
         <a className="tile mode casual" href="#/padel">
           <h2>🎉 Casual play</h2>
           <p>Americano (rotating partners) and Mexicano (pairings by ranking) for any number of players and courts,

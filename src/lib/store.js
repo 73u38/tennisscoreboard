@@ -30,6 +30,20 @@ export function removeLocal(key) {
   mirror(key, null)
 }
 
+/** A remote database URL given in a link (?remote=…): only https, without a trailing slash; '' when not usable. */
+export function cleanRemoteUrl(value) {
+  try {
+    const u = new URL(String(value || '').trim())
+    return u.protocol === 'https:' && !u.search && !u.hash ? u.href.replace(/\/+$/, '') : ''
+  } catch { return '' }
+}
+
+/** Save a remote database URL from a link, so a page that cannot show the settings (OBS Browser Source) still syncs. */
+export function applyRemoteParam(value) {
+  const url = cleanRemoteUrl(value)
+  if (url && url !== remoteUrl()) writeLocal('settings', { ...readLocal('settings', {}), remoteUrl: url })
+}
+
 export function remoteUrl() {
   return (readLocal('settings', {}).remoteUrl || '').replace(/\/+$/, '')
 }

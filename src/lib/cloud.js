@@ -6,10 +6,11 @@
 //   boards/{id}        a single match from Match control, shared by link
 //   invites/{token}    invitation link to run a tournament together (7 days)
 //   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
+//   teams/{id}         Ranked Team: name, captain and roster (up to 10 accounts); every device calculates the team ratings
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
-import { recordTournament, signature } from './rating.js'
+import { TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
@@ -21,6 +22,7 @@ const EMULATOR = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
 // Public web address (Firebase Hosting, custom domain; viborix-9a6c6.web.app still serves the same site). Links use the address the web app is opened from; the Android / iOS app needs the public one.
 export const WEB = 'https://viborix.kakatoa.my.id/'
 export const PRIVACY_URL = `${WEB}privacy`
+export const TERMS_URL = `${WEB}terms`
 export const SITE = isNative ? WEB : `${window.location.origin}${window.location.pathname}`
 // Switched on after the provider is configured in the Firebase console. Facebook: web only for now.
 const PROVIDERS = { google: true, facebook: false }
@@ -70,7 +72,7 @@ function sdk() {
 }
 
 // ---------------------------------------------------------------- account state
-let state = { admin: false, ready: false, user: null, profile: null, syncing: false, error: '' }
+let state = { admin: false, ready: false, user: null, profile: null, unverified: null, syncing: false, error: '' }
 const listeners = new Set()
 const setState = (patch) => { state = { ...state, ...patch }; listeners.forEach((f) => f(state)) }
 export const account = () => state
@@ -88,7 +90,7 @@ const TEXT = {
   'auth/popup-closed-by-user': 'Login cancelled', 'auth/cancelled-popup-request': 'Login cancelled',
   'auth/popup-blocked': 'The browser blocked the login window — allow pop-ups for this site',
   'auth/account-exists-with-different-credential': 'This e-mail already has an account — use the same way to log in as before',
-  'auth/operation-not-allowed': 'This login is not available yet', 'auth/user-mismatch': 'Choose the same account', 'permission-denied': 'Not allowed', unavailable: 'No internet connection',
+  'auth/user-token-expired': 'Log in again first', 'auth/operation-not-allowed': 'This login is not available yet', 'auth/user-mismatch': 'Choose the same account', 'permission-denied': 'Not allowed', unavailable: 'No internet connection',
 }
 const fail = (e) => new Error(TEXT[e.code] || TEXT[String(e.code || '').replace('firestore/', '')] || e.message)
 
@@ -103,20 +105,35 @@ export async function startCloud(force = false) {
     let first = true
     A.onAuthStateChanged(auth, async (u) => {
       setTimeout(mirrorAuth, 300)
-      if (!u) setState({ ready: true, user: null, profile: null, admin: false })
-      else {
-        writeLocal('account', { uid: u.uid })
-        const cached = readLocal('account.profile')
-        setState({ user: { uid: u.uid, email: u.email, password: u.providerData.some((p) => p.providerId === 'password'),
-          facebook: u.providerData.some((p) => p.providerId === 'facebook.com') },
-          profile: cached && cached.uid === u.uid ? cached : null })
-        try { await loadProfile() } catch { /* offline: keep the cached profile */ }
-        setState({ ready: true })
-        sync()
-      }
+      await applyUser(u)
       if (first) { first = false; ok() }
     })
   })
+}
+
+// An e-mail / password account counts only after the address is confirmed (Google already confirms it).
+const needsVerify = (u) => !u.emailVerified && u.providerData.some((p) => p.providerId === 'password')
+
+async function applyUser(u) {
+  if (!u) { setState({ ready: true, user: null, profile: null, admin: false, unverified: null }); return }
+  writeLocal('account', { uid: u.uid })
+  if (needsVerify(u)) { setState({ ready: true, user: null, profile: null, admin: false, unverified: { email: u.email } }); return }
+  // confirmed after the last login: the security rules need a fresh ID token that says so
+  try { if (!(await u.getIdTokenResult()).claims.email_verified) await u.getIdToken(true) } catch { /* offline */ }
+  const cached = readLocal('account.profile')
+  setState({ unverified: null, user: { uid: u.uid, email: u.email, password: u.providerData.some((p) => p.providerId === 'password'),
+    facebook: u.providerData.some((p) => p.providerId === 'facebook.com') },
+    profile: cached && cached.uid === u.uid ? cached : null })
+  try {
+    const profile = await loadProfile()
+    // name and level given when the account was created, saved until the e-mail address is confirmed
+    const wanted = readLocal('account.wanted')
+    if (!profile && wanted && wanted.uid === u.uid) {
+      try { await createProfile(wanted.name, wanted.start); removeLocal('account.wanted') } catch (e) { setState({ error: e.message }) }
+    }
+  } catch { /* offline: keep the cached profile */ }
+  setState({ ready: true })
+  sync()
 }
 
 async function loadProfile() {
@@ -146,12 +163,38 @@ export async function createProfile(name, start) {
 
 export async function register({ email, password, name, start }) {
   if (String(password).length < 8) throw new Error(TEXT['auth/weak-password'])
+  const clean = String(name).trim()
+  if (clean.length < 2 || clean.length > 30 || clean.includes('/')) throw new Error('The player name needs 2 to 30 characters, without “/”')
   await startCloud(true)
   const { A, auth } = await sdk()
   try { await A.createUserWithEmailAndPassword(auth, email.trim(), password) } catch (e) { throw fail(e) }
-  setState({ user: { uid: auth.currentUser.uid, email: auth.currentUser.email, password: true } })
-  await createProfile(name, start)
+  // the profile is created once the e-mail address is confirmed
+  writeLocal('account.wanted', { uid: auth.currentUser.uid, name: clean, start: Number(start) })
+  await sendVerification()
 }
+
+/** Sends the confirmation link (again) to the e-mail address of the account. */
+export async function sendVerification() {
+  const { A, auth } = await sdk()
+  if (!auth.currentUser) throw new Error('Log in first')
+  A.useDeviceLanguage(auth)
+  try { await A.sendEmailVerification(auth.currentUser, { url: WEB }) } catch (e) { throw fail(e) }
+}
+
+/** After the link in the e-mail was opened: true once the address is confirmed. */
+export async function checkVerified() {
+  const { auth } = await sdk()
+  const u = auth.currentUser
+  if (!u) return false
+  try { await u.reload() } catch (e) { throw fail(e) }
+  if (needsVerify(u)) return false
+  await u.getIdToken(true)
+  await applyUser(u)
+  return true
+}
+
+/** Name and level typed when the account was created (until the profile exists). */
+export const wantedProfile = () => readLocal('account.wanted')
 
 export async function logIn(email, password) {
   await startCloud(true)
@@ -178,10 +221,11 @@ export async function resetPassword(email) {
 function clearOnline() {
   writeLocal('players', readLocal('players', []).filter((p) => !p.online))
   writeLocal('matches', readLocal('matches', []).filter((m) => !m.online))
+  removeLocal('teams')
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
-  for (const k of ['account', 'account.profile', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
+  for (const k of ['account', 'account.profile', 'account.wanted', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
 }
 
 export async function logOut() {
@@ -336,9 +380,18 @@ export function parseMatch(id, d) {
     if (!two(m.a) || !two(m.b) || [...m.a, ...m.b].join() !== d.players.join()) return null
     if (!nums(m.score) || ![0, 1, 'draw'].includes(m.result) || Number.isNaN(Date.parse(m.date))) return null
     if (m.sets && !(Array.isArray(m.sets) && m.sets.every(nums))) return null
-    return { id, tournament: d.tournament, event: String(m.event || '').slice(0, 100), round: Number(m.round) || 0, order: Number(m.order) || 0,
+    const out = { id, tournament: d.tournament, event: String(m.event || '').slice(0, 100), round: Number(m.round) || 0, order: Number(m.order) || 0,
       date: String(m.date), a: m.a, b: m.b, score: m.score, sets: m.sets || null, points: !!m.points, result: m.result, online: true,
       votes: Object.fromEntries(d.players.filter((p) => typeof d.votes?.[p] === 'string').map((p) => [p, d.votes[p]])) }
+    // a set of a Ranked Team match: always grouped by its own tournament, with the fixed team factor
+    const tm = m.team
+    if (m.group !== undefined || tm !== undefined) {
+      const ok = m.group === d.tournament && tm && typeof tm.a === 'string' && typeof tm.b === 'string' && tm.a.length <= 64 && tm.b.length <= 64
+        && Number.isInteger(tm.n) && tm.n >= TEAM_MIN && tm.n <= TEAM_MAX
+      if (!ok) return null
+      Object.assign(out, { group: d.tournament, team: { a: tm.a, b: tm.b, n: tm.n }, factor: m.decider ? 0 : TEAM_FACTOR, ...(m.decider ? { decider: true } : {}) })
+    }
+    return out
   } catch { return null }
 }
 
@@ -380,6 +433,16 @@ async function doSync() {
     const map = new Map(readLocal('players', []).map((p) => [p.id, p]))
     for (const s of users) map.set(s.id, { id: s.id, name: s.data().name, start: s.data().start, online: true, deleted: !!s.data().deleted })
     writeLocal('players', [...map.values()])
+  }
+  const teams = await news('teams')
+  if (teams.length) {
+    const map = new Map(readLocal('teams', []).map((x) => [x.id, x]))
+    for (const s of teams) {
+      const x = parseTeam(s.id, s.data())
+      if (x) map.set(s.id, x)
+      else map.delete(s.id)
+    }
+    writeLocal('teams', [...map.values()])
   }
   const found = await news('matches')
   if (found.length) {
@@ -425,6 +488,51 @@ async function doSync() {
   }
   writeLocal('cloud.stamps', stamps)
   writeLocal('tournaments', list)
+}
+
+// ---------------------------------------------------------------- Ranked Team
+/** Downloaded team: name, captain (owner) and roster of 1 … 10 accounts; the captain is always in the roster. */
+export function parseTeam(id, d) {
+  const ok = typeof d.name === 'string' && d.name.length >= 2 && d.name.length <= 30 && typeof d.owner === 'string'
+    && Array.isArray(d.members) && d.members.length <= TEAM_MAX && d.members.every((x) => typeof x === 'string')
+    && Number.isFinite(d.start) && d.start >= 0.5 && d.start <= 7
+  if (!ok) return null
+  return { id, name: d.name, owner: d.owner, members: [...d.members], start: d.start, deleted: !!d.deleted,
+    createdAt: d.createdAt?.toMillis?.() ?? null }
+}
+
+const teamText = (name) => String(name || '').trim().replace(/\s+/g, ' ')
+
+/** The captain creates a team. members: account ids (the captain included), start: average level of the roster now. */
+export async function saveTeam({ id = null, name, members, start }) {
+  const { F, db } = await sdk()
+  const uid = state.user?.uid
+  if (!uid) throw new Error('Log in first')
+  const clean = teamText(name)
+  if (clean.length < 2 || clean.length > 30) throw new Error('The team name needs 2 to 30 characters')
+  const list = [...new Set(members)]
+  if (!list.includes(uid)) throw new Error('The captain plays in the team')
+  if (list.length > TEAM_MAX) throw new Error(`A team has at most ${TEAM_MAX} players`)
+  const ref = id ? F.doc(db, 'teams', id) : F.doc(F.collection(db, 'teams'))
+  const body = { owner: uid, name: clean, members: list, deleted: false, updatedAt: F.serverTimestamp() }
+  try {
+    if (id) await F.updateDoc(ref, body)
+    else await F.setDoc(ref, { ...body, start: Math.round(Number(start) * 100) / 100, createdAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
+  await sync()
+  return ref.id
+}
+
+/** The captain deletes the team (its matches and ratings stay), or a player leaves it. */
+export async function leaveTeam(team) {
+  const { F, db } = await sdk()
+  const uid = state.user?.uid
+  const ref = F.doc(db, 'teams', team.id)
+  try {
+    if (team.owner === uid) await F.updateDoc(ref, { deleted: true, updatedAt: F.serverTimestamp() })
+    else await F.updateDoc(ref, { members: team.members.filter((x) => x !== uid), updatedAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
+  await sync()
 }
 
 // ---------------------------------------------------------------- co-organisers
@@ -570,7 +678,7 @@ export function autoSync() {
 export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
-  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards']) {
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams']) {
     progress(`Reading ${name}…`)
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }
@@ -583,7 +691,7 @@ export async function resetOnline(withPlayers, progress) {
   const meta = F.doc(db, 'meta', 'app')
   const old = await F.getDoc(meta)
   await F.setDoc(meta, { epoch: (old.exists() ? old.data().epoch : 0) + 1, at: F.serverTimestamp() })
-  for (const name of ['matches', 'boards', 'tournaments', ...(withPlayers ? ['names', 'users'] : [])]) {
+  for (const name of ['matches', 'boards', 'tournaments', 'teams', ...(withPlayers ? ['names', 'users'] : [])]) {
     const docs = (await F.getDocs(F.collection(db, name))).docs
     for (let i = 0; i < docs.length; i += 400) {
       progress(`Deleting ${name} ${i}/${docs.length}…`)
