@@ -1,9 +1,19 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.17.0', date: '2026-12-03', title: 'Pilot metrics', changes: [
+  { version: '2.18.0', date: '2026-12-03', title: 'Pilot metrics', changes: [
     ['new', 'Pilot metrics for Viborix administrators and venue admins: Startomic matches per week, unique players, players with 2 or more matches a month and matches by format'],
     ['new', 'The monthly fee for the venue (Rp2.500 per player, both teams count) from the bookings marked as played'],
     ['new', 'Export to CSV: a monthly summary for the invoice and the list of played matches behind it'],
+  ] },
+  { version: '2.17.0', date: '2026-12-03', title: 'Exclusive cities', changes: [
+    ['new', 'A partner venue can be exclusive in its city: there Startomic can only be booked at the exclusive venue; in other cities every partner venue can be booked'],
+    ['better', 'A Startomic team now has at most 8 players (Sextet plus 2 substitutes); larger teams keep playing but the captain has to remove players before changing the team'],
+  ] },
+  { version: '2.16.0', date: '2026-12-03', title: 'Player profiles', changes: [
+    ['new', 'Public profile: add a photo, your city and a short text about you; your profile also shows your Startomic teams'],
+    ['new', 'Private profile: other players only see your name and level, and you do not appear in search or the ratings list'],
+    ['new', 'Find players by name, city and level (any level, near my level or a level range) on the Ratings page'],
+    ['new', 'Report a player or a team to the Viborix team, and block a player: they disappear from your search, ratings list and profile view'],
   ] },
   { version: '2.15.0', date: '2026-12-03', title: 'Startomic matchmaking', changes: [
     ['new', 'Challenge a team: search it by name, choose the format, court, day and time; the other captain accepts, declines or proposes another time within 48 hours'],

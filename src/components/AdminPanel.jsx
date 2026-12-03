@@ -1,5 +1,50 @@
 import { useState } from 'react'
-import { backupOnline, resetOnline } from '../lib/cloud.js'
+import { backupOnline, clearPublicProfile, closeReport, openReports, resetOnline } from '../lib/cloud.js'
+import { REPORT_REASONS } from '../lib/social.js'
+
+const REASON = Object.fromEntries(REPORT_REASONS)
+
+/** Administrators: open reports of players and teams. */
+export function Reports() {
+  const [list, setList] = useState(null)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = (fn) => async () => {
+    setBusy(true); setMsg('')
+    try { await fn() } catch (e) { setMsg(e.message) } finally { setBusy(false) }
+  }
+  const load = run(async () => setList(await openReports()))
+  const close = (r, status) => run(async () => { await closeReport(r.id, status); setList((l) => l.filter((x) => x.id !== r.id)) })
+  const clear = (r) => run(async () => {
+    if (!window.confirm(`Remove the photo, city and text of ${r.name}?`)) return
+    await clearPublicProfile(r.target)
+    await closeReport(r.id, 'done')
+    setList((l) => l.filter((x) => x.id !== r.id))
+  })
+  return (
+    <details className="admin" onToggle={(e) => e.currentTarget.open && list === null && load()}>
+      <summary>Administrator: reports{list ? ` (${list.length})` : ''}</summary>
+      <p className="muted">Players and teams reported in the app. Look at a report within 24 hours. A team name or an account is changed
+        or closed in the Firebase console.</p>
+      <button className="small" disabled={busy} onClick={load}>Refresh</button>
+      {list && !list.length && <p className="muted">No open reports.</p>}
+      {list?.map((r) => (
+        <div key={r.id} className="report-item">
+          <div><b>{r.kind === 'team' ? 'Team' : 'Player'}: {r.kind === 'player' ? <a href={`#/players/${r.target}`}>{r.name || r.target}</a> : (r.name || r.target)}</b>
+            <span className="muted"> · {REASON[r.reason] || r.reason} · {new Date(r.createdAt).toLocaleString()}</span></div>
+          {r.note && <p>{r.note}</p>}
+          <div className="muted">id {r.target} · reported by {r.by}</div>
+          <div className="row">
+            {r.kind === 'player' && <button className="small danger" disabled={busy} onClick={clear(r)}>Remove photo and text</button>}
+            <button className="small" disabled={busy} onClick={close(r, 'done')}>Handled</button>
+            <button className="small" disabled={busy} onClick={close(r, 'dismissed')}>Dismiss</button>
+          </div>
+        </div>
+      ))}
+      {msg && <div className="error">{msg}</div>}
+    </details>
+  )
+}
 
 /** Only for administrators (document admins/{uid}, created in the Firebase console; enforced by firestore.rules). */
 export default function AdminPanel() {
