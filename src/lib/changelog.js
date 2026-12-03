@@ -5,6 +5,14 @@ export const CHANGELOG = [
     ['new', 'Where the law asks for it (EEA, UK, Switzerland), the app first asks whether ads may be personalised; change your choice any time in About → Ad privacy choices'],
     ['better', 'New privacy policy in English and Bahasa Indonesia: what Google AdMob collects, your choices and rights, and the contact e-mail viborix@kakatoa.my.id'],
   ] },
+  { version: '2.15.0', date: '2026-12-03', title: 'Startomic matchmaking', changes: [
+    ['new', 'Challenge a team: search it by name, choose the format, court, day and time; the other captain accepts, declines or proposes another time within 48 hours'],
+    ['new', 'Find an opponent: post an open match that any team can take; teams with a similar rating see it first'],
+    ['new', 'A warning when the team ratings are more than 0.5 apart; the match is still allowed'],
+    ['new', 'Every captain picks his own lineup by hand. It stays hidden from the other team until both lineups are locked, at the latest 2 hours before the start'],
+    ['new', 'Picked players confirm with “I play”; a player in both teams can only play for one side'],
+    ['new', 'Once both lineups are locked they are revealed and the team match is created; the other captain runs it together with the host'],
+  ] },
   { version: '2.14.0', date: '2026-12-03', title: 'Partner courts', changes: [
     ['new', 'Startomic is played at partner courts: the home captain books a court in the app, chooses the format and a free start time; the app takes the courts and hours the format needs (Duo 1 court 2 h, Trio 1 court 3 h, Quatro 2 courts 2 h, Sextet 3 courts 2 h)'],
     ['new', 'Payment goes directly to the venue: send the booking code with one tap via WhatsApp; the venue confirms the booking in the app'],
