@@ -14,7 +14,7 @@ export function LevelSelect({ value, onChange }) {
 }
 
 export function Status({ r }) {
-  return r.calibrating ? <span className="tag">calibrating {r.played}/{CALIBRATION}</span> : null
+  return r.calibrating ? <span className="tag">calibrating {r.steps ?? r.played}/{CALIBRATION}</span> : null
 }
 
 export default function Players() {

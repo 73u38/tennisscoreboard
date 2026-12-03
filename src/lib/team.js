@@ -1,0 +1,59 @@
+// Ranked Team: two teams of N players (3 … 10) play 2 × N sets of doubles. Pairs (1,2) (2,3) … (N,1) of each team meet the
+// pair with the same numbers of the other team; the second round repeats the first. Every player plays 4 sets.
+// The team with the most games wins (then the most sets, then a super tie-break to 10). A team match is a tournament of
+// kind 'team': every set is a rated match of 4 accounts, so votes, upload and ratings work as for a ranked match.
+import { newId, stamp } from './padel.js'
+import { PRESETS } from './scoring.js'
+import { TEAM_MAX, TEAM_MIN, teamResult, teamWaves } from './rating.js'
+
+/** One official FIP set: race to 6 games, 5-5 → play to 7, tiebreak at 6-6, Star Point. */
+export const TEAM_RULES = { ...PRESETS.padel, bestOf: 1 }
+export const DECIDER_TO = 10
+
+export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue = '', date = '', time = '' }) {
+  const n = lineupA.length
+  if (teamA.id === teamB.id) throw new Error('Choose another team as opponent')
+  if (n !== lineupB.length) throw new Error('Both teams play with the same number of players')
+  if (n < TEAM_MIN || n > TEAM_MAX) throw new Error(`A team match needs ${TEAM_MIN} to ${TEAM_MAX} players a team`)
+  const all = [...lineupA, ...lineupB]
+  if (all.some((x) => !x) || new Set(all).size !== all.length) throw new Error('Choose different players for every place')
+  if (!all.every((x) => profiles[x])) throw new Error('Every player needs a Viborix account')
+  const waves = teamWaves(n)
+  const rounds = []
+  for (let leg = 1; leg <= 2; leg++) {
+    waves.forEach((wave, w) => rounds.push({ leg, wave: w + 1, byes: [],
+      matches: wave.map(([i, j], c) => ({ court: c + 1, a: [lineupA[i], lineupA[j]], b: [lineupB[i], lineupB[j]], score: null })) }))
+  }
+  return {
+    id: newId('t'), name: `${teamA.name} vs ${teamB.name}`, format: 'team', kind: 'team', players: all,
+    courts: Math.max(...waves.map((w) => w.length)), scoring: 'games', compensation: 'none', rated: true, profiles: { ...profiles },
+    rules: { ...TEAM_RULES }, pointsPerMatch: 0, seed: 0, rounds, plannedRounds: rounds.length, createdAt: new Date().toISOString(),
+    team: { a: teamA.id, b: teamB.id, names: [teamA.name, teamB.name], n, lineups: [[...lineupA], [...lineupB]] },
+    venue, date, time,
+  }
+}
+
+/** Where the team match stands: totals, winner, and whether a super tie-break is needed. */
+export function teamStatus(t) {
+  const sets = t.rounds.filter((r) => !r.decider).flatMap((r) => r.matches)
+  const played = sets.filter((m) => m.score)
+  const decider = t.rounds.find((r) => r.decider)?.matches[0] || null
+  const res = teamResult(played, t.team.n, decider?.score ? decider : null)
+  return { ...res, played: played.length, total: sets.length, decider }
+}
+
+/** Adds the super tie-break (to 10) when games and sets are equal; each team chooses its pair. */
+export function addDecider(t, pairA, pairB) {
+  const s = teamStatus(t)
+  if (!s.needsDecider) throw new Error('A super tie-break is only played when games and sets are equal')
+  if (s.decider) throw new Error('The super tie-break is already there')
+  const ok = (pair, side) => pair.length === 2 && pair[0] !== pair[1] && pair.every((p) => t.team.lineups[side].includes(p))
+  if (!ok(pairA, 0) || !ok(pairB, 1)) throw new Error('Choose two players of each team')
+  const n = structuredClone(t)
+  n.rounds.push({ decider: true, byes: [], matches: [{ court: 1, a: [...pairA], b: [...pairB], score: null }] })
+  n.plannedRounds = n.rounds.length
+  n.editedAt = stamp()
+  return n
+}
+
+export const roundLabel = (r, i) => (r.decider ? 'Super tie-break' : r.leg ? `Round ${r.leg} · wave ${r.wave}` : `Round ${i + 1}`)

@@ -12,6 +12,8 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    env:
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -58,6 +60,19 @@ jobs:
           name: viborix-android-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+      # Every push to main sends the signed bundle to Play internal testing (never production). Needs the secret
+      # PLAY_SERVICE_ACCOUNT_JSON: JSON key of the service account play-upload@viborix-9a6c6, invited in Play Console with
+      # "Release apps to testing tracks". A versionCode that is already on Play is refused; the step then only warns.
+      - name: Upload to Google Play internal testing
+        if: env.SIGNED_RELEASE == 'true' && env.HAS_PLAY == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.kakatoanetwork.viborix
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

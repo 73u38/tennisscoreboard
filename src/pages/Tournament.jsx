@@ -15,6 +15,7 @@ import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/na
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { matchStatus, recordTournament } from '../lib/rating.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
+import { addDecider, roundLabel, teamStatus } from '../lib/team.js'
 
 export function rulesSummary(t) {
   if (t.scoring === 'points') return `${t.pointsPerMatch} points per match`
@@ -157,6 +158,7 @@ export default function Tournament({ id }) {
   }
   const mine = isMine(t)
   const ranked = t.kind === 'ranked'
+  const teamMode = t.kind === 'team' && !!t.team
   // a finished tournament is locked: nobody enters scores any more (the owner can open it again)
   const edit = mine && !t.finished
   const finish = () => {
@@ -189,22 +191,23 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
     if (res === 'copied') { setNote('Standings copied'); setTimeout(() => setNote(''), 1800) }
   }
   return (
-    <div className={`tournament ${ranked ? 'is-ranked' : ''}`}>
+    <div className={`tournament ${ranked ? 'is-ranked' : ''} ${teamMode ? 'is-team' : ''}`}>
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{ranked ? <>Ranked match{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · {rulesSummary(t)}</>
+          <div className="muted">{teamMode ? <>Ranked Team · {t.team.n} vs {t.team.n}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · 1 set each: race to 6, tiebreak 6-6, Star Point</>
+            : ranked ? <>Ranked match{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · {rulesSummary(t)}</>
             : <>{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {t.courts} court(s) · {rulesSummary(t)}{t.rated ? ' · rated' : ''}</>}</div>
         </div>
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
           {mine && <button onClick={() => setRemote(true)}>🎮 Remote screen</button>}
-          {edit && !ranked && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
-          {edit && <button onClick={finish}>🏁 {ranked ? 'Finish match' : 'Finish tournament'}</button>}
+          {edit && !ranked && !teamMode && <button onClick={() => setSettings(true)}>⚙ Settings</button>}
+          {edit && <button onClick={finish}>🏁 {ranked || teamMode ? 'Finish match' : 'Finish tournament'}</button>}
           {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>👥 Organisers</button>}
           <button onClick={() => openLink(t.name, tournamentLink(t.id))}>🔗 Share link</button>
           <button onClick={() => setCard({ data: tournamentCard(t, st), url: t.owner ? tournamentLink(t.id) : null })}>🖼 Result card</button>
-          {!ranked && <button onClick={share}>{note || '↗ Share standings'}</button>}
+          {!ranked && !teamMode && <button onClick={share}>{note || '↗ Share standings'}</button>}
           {!isNative && <button onClick={() => window.print()}>🖨 Print</button>}
         </div>
       </div>
@@ -218,25 +221,27 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
         <button className={tab === 'rounds' ? 'active' : ''} onClick={() => setTab('rounds')}>Rounds</button>
         <button className={tab === 'standings' ? 'active' : ''} onClick={() => setTab('standings')}>Standings</button>
       </div>
+      {teamMode && <TeamPanel t={t} edit={edit} onSave={(n) => { setT(n); setSel(n.rounds.length - 1) }} />}
       {tab === 'rounds' && (
         <>
           <div className="chips">
             {t.rounds.map((x, i) => (
-              <button key={i} className={`${i === r ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(i)}>R{i + 1}{roundComplete(x) ? ' ✓' : ''}</button>
+              <button key={i} className={`${i === r ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(i)}>{teamMode ? (x.decider ? 'Super tie-break' : `R${x.leg} · W${x.wave}`) : `R${i + 1}`}{roundComplete(x) ? ' ✓' : ''}</button>
             ))}
-            {edit && <button onClick={next}>{t.format === 'mexicano' ? '+ Next round from standings' : '+ Extra round'}</button>}
+            {edit && !teamMode && <button onClick={next}>{t.format === 'mexicano' ? '+ Next round from standings' : '+ Extra round'}</button>}
           </div>
           <div className="courts">
             {round.matches.map((m, c) => (
               <div key={c} className={`court ${m.score ? 'scored' : ''}`}>
-                <div className="court-head">{ranked ? 'Ranked match' : `Court ${m.court}`}{m.live && m.live.winner === null ? <span className="live">LIVE</span> : null}</div>
+                <div className="court-head">{ranked ? 'Ranked match' : teamMode ? `${roundLabel(round, r)} · Court ${m.court}` : `Court ${m.court}`}{m.live && m.live.winner === null ? <span className="live">LIVE</span> : null}</div>
                 <div className={`team ${m.result === 0 ? 'win' : ''}`}>{team(m.a)}</div>
                 <div className="vs">vs</div>
                 <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>
                 {!edit ? <div>{resultText(m)}</div> : games ? (
                   <>
                     <SetInputs key={`${r}:${team(m.a)}:${team(m.b)}:${t.rules.bestOf}:${m.live ? m.live.pointsPlayed : 'manual'}`} t={t} r={r} c={c} onSave={setT} />
-                    <button className="primary small" onClick={() => setLiveOpen(c)}>{m.live ? 'Continue live scoring' : 'Score live'}</button>
+                    {!round.decider && <button className="primary small" onClick={() => setLiveOpen(c)}>{m.live ? 'Continue live scoring' : 'Score live'}</button>}
+                    {round.decider && <div className="muted">Super tie-break to {10}: enter the points, e.g. 10-8</div>}
                     {m.result === 'draw' && <div className="muted">Draw</div>}
                   </>
                 ) : (
@@ -268,7 +273,41 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
       {settings && <TournamentSettings t={t} onSave={saveSettings} onClose={() => setSettings(false)} />}
       {card && <ResultCard {...card} onClose={() => setCard(null)} />}
       {link && <ShareLink {...link} onClose={() => setLink(null)} />}
-      {live !== null && edit && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} />}
+      {live !== null && edit && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} title={teamMode ? `${roundLabel(round, r)} · Court ${round.matches[live].court}` : undefined} />}
+    </div>
+  )
+}
+
+/** Ranked Team: total games of both teams, the winner, and the super tie-break when games and sets are equal. */
+function TeamPanel({ t, edit, onSave }) {
+  const s = teamStatus(t)
+  const [pa, setPa] = useState(t.team.lineups[0].slice(0, 2))
+  const [pb, setPb] = useState(t.team.lineups[1].slice(0, 2))
+  const [err, setErr] = useState('')
+  const [na, nb] = t.team.names
+  const pairPick = (side, pair, set) => [0, 1].map((k) => (
+    <select key={k} value={pair[k]} onChange={(e) => { const x = [...pair]; x[k] = e.target.value; set(x) }}>
+      {t.team.lineups[side].map((p) => <option key={p} value={p}>{p}</option>)}
+    </select>
+  ))
+  const status = s.winner !== null ? `${s.winner === 0 ? na : nb} wins${s.by === 'games' ? ' on games' : s.by === 'sets' ? ' on sets (games equal)' : ' the super tie-break'}`
+    : s.needsDecider ? 'Games and sets are equal: a super tie-break to 10 decides' : `${s.played} of ${s.total} sets played`
+  return (
+    <div className="panel team-score">
+      <div className="team-board">
+        <div className={s.winner === 0 ? 'win' : ''}><span>{na}</span><b>{s.games[0]}</b><small>{s.won[0]} sets</small></div>
+        <div className="team-vs">games</div>
+        <div className={s.winner === 1 ? 'win' : ''}><span>{nb}</span><b>{s.games[1]}</b><small>{s.won[1]} sets</small></div>
+      </div>
+      <div className={s.winner !== null ? 'up' : 'muted'}>{status}</div>
+      {edit && s.needsDecider && !s.decider && (
+        <div className="hint">
+          <p>Each captain chooses a pair for the super tie-break.</p>
+          <div className="row">{na}: {pairPick(0, pa, setPa)} · {nb}: {pairPick(1, pb, setPb)}
+            <button className="primary small" onClick={() => { try { onSave(addDecider(t, pa, pb)); setErr('') } catch (e) { setErr(e.message) } }}>Add super tie-break</button></div>
+          {err && <div className="error">{err}</div>}
+        </div>
+      )}
     </div>
   )
 }

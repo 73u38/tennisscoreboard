@@ -62,7 +62,7 @@ required.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 77 unit tests (scoring rules, tournament scheduler, groups & bracket, standings, ratings)
+npm test           # 92 unit tests (scoring rules, tournament scheduler, groups & bracket, standings, ratings)
 npm run build      # static build in dist/ (relative paths, deployed to Firebase Hosting, works on any static host)
 ```
 

@@ -105,6 +105,30 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
     }
 
+    // Ranked Team: the captain (owner) keeps the name and the roster (1 to 10 accounts, the captain included).
+    // A player can only leave; the starting team rating is fixed when the team is created.
+    function validTeam(d) {
+      return d.keys().hasOnly(['owner', 'name', 'members', 'start', 'deleted', 'createdAt', 'updatedAt'])
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 30
+        && d.members is list && d.members.size() >= 1 && d.members.size() <= 10 && d.members.toSet().size() == d.members.size()
+        && d.owner in d.members && d.deleted is bool
+        && d.start is number && d.start >= 0.5 && d.start <= 7 && d.updatedAt == request.time;
+    }
+    match /teams/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validTeam(request.resource.data)
+        && request.resource.data.deleted == false && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && validTeam(request.resource.data)
+        && request.resource.data.owner == resource.data.owner && request.resource.data.start == resource.data.start
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (resource.data.owner == request.auth.uid
+          || request.auth.uid in resource.data.members && !(request.auth.uid in request.resource.data.members)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt'])
+            && resource.data.members.toSet().difference(request.resource.data.members.toSet()) == [request.auth.uid].toSet()
+            && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0);
+      allow delete: if isAdmin();
+    }
+
     // Single match from Match control, shared by link.
     match /boards/{id} {
       allow get: if true;

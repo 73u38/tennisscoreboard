@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest'
+import { setSets } from '../src/lib/padel.js'
+import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamWaves } from '../src/lib/rating.js'
+import { addDecider, newTeamMatch, teamStatus } from '../src/lib/team.js'
+
+const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
+const make = (n) => {
+  const la = lineup('A', n)
+  const lb = lineup('B', n)
+  const profiles = Object.fromEntries([...la, ...lb].map((x) => [x, x.toLowerCase()]))
+  return newTeamMatch({ teamA: { id: 'ta', name: 'Startomic' }, teamB: { id: 'tb', name: 'Viper' }, lineupA: la, lineupB: lb, profiles })
+}
+const players = (n, start = 3) => [...lineup('a', n), ...lineup('b', n)].map((id) => ({ id, name: id, start }))
+const scoreAll = (t, sets) => {
+  let k = 0
+  t.rounds.forEach((r, ri) => r.matches.forEach((_, ci) => { t = setSets(t, ri, ci, [sets[k++ % sets.length]]) }))
+  return t
+}
+const confirm = (ms) => ms.map((m) => ({ ...m, online: false }))
+
+describe('team pairs and waves', () => {
+  for (let n = 3; n <= 10; n++) {
+    it(`${n} players: every pair once a round, nobody twice in a wave, every player 4 sets`, () => {
+      const waves = teamWaves(n)
+      const pairs = waves.flat()
+      expect(pairs).toHaveLength(n)
+      for (const w of waves) expect(new Set(w.flat()).size).toBe(w.length * 2)
+      expect(waves.length).toBe(n === 3 ? 3 : n % 2 ? 3 : 2)
+      const t = make(n)
+      expect(t.rounds.flatMap((r) => r.matches)).toHaveLength(2 * n)
+      for (const p of t.players) expect(t.rounds.flatMap((r) => r.matches).filter((m) => [...m.a, ...m.b].includes(p))).toHaveLength(4)
+    })
+  }
+  it('Trio is AB-DE, BC-EF, CA-FD on one court, twice', () => {
+    const t = make(3)
+    expect(t.rounds.map((r) => [r.matches[0].a.join(''), r.matches[0].b.join('')])).toEqual([
+      ['A1A2', 'B1B2'], ['A2A3', 'B2B3'], ['A3A1', 'B3B1'], ['A1A2', 'B1B2'], ['A2A3', 'B2B3'], ['A3A1', 'B3B1']])
+    expect(t.courts).toBe(1)
+    expect(make(10).courts).toBe(5)
+  })
+  it('rejects wrong line-ups', () => {
+    expect(() => newTeamMatch({ teamA: { id: 'x' }, teamB: { id: 'x' }, lineupA: ['a'], lineupB: ['b'], profiles: {} })).toThrow()
+    expect(() => newTeamMatch({ teamA: { id: 'x' }, teamB: { id: 'y' }, lineupA: ['a', 'b'], lineupB: ['c', 'd'], profiles: {} })).toThrow('3 to 10')
+    expect(() => newTeamMatch({ teamA: { id: 'x' }, teamB: { id: 'y' }, lineupA: ['a', 'b', 'c'], lineupB: ['a', 'e', 'f'], profiles: {} })).toThrow('different')
+  })
+})
+
+describe('team result', () => {
+  it('the most games wins, even when the sets are 3-3', () => {
+    const t = scoreAll(make(3), [[6, 3], [4, 6], [7, 6], [5, 7], [6, 2], [3, 6]])
+    const s = teamStatus(t)
+    expect(s).toMatchObject({ games: [31, 30], won: [3, 3], winner: 0, by: 'games', needsDecider: false })
+  })
+  it('equal games: the most sets, else a super tie-break', () => {
+    expect(teamResult([{ score: [6, 0], result: 0 }, { score: [6, 7], result: 1 }, { score: [6, 7], result: 1 }, { score: [7, 5], result: 0 },
+      { score: [6, 4], result: 0 }, { score: [3, 6], result: 1 }], 3)).toMatchObject({ games: [34, 29] })
+    const tie = scoreAll(make(3), [[6, 4], [4, 6]])
+    const s = teamStatus(tie)
+    expect(s).toMatchObject({ games: [30, 30], won: [3, 3], winner: null, needsDecider: true })
+    expect(() => addDecider(tie, ['A1', 'B1'], ['B1', 'B2'])).toThrow()
+    let d = addDecider(tie, ['A1', 'A3'], ['B2', 'B3'])
+    d = setSets(d, d.rounds.length - 1, 0, [[8, 10]])
+    expect(teamStatus(d)).toMatchObject({ winner: 1, by: 'decider' })
+    expect(() => addDecider(scoreAll(make(3), [[6, 3]]), ['A1', 'A2'], ['B1', 'B2'])).toThrow()
+  })
+})
+
+describe('ratings from a team match', () => {
+  it('each set changes the level by half, from the levels before the team match; the super tie-break changes none', () => {
+    let t = scoreAll(make(3), [[6, 4], [4, 6]])
+    t = addDecider(t, ['A1', 'A2'], ['B1', 'B2'])
+    t = setSets(t, t.rounds.length - 1, 0, [[10, 4]])
+    const ms = confirm(recordTournament([], t))
+    expect(ms).toHaveLength(7)
+    expect(ms.filter((m) => m.decider)).toHaveLength(1)
+    expect(ms.every((m) => m.group === t.id && m.team.n === 3)).toBe(true)
+    const r = computeRatings(players(3), ms)
+    expect(r.a1.played).toBe(4)
+    expect(r.a1.history.every((h) => h.expected === 0.5)).toBe(true)      // levels frozen at the start: equal players
+    expect(r.a1.steps).toBe(1)                                             // one calibration step
+    // equal players, one win 6-4: K 0.6 × weight 1 × margin 0.88 × 0.5 × 0.5
+    expect(r.a1.history[0].change).toBeCloseTo(Math.round(0.6 * 0.88 * TEAM_FACTOR * 0.5 * 100) / 100, 2)
+  })
+  it('team ratings follow the team result, only when every set is confirmed', () => {
+    const t = scoreAll({ ...make(4), owner: 'zz' }, [[6, 2], [6, 3], [4, 6]])
+    const ms = recordTournament([], t)
+    const teams = [{ id: 'ta', name: 'Startomic', start: 3.2 }, { id: 'tb', name: 'Viper', start: 3 }]
+    expect(computeTeamRatings(teams, ms).ta.played).toBe(0)               // online, not confirmed yet
+    const all = confirm(ms)
+    const tr = computeTeamRatings(teams, all)
+    expect(tr.ta).toMatchObject({ played: 1, won: 1 })
+    expect(tr.tb).toMatchObject({ played: 1, lost: 1 })
+    // favourite wins: 0.4 × (1 − 59%) ≈ +0.16 in its first team match
+    expect(tr.ta.rating).toBeCloseTo(3.2 + 0.4 * (1 - 1 / (1 + 10 ** (-0.2 / 1.25))), 2)
+    expect(computeTeamRatings(teams, all.slice(1)).ta.played).toBe(0)      // a set is missing
+  })
+  it('a downloaded set keeps its team, a forged factor or group is replaced or refused', async () => {
+    globalThis.window ||= { location: { origin: 'http://x', pathname: '/' } }
+    const { parseMatch } = await import('../src/lib/cloud.js')
+    const t = scoreAll(make(3), [[6, 2]])
+    const m = recordTournament([], t)[0]
+    const doc = (body) => ({ tournament: t.id, players: [...m.a, ...m.b], votes: {}, json: JSON.stringify(body) })
+    const id = `${t.id}:0:0`
+    expect(parseMatch(id, doc({ ...m, factor: 5 }))).toMatchObject({ group: t.id, factor: TEAM_FACTOR, team: { a: 'ta', b: 'tb', n: 3 } })
+    expect(parseMatch(id, doc({ ...m, group: 'other' }))).toBe(null)
+    expect(parseMatch(id, doc({ ...m, team: { ...m.team, n: 50 } }))).toBe(null)
+    expect(signature(parseMatch(id, doc(m)))).toBe(signature(m))
+  })
+})
