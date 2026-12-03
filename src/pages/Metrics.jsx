@@ -41,7 +41,7 @@ export default function Metrics() {
   )
 }
 
-function Dashboard({ venue }) {
+export function Dashboard({ venue }) {
   const now = venueToday(venue.tz).slice(0, 7)
   const [range, setRange] = useState(() => (now >= PILOT.from && now <= shiftMonth(PILOT.to, 1) ? PILOT : { from: shiftMonth(now, -2), to: now }))
   const [bookings, setBookings] = useState(null)
@@ -94,7 +94,7 @@ function Dashboard({ venue }) {
             </div>
           ))}
         </div>
-        <p className="muted">Weeks start on Monday. Only bookings marked <b>Played</b> in the Partner panel count.</p>
+        <p className="muted">Weeks start on Monday. Only bookings marked <b>Played</b> in the Venue panel count.</p>
       </div>
 
       <div className="panel">

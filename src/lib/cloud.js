@@ -567,6 +567,13 @@ export async function leaveTeam(team) {
   await sync()
 }
 
+/** Viborix administrator: removes a team for good (offensive name, abuse). Played matches and ratings stay. */
+export async function deleteTeam(id) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'teams', id)) } catch (e) { throw fail(e) }
+  writeLocal('teams', readLocal('teams', []).filter((t) => t.id !== id))
+}
+
 // ---------------------------------------------------------------- public profile, report, block
 /** Saves city, bio and private / public of the own profile. */
 export async function saveProfile(fields) {

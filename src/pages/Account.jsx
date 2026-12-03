@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { usePremiumVisible } from '../lib/premium.js'
 import { PRIVACY_URL, TERMS_URL, photoFromFile, savePhoto, saveProfile, checkVerified, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, sendVerification, startCloud, sync, useAccount, wantedProfile } from '../lib/cloud.js'
-import AdminPanel, { Reports } from '../components/AdminPanel.jsx'
-import VenueAdmin from '../components/VenueAdmin.jsx'
+import { useVenues } from '../lib/venues.js'
 import { LevelSelect } from './Players.jsx'
 import { readLocal, useShared } from '../lib/store.js'
 import { BIO_MAX, CITY_MAX, SOCIAL } from '../lib/social.js'
@@ -73,9 +72,7 @@ export default function Account({ initialTab = 'login' }) {
           <button disabled={a.syncing} onClick={run(sync)}>Sync now</button><button onClick={run(logOut)}>Log out</button></div>
         {notes}
         <PublicProfile a={a} />
-        {a.admin && <Reports />}
-        {a.admin && <VenueAdmin />}
-        {a.admin && <AdminPanel />}
+        <AdminLinks a={a} />
         <details open={!!del}><summary className="danger">Delete account</summary>
           <p className="muted">Your e-mail, login and player name are removed. Results of matches you played stay, without your name, so that the
             ratings of the other players stay correct.{premium && ' A Premium subscription is not cancelled with the account: cancel it in Google Play first.'}</p>
@@ -108,6 +105,19 @@ export default function Account({ initialTab = 'login' }) {
       )}
       {googleEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('google'))}>Continue with Google</button>}
       {facebookEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('facebook'))}>Continue with Facebook</button>}
+    </div>
+  )
+}
+
+/** Shortcuts to the two control panels: Admin (Viborix administrators) and Venue panel (court admins). */
+function AdminLinks({ a }) {
+  const venues = useVenues()
+  const court = venues.some((v) => v.admins.includes(a.user.uid))
+  if (!a.admin && !court) return null
+  return (
+    <div className="row admin-links">
+      {a.admin && <a className="btn" href="#/admin">🛠️ Admin panel</a>}
+      {court && <a className="btn" href="#/partner">🏟️ Venue panel</a>}
     </div>
   )
 }
