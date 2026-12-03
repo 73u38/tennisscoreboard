@@ -18,8 +18,10 @@ const CONFIG = {
   storageBucket: 'viborix-9a6c6.firebasestorage.app', messagingSenderId: '417903230923', appId: '1:417903230923:web:d8ef8d527f735464fe804e',
 }
 const EMULATOR = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
-// links use the address the web app is opened from; the Android / iOS app needs the public address
-export const SITE = isNative ? 'https://73u38.github.io/tennisscoreboard/' : `${window.location.origin}${window.location.pathname}`
+// Public web address (Firebase Hosting). Links use the address the web app is opened from; the Android / iOS app needs the public one.
+export const WEB = 'https://viborix-9a6c6.web.app/'
+export const PRIVACY_URL = `${WEB}privacy`
+export const SITE = isNative ? WEB : `${window.location.origin}${window.location.pathname}`
 // Switched on after the provider is configured in the Firebase console. Facebook: web only for now.
 const PROVIDERS = { google: true, facebook: false }
 // OAuth clients of the Google Cloud project (public identifiers, not secrets). The Android client is bound to the package
