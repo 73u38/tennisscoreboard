@@ -17,6 +17,7 @@ import { MyLevel, Player } from './pages/Profile.jsx'
 import Organise from './pages/Organise.jsx'
 import Ranked from './pages/Ranked.jsx'
 import RankedTeam from './pages/RankedTeam.jsx'
+import { MODE_NAME } from './lib/brand.js'
 import Cups from './pages/Cups.jsx'
 import Cup from './pages/Cup.jsx'
 import About from './pages/About.jsx'
@@ -53,7 +54,7 @@ export function Nav() {
   const active = (to) => path === to || section === to || (!section && to !== '/' && path.startsWith(to))
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [path])
-  const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/team', '🛡️', 'Ranked Team'], ['/padel', '🔁', 'Casual'],
+  const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/team', '🛡️', MODE_NAME], ['/padel', '🔁', 'Casual'],
     ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/me', '⭐', 'My level'], ['/players', '📈', 'Ratings'], ['/about', 'ℹ️', 'About'],
     ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', '👤', profile ? profile.name : user ? 'Account' : unverified ? 'Confirm e-mail' : 'Log in']]
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
