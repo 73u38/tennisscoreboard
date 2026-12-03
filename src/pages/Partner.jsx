@@ -107,7 +107,7 @@ function Bookings({ venue }) {
             <tr><td><b>Total</b></td><td><b>{recap.total.matches}</b></td><td><b>{recap.total.players}</b></td><td><b>{recap.total.courtHours}</b></td></tr>
           </tbody>
         </table>
-        <p className="muted">Only bookings marked as played count.</p>
+        <p className="muted">Only bookings marked as played count. Weeks, unique players, the fee and CSV export: <a href="#/metrics">Pilot metrics</a>.</p>
       </div>
     </>
   )
