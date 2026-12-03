@@ -1,24 +1,143 @@
-# Viborix — Privacy Policy
+# Viborix — Privacy Policy {#en}
 
-Developer: Kakatoa Network. Last updated: 30 November 2026.
+Developer: Kakatoa Network (Viborix Team). Contact: viborix@kakatoa.my.id. Last updated: 3 December 2026.
+[Bahasa Indonesia](#id)
 
-**Without an account** Viborix stores player names, ratings, match history, tournaments, scores and settings only on your device.
+This policy explains what data the Viborix app (Android, iOS) and the website https://viborix-9a6c6.web.app ("Viborix")
+collect, why, and what you can do about it. Viborix is meant for people of 13 years and older.
 
-**With an account** (optional):
-- Your e-mail address and login are handled by Google Firebase Authentication; the password is never visible to us or other players.
-- Your player name, starting level, tournaments and rated matches are stored in Google Firebase (database located in Jakarta).
-- Other logged-in players can see your player name, rating and rated matches and whether you confirmed a result. Nobody sees your e-mail address.
-- **Online tournaments are public**: everybody, also without an account, can see their player names and scores. A tournament that is
-  not rated can be kept offline. Matches from Match control are public only after the organiser creates a link.
-- If you log in with Google (or Facebook, when available), that company tells us your e-mail address and name.
-- **Photos** for result cards are processed on your device and are never uploaded to us.
-- **Deleting your account** (Account → Delete account) removes your e-mail, login and player name. Match results stay without your
-  name in our rating data so that other players' ratings stay correct; organisers' tournaments may still show the name you were entered with.
+## 1. Without an account
+Player names, ratings, match history, tournaments, scores and settings stay on your device. Device backups made by Android or
+iOS may include them; uninstalling the app removes them from the device.
 
-Viborix has no advertising and no analytics. Data is sent over encrypted connections and used only to run the app.
+## 2. With an account (optional)
+- **Login**: your e-mail address and login are handled by Google Firebase Authentication. The password is never visible to us
+  or other players. If you log in with Google, Google tells us your e-mail address and name.
+- **Stored in Google Firebase** (database located in Jakarta): your player name, starting level, rating, rated matches,
+  tournaments you put online, Startomic teams you create or join, team matches, and court bookings.
+- **Who sees what**: other logged-in players see your player name, rating, rated matches, teams and whether you confirmed a
+  result. Nobody sees your e-mail address. **Online tournaments are public**: everybody, also without an account, can see their
+  player names and scores. Matches from Match control are public only after the organiser creates a link.
+- **Partner courts**: when a captain books a court, the venue's admins see the booking (team names, captain's player name,
+  format, date, time and booking code). Contacting the venue by WhatsApp happens in WhatsApp, outside Viborix, under WhatsApp's
+  own terms. Payment for the court goes directly to the venue; Viborix never handles payment details.
+- **Photos** for result cards are processed on your device and are never uploaded.
+- **Optional remote sync**: if you enter your own Firebase Realtime Database URL, the match score and names on it are sent
+  there.
+- **Sharing** opens your device's share sheet; the text goes only to the app you choose.
 
-- **Optional remote sync**: if you enter your own Firebase Realtime Database URL, the match score and the names on it are sent there.
-- **Sharing** the standings opens your device's share sheet; the text goes only to the app you choose.
-- Device backups made by Android or iOS may include the app's data. Uninstalling the app removes the data on the device.
+## 3. Advertising (Android and iOS app)
+The free app shows ads from **Google AdMob** (Google LLC / Google Ireland). The website shows no ads, and scoring screens, big
+screens and the stream overlay never show ads.
+- **What Google collects to show ads**: the device's advertising ID (Android Advertising ID or Apple IDFA), IP address, device
+  and app information (model, operating system, language, app version), and how you interact with an ad (views, clicks).
+  Google may also collect crash and performance data of the ad SDK. Viborix does not send your name, e-mail, ratings or match
+  data to Google for ads.
+- **Why**: to show ads, measure them, limit how often an ad repeats and prevent ad fraud. Ads pay for the free app.
+- **Consent**: in the European Economic Area, the UK and Switzerland (and where else the law requires it) the app asks first,
+  with Google's consent message, whether ads may be personalised. Without consent you see non-personalised (limited) ads. You can
+  change your choice any time in **About → Ad privacy choices**. On iOS the system also asks whether apps may track you; if you
+  say no, the IDFA is not shared.
+- **Turning off personalised ads**: on Android, Settings → Google → Ads → Delete advertising ID (or Opt out of Ads
+  Personalisation); on iOS, Settings → Privacy & Security → Tracking.
+- How Google uses this data: https://policies.google.com/technologies/partner-sites and Google's privacy policy
+  https://policies.google.com/privacy.
+- A future paid tier (Premium) will remove ads; then no ad data is collected for that account's device.
 
-Questions or a request to delete your data: use the contact e-mail of Viborix on Google Play. How to delete an account: https://viborix-9a6c6.web.app/delete-account
+## 4. What we do not do
+Viborix has no analytics of its own and does not sell your data. Data is sent over encrypted connections (HTTPS) and used only to
+run the app and, through Google AdMob, to show ads as described above.
+
+## 5. How long data is kept
+Account data is kept until you delete the account. Results of rated matches stay, without your name, so that other players'
+ratings stay correct. Organisers' tournaments may still show the name you were entered with. Google keeps advertising data
+under its own retention rules.
+
+## 6. Your choices and rights
+- **Delete your account** in the app (Account → Delete account) or as described at https://viborix-9a6c6.web.app/delete-account.
+  This removes your e-mail, login, player name and profile.
+- You can ask us for a copy of your data, to correct it or to delete it, by e-mail to viborix@kakatoa.my.id. We answer within
+  30 days. Indonesian users have these rights under Law No. 27 of 2022 on Personal Data Protection; EEA and UK users under the
+  GDPR.
+- **Children**: Viborix is not directed at children under 13 and we do not knowingly collect their data. If you think a child
+  under 13 gave us data, write to us and we delete it.
+
+## 7. Changes
+We will update this page when Viborix changes how it uses data, and change the date at the top. Important changes are also shown
+in the app's change log.
+
+Kakatoa Network (Viborix Team) · viborix@kakatoa.my.id
+
+# Viborix — Kebijakan Privasi {#id}
+
+Pengembang: Kakatoa Network (Tim Viborix). Kontak: viborix@kakatoa.my.id. Terakhir diperbarui: 3 Desember 2026.
+[English](#en)
+
+Kebijakan ini menjelaskan data apa yang dikumpulkan aplikasi Viborix (Android, iOS) dan situs https://viborix-9a6c6.web.app
+("Viborix"), untuk apa, dan apa yang dapat Anda lakukan. Viborix ditujukan untuk pengguna berusia 13 tahun ke atas. Bila ada
+perbedaan antara versi bahasa Inggris dan versi bahasa Indonesia, versi bahasa Indonesia yang berlaku.
+
+## 1. Tanpa akun
+Nama pemain, rating, riwayat pertandingan, turnamen, skor, dan pengaturan hanya disimpan di perangkat Anda. Cadangan perangkat
+yang dibuat Android atau iOS dapat ikut menyimpannya; menghapus aplikasi menghapusnya dari perangkat.
+
+## 2. Dengan akun (opsional)
+- **Login**: alamat e-mail dan login Anda dikelola oleh Google Firebase Authentication. Kata sandi tidak pernah terlihat oleh
+  kami atau pemain lain. Bila Anda masuk dengan Google, Google memberi kami alamat e-mail dan nama Anda.
+- **Disimpan di Google Firebase** (database berlokasi di Jakarta): nama pemain, level awal, rating, pertandingan berperingkat,
+  turnamen yang Anda unggah, tim Startomic yang Anda buat atau ikuti, pertandingan tim, dan pemesanan lapangan.
+- **Siapa melihat apa**: pemain lain yang login melihat nama pemain, rating, pertandingan berperingkat, tim Anda, dan apakah
+  Anda sudah mengonfirmasi hasil. Tidak ada yang melihat alamat e-mail Anda. **Turnamen online bersifat publik**: siapa saja,
+  juga tanpa akun, dapat melihat nama pemain dan skornya. Pertandingan dari Match control baru publik setelah penyelenggara
+  membuat tautan.
+- **Lapangan mitra**: saat kapten memesan lapangan, admin venue melihat pemesanan itu (nama tim, nama pemain kapten, format,
+  tanggal, jam, dan kode booking). Menghubungi venue lewat WhatsApp terjadi di WhatsApp, di luar Viborix, menurut ketentuan
+  WhatsApp. Pembayaran lapangan langsung ke venue; Viborix tidak pernah memproses data pembayaran.
+- **Foto** untuk kartu hasil diproses di perangkat Anda dan tidak pernah diunggah.
+- **Sinkronisasi jarak jauh opsional**: bila Anda memasukkan URL Firebase Realtime Database milik Anda sendiri, skor dan nama
+  pada pertandingan dikirim ke sana.
+- **Berbagi** membuka menu bagikan perangkat; teks hanya dikirim ke aplikasi yang Anda pilih.
+
+## 3. Iklan (aplikasi Android dan iOS)
+Aplikasi gratis menampilkan iklan dari **Google AdMob** (Google LLC / Google Ireland). Situs web tidak menampilkan iklan, dan
+layar pencatat skor, layar besar, serta overlay streaming tidak pernah menampilkan iklan.
+- **Yang dikumpulkan Google untuk menampilkan iklan**: ID iklan perangkat (Android Advertising ID atau Apple IDFA), alamat IP,
+  informasi perangkat dan aplikasi (model, sistem operasi, bahasa, versi aplikasi), dan interaksi Anda dengan iklan
+  (tayangan, klik). Google juga dapat mengumpulkan data crash dan kinerja SDK iklan. Viborix tidak mengirim nama, e-mail,
+  rating, atau data pertandingan Anda ke Google untuk iklan.
+- **Tujuannya**: menampilkan dan mengukur iklan, membatasi pengulangan iklan, dan mencegah penipuan iklan. Iklan membiayai
+  aplikasi gratis.
+- **Persetujuan**: di Kawasan Ekonomi Eropa, Inggris, dan Swiss (serta di tempat lain yang diwajibkan hukum) aplikasi lebih dulu
+  bertanya, dengan pesan persetujuan dari Google, apakah iklan boleh dipersonalisasi. Tanpa persetujuan Anda melihat iklan
+  non-personal (terbatas). Pilihan dapat diubah kapan saja di **About → Ad privacy choices**. Di iOS sistem juga bertanya apakah
+  aplikasi boleh melacak Anda; bila Anda menolak, IDFA tidak dibagikan.
+- **Mematikan iklan personal**: di Android, Setelan → Google → Iklan → Hapus ID iklan (atau Nonaktifkan Personalisasi Iklan);
+  di iOS, Pengaturan → Privasi & Keamanan → Pelacakan.
+- Cara Google menggunakan data ini: https://policies.google.com/technologies/partner-sites dan kebijakan privasi Google
+  https://policies.google.com/privacy.
+- Paket berbayar (Premium) yang direncanakan akan menghilangkan iklan; setelah itu tidak ada data iklan yang dikumpulkan di
+  perangkat akun tersebut.
+
+## 4. Yang tidak kami lakukan
+Viborix tidak memiliki analitik sendiri dan tidak menjual data Anda. Data dikirim melalui koneksi terenkripsi (HTTPS) dan hanya
+digunakan untuk menjalankan aplikasi serta, melalui Google AdMob, untuk menampilkan iklan seperti dijelaskan di atas.
+
+## 5. Berapa lama data disimpan
+Data akun disimpan sampai Anda menghapus akun. Hasil pertandingan berperingkat tetap ada, tanpa nama Anda, agar rating pemain lain
+tetap benar. Turnamen milik penyelenggara lain mungkin masih menampilkan nama yang dimasukkan untuk Anda. Google menyimpan data
+iklan menurut aturan penyimpanannya sendiri.
+
+## 6. Pilihan dan hak Anda
+- **Hapus akun** di aplikasi (Account → Delete account) atau seperti dijelaskan di https://viborix-9a6c6.web.app/delete-account.
+  Ini menghapus e-mail, login, nama pemain, dan profil Anda.
+- Anda dapat meminta salinan data, perbaikan, atau penghapusan data melalui e-mail ke viborix@kakatoa.my.id. Kami menjawab dalam
+  30 hari. Hak ini dijamin oleh Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi; bagi pengguna di Eropa dan
+  Inggris juga oleh GDPR.
+- **Anak-anak**: Viborix tidak ditujukan untuk anak di bawah 13 tahun dan kami tidak dengan sengaja mengumpulkan data mereka.
+  Bila Anda mengira seorang anak di bawah 13 tahun memberi kami data, hubungi kami dan kami akan menghapusnya.
+
+## 7. Perubahan
+Kami memperbarui halaman ini bila cara Viborix menggunakan data berubah, dan mengubah tanggal di atas. Perubahan penting juga
+ditampilkan di catatan perubahan aplikasi.
+
+Kakatoa Network (Tim Viborix) · viborix@kakatoa.my.id

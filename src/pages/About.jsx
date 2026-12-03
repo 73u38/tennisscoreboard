@@ -1,7 +1,9 @@
 import { VERSION } from '../lib/changelog.js'
 import { PRIVACY_URL, TERMS_URL } from '../lib/cloud.js'
+import { showPrivacyOptions, usePrivacyOptions } from '../lib/ads.js'
 
 export default function About() {
+  const adChoices = usePrivacyOptions()
   return (
     <div className="panel about">
       <img className="hero-logo" src="./logo.png" alt="Viborix — padel app" />
@@ -12,6 +14,8 @@ export default function About() {
       <p className="muted">Viborix {VERSION} · © 2026 Kakatoa Network · <a href="#/changelog">Change log</a> ·{' '}
         <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy policy</a> ·{' '}
         <a href={TERMS_URL} target="_blank" rel="noreferrer">Terms of service</a></p>
+      <p className="muted">The free app shows ads from Google AdMob. Scoring screens, big screens and the overlay never show ads.
+        {adChoices && <>{' '}<button className="link" onClick={showPrivacyOptions}>Ad privacy choices</button></>}</p>
     </div>
   )
 }

@@ -2,7 +2,7 @@
   "name": "viborix",
   "private": true,
   "author": "Kakatoa Network",
-  "version": "2.14.0",
+  "version": "2.16.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
     "ios": "npm run sync && cap open ios"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^8.5.1",
     "@capacitor-community/keep-awake": "^8.0.1",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
