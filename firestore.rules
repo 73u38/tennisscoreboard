@@ -24,7 +24,7 @@ service cloud.firestore {
       allow create, update: if isAdmin();
     }
 
-    // Public player profile: name and starting level only (no e-mail address is stored here).
+    // Public player profile: name, starting level and optional city, bio, private/public and photo flag (no e-mail address).
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if me(uid)
@@ -35,12 +35,65 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         // the name must be reserved for this user in the same write
         && getAfter(path('names', request.resource.data.key)).data.uid == uid;
-      // The only change: deleting the account removes the name; the starting level stays so that other ratings stay correct.
-      allow update: if me(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'key', 'deleted', 'updatedAt'])
+      // The player changes the public part of the profile (city, short bio, private or public, has a photo); name and starting
+      // level stay. Deleting the account removes the name and that public part; the starting level stays so that other
+      // ratings stay correct. An administrator can clear the city, bio and photo after a report.
+      allow update: if me(uid) && resource.data.get('deleted', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['city', 'bio', 'visibility', 'photo', 'updatedAt'])
+        && validPublic(request.resource.data) && request.resource.data.updatedAt == request.time
+        || me(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'key', 'deleted', 'updatedAt', 'city', 'bio', 'visibility', 'photo'])
         && request.resource.data.name == 'Deleted player' && request.resource.data.key == ''
-        && request.resource.data.deleted == true && request.resource.data.updatedAt == request.time;
+        && request.resource.data.get('city', '') == '' && request.resource.data.get('bio', '') == '' && request.resource.data.get('photo', false) == false
+        && request.resource.data.deleted == true && request.resource.data.updatedAt == request.time
+        || isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['city', 'bio', 'photo', 'updatedAt'])
+        && request.resource.data.get('city', '') == '' && request.resource.data.get('bio', '') == '' && request.resource.data.get('photo', false) == false
+        && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
+    }
+    function validPublic(d) {
+      return d.get('city', '') is string && d.get('city', '').size() <= 40
+        && d.get('bio', '') is string && d.get('bio', '').size() <= 160
+        && d.get('visibility', 'public') in ['public', 'private'] && d.get('photo', false) is bool;
+    }
+    function isPublic(uid) { return get(path('users', uid)).data.get('visibility', 'public') == 'public'; }
+
+    // Profile photo (a small JPEG, 256 px at most, as a data URL). A private profile shows its photo only to its owner.
+    match /photos/{uid} {
+      allow get: if me(uid) || signedIn() && (isPublic(uid) || isAdmin());
+      allow list: if false;
+      allow create, update: if me(uid) && get(path('users', uid)).data.get('deleted', false) == false
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 100000
+        && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if me(uid) || isAdmin();
+    }
+
+    // Report a player, a team or a photo. Only Viborix administrators read reports; the reporter cannot see or change them later.
+    match /reports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['by', 'kind', 'target', 'name', 'reason', 'note', 'status', 'createdAt'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.kind in ['player', 'team'] && request.resource.data.target is string
+        && request.resource.data.target.size() > 0 && request.resource.data.target.size() <= 64 && request.resource.data.target != request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.reason in ['spam', 'abuse', 'impersonation', 'inappropriate', 'cheating', 'other']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.status == 'open' && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open', 'done', 'dismissed'];
+      allow delete: if isAdmin();
+    }
+
+    // The players somebody blocked: private, only the owner reads and writes the list.
+    match /blocks/{uid} {
+      allow read, delete: if me(uid);
+      allow create, update: if me(uid) && request.resource.data.keys().hasOnly(['list', 'updatedAt'])
+        && request.resource.data.list is list && request.resource.data.list.size() <= 500
+        && request.resource.data.updatedAt == request.time;
     }
 
     // One document per taken name, so names are unique.

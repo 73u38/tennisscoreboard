@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { usePremiumVisible } from '../lib/premium.js'
-import { PRIVACY_URL, checkVerified, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, sendVerification, startCloud, sync, useAccount, wantedProfile } from '../lib/cloud.js'
-import AdminPanel from '../components/AdminPanel.jsx'
+import { PRIVACY_URL, TERMS_URL, photoFromFile, savePhoto, saveProfile, checkVerified, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, sendVerification, startCloud, sync, useAccount, wantedProfile } from '../lib/cloud.js'
+import AdminPanel, { Reports } from '../components/AdminPanel.jsx'
 import VenueAdmin from '../components/VenueAdmin.jsx'
 import { LevelSelect } from './Players.jsx'
-import { readLocal } from '../lib/store.js'
+import { readLocal, useShared } from '../lib/store.js'
+import { BIO_MAX, CITY_MAX, SOCIAL } from '../lib/social.js'
+import { Avatar } from './Profile.jsx'
+import { usePhoto } from '../components/Social.jsx'
 
 export default function Account({ initialTab = 'login' }) {
   const a = useAccount()
@@ -69,6 +72,8 @@ export default function Account({ initialTab = 'login' }) {
         <div className="row"><a className="btn" href="#/me">My level</a><a className="btn" href="#/confirm">Confirm results</a>{premium && <a className="btn" href="#/premium">💎 Premium</a>}
           <button disabled={a.syncing} onClick={run(sync)}>Sync now</button><button onClick={run(logOut)}>Log out</button></div>
         {notes}
+        <PublicProfile a={a} />
+        {a.admin && <Reports />}
         {a.admin && <VenueAdmin />}
         {a.admin && <AdminPanel />}
         <details open={!!del}><summary className="danger">Delete account</summary>
@@ -104,5 +109,48 @@ export default function Account({ initialTab = 'login' }) {
       {googleEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('google'))}>Continue with Google</button>}
       {facebookEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('facebook'))}>Continue with Facebook</button>}
     </div>
+  )
+}
+
+/** The public part of the own profile: photo, city, short bio and private / public. */
+function PublicProfile({ a }) {
+  const [players] = useShared('players', [])
+  const self = players.find((p) => p.id === a.user.uid) || { id: a.user.uid, photo: a.profile.photo }
+  const photo = usePhoto({ ...self, photo: a.profile.photo })
+  const [f, setF] = useState(() => ({ city: a.profile.city || '', bio: a.profile.bio || '', visibility: a.profile.visibility || 'public' }))
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+  const run = async (fn, done) => {
+    setBusy(true); setErr(''); setMsg('')
+    try { await fn(); setMsg(done) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  const pick = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) run(async () => savePhoto(await photoFromFile(file)), 'Photo saved.')
+  }
+  const changed = f.city !== (a.profile.city || '') || f.bio !== (a.profile.bio || '') || f.visibility !== (a.profile.visibility || 'public')
+  return (
+    <details className="public-profile">
+      <summary>Public profile</summary>
+      <p className="muted">What other players see on <a href={`#/players/${a.user.uid}`}>your profile</a>. Never your e-mail address.</p>
+      {SOCIAL.photos && (
+        <div className="row pp-photo">
+          <Avatar name={a.profile.name} size="mid" photo={photo} />
+          <label className="btn file">{a.profile.photo ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" disabled={busy} onChange={pick} /></label>
+          {a.profile.photo && <button disabled={busy} onClick={() => run(() => savePhoto(null), 'Photo removed.')}>Remove photo</button>}
+        </div>
+      )}
+      <label>City<input value={f.city} maxLength={CITY_MAX} placeholder="e.g. Jakarta Selatan" onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
+      <label>About you ({f.bio.length}/{BIO_MAX})<textarea rows={2} maxLength={BIO_MAX} value={f.bio} placeholder="Left or right side, favourite club, when you play"
+        onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>
+      <label className="check"><input type="checkbox" checked={f.visibility === 'private'} onChange={(e) => setF({ ...f, visibility: e.target.checked ? 'private' : 'public' })} />
+        Private profile: other players only see my name and level; I do not appear in search and the ratings list</label>
+      {err && <div className="error">{err}</div>}{msg && <div className="hint">{msg}</div>}
+      <button className="primary" disabled={busy || !changed} onClick={() => run(() => saveProfile(f), 'Profile saved.')}>Save profile</button>
+      <p className="muted">Names, photos and texts must follow the <a href={TERMS_URL} target="_blank" rel="noreferrer">terms of service</a>: no insults, advertising or photos of other people.
+        Anybody can report a profile.</p>
+    </details>
   )
 }
