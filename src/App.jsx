@@ -17,6 +17,8 @@ import { MyLevel, Player } from './pages/Profile.jsx'
 import Organise from './pages/Organise.jsx'
 import Ranked from './pages/Ranked.jsx'
 import RankedTeam from './pages/RankedTeam.jsx'
+import Partner from './pages/Partner.jsx'
+import { useVenues } from './lib/venues.js'
 import { MODE_NAME } from './lib/brand.js'
 import Cups from './pages/Cups.jsx'
 import Cup from './pages/Cup.jsx'
@@ -45,6 +47,8 @@ export const go = (to) => { window.location.hash = to }
 export function Nav() {
   const { path } = useRoute()
   const { user, profile, unverified } = useAccount()
+  const venues = useVenues(!!user)
+  const partner = !!user && venues.some((v) => v.admins.includes(user.uid))
   const [matches] = useShared('matches', [])
   const open = user ? waitingFor(matches, user.uid).length : 0
   // a tournament page belongs to the menu of its kind (ranked match, casual, tournament)
@@ -55,6 +59,7 @@ export function Nav() {
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [path])
   const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/team', '🛡️', MODE_NAME], ['/padel', '🔁', 'Casual'],
+    ...(partner ? [['/partner', '🏟️', 'Partner panel']] : []),
     ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/me', '⭐', 'My level'], ['/players', '📈', 'Ratings'], ['/about', 'ℹ️', 'About'],
     ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', '👤', profile ? profile.name : user ? 'Account' : unverified ? 'Confirm e-mail' : 'Log in']]
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
@@ -146,7 +151,7 @@ export default function App() {
           : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
           : path === '/changelog' ? <Changelog /> : path === '/about' ? <About /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
           : path === '/me' ? <MyLevel /> : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />
-          : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : path === '/team' ? <RankedTeam /> : path === '/cup' ? <Cups />
+          : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : path === '/team' ? <RankedTeam /> : path === '/partner' ? <Partner /> : path === '/cup' ? <Cups />
             : m ? (readLocal(`tournament:${m[1]}`)?.kind === 'cup' ? <Cup key={m[1]} id={m[1]} /> : <Tournament key={m[1]} id={m[1]} />)
               : <Home />}
       </main>
