@@ -7,6 +7,11 @@ export const CHANGELOG = [
     ['new', 'Team rating and team ranking: starts at the average level of the roster and moves with every confirmed team result'],
     ['better', 'Every set of a team match changes the players’ own level by half a ranked match, calculated from the levels before the team match; a team match counts as one calibration step'],
   ] },
+  { version: '2.11.0', date: '2026-12-03', title: 'Confirm your e-mail', changes: [
+    ['new', 'A new account with e-mail and password gets a confirmation link by e-mail; ranked play, sync and confirming results start once the address is confirmed'],
+    ['new', 'Send the confirmation e-mail again from the account page; the app notices by itself when you come back after opening the link'],
+    ['better', 'Accounts made with Google are confirmed right away'],
+  ] },
   { version: '2.10.1', date: '2026-12-03', title: 'One rating per account', changes: [
     ['better', 'A rating now belongs to one Viborix account only: players can no longer be registered on a device, so nobody keeps ratings for other people'],
     ['better', 'Ranked play needs a login and four players with their own account; the ratings list only shows accounts'],

@@ -22,6 +22,7 @@ const EMULATOR = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
 // Public web address (Firebase Hosting). Links use the address the web app is opened from; the Android / iOS app needs the public one.
 export const WEB = 'https://viborix-9a6c6.web.app/'
 export const PRIVACY_URL = `${WEB}privacy`
+export const TERMS_URL = `${WEB}terms`
 export const SITE = isNative ? WEB : `${window.location.origin}${window.location.pathname}`
 // Switched on after the provider is configured in the Firebase console. Facebook: web only for now.
 const PROVIDERS = { google: true, facebook: false }
@@ -71,7 +72,7 @@ function sdk() {
 }
 
 // ---------------------------------------------------------------- account state
-let state = { admin: false, ready: false, user: null, profile: null, syncing: false, error: '' }
+let state = { admin: false, ready: false, user: null, profile: null, unverified: null, syncing: false, error: '' }
 const listeners = new Set()
 const setState = (patch) => { state = { ...state, ...patch }; listeners.forEach((f) => f(state)) }
 export const account = () => state
@@ -89,7 +90,7 @@ const TEXT = {
   'auth/popup-closed-by-user': 'Login cancelled', 'auth/cancelled-popup-request': 'Login cancelled',
   'auth/popup-blocked': 'The browser blocked the login window — allow pop-ups for this site',
   'auth/account-exists-with-different-credential': 'This e-mail already has an account — use the same way to log in as before',
-  'auth/operation-not-allowed': 'This login is not available yet', 'auth/user-mismatch': 'Choose the same account', 'permission-denied': 'Not allowed', unavailable: 'No internet connection',
+  'auth/user-token-expired': 'Log in again first', 'auth/operation-not-allowed': 'This login is not available yet', 'auth/user-mismatch': 'Choose the same account', 'permission-denied': 'Not allowed', unavailable: 'No internet connection',
 }
 const fail = (e) => new Error(TEXT[e.code] || TEXT[String(e.code || '').replace('firestore/', '')] || e.message)
 
@@ -104,20 +105,35 @@ export async function startCloud(force = false) {
     let first = true
     A.onAuthStateChanged(auth, async (u) => {
       setTimeout(mirrorAuth, 300)
-      if (!u) setState({ ready: true, user: null, profile: null, admin: false })
-      else {
-        writeLocal('account', { uid: u.uid })
-        const cached = readLocal('account.profile')
-        setState({ user: { uid: u.uid, email: u.email, password: u.providerData.some((p) => p.providerId === 'password'),
-          facebook: u.providerData.some((p) => p.providerId === 'facebook.com') },
-          profile: cached && cached.uid === u.uid ? cached : null })
-        try { await loadProfile() } catch { /* offline: keep the cached profile */ }
-        setState({ ready: true })
-        sync()
-      }
+      await applyUser(u)
       if (first) { first = false; ok() }
     })
   })
+}
+
+// An e-mail / password account counts only after the address is confirmed (Google already confirms it).
+const needsVerify = (u) => !u.emailVerified && u.providerData.some((p) => p.providerId === 'password')
+
+async function applyUser(u) {
+  if (!u) { setState({ ready: true, user: null, profile: null, admin: false, unverified: null }); return }
+  writeLocal('account', { uid: u.uid })
+  if (needsVerify(u)) { setState({ ready: true, user: null, profile: null, admin: false, unverified: { email: u.email } }); return }
+  // confirmed after the last login: the security rules need a fresh ID token that says so
+  try { if (!(await u.getIdTokenResult()).claims.email_verified) await u.getIdToken(true) } catch { /* offline */ }
+  const cached = readLocal('account.profile')
+  setState({ unverified: null, user: { uid: u.uid, email: u.email, password: u.providerData.some((p) => p.providerId === 'password'),
+    facebook: u.providerData.some((p) => p.providerId === 'facebook.com') },
+    profile: cached && cached.uid === u.uid ? cached : null })
+  try {
+    const profile = await loadProfile()
+    // name and level given when the account was created, saved until the e-mail address is confirmed
+    const wanted = readLocal('account.wanted')
+    if (!profile && wanted && wanted.uid === u.uid) {
+      try { await createProfile(wanted.name, wanted.start); removeLocal('account.wanted') } catch (e) { setState({ error: e.message }) }
+    }
+  } catch { /* offline: keep the cached profile */ }
+  setState({ ready: true })
+  sync()
 }
 
 async function loadProfile() {
@@ -147,12 +163,38 @@ export async function createProfile(name, start) {
 
 export async function register({ email, password, name, start }) {
   if (String(password).length < 8) throw new Error(TEXT['auth/weak-password'])
+  const clean = String(name).trim()
+  if (clean.length < 2 || clean.length > 30 || clean.includes('/')) throw new Error('The player name needs 2 to 30 characters, without “/”')
   await startCloud(true)
   const { A, auth } = await sdk()
   try { await A.createUserWithEmailAndPassword(auth, email.trim(), password) } catch (e) { throw fail(e) }
-  setState({ user: { uid: auth.currentUser.uid, email: auth.currentUser.email, password: true } })
-  await createProfile(name, start)
+  // the profile is created once the e-mail address is confirmed
+  writeLocal('account.wanted', { uid: auth.currentUser.uid, name: clean, start: Number(start) })
+  await sendVerification()
 }
+
+/** Sends the confirmation link (again) to the e-mail address of the account. */
+export async function sendVerification() {
+  const { A, auth } = await sdk()
+  if (!auth.currentUser) throw new Error('Log in first')
+  A.useDeviceLanguage(auth)
+  try { await A.sendEmailVerification(auth.currentUser, { url: WEB }) } catch (e) { throw fail(e) }
+}
+
+/** After the link in the e-mail was opened: true once the address is confirmed. */
+export async function checkVerified() {
+  const { auth } = await sdk()
+  const u = auth.currentUser
+  if (!u) return false
+  try { await u.reload() } catch (e) { throw fail(e) }
+  if (needsVerify(u)) return false
+  await u.getIdToken(true)
+  await applyUser(u)
+  return true
+}
+
+/** Name and level typed when the account was created (until the profile exists). */
+export const wantedProfile = () => readLocal('account.wanted')
 
 export async function logIn(email, password) {
   await startCloud(true)
@@ -183,7 +225,7 @@ function clearOnline() {
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
-  for (const k of ['account', 'account.profile', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
+  for (const k of ['account', 'account.profile', 'account.wanted', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
 }
 
 export async function logOut() {

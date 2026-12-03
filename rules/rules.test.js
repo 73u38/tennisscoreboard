@@ -12,7 +12,10 @@ beforeAll(async () => {
 afterAll(() => env.cleanup())
 beforeEach(() => env.clearFirestore())
 
-const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore()
+// a normal user: e-mail address confirmed (as with Google, or after the link in the confirmation e-mail)
+const db = (uid, token = { email_verified: true, firebase: { sign_in_provider: 'password' } }) =>
+  (uid ? env.authenticatedContext(uid, token) : env.unauthenticatedContext()).firestore()
+const unconfirmed = (uid) => db(uid, { email_verified: false, firebase: { sign_in_provider: 'password' } })
 const profile = (name, start = 3, extra = {}) => ({ name, key: name.toLowerCase(), start, updatedAt: serverTimestamp(), ...extra })
 const signUp = (uid, name, data = profile(name), owner = uid) => {
   const d = db(uid)
@@ -24,6 +27,22 @@ const signUp = (uid, name, data = profile(name), owner = uid) => {
 const four = ['a', 'b', 'c', 'd']
 const tour = (owner, extra = {}) => ({ owner, name: 'T', members: four, deleted: false, shared: false, updatedAt: serverTimestamp(), json: '{}', ...extra })
 const match = (owner, extra = {}) => ({ owner, tournament: 't1', players: four, deleted: false, updatedAt: serverTimestamp(), json: '{}', votes: {}, ...extra })
+
+describe('confirmed e-mail', () => {
+  it('an e-mail account that is not confirmed can neither read nor write', async () => {
+    await signUp('b', 'Bob')
+    const d = unconfirmed('a')
+    const b = writeBatch(d)
+    b.set(doc(d, 'users', 'a'), profile('Ann'))
+    b.set(doc(d, 'names', 'ann'), { uid: 'a' })
+    await assertFails(b.commit())
+    await assertFails(getDoc(doc(d, 'users', 'b')))
+    await assertFails(setDoc(doc(d, 'tournaments', 't1'), tour('a')))
+  })
+  it('a Google account counts as confirmed', async () => {
+    await assertSucceeds(getDoc(doc(db('a', { firebase: { sign_in_provider: 'google.com' } }), 'users', 'b')))
+  })
+})
 
 describe('profiles', () => {
   it('a user can register; visitors see nothing', async () => {
