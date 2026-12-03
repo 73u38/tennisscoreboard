@@ -7,11 +7,13 @@
 //   invites/{token}    invitation link to run a tournament together (7 days)
 //   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
 //   teams/{id}         Startomic (team mode): name, captain and roster (up to 10 accounts); every device calculates the team ratings
+//   challenges/{id}    Startomic matchmaking: challenge or open slot, with sealed lineups/{a|b} and the players' picks/{uid}
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
 import { TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
+import { parseChallenge } from './challenge.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
 const CONFIG = {
@@ -222,6 +224,7 @@ function clearOnline() {
   writeLocal('players', readLocal('players', []).filter((p) => !p.online))
   writeLocal('matches', readLocal('matches', []).filter((m) => !m.online))
   removeLocal('teams')
+  removeLocal('challenges')
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
@@ -446,6 +449,16 @@ async function doSync() {
     }
     writeLocal('teams', [...map.values()])
   }
+  const chs = await news('challenges')
+  if (chs.length) {
+    const map = new Map(readLocal('challenges', []).map((x) => [x.id, x]))
+    for (const s of chs) {
+      const x = parseChallenge(s.id, s.data())
+      if (x) map.set(s.id, x)
+      else map.delete(s.id)
+    }
+    writeLocal('challenges', [...map.values()])
+  }
   const found = await news('matches')
   if (found.length) {
     const map = new Map(readLocal('matches', []).map((m) => [m.id, m]))
@@ -490,6 +503,7 @@ async function doSync() {
   }
   writeLocal('cloud.stamps', stamps)
   writeLocal('tournaments', list)
+  await joinRevealed(uid)
 }
 
 // ---------------------------------------------------------------- Ranked Team
@@ -535,6 +549,135 @@ export async function leaveTeam(team) {
     else await F.updateDoc(ref, { members: team.members.filter((x) => x !== uid), updatedAt: F.serverTimestamp() })
   } catch (e) { throw fail(e) }
   await sync()
+}
+
+// ---------------------------------------------------------------- Startomic matchmaking
+const H = 3600000
+const chDoc = (F, db, id, ...rest) => F.doc(db, 'challenges', id, ...rest)
+const ts = (F) => ({ updatedAt: F.serverTimestamp() })
+
+/** A captain challenges another team (opp) or, without opp, posts an open slot on the "Find an opponent" board. */
+export async function sendChallenge({ team, opp = null, n, venue, date, time }) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error('Log in first')
+  if (!date || !time) throw new Error('Choose the day and the time')
+  if (Date.parse(`${date}T${time}`) < Date.now() + 3 * H) throw new Error('Choose a time at least 3 hours from now')
+  const ref = F.doc(F.collection(db, 'challenges'))
+  try {
+    await F.setDoc(ref, { a: team.id, b: opp ? opp.id : '', names: [team.name, opp ? opp.name : ''], n, venue: teamText(venue).slice(0, 60),
+      date, time, status: opp ? 'sent' : 'open', locks: [false, false], host: '', match: '', invite: '', createdAt: F.serverTimestamp(), ...ts(F) })
+  } catch (e) { throw fail(e) }
+  await sync()
+  return ref.id
+}
+
+/** Changes the status of a challenge: take an open slot (team), answer, propose another time (date, time) or cancel. */
+export async function updateChallenge(c, status, extra = {}) {
+  const { F, db } = await sdk()
+  const body = { status, ...ts(F) }
+  if (extra.team) Object.assign(body, { b: extra.team.id, names: [c.names[0], extra.team.name] })
+  if (extra.date) Object.assign(body, { date: extra.date, time: extra.time })
+  try { await F.updateDoc(chDoc(F, db, c.id), body) } catch (e) { throw fail(e) }
+  await sync()
+}
+
+/** What this user may see of a challenge right now: the lineups he can read, his own pick and (for a captain: uids =
+ *  his roster) the picks of his players. picks: uid → 'a' | 'b' | 'other' (said "I play" for the other team) */
+export async function loadChallenge(c, uids = []) {
+  const { F, db } = await sdk()
+  const get = async (...p) => { try { const s = await F.getDoc(chDoc(F, db, c.id, ...p)); return s.exists() ? s.data() : null } catch { return undefined } }
+  const [a, b] = await Promise.all([get('lineups', 'a'), get('lineups', 'b')])
+  const lineups = {}
+  for (const [side, d] of [['a', a], ['b', b]]) if (d && Array.isArray(d.players)) lineups[side] = { players: d.players, locked: !!d.locked }
+  const want = [...new Set([...uids, state.user?.uid].filter(Boolean))]
+  const picks = {}
+  await Promise.all(want.map(async (u) => {
+    const d = await get('picks', u)
+    if (d === undefined) picks[u] = 'other'
+    else if (d && ['a', 'b'].includes(d.side)) picks[u] = d.side
+  }))
+  return { lineups, picks }
+}
+
+/** The captain saves his lineup (ordered: 1-2, 2-3 … are the pairs); locked = final. His own "I play" goes with it. */
+export async function saveLineup(c, side, players, locked) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  try {
+    if (locked && players.includes(uid)) {
+      const mine = await F.getDoc(chDoc(F, db, c.id, 'picks', uid))
+      if (!mine.exists()) await F.setDoc(chDoc(F, db, c.id, 'picks', uid), { side, ...ts(F) })
+    }
+    // the lineup stays sealed; the challenge only shows whether it is locked
+    const b = F.writeBatch(db)
+    b.set(chDoc(F, db, c.id, 'lineups', side), { players, locked, ...ts(F) })
+    const locks = side === 'a' ? [locked, !!c.locks?.[1]] : [!!c.locks?.[0], locked]
+    b.update(chDoc(F, db, c.id), { locks, ...ts(F) })
+    await b.commit()
+  } catch (e) { throw fail(e) }
+  await sync()
+}
+
+/** A player says "I play" for his side (on = true) or takes it back. */
+export async function setPick(c, side, on) {
+  const { F, db } = await sdk()
+  const ref = chDoc(F, db, c.id, 'picks', state.user.uid)
+  try { if (on) await F.setDoc(ref, { side, ...ts(F) }); else await F.deleteDoc(ref) } catch (e) { throw fail(e) }
+}
+
+/** Both lineups are locked: reveal them and create the team match (this captain hosts it; the other captain joins
+ *  as co-organiser through the invitation stored in the challenge). make(challenge, lineups) → the new tournament. */
+export async function revealChallenge(c, make) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  const ref = chDoc(F, db, c.id)
+  let won = false
+  try {
+    await F.runTransaction(db, async (tx) => {
+      const d = (await tx.get(ref)).data()
+      won = d.status === 'accepted'
+      if (won) tx.update(ref, { status: 'revealed', host: uid, match: `tc${c.id}`, ...ts(F) })
+    })
+  } catch (e) { throw fail(e) }
+  if (!won) { await sync(); return null }
+  return hostMatch({ ...c, status: 'revealed', host: uid, match: `tc${c.id}` }, make)
+}
+
+/** The host creates the team match of a revealed challenge (again, if that did not finish the first time). */
+export async function hostMatch(c, make) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  const tid = c.match
+  let t = readLocal(`tournament:${tid}`)
+  if (!t) {
+    const { lineups } = await loadChallenge(c)
+    if (!lineups.a || !lineups.b) throw new Error('The lineups could not be read, try again')
+    t = make(c, lineups)
+    Object.assign(t, { id: tid, owner: uid })
+    writeLocal(`tournament:${tid}`, t)
+    writeLocal('tournaments', [{ id: t.id, name: t.name, format: t.format, kind: t.kind, players: t.players.length, createdAt: t.createdAt, owner: uid },
+      ...readLocal('tournaments', []).filter((x) => x.id !== tid)])
+    writeLocal('cloud.pending', { ...readLocal('cloud.pending', {}), [tid]: Date.now() })
+  }
+  await flush()
+  if (!c.invite) {
+    const inv = await createInvite(t)
+    try { await F.updateDoc(chDoc(F, db, c.id), { invite: inv.token, ...ts(F) }) } catch (e) { throw fail(e) }
+  }
+  await sync()
+  return t
+}
+
+/** The other captain of a revealed challenge becomes co-organiser of its team match by himself. */
+async function joinRevealed(uid) {
+  const teams = new Map(readLocal('teams', []).map((t) => [t.id, t]))
+  const organising = readLocal('cloud.organising', [])
+  for (const c of readLocal('challenges', [])) {
+    if (c.status !== 'revealed' || !c.invite || !c.match || c.host === uid || organising.includes(c.match)) continue
+    if (![teams.get(c.a)?.owner, teams.get(c.b)?.owner].includes(uid)) continue
+    if (c.updatedAt && c.updatedAt < Date.now() - 7 * 86400000) continue
+    try { await joinTournament(c.match, c.invite) } catch { /* try again at the next sync */ }
+  }
 }
 
 // ---------------------------------------------------------------- co-organisers
@@ -680,7 +823,7 @@ export function autoSync() {
 export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
-  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams']) {
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges']) {
     progress(`Reading ${name}…`)
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }
@@ -693,7 +836,7 @@ export async function resetOnline(withPlayers, progress) {
   const meta = F.doc(db, 'meta', 'app')
   const old = await F.getDoc(meta)
   await F.setDoc(meta, { epoch: (old.exists() ? old.data().epoch : 0) + 1, at: F.serverTimestamp() })
-  for (const name of ['matches', 'boards', 'tournaments', 'teams', ...(withPlayers ? ['names', 'users'] : [])]) {
+  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', ...(withPlayers ? ['names', 'users'] : [])]) {
     const docs = (await F.getDocs(F.collection(db, name))).docs
     for (let i = 0; i < docs.length; i += 400) {
       progress(`Deleting ${name} ${i}/${docs.length}…`)

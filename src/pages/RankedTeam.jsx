@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { go } from '../App.jsx'
 import { isMine, leaveTeam, queueTournament, saveTeam, useAccount } from '../lib/cloud.js'
 import { FORMAT_NAMES, MODE_NAME, formatName } from '../lib/brand.js'
 import { TEAM_FORMATS, TEAM_MAX, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
-import { newTeamMatch, teamPlan, teamStatus } from '../lib/team.js'
-import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
+import { teamStatus } from '../lib/team.js'
+import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
+import { readLocal, removeLocal, useShared } from '../lib/store.js'
 
-const today = () => new Date().toISOString().slice(0, 10)
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
 /** Startomic: teams of up to 10 accounts (an account may be in several teams) play Duo, Trio, Quatro or Sextet with the
@@ -16,6 +15,7 @@ export default function RankedTeam() {
   const [accounts] = useShared('players', [])
   const [history] = useShared('matches', [])
   const [teams] = useShared('teams', [])
+  const [challenges] = useShared('challenges', [])
   const me = useAccount()
   const uid = me.user?.uid
   const [adding, setAdding] = useState(false)
@@ -25,6 +25,7 @@ export default function RankedTeam() {
   const ratings = computeRatings(accounts, history)
   const teamRatings = computeTeamRatings(teams, history)
   const live = teams.filter((t) => !t.deleted)
+  const rate = (id, n) => teamRatings[id]?.formats[n]?.rating ?? teams.find((t) => t.id === id)?.start ?? 3
   const mine = live.filter((t) => t.members.includes(uid))
   const captainOf = mine.filter((t) => t.owner === uid)
   const table = live.map((t) => ({ t, f: teamRatings[t.id]?.formats[fmt] }))
@@ -51,15 +52,9 @@ export default function RankedTeam() {
       {me.user && mine.map((t) => <MyTeam key={t.id} team={t} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />)}
       {me.user && (!mine.length || adding ? <NewTeam uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(false)} first={!mine.length} />
         : <button className="link" onClick={() => setAdding(true)}>+ Create another team</button>)}
-      {me.user && captainOf.length > 0 && (
-        <NewMatch mineList={captainOf} teams={live} byId={byId} ratings={ratings} uid={uid}
-          onCreate={(t) => {
-            writeLocal(`tournament:${t.id}`, t)
-            setList([{ id: t.id, name: t.name, format: t.format, kind: 'team', players: t.players.length, createdAt: t.createdAt, owner: t.owner }, ...list])
-            queueTournament(t)
-            go(`/padel/${t.id}`)
-          }} />
-      )}
+      {me.user && mine.length > 0 && <Challenges challenges={challenges} teams={live} uid={uid} byId={byId} ratings={ratings} rate={rate} />}
+      {me.user && captainOf.length > 0 && <NewChallenge captainOf={captainOf} teams={live} rate={rate} byId={byId} />}
+      {me.user && <Board challenges={challenges} captainOf={captainOf} rate={rate} />}
       <div className="panel">
         <h2>Team ranking</h2>
         <div className="row">{TEAM_FORMATS.map((n) => (
@@ -244,82 +239,6 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
         {captain && edit && <button className="link" onClick={() => setEdit(false)}>Cancel</button>}
         <button className="link danger" disabled={busy} onClick={leave}>{captain ? 'Delete team' : 'Leave team'}</button>
       </div>
-    </div>
-  )
-}
-
-function NewMatch({ mineList, teams, byId, ratings, uid, onCreate }) {
-  const [f, setF] = useState({ mine: '', opp: '', n: TEAM_FORMATS[1], a: [], b: [], venue: '', date: today(), time: '' })
-  const [err, setErr] = useState('')
-  // teams can arrive after the page opened: fall back to the first one instead of keeping an empty choice
-  const mine = mineList.find((t) => t.id === f.mine) || mineList[0]
-  const others = teams.filter((t) => t.id !== mine.id)
-  const opp = others.find((t) => t.id === f.opp) || others[0]
-  const formats = TEAM_FORMATS.filter((x) => x <= mine.members.length && x <= (opp?.members.length || 0))
-  const n = formats.includes(f.n) ? f.n : formats.at(-1) || 0
-  const plan = n ? teamPlan(n) : null
-  const pick = (side, i, v) => { const x = [...f[side]]; x[i] = v; setF({ ...f, [side]: x }) }
-  const create = () => {
-    try {
-      if (!opp) throw new Error('Choose the opposing team')
-      if (!n) throw new Error(`Both teams need at least ${TEAM_FORMATS[0]} players`)
-      const ids = (side) => Array.from({ length: n }, (_, i) => f[side][i] || '')
-      const [la, lb] = [ids('a'), ids('b')]
-      if ([...la, ...lb].some((x) => !x)) throw new Error('Choose a player for every place')
-      const name = (id) => byId[id]?.name || id
-      const profiles = Object.fromEntries([...la, ...lb].map((id) => [name(id), id]))
-      const t = newTeamMatch({ teamA: mine, teamB: opp, lineupA: la.map(name), lineupB: lb.map(name), profiles,
-        venue: f.venue.trim(), date: f.date, time: f.time })
-      t.owner = uid
-      onCreate(t)
-    } catch (e) { setErr(e.message) }
-  }
-  // a player who is in both teams can only play for one side
-  const used = [...f.a.slice(0, n), ...f.b.slice(0, n)]
-  const lineup = (team, side) => (
-    <div className="versus-team">
-      <b>{team.name}</b>
-      {Array.from({ length: n }, (_, i) => (
-        <label key={i}>{side === 'a' ? 'A' : 'B'}{i + 1}
-          <select value={f[side][i] || ''} onChange={(e) => pick(side, i, e.target.value)}>
-            <option value="">–</option>
-            {team.members.filter((id) => id === f[side][i] || !used.includes(id))
-              .map((id) => <option key={id} value={id}>{byId[id]?.name || '?'} · {lvl(ratings[id])}</option>)}
-          </select>
-        </label>
-      ))}
-    </div>
-  )
-  return (
-    <div className="panel">
-      <h2>New team match</h2>
-      {!others.length ? <p className="muted">There is no other team yet. Ask another captain to create one.</p> : (
-        <>
-          <div className="row">
-            {mineList.length > 1 && (
-              <label>Your team<select value={mine.id} onChange={(e) => setF({ ...f, mine: e.target.value, a: [] })}>
-                {mineList.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-            )}
-            <label>Opponent<select value={opp.id} onChange={(e) => setF({ ...f, opp: e.target.value, b: [] })}>
-              {others.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.members.length} players)</option>)}</select></label>
-            <label className="narrow">Format<select value={n} onChange={(e) => setF({ ...f, n: Number(e.target.value) })}>
-              {formats.map((x) => <option key={x} value={x}>{FORMAT_NAMES[x]} · {x} vs {x}</option>)}</select></label>
-          </div>
-          {!n ? <div className="hint">Both teams need at least {TEAM_FORMATS[0]} players.</div> : (
-            <div className="versus">{lineup(mine, 'a')}<div className="versus-vs">VS</div>{lineup(opp, 'b')}</div>
-          )}
-          <p className="muted">{plan && `${formatName(n)}: ${plan.sets} sets on ${plan.courts} court${plan.courts > 1 ? 's' : ''}, about ${plan.minutes / 60} hours at 30 minutes a set. `}
-            {n === 2 ? 'The pair plays 4 sets. ' : `Pairs: 1-2, 2-3 … ${n || 'N'}-1 against the pair with the same numbers, twice. `}
-            Each player confirms the score of his sets before the levels change.</p>
-          <div className="row">
-            <label>Club / court<input value={f.venue} placeholder="e.g. Padel Club Surabaya" onChange={(e) => setF({ ...f, venue: e.target.value })} /></label>
-            <label className="narrow">Date<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
-            <label className="narrow">Time<input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
-          </div>
-          {err && <div className="error">{err}</div>}
-          <button className="primary" onClick={create}>Create team match</button>
-        </>
-      )}
     </div>
   )
 }

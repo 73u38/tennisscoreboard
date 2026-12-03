@@ -1,0 +1,83 @@
+// Startomic matchmaking: team A challenges team B (or posts an open slot on the "Find an opponent" board). Each captain
+// picks his own lineup by hand and keeps it sealed; the picked players confirm with "I play"; once both lineups are
+// locked they are revealed to both teams and the team match is created. Online documents: challenges/{id} with the
+// sub-collections lineups/{a|b} and picks/{uid} (see firestore.rules).
+
+export const ANSWER_HOURS = 48      // to answer a challenge or a proposed time
+export const LOCK_HOURS = 2         // lineups are locked at the latest this long before the start
+export const WARN_GAP = 0.5         // a bigger difference in team rating shows a warning (the match is still allowed)
+
+const H = 3600000
+
+/** Start of the match as a timestamp (local time of the device). */
+export const startsAt = (c) => Date.parse(`${c.date}T${c.time || '00:00'}`)
+
+/** Where a challenge stands for the app: phase, deadlines and the walkover when a lineup was not locked in time.
+ *  locked: { a, b } — which lineups are locked (unknown = false). */
+export function challengeState(c, locked = {}, now = Date.now()) {
+  const start = startsAt(c)
+  const answerBy = (c.updatedAt || c.createdAt || now) + ANSWER_HOURS * H
+  const lockBy = start - LOCK_HOURS * H
+  let phase = c.status
+  if (['sent', 'countered'].includes(c.status) && now > Math.min(answerBy, start)) phase = 'expired'
+  if (c.status === 'open' && now > lockBy) phase = 'expired'
+  let walkover = null
+  if (c.status === 'accepted' && now > lockBy && !(locked.a && locked.b)) {
+    phase = 'walkover'
+    walkover = locked.a ? 'a' : locked.b ? 'b' : 'none'      // the side that did lock wins; none = nobody locked
+  }
+  return { phase, start, answerBy, lockBy, walkover, waitingFor: c.status === 'sent' ? 'b' : c.status === 'countered' ? 'a' : null }
+}
+
+/** Difference in team rating of the format; above WARN_GAP the captains see a warning. */
+export function ratingGap(ra, rb) {
+  if (!Number.isFinite(ra) || !Number.isFinite(rb)) return { gap: 0, warn: false }
+  const gap = Math.round(Math.abs(ra - rb) * 100) / 100
+  return { gap, warn: gap > WARN_GAP }
+}
+
+const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
+
+/** Teams whose name contains the search text; names starting with it come first. */
+export function searchTeams(teams, q, exclude = []) {
+  const k = norm(q)
+  return teams.filter((t) => !t.deleted && !exclude.includes(t.id) && (!k || norm(t.name).includes(k)))
+    .sort((x, y) => (norm(y.name).startsWith(k) ? 1 : 0) - (norm(x.name).startsWith(k) ? 1 : 0) || x.name.localeCompare(y.name))
+}
+
+/** Open slots of other teams that can still be taken, the closest team rating first. rating(teamId, n) → number */
+export function boardSlots(challenges, myTeamIds, rating, myRating, now = Date.now()) {
+  return challenges.filter((c) => c.status === 'open' && !myTeamIds.includes(c.a) && challengeState(c, {}, now).phase === 'open')
+    .map((c) => ({ c, ...ratingGap(rating(c.a, c.n), myRating(c.n)) }))
+    .sort((x, y) => x.gap - y.gap || startsAt(x.c) - startsAt(y.c))
+}
+
+/** The side ('a' | 'b') a team plays in a challenge, or null. */
+export const sideOf = (c, teamId) => (c.a === teamId ? 'a' : c.b === teamId ? 'b' : null)
+
+/** Matches of a player that overlap in time (a team match lasts `hours`); a player cannot say "I play" twice at once. */
+export function clashes(c, others, hours = 3) {
+  const s = startsAt(c)
+  return others.filter((o) => o.id !== c.id && Math.abs(startsAt(o) - s) < hours * H)
+}
+
+/** A lineup can be locked once it is full, has no player twice and every player said "I play" for this side. */
+export function lineupProblem(players, n, picks, side) {
+  if (players.length !== n || players.some((p) => !p)) return `Choose ${n} players`
+  if (new Set(players).size !== n) return 'Every player only once'
+  const missing = players.filter((p) => picks[p] !== side)
+  return missing.length ? 'waiting' : ''
+}
+
+/** Valid challenge document from Firestore, or null. */
+export function parseChallenge(id, d) {
+  const str = (x, max) => typeof x === 'string' && x.length <= max
+  const ok = str(d.a, 64) && d.a && str(d.b, 64) && Array.isArray(d.names) && d.names.length === 2 && d.names.every((x) => str(x, 30))
+    && [2, 3, 4, 6].includes(d.n) && str(d.venue, 60) && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && /^\d{2}:\d{2}$/.test(d.time)
+    && Array.isArray(d.locks) && d.locks.length === 2 && d.locks.every((x) => typeof x === 'boolean')
+    && ['open', 'sent', 'countered', 'accepted', 'declined', 'cancelled', 'revealed'].includes(d.status)
+    && str(d.host, 128) && str(d.match, 64) && str(d.invite, 64)
+  if (!ok) return null
+  return { id, a: d.a, b: d.b, names: [...d.names], n: d.n, venue: d.venue, date: d.date, time: d.time, status: d.status, locks: [...d.locks],
+    host: d.host, match: d.match, invite: d.invite, createdAt: d.createdAt?.toMillis?.() ?? null, updatedAt: d.updatedAt?.toMillis?.() ?? null }
+}

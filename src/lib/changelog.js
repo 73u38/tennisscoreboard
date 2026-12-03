@@ -1,5 +1,13 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.14.0', date: '2026-12-03', title: 'Startomic matchmaking', changes: [
+    ['new', 'Challenge a team: search it by name, choose the format, court, day and time; the other captain accepts, declines or proposes another time within 48 hours'],
+    ['new', 'Find an opponent: post an open match that any team can take; teams with a similar rating see it first'],
+    ['new', 'A warning when the team ratings are more than 0.5 apart; the match is still allowed'],
+    ['new', 'Every captain picks his own lineup by hand. It stays hidden from the other team until both lineups are locked, at the latest 2 hours before the start'],
+    ['new', 'Picked players confirm with “I play”; a player in both teams can only play for one side'],
+    ['new', 'Once both lineups are locked they are revealed and the team match is created; the other captain runs it together with the host'],
+  ] },
   { version: '2.13.0', date: '2026-12-03', title: 'Startomic', changes: [
     ['new', 'Ranked Team is now called Startomic and is played in four fixed formats: Duo 2 vs 2 (4 sets, 1 court), Trio 3 vs 3 (6 sets, 1 court), Quatro 4 vs 4 (8 sets, 2 courts) and Sextet 6 vs 6 (12 sets, 3 courts)'],
     ['new', 'Every format has its own team rating and its own team ranking'],
