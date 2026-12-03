@@ -14,8 +14,11 @@ android {
         applicationId "com.kakatoanetwork.viborix"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 19
-        versionName "2.17.0"
+        versionCode 20
+        versionName "2.18.0"
+        // AdMob app id. Google's public TEST id until Kakatoa Network's own id from AdMob replaces it
+        // (the ad unit ids are in src/lib/ads.js).
+        manifestPlaceholders = [admobAppId: "ca-app-pub-3940256099942544~3347511713"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
