@@ -1,6 +1,6 @@
 # Viborix — Privacy Policy
 
-Developer: Kakatoa Network. Last updated: 30 November 2026.
+Developer: Kakatoa Network. Last updated: 3 December 2026.
 
 **Without an account** Viborix stores player names, ratings, match history, tournaments, scores and settings only on your device.
 
@@ -8,11 +8,16 @@ Developer: Kakatoa Network. Last updated: 30 November 2026.
 - Your e-mail address and login are handled by Google Firebase Authentication; the password is never visible to us or other players.
 - Your player name, starting level, tournaments and rated matches are stored in Google Firebase (database located in Jakarta).
 - Other logged-in players can see your player name, rating and rated matches and whether you confirmed a result. Nobody sees your e-mail address.
+- **Public profile** (optional): a profile photo, your city and a short text about you. Logged-in players see them, and can find
+  you by name, level and city. A **private profile** shows only your name and level, keeps you out of search and the ratings list,
+  and hides your photo. Removing the photo deletes it from our database.
+- **Reports and blocks**: a report (reason, optional text, the reported player or team and who sent it) is seen only by the
+  Viborix administrators. Your block list is private: only you can read it.
 - **Online tournaments are public**: everybody, also without an account, can see their player names and scores. A tournament that is
   not rated can be kept offline. Matches from Match control are public only after the organiser creates a link.
 - If you log in with Google (or Facebook, when available), that company tells us your e-mail address and name.
 - **Photos** for result cards are processed on your device and are never uploaded to us.
-- **Deleting your account** (Account → Delete account) removes your e-mail, login and player name. Match results stay without your
+- **Deleting your account** (Account → Delete account) removes your e-mail, login, player name, photo, city and text. Match results stay without your
   name in our rating data so that other players' ratings stay correct; organisers' tournaments may still show the name you were entered with.
 
 Viborix has no advertising and no analytics. Data is sent over encrypted connections and used only to run the app.

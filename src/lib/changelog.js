@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.16.0', date: '2026-12-03', title: 'Player profiles', changes: [
+    ['new', 'Public profile: add a photo, your city and a short text about you; your profile also shows your Startomic teams'],
+    ['new', 'Private profile: other players only see your name and level, and you do not appear in search or the ratings list'],
+    ['new', 'Find players by name, city and level (any level, near my level or a level range) on the Ratings page'],
+    ['new', 'Report a player or a team to the Viborix team, and block a player: they disappear from your search, ratings list and profile view'],
+  ] },
   { version: '2.15.0', date: '2026-12-03', title: 'Startomic matchmaking', changes: [
     ['new', 'Challenge a team: search it by name, choose the format, court, day and time; the other captain accepts, declines or proposes another time within 48 hours'],
     ['new', 'Find an opponent: post an open match that any team can take; teams with a similar rating see it first'],

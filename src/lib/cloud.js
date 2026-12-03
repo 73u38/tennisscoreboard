@@ -1,6 +1,7 @@
 // Online accounts and sync (Firebase Authentication + Firestore). The SDK is loaded only when it is needed, and the
 // app keeps working offline: everything is saved locally first and uploaded later.
-//   users/{uid}        public profile: name, starting level       names/{key}  reserved names
+//   users/{uid}        public profile: name, starting level, city, bio, private/public       names/{key}  reserved names
+//   photos/{uid}       profile photo (small JPEG data URL)       reports/{id}  reports for administrators       blocks/{uid}  own block list
 //   tournaments/{id}   the organiser's tournament as JSON (readable by link once shared)
 //   matches/{id}       finished rated matches; every device calculates the ratings from them
 //   boards/{id}        a single match from Match control, shared by link
@@ -18,6 +19,7 @@ import { TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
 import { FORMATS, hourLabel, slotId, slotsOf } from './booking.js'
+import { PHOTO_MAX, publicFields, reportBody, toggleBlock } from './social.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
 const CONFIG = {
@@ -145,7 +147,8 @@ async function applyUser(u) {
 async function loadProfile() {
   const { F, db } = await sdk()
   const s = await F.getDoc(F.doc(db, 'users', state.user.uid))
-  const profile = s.exists() && !s.data().deleted ? { uid: state.user.uid, name: s.data().name, start: s.data().start } : null
+  const profile = s.exists() && !s.data().deleted ? { uid: state.user.uid, name: s.data().name, start: s.data().start,
+    ...publicFields(s.data()), photo: !!s.data().photo } : null
   setState({ profile })
   F.getDoc(F.doc(db, 'admins', state.user.uid)).then((x) => setState({ admin: x.exists() }), () => {})
   if (profile) writeLocal('account.profile', profile)
@@ -232,7 +235,7 @@ function clearOnline() {
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
-  for (const k of ['account', 'account.profile', 'account.wanted', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
+  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
 }
 
 export async function logOut() {
@@ -256,8 +259,9 @@ export async function deleteAccount(password) {
     const snap = await F.getDoc(ref)
     if (snap.exists() && !snap.data().deleted) {
       const b = F.writeBatch(db)
-      b.update(ref, { name: 'Deleted player', key: '', deleted: true, updatedAt: F.serverTimestamp() })
+      b.update(ref, { name: 'Deleted player', key: '', deleted: true, city: '', bio: '', photo: false, updatedAt: F.serverTimestamp() })
       b.delete(F.doc(db, 'names', snap.data().key))
+      b.delete(F.doc(db, 'photos', state.user.uid))
       await b.commit()
     }
     await A.deleteUser(auth.currentUser)
@@ -440,9 +444,14 @@ async function doSync() {
   const users = await news('users')
   if (users.length) {
     const map = new Map(readLocal('players', []).map((p) => [p.id, p]))
-    for (const s of users) map.set(s.id, { id: s.id, name: s.data().name, start: s.data().start, online: true, deleted: !!s.data().deleted })
+    for (const s of users) {
+      const d = s.data()
+      map.set(s.id, { id: s.id, name: d.name, start: d.start, online: true, deleted: !!d.deleted, ...publicFields(d), photo: !!d.photo,
+        photoAt: d.photo ? d.updatedAt.toMillis() : 0 })
+    }
     writeLocal('players', [...map.values()])
   }
+  loadBlocks().catch(() => {})
   const teams = await news('teams')
   if (teams.length) {
     const map = new Map(readLocal('teams', []).map((x) => [x.id, x]))
@@ -552,6 +561,114 @@ export async function leaveTeam(team) {
     if (team.owner === uid) await F.updateDoc(ref, { deleted: true, updatedAt: F.serverTimestamp() })
     else await F.updateDoc(ref, { members: team.members.filter((x) => x !== uid), updatedAt: F.serverTimestamp() })
   } catch (e) { throw fail(e) }
+  await sync()
+}
+
+// ---------------------------------------------------------------- public profile, report, block
+/** Saves city, bio and private / public of the own profile. */
+export async function saveProfile(fields) {
+  const { F, db } = await sdk()
+  if (!state.user || !state.profile) throw new Error('Log in first')
+  const body = publicFields(fields)
+  try { await F.updateDoc(F.doc(db, 'users', state.user.uid), { ...body, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  await loadProfile()
+  await sync()
+}
+
+/** Sets the profile photo (JPEG data URL from photoFromFile) or removes it (null). */
+export async function savePhoto(data) {
+  const { F, db } = await sdk()
+  if (!state.user || !state.profile) throw new Error('Log in first')
+  const uid = state.user.uid
+  if (data && (data.length > PHOTO_MAX || !data.startsWith('data:image/jpeg;base64,'))) throw new Error('This photo is too big')
+  const b = F.writeBatch(db)
+  if (data) b.set(F.doc(db, 'photos', uid), { data, updatedAt: F.serverTimestamp() })
+  else b.delete(F.doc(db, 'photos', uid))
+  b.update(F.doc(db, 'users', uid), { photo: !!data, updatedAt: F.serverTimestamp() })
+  try { await b.commit() } catch (e) { throw fail(e) }
+  photos.delete(uid)
+  await loadProfile()
+  await sync()
+}
+
+/** Square crop in the middle, PHOTO_SIZE px, JPEG: a few dozen kB, small enough for a Firestore document. */
+export async function photoFromFile(file, size = 256) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Choose a photo')
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('This photo cannot be opened')); i.src = url })
+    const side = Math.min(img.naturalWidth, img.naturalHeight)
+    const c = document.createElement('canvas')
+    c.width = size; c.height = size
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size)
+    for (const q of [0.85, 0.7, 0.55, 0.4]) {
+      const data = c.toDataURL('image/jpeg', q)
+      if (data.length <= PHOTO_MAX) return data
+    }
+    throw new Error('This photo is too big')
+  } finally { URL.revokeObjectURL(url) }
+}
+
+// photos are read only when a profile shows them (key: account id + time of the last change)
+const photos = new Map()
+export async function loadPhoto(uid, at = 0) {
+  const hit = photos.get(uid)
+  if (hit && hit.at >= at) return hit.data
+  const { F, db } = await sdk()
+  let data = null
+  try { const s = await F.getDoc(F.doc(db, 'photos', uid)); data = s.exists() ? s.data().data : null } catch { data = null }
+  photos.set(uid, { at, data })
+  return data
+}
+
+/** Sends a report to the Viborix administrators. */
+export async function report(input) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error('Log in first')
+  const body = reportBody(input, state.user.uid)
+  try { await F.addDoc(F.collection(db, 'reports'), { ...body, by: state.user.uid, createdAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+
+async function loadBlocks() {
+  const { F, db } = await sdk()
+  if (!state.user) return
+  const s = await F.getDoc(F.doc(db, 'blocks', state.user.uid))
+  writeLocal('blocks', s.exists() ? s.data().list : [])
+}
+
+/** Blocks (on = true) or unblocks a player: they disappear from search and ratings, and their profile is hidden. */
+export async function setBlocked(id, on) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error('Log in first')
+  if (id === state.user.uid) throw new Error('You cannot block yourself')
+  const list = toggleBlock(readLocal('blocks', []), id, on)
+  try { await F.setDoc(F.doc(db, 'blocks', state.user.uid), { list, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  writeLocal('blocks', list)
+}
+
+/** Administrator: open reports, newest first. */
+export async function openReports() {
+  const { F, db } = await sdk()
+  const q = F.query(F.collection(db, 'reports'), F.where('status', '==', 'open'), F.limit(100))
+  try {
+    return (await F.getDocs(q)).docs.map((d) => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toMillis?.() ?? 0 }))
+      .sort((a, b) => b.createdAt - a.createdAt)
+  } catch (e) { throw fail(e) }
+}
+
+export async function closeReport(id, status) {
+  const { F, db } = await sdk()
+  try { await F.updateDoc(F.doc(db, 'reports', id), { status }) } catch (e) { throw fail(e) }
+}
+
+/** Administrator: removes the photo, city and bio of a reported player. */
+export async function clearPublicProfile(uid) {
+  const { F, db } = await sdk()
+  const b = F.writeBatch(db)
+  b.update(F.doc(db, 'users', uid), { city: '', bio: '', photo: false, updatedAt: F.serverTimestamp() })
+  b.delete(F.doc(db, 'photos', uid))
+  try { await b.commit() } catch (e) { throw fail(e) }
+  photos.delete(uid)
   await sync()
 }
 
@@ -962,7 +1079,7 @@ export function autoSync() {
 export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
-  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'venues', 'bookings', 'slots']) {
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'venues', 'bookings', 'slots', 'reports']) {
     progress(`Reading ${name}…`)
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }
