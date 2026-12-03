@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.15.0', date: '2026-12-03', title: 'Groundwork for Premium', changes: [
+    ['better', 'Preparation for optional Viborix Premium subscriptions (not available yet); everything in the app stays free'],
+  ] },
   { version: '2.14.0', date: '2026-12-03', title: 'Partner courts', changes: [
     ['new', 'Startomic is played at partner courts: the home captain books a court in the app, chooses the format and a free start time; the app takes the courts and hours the format needs (Duo 1 court 2 h, Trio 1 court 3 h, Quatro 2 courts 2 h, Sextet 3 courts 2 h)'],
     ['new', 'Payment goes directly to the venue: send the booking code with one tap via WhatsApp; the venue confirms the booking in the app'],

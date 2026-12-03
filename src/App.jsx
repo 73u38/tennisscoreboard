@@ -26,6 +26,9 @@ import About from './pages/About.jsx'
 import Tv, { TvCode } from './pages/Tv.jsx'
 import { readLocal, writeLocal } from './lib/store.js'
 import { isNative, useBackButton } from './lib/native.js'
+import Premium from './pages/Premium.jsx'
+import Wall from './pages/Wall.jsx'
+import { usePlan, usePremiumVisible } from './lib/premium.js'
 
 // Minimal hash router: #/path?query
 export function useRoute() {
@@ -58,9 +61,13 @@ export function Nav() {
   const active = (to) => path === to || section === to || (!section && to !== '/' && path.startsWith(to))
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [path])
+  // keeps the plan of the account up to date (ads, badges) while the app is open
+  const { plan } = usePlan()
+  const premium = usePremiumVisible()
   const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/team', '🛡️', MODE_NAME], ['/padel', '🔁', 'Casual'],
     ...(partner ? [['/partner', '🏟️', 'Partner panel']] : []),
-    ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/me', '⭐', 'My level'], ['/players', '📈', 'Ratings'], ['/about', 'ℹ️', 'About'],
+    ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/me', '⭐', 'My level'], ['/players', '📈', 'Ratings'],
+    ...(premium ? [['/premium', '💎', plan === 'free' ? 'Premium' : plan === 'club' ? 'Club' : 'Plus']] : []), ['/about', 'ℹ️', 'About'],
     ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', '👤', profile ? profile.name : user ? 'Account' : unverified ? 'Confirm e-mail' : 'Log in']]
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
   return (
@@ -130,6 +137,8 @@ export default function App() {
   const m = path.match(/^\/padel\/([^/]+)(\/display)?$/)
   if (m && m[2]) return <Display id={m[1]} code={query.remote} />
   if (path === '/tv') return <TvCode />
+  const wall = path.match(/^\/wall\/([a-f0-9]{16,})$/)
+  if (wall) return <Wall key={wall[1]} id={wall[1]} />
   const tv = path.match(/^\/tv\/([A-Z0-9]{6})$/)
   if (tv) return <Tv key={tv[1]} code={tv[1]} />
   const v = path.match(/^\/view\/([A-Za-z0-9]+)(?:\/(\d+)\/(\d+))?$/)
@@ -150,6 +159,7 @@ export default function App() {
           : path === '/confirm' ? <Confirm /> : path === '/live' ? <Live />
           : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
           : path === '/changelog' ? <Changelog /> : path === '/about' ? <About /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
+          : path === '/premium' ? <Premium />
           : path === '/me' ? <MyLevel /> : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />
           : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : path === '/team' ? <RankedTeam /> : path === '/partner' ? <Partner /> : path === '/cup' ? <Cups />
             : m ? (readLocal(`tournament:${m[1]}`)?.kind === 'cup' ? <Cup key={m[1]} id={m[1]} /> : <Tournament key={m[1]} id={m[1]} />)

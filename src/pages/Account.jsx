@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePremiumVisible } from '../lib/premium.js'
 import { PRIVACY_URL, checkVerified, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, sendVerification, startCloud, sync, useAccount, wantedProfile } from '../lib/cloud.js'
 import AdminPanel from '../components/AdminPanel.jsx'
 import VenueAdmin from '../components/VenueAdmin.jsx'
@@ -7,6 +8,7 @@ import { readLocal } from '../lib/store.js'
 
 export default function Account({ initialTab = 'login' }) {
   const a = useAccount()
+  const premium = usePremiumVisible()
   const [tab, setTab] = useState(initialTab)
   const [f, setF] = useState(() => ({ email: '', password: '', name: wantedProfile()?.name || '', start: wantedProfile()?.start || 2.5 }))
   const [msg, setMsg] = useState('')
@@ -64,14 +66,14 @@ export default function Account({ initialTab = 'login' }) {
         <h2>{a.profile.name}</h2>
         {readLocal('organise.pending') && <div className="hint">You opened an invitation to run a tournament. <a href={`#${readLocal('organise.pending')}`}>Continue</a></div>}
         <p className="muted">{a.user.email} · {a.syncing ? 'syncing…' : a.error ? `not synced: ${a.error}` : 'synced'}</p>
-        <div className="row"><a className="btn" href="#/me">My level</a><a className="btn" href="#/confirm">Confirm results</a>
+        <div className="row"><a className="btn" href="#/me">My level</a><a className="btn" href="#/confirm">Confirm results</a>{premium && <a className="btn" href="#/premium">💎 Premium</a>}
           <button disabled={a.syncing} onClick={run(sync)}>Sync now</button><button onClick={run(logOut)}>Log out</button></div>
         {notes}
         {a.admin && <VenueAdmin />}
         {a.admin && <AdminPanel />}
         <details open={!!del}><summary className="danger">Delete account</summary>
           <p className="muted">Your e-mail, login and player name are removed. Results of matches you played stay, without your name, so that the
-            ratings of the other players stay correct.</p>
+            ratings of the other players stay correct.{premium && ' A Premium subscription is not cancelled with the account: cancel it in Google Play first.'}</p>
           {a.user.password && <label>Password<input type="password" autoComplete="current-password" value={del || ''} onChange={(e) => setDel(e.target.value)} /></label>}
           <button className="danger" disabled={busy} onClick={(e) => window.confirm('Delete your account permanently?') && run(() => deleteAccount(del))(e)}>Delete my account</button>
         </details>
