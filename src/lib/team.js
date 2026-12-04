@@ -10,7 +10,7 @@ import { TEAM_SIZES, teamCourts, teamResult, teamSets, teamWaves } from './ratin
 export const TEAM_RULES = { ...PRESETS.padel, bestOf: 1 }
 export const DECIDER_TO = 10
 
-export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue = '', date = '', time = '', legs = 2, winBy = 'games', label = '' }) {
+export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue = '', date = '', time = '', legs = 2, winBy = 'games', label = '', brand = '' }) {
   const n = lineupA.length
   if (teamA.id === teamB.id) throw new Error('Choose another team as opponent')
   if (n !== lineupB.length) throw new Error('Both teams play with the same number of players')
@@ -29,7 +29,7 @@ export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue =
     courts: teamCourts(n), scoring: 'games', compensation: 'none', rated: true, profiles: { ...profiles },
     rules: { ...TEAM_RULES }, pointsPerMatch: 0, seed: 0, rounds, plannedRounds: rounds.length, createdAt: new Date().toISOString(),
     team: { a: teamA.id, b: teamB.id, names: [teamA.name, teamB.name], n, lineups: [[...lineupA], [...lineupB]],
-      ...(legs === 1 ? { legs: 1 } : {}), ...(winBy === 'sets' ? { winBy: 'sets' } : {}), ...(label ? { label } : {}) },
+      ...(legs === 1 ? { legs: 1 } : {}), ...(winBy === 'sets' ? { winBy: 'sets' } : {}), ...(label ? { label } : {}), ...(brand ? { brand } : {}) },
     venue, date, time,
   }
 }

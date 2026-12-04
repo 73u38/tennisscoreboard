@@ -196,7 +196,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
     const lb = lineups.b.players.map(name)
     const profiles = Object.fromEntries([...lineups.a.players, ...lineups.b.players].map((id) => [name(id), id]))
     return newTeamMatch({ teamA: { id: ch.a, name: ch.names[0] }, teamB: { id: ch.b, name: ch.names[1] }, lineupA: la, lineupB: lb, profiles,
-      venue: ch.venue, date: ch.date, time: ch.time, legs: fi?.legs, winBy: fi?.winBy, label: fi?.label })
+      venue: ch.venue, date: ch.date, time: ch.time, legs: fi?.legs, winBy: fi?.winBy, label: fi?.label, brand: fi?.brand })
   }
   const gap = c.b ? ratingGap(rate(c.a, c.n), rate(c.b, c.n)) : null
   const court = booking ? liveStatus(booking) : null

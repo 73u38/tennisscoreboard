@@ -62,9 +62,10 @@ export function useBookingFormat(venues) {
   const ruling = useBrands().filter((b) => b.status !== 'draft')
   return (b) => {
     if (!b) return null
-    const info = formatInfo(b.format, venueBrand(venues.find((v) => v.id === b.venue), ruling))
+    const brand = venueBrand(venues.find((v) => v.id === b.venue), ruling)
+    const info = formatInfo(b.format, brand)
     if (!info) return null
     const legs = bookingLegs(b)
-    return { ...info, legs, hours: b.hours, sets: info.sets * legs / info.legs }
+    return { ...info, legs, hours: b.hours, sets: info.sets * legs / info.legs, brand: brand?.id || '' }
   }
 }

@@ -84,3 +84,30 @@ describe('brand formats', () => {
     expect(teamResult(sets, 5)).toMatchObject({ complete: false, winner: null })
   })
 })
+
+describe('brand league', () => {
+  it('counts points per season from team matches at the brand venues', async () => {
+    const { leagueSeasons, seasonOf } = await import('../src/lib/league.js')
+    expect(seasonOf('2026-12-04', 'quarterly')).toEqual({ key: '2026-Q4', label: 'Q4 2026' })
+    expect(seasonOf('2026-12-04', 'monthly').key).toBe('2026-12')
+    const set = (group, a, b, score, day, brand = 'startomic') => ({ group, team: { a, b, n: 2, brand }, score, result: score[0] > score[1] ? 0 : 1, date: `${day}T10:00:00Z`, day })
+    const four = (group, a, b, w, day, brand) => Array.from({ length: 4 }, () => set(group, a, b, w ? [6, 2] : [2, 6], day, brand))
+    const matches = [...four('g1', 'x', 'y', true, '2026-12-01'), ...four('g2', 'y', 'z', true, '2026-12-03'),
+      ...four('g3', 'x', 'z', false, '2026-11-20'), ...four('g4', 'x', 'y', true, '2026-12-05', 'other')]
+    const brand = { id: 'startomic', league: { pointsWin: 3, pointsLoss: 1, season: 'monthly' } }
+    const s = leagueSeasons(matches, brand)
+    expect(s.map((x) => x.key)).toEqual(['2026-12', '2026-11'])
+    expect(s[0].rows.map((r) => [r.team, r.points, r.played])).toEqual([['x', 3, 1], ['y', 4, 2], ['z', 1, 1]].sort((p, q) => q[1] - p[1]))
+    expect(s[1].rows[0]).toMatchObject({ team: 'z', points: 3 })
+  })
+})
+
+describe('brand league limit', () => {
+  it('counts only the first matches between the same two teams in a month', async () => {
+    const { leagueSeasons } = await import('../src/lib/league.js')
+    const set = (group, day) => ({ group, team: { a: 'x', b: 'y', n: 2, brand: 'b1' }, score: [6, 2], result: 0, date: `${day}T10:00:00Z`, day })
+    const matches = ['2026-12-01', '2026-12-02', '2026-12-03'].flatMap((d, i) => Array.from({ length: 4 }, () => set(`g${i}`, d)))
+    const brand = { id: 'b1', maxVsSameTeam: 2, league: { pointsWin: 3, pointsLoss: 0, season: 'monthly' } }
+    expect(leagueSeasons(matches, brand)[0].rows[0]).toMatchObject({ team: 'x', played: 2, points: 6 })
+  })
+})

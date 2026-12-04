@@ -7,6 +7,7 @@ import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brand
 import { WIN_BY, formatInfo, venueBrand, venueFormats, visibleBrands } from '../lib/brandRules.js'
 import { ROSTER_MAX, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { teamStatus } from '../lib/team.js'
+import { leagueSeasons, seasonOf } from '../lib/league.js'
 import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
 import { ReportDialog } from '../components/Social.jsx'
@@ -120,6 +121,7 @@ export default function RankedTeam() {
           and then only moves with team results in that format: K × (result − chance to win), K 0.40 in the first team match down to
           0.15 after five.</p>
       </div>
+      {formats.brand && <League brand={formats.brand} history={history} teams={teams} />}
       <Usage history={history} teams={teams} byId={byId} />
       <div className="panel">
         <h2>Team matches</h2>
@@ -137,6 +139,34 @@ export default function RankedTeam() {
           )
         })}
       </div>
+    </div>
+  )
+}
+
+/** League of the city brand: points per season from the team matches at its venues. */
+function League({ brand, history, teams }) {
+  const name = (id) => teams.find((t) => t.id === id)?.name || 'Team'
+  const seasons = leagueSeasons(history, brand, name)
+  const now = seasonOf(new Date().toISOString().slice(0, 10), brand.league.season)
+  const [key, setKey] = useState('')
+  const list = seasons.some((x) => x.key === now.key) ? seasons : [{ ...now, rows: [] }, ...seasons]
+  const season = list.find((x) => x.key === key) || list[0]
+  return (
+    <div className="panel">
+      <h2>{brand.name} league · {season.label}</h2>
+      {list.length > 1 && <div className="row">{list.slice(0, 12).map((x) => (
+        <button key={x.key} className={x.key === season.key ? 'primary small' : 'small'} onClick={() => setKey(x.key)}>{x.label}</button>))}</div>}
+      {!season.rows.length ? <p className="muted">No league matches yet this season. Every team match at a {brand.name} venue counts once all sets are confirmed.</p> : (
+        <table className="standings">
+          <thead><tr><th>#</th><th>Team</th><th>Points</th><th>Played</th><th>W</th><th>L</th><th>Games</th></tr></thead>
+          <tbody>{season.rows.map((r, i) => (
+            <tr key={r.team}><td>{i + 1}</td><td>{r.name}</td><td><b>{r.points}</b></td><td>{r.played}</td><td>{r.won}</td><td>{r.lost}</td>
+              <td>{r.gamesFor}-{r.gamesAgainst}</td></tr>
+          ))}</tbody>
+        </table>
+      )}
+      <p className="muted">{brand.league.pointsWin} point{brand.league.pointsWin === 1 ? '' : 's'} for a win, {brand.league.pointsLoss} for a loss;
+        equal points: game difference, then wins. Seasons: {brand.league.season}. Team ratings above stay across seasons.</p>
     </div>
   )
 }

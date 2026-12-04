@@ -247,7 +247,7 @@ export function recordTournament(matches, t, now = new Date().toISOString()) {
     // Ranked Team: every set belongs to the team match; a super tie-break only decides the team result
     if (t.kind === 'team' && t.team) {
       Object.assign(rec, { group: t.id, factor: r.decider ? 0 : TEAM_FACTOR, team: { a: t.team.a, b: t.team.b, n: t.team.n,
-        ...(t.team.legs === 1 ? { legs: 1 } : {}), ...(t.team.winBy === 'sets' ? { winBy: 'sets' } : {}) } })
+        ...(t.team.legs === 1 ? { legs: 1 } : {}), ...(t.team.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(t.team.brand ? { brand: t.team.brand } : {}) } })
       if (r.decider) rec.decider = true
       if (t.venue) rec.venue = String(t.venue).slice(0, 60)
       if (/^\d{4}-\d{2}-\d{2}$/.test(t.date || '')) rec.day = t.date
