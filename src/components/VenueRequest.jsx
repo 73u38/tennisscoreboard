@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { dropVenueRequest, requestVenue } from '../lib/cloud.js'
 import { FORMATS, FORMAT_IDS } from '../lib/booking.js'
+import { cityOptions } from '../lib/cities.js'
 
 const EMPTY = { id: null, name: '', city: '', address: '', maps: '', whatsapp: '', courts: 2, open: 7, close: 23, tz: 7,
   formats: [...FORMAT_IDS], priceNote: '' }
@@ -32,7 +33,8 @@ export default function VenueRequest({ venue = null, onDone = () => {} }) {
         WhatsApp; captains can book your courts after approval.</p>}
       <label>Name of the venue<input value={f.name} maxLength={60} required onChange={set('name')} /></label>
       <div className="row">
-        <label>City<input value={f.city} maxLength={40} required placeholder="Bandung" onChange={set('city')} /></label>
+        <label>City<input value={f.city} maxLength={40} required list="venue-cities" placeholder="Bandung" onChange={set('city')} /></label>
+        <datalist id="venue-cities">{cityOptions().map((c) => <option key={c} value={c} />)}</datalist>
         <label>WhatsApp of the venue<input value={f.whatsapp} maxLength={20} required inputMode="tel" placeholder="0812…" onChange={set('whatsapp')} /></label>
       </div>
       <label>Address<input value={f.address} maxLength={200} onChange={set('address')} /></label>

@@ -5,6 +5,7 @@ export const CHANGELOG = [
     ['new', 'Admin panel: registrations waiting for approval, with Approve and Reject'],
     ['better', 'Ranked play: choose the venue from the list of partner venues (or type another one) and the court'],
     ['better', 'Ranked Team: a team now holds up to 10 players; a city brand can set a smaller limit (Startomic: 8)'],
+    ['better', 'City as a dropdown: in your profile (it also picks the city brand) and in Find players, which lists the cities with players; the ratings list shows the city'],
     ['new', 'Match control: hide the overlay or delete the match, so the stream overlay is empty again'],
   ] },
   { version: '2.22.0', date: '2026-12-04', title: 'City brands (beta)', changes: [

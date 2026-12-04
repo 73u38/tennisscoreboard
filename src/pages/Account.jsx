@@ -6,6 +6,8 @@ import { LevelSelect } from './Players.jsx'
 import { readLocal, useShared } from '../lib/store.js'
 import { BIO_MAX, CITY_MAX, SOCIAL } from '../lib/social.js'
 import { Avatar } from './Profile.jsx'
+import { cityOptions } from '../lib/cities.js'
+import { useBrands } from '../lib/brands.js'
 import { usePhoto } from '../components/Social.jsx'
 
 export default function Account({ initialTab = 'login' }) {
@@ -122,6 +124,27 @@ function AdminLinks({ a }) {
   )
 }
 
+/** City of the profile: a dropdown of known cities (it also picks the city brand), or another city typed by hand. */
+function CityField({ value, onChange }) {
+  const venues = useVenues()
+  const brands = useBrands()
+  const options = cityOptions(venues.map((v) => v.city), brands.flatMap((b) => b.cities))
+  const known = options.find((c) => c.toLowerCase() === value.trim().toLowerCase())
+  const [other, setOther] = useState(!!value.trim() && !known)
+  return (
+    <div className="row">
+      <label>City<select value={other ? 'other' : known || ''} onChange={(e) => {
+        if (e.target.value === 'other') { setOther(true); onChange('') } else { setOther(false); onChange(e.target.value) }
+      }}>
+        <option value="">No city</option>
+        {options.map((c) => <option key={c} value={c}>{c}</option>)}
+        <option value="other">Other city…</option>
+      </select></label>
+      {other && <label>Your city<input value={value} maxLength={CITY_MAX} placeholder="e.g. Cirebon" onChange={(e) => onChange(e.target.value)} /></label>}
+    </div>
+  )
+}
+
 /** The public part of the own profile: photo, city, short bio and private / public. */
 function PublicProfile({ a }) {
   const [players] = useShared('players', [])
@@ -152,7 +175,7 @@ function PublicProfile({ a }) {
           {a.profile.photo && <button disabled={busy} onClick={() => run(() => savePhoto(null), 'Photo removed.')}>Remove photo</button>}
         </div>
       )}
-      <label>City<input value={f.city} maxLength={CITY_MAX} placeholder="e.g. Jakarta Selatan" onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
+      <CityField value={f.city} onChange={(city) => setF({ ...f, city })} />
       <label>About you ({f.bio.length}/{BIO_MAX})<textarea rows={2} maxLength={BIO_MAX} value={f.bio} placeholder="Left or right side, favourite club, when you play"
         onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>
       <label className="check"><input type="checkbox" checked={f.visibility === 'private'} onChange={(e) => setF({ ...f, visibility: e.target.checked ? 'private' : 'public' })} />
