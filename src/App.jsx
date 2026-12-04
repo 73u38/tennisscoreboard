@@ -184,6 +184,7 @@ export default function App() {
     <>
       <UpdateSplash />
       <Nav />
+      {account.banned && <div className="hint warn banned">⛔ This account is banned by Viborix: {account.banned}. Questions: viborix@kakatoa.my.id</div>}
       <main className="page" key={path}>
         {path === '/control' ? <Control query={query} />
           : path === '/confirm' ? <Confirm /> : path === '/live' ? <Live />

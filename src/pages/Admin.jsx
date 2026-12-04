@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { announceUpdate, clearPublicProfile, deleteTeam, watchAppConfig, loadVenueBookings, openReports, sync, useAccount } from '../lib/cloud.js'
+import { announceUpdate, banAccount, cancelTournament, clearPublicProfile, loadBans, publicTournaments, unbanAccount, deleteTeam, watchAppConfig, loadVenueBookings, openReports, sync, useAccount } from '../lib/cloud.js'
 import { FORMATS, bookingCode, cityKey, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
 import { FEE_PER_PLAYER } from '../lib/metrics.js'
 import { LAUNCHED } from '../lib/premium.js'
@@ -14,7 +14,7 @@ import { PlanBadge } from './Premium.jsx'
 import { VERSION } from '../lib/changelog.js'
 
 export const ADMIN_TABS = [['overview', 'Overview'], ['venues', 'Venues'], ['brands', 'Brands'], ['bookings', 'Bookings'], ['teams', 'Teams'],
-  ['players', 'Players'], ['reports', 'Reports'], ['metrics', 'Metrics'], ['system', 'System']]
+  ['players', 'Players'], ['tournaments', 'Tournaments'], ['reports', 'Reports'], ['metrics', 'Metrics'], ['system', 'System']]
 const rp = (n) => `Rp${n.toLocaleString('id-ID')}`
 const match = (text, q) => !q || String(text || '').toLowerCase().includes(q.trim().toLowerCase())
 
@@ -40,6 +40,7 @@ export default function Admin({ query = {} }) {
         note="Read only, unless you are also an admin of this venue: the venue admin confirms payments and marks matches as played." />}
       {tab === 'teams' && <Teams />}
       {tab === 'players' && <Players />}
+      {tab === 'tournaments' && <OnlineTournaments />}
       {tab === 'reports' && <Reports />}
       {tab === 'metrics' && <PerVenue query={query} render={(v) => <Dashboard key={v.id} venue={v} />} />}
       {tab === 'system' && <System />}
@@ -170,12 +171,60 @@ function Teams() {
 }
 
 /** Player accounts: search, profile, plan, venue admin role; clear photo and text of an abusive profile. */
+/** Online tournaments and ranked matches of everybody: cancel one that is stuck (only here, never on public pages). */
+function OnlineTournaments() {
+  const [list, setList] = useState(null)
+  const [q, setQ] = useState('')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState('')
+  const load = () => publicTournaments().then(setList, (e) => setMsg(e.message))
+  useEffect(() => { load() }, [])
+  const cancel = (t) => async () => {
+    if (!window.confirm(`Cancel "${t.name}"? It disappears for everybody, also from the organisers' devices. Confirmed rated matches stay.`)) return
+    setBusy(t.id); setMsg('')
+    try { await cancelTournament(t.id); setList((l) => l.filter((x) => x.id !== t.id)); setMsg(`${t.name} cancelled.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
+  }
+  const shown = (list || []).filter((t) => match(`${t.name} ${t.players.join(' ')}`, q))
+  return (
+    <div className="panel">
+      <div className="row"><h2>Online tournaments</h2><button className="small" onClick={load}>Refresh</button></div>
+      <input type="search" value={q} placeholder="Search name or player" onChange={(e) => setQ(e.target.value)} />
+      <p className="muted">The 60 most recently changed. Cancel a tournament or ranked match that is stuck (for example never played): it is removed for
+        everybody. Rated matches that all players confirmed keep counting.</p>
+      {msg && <div className="hint">{msg}</div>}
+      {!list && <p className="muted">Loading…</p>}
+      {shown.map((t) => (
+        <div key={t.id} className="t-item">
+          <b><a href={`#/view/${t.id}`}>{t.name}</a></b>
+          <span className="muted">{t.kind === 'ranked' ? 'Ranked match' : t.kind === 'team' ? 'Team match' : 'Tournament'} · {t.players.length} players
+            {t.finished ? ' · finished' : ''} · changed {new Date(t.updated).toLocaleString()}</span>
+          <button className="link danger" disabled={busy === t.id} onClick={cancel(t)}>Cancel</button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Players() {
   const [players] = useShared('players', [])
   const venues = useVenues()
+  const me = useAccount()
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
+  const [bans, setBans] = useState({})
+  useEffect(() => { loadBans().then(setBans, (e) => setMsg(e.message)) }, [])
+  const ban = (p) => async () => {
+    const reason = window.prompt(`Ban ${p.name}? The account can no longer play, chat or change anything online. Reason (shown to the player):`, 'Breaking the rules of Viborix')
+    if (reason === null) return
+    setBusy(p.id); setMsg('')
+    try { await banAccount(p.id, reason); setBans({ ...bans, [p.id]: { reason } }); setMsg(`${p.name} is banned.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
+  }
+  const unban = (p) => async () => {
+    if (!window.confirm(`Lift the ban of ${p.name}?`)) return
+    setBusy(p.id); setMsg('')
+    try { await unbanAccount(p.id); const b = { ...bans }; delete b[p.id]; setBans(b); setMsg(`${p.name} can play again.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
+  }
   const now = Date.now()
   const all = players.filter((p) => p.online && !p.deleted)
   const list = all.filter((p) => match(p.name, q) || match(p.city, q) || p.id === q.trim()).sort((a, b) => a.name.localeCompare(b.name))
@@ -188,7 +237,8 @@ function Players() {
     <div className="panel">
       <div className="row"><h2>Players ({all.length})</h2><button className="small" onClick={() => sync().catch((e) => setMsg(e.message))}>Refresh</button></div>
       <input type="search" value={q} placeholder="Search name, city or account id" onChange={(e) => setQ(e.target.value)} />
-      <p className="muted">E-mail addresses are not stored in the app: find an account by e-mail in Firebase Authentication. A venue admin is chosen under Venues.</p>
+      <p className="muted">E-mail addresses are not stored in the app: find an account by e-mail in Firebase Authentication. A venue admin is chosen under Venues.
+        A banned account can still log in but cannot read or change anything online until the ban is lifted.</p>
       {msg && <div className="hint">{msg}</div>}
       {list.slice(0, 100).map((p) => {
         const runs = venues.filter((v) => v.admins.includes(p.id)).map((v) => v.name)
@@ -196,7 +246,13 @@ function Players() {
           <div key={p.id} className="t-item">
             <b><a href={`#/players/${p.id}`}>{p.name}</a> {p.planUntil > now && <PlanBadge plan={p.plan} />}</b>
             <span className="muted">level {p.start}{p.city && ` · ${p.city}`}{p.visibility === 'private' && ' · private'}{runs.length > 0 && ` · venue admin: ${runs.join(', ')}`} · id {p.id}</span>
-            {(p.photo || p.city || p.bio) && <button className="link danger" disabled={busy === p.id} onClick={clear(p)}>clear photo and text</button>}
+            {bans[p.id] && <span className="tag status-rejected">banned{bans[p.id].reason ? `: ${bans[p.id].reason}` : ''}</span>}
+            <span className="row">
+              {(p.photo || p.city || p.bio) && <button className="link danger" disabled={busy === p.id} onClick={clear(p)}>clear photo and text</button>}
+              {p.id !== me.user?.uid && (bans[p.id]
+                ? <button className="link" disabled={busy === p.id} onClick={unban(p)}>lift ban</button>
+                : <button className="link danger" disabled={busy === p.id} onClick={ban(p)}>ban account</button>)}
+            </span>
           </div>
         )
       })}

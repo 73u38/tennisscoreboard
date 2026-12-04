@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.26.0', date: '2026-12-04', title: 'Ban accounts', changes: [
+    ['new', 'Admin panel → Players: Viborix administrators can ban an account (it can no longer read or change anything online) and lift the ban; the player sees why'],
+    ['better', 'Cancelling a stuck online tournament moved to Admin panel → Tournaments; public pages no longer show admin buttons'],
+    ['fixed', 'Challenges in the new brand formats (5 and 7 to 10 a side) could not be sent, and lineups of more than 6 players were not checked completely'],
+  ] },
   { version: '2.25.0', date: '2026-12-04', title: 'Own formats for city brands', changes: [
     ['new', 'A city brand can play its own Ranked Team formats: its own names, 2 to 10 players a side (5 and 7 to 10 are new), one or two rounds, and whether most games or most sets win'],
     ['better', 'Booking, challenges and team matches use the format rules of the brand of the venue’s city; one round books about half the court time'],

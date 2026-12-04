@@ -83,7 +83,7 @@ function sdk() {
 }
 
 // ---------------------------------------------------------------- account state
-let state = { admin: false, ready: false, user: null, profile: null, unverified: null, syncing: false, error: '' }
+let state = { admin: false, ready: false, user: null, profile: null, unverified: null, syncing: false, error: '', banned: '' }
 const listeners = new Set()
 const setState = (patch) => { state = { ...state, ...patch }; listeners.forEach((f) => f(state)) }
 export const account = () => state
@@ -126,7 +126,7 @@ export async function startCloud(force = false) {
 const needsVerify = (u) => !u.emailVerified && u.providerData.some((p) => p.providerId === 'password')
 
 async function applyUser(u) {
-  if (!u) { setState({ ready: true, user: null, profile: null, admin: false, unverified: null }); return }
+  if (!u) { setState({ ready: true, user: null, profile: null, admin: false, unverified: null, banned: '' }); return }
   writeLocal('account', { uid: u.uid })
   if (needsVerify(u)) { setState({ ready: true, user: null, profile: null, admin: false, unverified: { email: u.email } }); return }
   // confirmed after the last login: the security rules need a fresh ID token that says so
@@ -149,6 +149,10 @@ async function applyUser(u) {
 
 async function loadProfile() {
   const { F, db } = await sdk()
+  // a banned account can do nothing online: say why instead of failing everywhere
+  const ban = await F.getDoc(F.doc(db, 'bans', state.user.uid)).catch(() => null)
+  if (ban?.exists()) { setState({ banned: ban.data().reason || 'Blocked by Viborix', profile: null, admin: false }); return null }
+  if (state.banned) setState({ banned: '' })
   const s = await F.getDoc(F.doc(db, 'users', state.user.uid))
   const profile = s.exists() && !s.data().deleted ? { uid: state.user.uid, name: s.data().name, start: s.data().start,
     ...publicFields(s.data()), photo: !!s.data().photo } : null
@@ -1128,6 +1132,25 @@ export const matchLink = (id, r, c) => `${SITE}#/view/${id}/${r}/${c}`
 export const boardLink = (id) => `${SITE}#/live/${id}`
 
 /** Latest online tournaments of everybody (no account needed). */
+/** Viborix administrator: ban an account (it can no longer read or write anything online) or lift the ban. */
+export async function banAccount(uid, reason) {
+  const { F, db } = await sdk()
+  if (uid === state.user?.uid) throw new Error('You cannot ban yourself')
+  try { await F.setDoc(F.doc(db, 'bans', uid), { reason: String(reason || '').trim().slice(0, 200), by: state.user.uid, createdAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+export async function unbanAccount(uid) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'bans', uid)) } catch (e) { throw fail(e) }
+}
+/** Viborix administrator: all bans, { [uid]: { reason, createdAt } }. */
+export async function loadBans() {
+  const { F, db } = await sdk()
+  try {
+    const s = await F.getDocs(F.collection(db, 'bans'))
+    return Object.fromEntries(s.docs.map((d) => [d.id, { reason: d.data().reason || '', createdAt: d.data().createdAt?.toMillis?.() ?? null }]))
+  } catch (e) { throw fail(e) }
+}
+
 /** Viborix administrator: cancel a stuck online tournament (or ranked match). It disappears from the list and from the
  *  organisers' devices; rated matches already confirmed stay. */
 export async function cancelTournament(id) {

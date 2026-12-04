@@ -183,6 +183,26 @@ describe('app update', () => {
   })
 })
 
+describe('banned accounts', () => {
+  it('only an administrator bans; a banned account can no longer read or write, only see its own ban', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'admins', 'boss'), {}))
+    await signUp('b', 'Bob')
+    const ban = (by) => ({ reason: 'cheating', by, createdAt: serverTimestamp() })
+    await assertFails(setDoc(doc(db('a'), 'bans', 'b'), ban('a')))
+    await assertFails(setDoc(doc(db('boss'), 'bans', 'boss'), ban('boss')))
+    await assertSucceeds(setDoc(doc(db('a'), 'tournaments', 't1'), tour('a')))
+    await assertSucceeds(setDoc(doc(db('boss'), 'bans', 'a'), ban('boss')))
+    await assertSucceeds(getDoc(doc(db('a'), 'bans', 'a')))
+    await assertFails(getDoc(doc(db('b'), 'bans', 'a')))
+    await assertFails(getDoc(doc(db('a'), 'users', 'b')))
+    await assertFails(setDoc(doc(db('a'), 'tournaments', 't2'), tour('a')))
+    await assertFails(getDocs(collection(db('a'), 'bans')))
+    await assertSucceeds(getDocs(collection(db('boss'), 'bans')))
+    await assertSucceeds(deleteDoc(doc(db('boss'), 'bans', 'a')))
+    await assertSucceeds(setDoc(doc(db('a'), 'tournaments', 't2'), tour('a')))
+  })
+})
+
 describe('co-organisers', () => {
   const TOKEN = 'k'.repeat(24)
   const days = (n) => Timestamp.fromMillis(Date.now() + n * 86400000)
