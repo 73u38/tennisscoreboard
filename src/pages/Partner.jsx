@@ -3,35 +3,67 @@ import { closedSlots, setBookingStatus, setClosed, useAccount, watchVenueBooking
 import { FORMATS, FORMAT_IDS, STATUS, bookingCode, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
+import { Dashboard } from './Metrics.jsx'
 
 const statusText = (s) => (s === 'expired' ? 'Expired (not confirmed in time)' : STATUS[s])
+const TZ = { 7: 'WIB', 8: 'WITA', 9: 'WIT' }
+export const VENUE_TABS = [['bookings', 'Bookings'], ['schedule', 'Court hours'], ['metrics', 'Metrics & invoice'], ['venue', 'Venue']]
 
-/** Partner panel: the venue admin confirms bookings after payment, closes court hours and sees the monthly recap. */
-export default function Partner() {
+/** Venue panel (court admin): only the venues this account runs. Bookings, closed court hours, metrics and invoice, venue details.
+ *  A Viborix administrator can look in as well (read only), from the Admin panel. */
+export default function Partner({ query = {} }) {
   const me = useAccount()
   const uid = me.user?.uid
   const venues = useVenues().filter((v) => uid && (v.admins.includes(uid) || me.admin))
-  const [pick, setPick] = useState('')
-  const venue = venues.find((v) => v.id === pick) || venues[0]
+  const venue = venues.find((v) => v.id === query.venue) || venues.find((v) => v.admins.includes(uid)) || venues[0]
+  const tab = VENUE_TABS.some(([k]) => k === query.tab) ? query.tab : 'bookings'
+  const open = (patch) => () => { window.location.hash = `/partner?${new URLSearchParams({ venue: venue.id, tab, ...patch })}` }
   if (!uid) return <div className="panel"><a href="#/account"><b>Log in</b></a> with the account of the venue admin.</div>
-  if (!venue) return <div className="panel"><h2>Partner panel</h2><p className="muted">This account is not the admin of a partner venue. Ask Viborix to add you.</p></div>
+  if (!venue) return <div className="panel"><h2>Venue panel</h2><p className="muted">This account is not the admin of a partner venue. Ask Viborix to add you.</p></div>
+  const mine = venue.admins.includes(uid)
   return (
     <div className="ranked">
       <section className="mode-hero team-hero">
-        <h1>Partner panel</h1>
-        <p>Captains book Startomic matches here and pay you directly (WhatsApp, transfer or at the desk). Match the <b>booking code</b> with
-          the payment, then press <b>Confirm</b>. Unconfirmed bookings lapse after 12 hours, at the latest 3 hours before the start.</p>
+        <h1>Venue panel</h1>
+        <p><b>{venue.name}</b>{venue.city && ` · ${venue.city}`}{venue.exclusive && ' · exclusive Startomic venue'}{!venue.active && ' · inactive'}</p>
       </section>
+      {!mine && <div className="hint">You see this venue as Viborix administrator: read only. Only its venue admins confirm bookings and close court hours. <a href="#/admin?tab=venues">Admin panel</a></div>}
       {venues.length > 1 && (
-        <div className="chips">{venues.map((v) => <button key={v.id} className={v.id === venue.id ? 'active' : ''} onClick={() => setPick(v.id)}>{v.name}</button>)}</div>
+        <div className="chips">{venues.map((v) => <button key={v.id} className={v.id === venue.id ? 'active' : ''} onClick={open({ venue: v.id })}>{v.name}</button>)}</div>
       )}
-      <Bookings key={venue.id} venue={venue} />
-      <Closed key={`c${venue.id}`} venue={venue} />
+      <div className="tabs wrap-tabs">{VENUE_TABS.map(([k, label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={open({ tab: k })}>{label}</button>)}</div>
+      {tab === 'bookings' && <Bookings key={venue.id} venue={venue} canAct={mine} />}
+      {tab === 'schedule' && <Closed key={venue.id} venue={venue} canAct={mine} />}
+      {tab === 'metrics' && <Dashboard key={venue.id} venue={venue} />}
+      {tab === 'venue' && <VenueInfo venue={venue} />}
     </div>
   )
 }
 
-function Bookings({ venue }) {
+/** What players see of the venue; only Viborix changes it. */
+function VenueInfo({ venue: v }) {
+  const [accounts] = useShared('players', [])
+  const name = (id) => accounts.find((a) => a.id === id)?.name || '?'
+  return (
+    <div className="panel">
+      <h2>{v.name}</h2>
+      <table className="standings info-table"><tbody>
+        <tr><td>City</td><td>{v.city || '–'}{v.exclusive && ' (exclusive: the only Startomic venues in this city)'}</td></tr>
+        <tr><td>Address</td><td>{v.address || '–'}{v.maps && <> · <a href={v.maps} target="_blank" rel="noreferrer">Maps</a></>}</td></tr>
+        <tr><td>Courts</td><td>{v.courts}</td></tr>
+        <tr><td>Opening hours</td><td>{hourLabel(v.open)}-{hourLabel(v.close)} {TZ[v.tz] || ''}</td></tr>
+        <tr><td>Formats</td><td>{v.formats.map((k) => FORMATS[k]?.label).filter(Boolean).join(', ')}</td></tr>
+        <tr><td>Price note</td><td>{v.priceNote || '–'}</td></tr>
+        <tr><td>WhatsApp</td><td>{v.whatsapp || '–'}</td></tr>
+        <tr><td>Venue admins</td><td>{v.admins.map(name).join(', ') || '–'}</td></tr>
+        <tr><td>Status</td><td>{v.active ? 'Active: captains can book' : 'Inactive: not bookable'}</td></tr>
+      </tbody></table>
+      <p className="muted">To change these details or add a venue admin, contact the Viborix team.</p>
+    </div>
+  )
+}
+
+export function Bookings({ venue, canAct = true }) {
   const [month, setMonth] = useState(venueToday(venue.tz).slice(0, 7))
   const [list, setList] = useState(null)
   const [teams] = useShared('teams', [])
@@ -65,7 +97,7 @@ function Bookings({ venue }) {
         <span>{b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {f?.label} · court {b.courts.join(', ')}</span>
         <span className="muted">{team(b.team)} (captain {person(b.captain)}){b.opponent ? ` vs ${team(b.opponent)}` : ''}</span>
         <span className={`tag status-${s}`}>{statusText(s)}{b.reason ? `: ${b.reason}` : ''}</span>
-        <span className="row">
+        {canAct && <span className="row">
           {s === 'pending' && <button className="primary" disabled={!!busy} onClick={act(b, 'confirmed')}>Confirm (paid)</button>}
           {s === 'pending' && reject?.id !== b.id && <button disabled={!!busy} onClick={() => setReject({ id: b.id, text: '' })}>Reject</button>}
           {s === 'confirmed' && <button disabled={!!busy} onClick={act(b, 'done')}>Played</button>}
@@ -73,7 +105,7 @@ function Bookings({ venue }) {
           {s === 'confirmed' && <button className="link danger" disabled={!!busy} onClick={act(b, 'cancelled')}>Cancel</button>}
           {s === 'done' && <button className="link" disabled={!!busy} onClick={act(b, 'noshow')}>mark no-show</button>}
           {s === 'noshow' && <button className="link" disabled={!!busy} onClick={act(b, 'done')}>mark played</button>}
-        </span>
+        </span>}
         {reject?.id === b.id && (
           <span className="row">
             <input value={reject.text} maxLength={200} placeholder="Reason, e.g. not paid, court closed" onChange={(e) => setReject({ ...reject, text: e.target.value })} />
@@ -107,14 +139,14 @@ function Bookings({ venue }) {
             <tr><td><b>Total</b></td><td><b>{recap.total.matches}</b></td><td><b>{recap.total.players}</b></td><td><b>{recap.total.courtHours}</b></td></tr>
           </tbody>
         </table>
-        <p className="muted">Only bookings marked as played count. Weeks, unique players, the fee and CSV export: <a href="#/metrics">Pilot metrics</a>.</p>
+        <p className="muted">Only bookings marked as played count. Weeks, unique players, the fee and CSV export: <a href={`#/partner?venue=${venue.id}&tab=metrics`}>Metrics &amp; invoice</a>.</p>
       </div>
     </>
   )
 }
 
 /** Close court hours (event, maintenance): a closed hour cannot be booked. */
-function Closed({ venue }) {
+export function Closed({ venue, canAct = true }) {
   const [date, setDate] = useState(venueToday(venue.tz))
   const [closed, setClosedSet] = useState(null)
   const [err, setErr] = useState('')
@@ -126,20 +158,20 @@ function Closed({ venue }) {
   }
   const hours = Array.from({ length: venue.close - venue.open }, (_, i) => venue.open + i)
   return (
-    <details className="panel"><summary><b>Close court hours</b></summary>
-      <p className="muted">Tap an hour to close it (event, maintenance, own customers). Booked hours cannot be closed here.</p>
+    <div className="panel"><h2>Court hours</h2>
+      <p className="muted">Tap an hour to close it (event, maintenance, own customers): a closed hour cannot be booked. Booked hours cannot be closed here.</p>
       <label className="narrow">Date<input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
       {closed && (
         <table className="standings slots">
           <thead><tr><th>Hour</th>{Array.from({ length: venue.courts }, (_, c) => <th key={c}>Court {c + 1}</th>)}</tr></thead>
           <tbody>{hours.map((h) => (
             <tr key={h}><td>{hourLabel(h)}</td>{Array.from({ length: venue.courts }, (_, c) => (
-              <td key={c}><button className={`link ${closed.has(`${h}_${c + 1}`) ? 'danger' : ''}`} onClick={toggle(h, c + 1)}>{closed.has(`${h}_${c + 1}`) ? 'closed' : 'open'}</button></td>
+              <td key={c}><button className={`link ${closed.has(`${h}_${c + 1}`) ? 'danger' : ''}`} disabled={!canAct} onClick={toggle(h, c + 1)}>{closed.has(`${h}_${c + 1}`) ? 'closed' : 'open'}</button></td>
             ))}</tr>
           ))}</tbody>
         </table>
       )}
       {err && <div className="error">{err}</div>}
-    </details>
+    </div>
   )
 }

@@ -2,7 +2,7 @@
 // month), matches by format and the fee Viborix invoices the venue every month.
 //
 // Two sources, both already in the app:
-//  - bookings marked "Played" by the venue admin (Partner panel): the official count, the basis of the invoice;
+//  - bookings marked "Played" by the venue admin (Venue panel): the official count, the basis of the invoice;
 //  - team matches whose sets were uploaded (the Startomic monthly panel): who actually played, for unique players.
 
 import { FORMATS, FORMAT_IDS } from './booking.js'

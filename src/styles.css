@@ -663,3 +663,16 @@ td.warn { color: var(--orange); font-weight: 700; }
 .wall-grid { flex: 1; display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 2vh; padding: 2vh 2vw; align-content: center; }
 .wall-tile .scorebug { width: 100%; }
 .wall-tile { min-height: 28vh; }
+
+/* Admin panel and venue panel (2.21.0) */
+.wrap-tabs { flex-wrap: wrap; row-gap: 0; }
+.wrap-tabs button { flex: 0 0 auto; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+.admin-page .standings th, .admin-page .standings td { text-align: left; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.stat-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 12px; }
+.stat-tile b { font-size: 24px; line-height: 1.1; }
+.stat-tile span { font-size: 13px; color: var(--muted, #667); }
+.info-table td:first-child { color: var(--muted, #667); white-space: nowrap; width: 1%; }
+.info-table td { text-align: left; }
+.admin-links { margin: 8px 0; }
+.admin-page .t-item { flex-wrap: wrap; }

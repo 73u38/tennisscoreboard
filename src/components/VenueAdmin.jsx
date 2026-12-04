@@ -35,16 +35,17 @@ export default function VenueAdmin() {
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   return (
-    <details className="admin"><summary>Administrator: partner courts (Startomic)</summary>
-      <p className="muted">Startomic is only played at these venues. In a city with an exclusive venue only that venue can be booked; in other
-        cities every partner venue can. Venue admins confirm bookings in the Partner panel.</p>
+    <div className="panel">
+      <h2>Partner venues (Startomic)</h2>
+      <p className="muted">Startomic ranked matches are only played at these venues. In a city with an exclusive venue only that venue can be booked; in other
+        cities every partner venue can. Venue admins confirm bookings in the Venue panel.</p>
       {!f && (
         <>
           {venues.map((v) => (
             <div key={v.id} className="t-item">
               <b>{v.name}</b><span className="muted">{v.city} · {v.courts} courts · {v.open}:00-{v.close}:00 · admins: {v.admins.map((id) => byId[id]?.name || '?').join(', ') || 'none'}
                 {v.exclusive && ` · exclusive in ${v.city}`}{!v.active && ' · inactive'}</span>
-              <button className="link" onClick={() => setF({ ...EMPTY, ...v })}>edit</button>
+              <span className="row"><a href={`#/partner?venue=${v.id}`}>venue panel</a><button className="link" onClick={() => setF({ ...EMPTY, ...v })}>edit</button></span>
             </div>
           ))}
           <button onClick={() => setF({ ...EMPTY })}>+ Partner venue</button>
@@ -89,6 +90,6 @@ export default function VenueAdmin() {
         </div>
       )}
       {!f && err && <div className="error">{err}</div>}
-    </details>
+    </div>
   )
 }

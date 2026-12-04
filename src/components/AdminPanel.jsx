@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { backupOnline, clearPublicProfile, closeReport, openReports, resetOnline } from '../lib/cloud.js'
 import { REPORT_REASONS } from '../lib/social.js'
 
@@ -14,6 +14,7 @@ export function Reports() {
     try { await fn() } catch (e) { setMsg(e.message) } finally { setBusy(false) }
   }
   const load = run(async () => setList(await openReports()))
+  useEffect(() => { load() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   const close = (r, status) => run(async () => { await closeReport(r.id, status); setList((l) => l.filter((x) => x.id !== r.id)) })
   const clear = (r) => run(async () => {
     if (!window.confirm(`Remove the photo, city and text of ${r.name}?`)) return
@@ -22,10 +23,10 @@ export function Reports() {
     setList((l) => l.filter((x) => x.id !== r.id))
   })
   return (
-    <details className="admin" onToggle={(e) => e.currentTarget.open && list === null && load()}>
-      <summary>Administrator: reports{list ? ` (${list.length})` : ''}</summary>
-      <p className="muted">Players and teams reported in the app. Look at a report within 24 hours. A team name or an account is changed
-        or closed in the Firebase console.</p>
+    <div className="panel">
+      <h2>Open reports{list ? ` (${list.length})` : ''}</h2>
+      <p className="muted">Players and teams reported in the app. Look at a report within 24 hours. A team with an offensive name can be removed
+        under Teams; an account is closed in the Firebase console.</p>
       <button className="small" disabled={busy} onClick={load}>Refresh</button>
       {list && !list.length && <p className="muted">No open reports.</p>}
       {list?.map((r) => (
@@ -42,7 +43,7 @@ export function Reports() {
         </div>
       ))}
       {msg && <div className="error">{msg}</div>}
-    </details>
+    </div>
   )
 }
 
@@ -74,7 +75,7 @@ export default function AdminPanel() {
     setMsg('Online data has been reset.')
   })
   return (
-    <details className="admin"><summary className="danger">Administrator: reset after live testing</summary>
+    <details className="panel admin"><summary className="danger">Reset after live testing</summary>
       <p className="muted">Deletes every online tournament, rated match and live link. Accounts stay; ratings return to the starting level.</p>
       <div className="row"><button disabled={busy} onClick={save}>1. Download backup</button></div>
       <label className="check"><input type="checkbox" checked={players} onChange={(e) => setPlayers(e.target.checked)} /> Also delete all player profiles (everybody chooses name and level again)</label>
