@@ -5,6 +5,7 @@ import { useShared } from '../lib/store.js'
 import { planOf, usePremiumVisible } from '../lib/premium.js'
 import { PlanBadge } from './Premium.jsx'
 import { searchPlayers } from '../lib/social.js'
+import { playerCities } from '../lib/cities.js'
 import { Avatar } from './Profile.jsx'
 
 const signed = (v) => (v > 0 ? `▲ +${v.toFixed(2)}` : v < 0 ? `▼ ${v.toFixed(2)}` : '0.00')
@@ -52,7 +53,7 @@ export default function Players() {
                   const last = r.history[r.history.length - 1]
                   return (
                     <tr key={r.id}><td>{i + 1}</td>
-                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted">{levelName(r.rating)}</div></span></td>
+                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted">{levelName(r.rating)}{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' ? ` · ${byId.get(r.id).city}` : ''}</div></span></td>
                       <td><b className="lvl">{r.rating.toFixed(2)}</b></td><td className={last ? tone(last.change) : ''}>{last ? signed(last.change) : '–'}</td>
                       <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td></tr>
                   )
@@ -84,7 +85,10 @@ function FindPlayers({ players, ratings, viewer, blocked }) {
       <h2>Find players</h2>
       <div className="row">
         <label>Name<input type="search" value={q} placeholder="Search by name" autoComplete="off" onChange={(e) => setQ(e.target.value)} /></label>
-        <label>City<input type="search" value={city} placeholder="Any city" onChange={(e) => setCity(e.target.value)} /></label>
+        <label>City<select value={city} onChange={(e) => setCity(e.target.value)}>
+          <option value="">Any city</option>
+          {playerCities(players.filter((p) => p.id !== viewer)).map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
+        </select></label>
         <label>Level<select value={range} onChange={(e) => setRange(e.target.value)}>{LEVEL_RANGES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
       </div>
       {active && !found.length && <p className="muted">No player found. Private profiles do not appear in the search.</p>}

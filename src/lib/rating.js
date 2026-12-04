@@ -121,8 +121,8 @@ export const TEAM_FORMATS = [2, 3, 4, 6]
 /** Accepted when reading stored matches (2.12.0 allowed 3 … 10 a side); a roster holds up to TEAM_MAX accounts. */
 export const TEAM_MIN = 2
 export const TEAM_MAX = 10
-/** Most accounts in a new or changed roster (Sextet 6 + 2 substitutes). */
-export const ROSTER_MAX = 8
+/** Most accounts in a new or changed roster: 10 (a city brand may set fewer, Startomic 8 = Sextet 6 + 2 substitutes). */
+export const ROSTER_MAX = 10
 export const TEAM_FACTOR = 0.5
 const TEAM_K = [0.4, 0.35, 0.3, 0.25, 0.2]
 

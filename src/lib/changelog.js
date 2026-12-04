@@ -1,5 +1,13 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.23.0', date: '2026-12-04', title: 'Register your venue', changes: [
+    ['new', 'Owners and staff of padel venues register their venue in the app (Account → Register your venue) and become its venue admin; the venue can be booked once Viborix approves it'],
+    ['new', 'Admin panel: registrations waiting for approval, with Approve and Reject'],
+    ['better', 'Ranked play: choose the venue from the list of partner venues (or type another one) and the court'],
+    ['better', 'Ranked Team: a team now holds up to 10 players; a city brand can set a smaller limit (Startomic: 8)'],
+    ['better', 'City as a dropdown: in your profile (it also picks the city brand) and in Find players, which lists the cities with players; the ratings list shows the city'],
+    ['new', 'Match control: hide the overlay or delete the match, so the stream overlay is empty again'],
+  ] },
   { version: '2.22.0', date: '2026-12-04', title: 'City brands (beta)', changes: [
     ['new', 'Admin panel → Brands: Viborix administrators create city brands ("<name> powered by Viborix") with logo, colours, cities, formats, league and fee settings'],
     ['new', 'A brand can make a partner venue exclusive in its city and can be shown with its logo on the big screen of a tournament'],

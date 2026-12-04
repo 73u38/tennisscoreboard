@@ -161,6 +161,8 @@ export default function BrandAdmin() {
       <label className="narrow">Counted matches against the same team per month (0 = no limit)
         <input type="number" min={0} max={10} value={f.maxVsSameTeam} onChange={(e) => setF({ ...f, maxVsSameTeam: Number(e.target.value) })} /></label>
       {f.maxVsSameTeam > 0 && <p className="muted">Limit against the same team {LATER}</p>}
+      <label className="narrow">Most players in one team (2 to 10; without a brand: 10)
+        <input type="number" min={2} max={10} value={f.rosterMax} onChange={(e) => setF({ ...f, rosterMax: Number(e.target.value) })} /></label>
 
       <h3>Who pays Viborix</h3>
       <label>Model<select value={f.billing.type} onChange={sub('billing', 'type')}>{BILLING.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>

@@ -158,8 +158,8 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
     }
 
-    // Ranked Team: the captain (owner) keeps the name and the roster (1 to 8 accounts, the captain included; teams from
-    // before 2.17.0 may still hold 10 until the captain makes it smaller).
+    // Ranked Team: the captain (owner) keeps the name and the roster (1 to 10 accounts, the captain included; a city brand
+    // such as Startomic may allow fewer, checked by the app).
     // A player can only leave; the starting team rating is fixed when the team is created.
     function validTeam(d) {
       return d.keys().hasOnly(['owner', 'name', 'members', 'start', 'deleted', 'createdAt', 'updatedAt'])
@@ -171,10 +171,9 @@ service cloud.firestore {
     match /teams/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validTeam(request.resource.data)
-        && request.resource.data.members.size() <= 8 && request.resource.data.deleted == false && request.resource.data.createdAt == request.time;
+        && request.resource.data.deleted == false && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && validTeam(request.resource.data)
-        && (request.resource.data.members.size() <= 8 || request.resource.data.members.size() < resource.data.members.size())
-        && request.resource.data.owner == resource.data.owner && request.resource.data.start == resource.data.start
+                && request.resource.data.owner == resource.data.owner && request.resource.data.start == resource.data.start
         && request.resource.data.createdAt == resource.data.createdAt
         && (resource.data.owner == request.auth.uid
           || request.auth.uid in resource.data.members && !(request.auth.uid in request.resource.data.members)
@@ -335,8 +334,9 @@ service cloud.firestore {
 
     // A partner venue: only Viborix administrators add and change it. Anybody can see the partner list.
     function validVenue(d) {
-      return d.keys().hasOnly(['name', 'city', 'address', 'maps', 'whatsapp', 'courts', 'open', 'close', 'tz', 'formats', 'priceNote', 'admins', 'active', 'exclusive', 'updatedAt'])
-        && d.get('exclusive', false) is bool
+      return d.keys().hasOnly(['name', 'city', 'address', 'maps', 'whatsapp', 'courts', 'open', 'close', 'tz', 'formats', 'priceNote', 'admins', 'active', 'exclusive', 'pending', 'requestedBy', 'updatedAt'])
+        && d.get('exclusive', false) is bool && d.get('pending', false) is bool
+        && d.get('requestedBy', '') is string && d.get('requestedBy', '').size() <= 128
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 60 && d.city is string && d.city.size() <= 40
         && d.address is string && d.address.size() <= 200 && d.maps is string && d.maps.size() <= 300
         && d.whatsapp is string && d.whatsapp.size() <= 20 && d.priceNote is string && d.priceNote.size() <= 300
@@ -345,16 +345,26 @@ service cloud.firestore {
         && d.formats is list && d.formats.toSet().difference(formats().keys().toSet()).size() == 0
         && d.admins is list && d.admins.size() <= 10 && d.active is bool && d.updatedAt == request.time;
     }
+    // "Register your venue": a signed-in owner or staff member asks to become a partner. The request is an inactive, non-exclusive
+    // venue marked pending, with only the requester as venue admin; a Viborix administrator approves (active) or rejects (delete) it.
+    function venueRequest(d) {
+      return validVenue(d) && d.get('pending', false) == true && d.active == false && d.get('exclusive', false) == false
+        && d.admins == [request.auth.uid] && d.get('requestedBy', '') == request.auth.uid;
+    }
+    function ownRequest() {
+      return signedIn() && resource.data.get('pending', false) == true && resource.data.get('requestedBy', '') == request.auth.uid;
+    }
     match /venues/{id} {
       allow read: if true;
-      allow create, update: if isAdmin() && validVenue(request.resource.data);
-      allow delete: if isAdmin();
+      allow create: if (isAdmin() && validVenue(request.resource.data)) || (signedIn() && venueRequest(request.resource.data));
+      allow update: if (isAdmin() && validVenue(request.resource.data)) || (ownRequest() && venueRequest(request.resource.data));
+      allow delete: if isAdmin() || ownRequest();
     }
     // City brands ("<name> powered by Viborix"): logo, colours, cities, formats and rules of a brand. Public, so the app can
     // show the brand before login; only Viborix administrators write. The logo is a small image data URL.
     function validBrand(d) {
       return d.keys().hasOnly(['name', 'tagline', 'poweredBy', 'logo', 'colors', 'cities', 'formats', 'status', 'tournaments', 'league',
-          'bookingRequired', 'confirmBy', 'maxVsSameTeam', 'billing', 'updatedAt'])
+          'bookingRequired', 'confirmBy', 'maxVsSameTeam', 'rosterMax', 'billing', 'updatedAt'])
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 40
         && d.get('tagline', '') is string && d.get('tagline', '').size() <= 80
         && d.get('logo', '') is string && d.get('logo', '').size() <= 150000

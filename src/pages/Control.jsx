@@ -41,7 +41,7 @@ export default function Control({ query }) {
   const start = () => {
     const { names, ...config } = setup
     setState({ match: newMatch(config, names), history: [], theme: state?.theme || (config.sport === 'padel' ? 'padel' : 'grass'),
-      title: state?.title || '' })
+      title: state?.title || '', hidden: false })
   }
   const score = (p) => {
     tap()
@@ -50,6 +50,11 @@ export default function Control({ query }) {
   }
   const undo = () => setState((s) => (s && s.history.length ? { ...s, match: s.history[s.history.length - 1], history: s.history.slice(0, -1) } : s))
   const patch = (p) => setState((s) => ({ ...s, ...p }))
+  // remove the match from this board: the overlay (OBS) becomes empty and transparent again
+  const clear = () => {
+    if (match.winner === null && match.pointsPlayed > 0 && !window.confirm('Delete this match? The score is not finished.')) return
+    setState((s) => ({ match: null, history: [], theme: s?.theme, title: s?.title || '' })); setCard(null); setLink(null)
+  }
 
   useEffect(() => {
     const k = (e) => {
@@ -94,6 +99,11 @@ export default function Control({ query }) {
               </select>
             </label>
             <label>Title (optional)<input value={state.title} onChange={(e) => patch({ title: e.target.value })} placeholder="Club final · Court 1" /></label>
+          </div>
+          <div className="row">
+            <button onClick={() => patch({ hidden: !state.hidden })}>{state.hidden ? '👁 Show overlay' : '🙈 Hide overlay'}</button>
+            <button className="danger" onClick={clear}>🗑 Delete match &amp; overlay</button>
+            {state.hidden && <span className="muted">The overlay is hidden on the stream.</span>}
           </div>
           {!isNative && <div className="row">
             <input readOnly value={overlayUrl} onFocus={(e) => e.target.select()} />
