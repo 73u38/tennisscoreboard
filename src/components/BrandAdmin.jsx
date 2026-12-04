@@ -172,14 +172,14 @@ export default function BrandAdmin() {
         <label className="narrow">Points for a loss<input type="number" min={0} max={10} value={f.league.pointsLoss} onChange={sub('league', 'pointsLoss', true)} /></label>
         <label className="narrow">Season<select value={f.league.season} onChange={sub('league', 'season')}>{SEASONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       </div>
-      <p className="muted">League points and seasons {LATER}</p>
+      <p className="muted">The league table per season appears on the Ranked Team page of this brand's players (team matches at its venues).</p>
 
       <h3>Matches</h3>
       <label className="check"><input type="checkbox" checked={f.bookingRequired} onChange={set('bookingRequired')} /> Booking through the app required, the venue admin confirms (as in Surabaya today)</label>
       {!f.bookingRequired && <p className="muted">Without booking: captains pick a venue and both captains confirm the score {LATER}</p>}
       <label className="narrow">Counted matches against the same team per month (0 = no limit)
         <input type="number" min={0} max={10} value={f.maxVsSameTeam} onChange={(e) => setF({ ...f, maxVsSameTeam: Number(e.target.value) })} /></label>
-      {f.maxVsSameTeam > 0 && <p className="muted">Limit against the same team {LATER}</p>}
+      {f.maxVsSameTeam > 0 && <p className="muted">In the league table only the first {f.maxVsSameTeam} match{f.maxVsSameTeam === 1 ? '' : 'es'} between the same two teams in a month count (team ratings count every match).</p>}
       <label className="narrow">Most players in one team (2 to 10; without a brand: 10)
         <input type="number" min={2} max={10} value={f.rosterMax} onChange={(e) => setF({ ...f, rosterMax: Number(e.target.value) })} /></label>
 

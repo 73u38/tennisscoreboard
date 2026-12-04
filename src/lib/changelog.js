@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.27.0', date: '2026-12-04', title: 'Brand league', changes: [
+    ['new', 'League table of your city brand on the Ranked Team page: points for a win and a loss per month, quarter or year, set by the brand'],
+    ['new', 'A brand can count only the first matches between the same two teams in a month for its league'],
+  ] },
   { version: '2.26.0', date: '2026-12-04', title: 'Ban accounts', changes: [
     ['new', 'Admin panel → Players: Viborix administrators can ban an account (it can no longer read or change anything online) and lift the ban; the player sees why'],
     ['better', 'Cancelling a stuck online tournament moved to Admin panel → Tournaments; public pages no longer show admin buttons'],

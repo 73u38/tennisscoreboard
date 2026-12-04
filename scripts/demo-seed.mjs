@@ -85,7 +85,8 @@ function teamMatch(g, i) {
   const lb = b.members.filter((x) => !la.includes(x)).slice(0, g.n)
   const profiles = Object.fromEntries([...la, ...lb].map((x) => [nameOf[x], x]))
   let t = newTeamMatch({ teamA: a, teamB: b, lineupA: la.map((x) => nameOf[x]), lineupB: lb.map((x) => nameOf[x]), profiles,
-    venue: venues.find((v) => v.id === g.venue).name, date: g.date, time: `${String(g.hour).padStart(2, '0')}:00` })
+    venue: venues.find((v) => v.id === g.venue).name, date: g.date, time: `${String(g.hour).padStart(2, '0')}:00`,
+    brand: venues.find((v) => v.id === g.venue).city === 'Surabaya' ? 'startomic' : '' })
   t = { ...t, id: `demo-match-${i + 1}`, owner: a.owner, createdAt: `${g.date}T0${i}:00:00.000Z` }
   let k = i * 5
   t.rounds.forEach((r, ri) => r.matches.forEach((_, ci) => { t = setSets(t, ri, ci, [SCORES[k++ % SCORES.length]]) }))
