@@ -1,0 +1,45 @@
+name: Publish Firestore security rules
+
+# Publishes firestore.rules to the Firebase project viborix-9a6c6 when it changes on main (or by hand).
+# Runs the rules tests against the emulator first; nothing is published when they fail.
+# Uses the repository secret FIREBASE_SERVICE_ACCOUNT (the same key as the hosting deploy). That service account needs,
+# once, the roles "Firebase Rules Admin" and "Service Usage Consumer" in Google Cloud IAM. Without the key the job skips.
+on:
+  push:
+    branches: [main]
+    paths: [firestore.rules, .github/workflows/firestore-rules.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - name: Rules tests (emulator)
+        run: npm run test:rules
+      - name: No Firebase key yet
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT is not set; the rules were tested but not published."
+      - name: Publish rules
+        if: env.HAS_KEY == 'true'
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$KEY" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx firebase deploy --only firestore:rules --project viborix-9a6c6 --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
