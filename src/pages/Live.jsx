@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { cancelTournament, publicTournaments, useAccount } from '../lib/cloud.js'
+import { publicTournaments } from '../lib/cloud.js'
 import { roundComplete } from '../lib/padel.js'
 
 /** Online tournaments of everybody, readable without an account. */
@@ -7,13 +7,6 @@ export default function Live() {
   const [list, setList] = useState(null)
   const [q, setQ] = useState('')
   const [err, setErr] = useState('')
-  const me = useAccount()
-  const cancel = (t) => async (e) => {
-    e.preventDefault()
-    if (!window.confirm(`Cancel "${t.name}"? It disappears for everybody, also from the organisers' devices. Confirmed rated matches stay.`)) return
-    setErr('')
-    try { await cancelTournament(t.id); setList((l) => l.filter((x) => x.id !== t.id)) } catch (x) { setErr(x.message) }
-  }
   const load = () => { setErr(''); publicTournaments().then(setList, (e) => setErr(e.message)) }
   useEffect(load, [])
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
@@ -33,7 +26,6 @@ export default function Live() {
               <h2>{t.name} {t.finished ? <span className="muted">🏁 finished</span> : live && <span className="live">LIVE</span>}</h2>
               <p>{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {t.players.length} players · {done}/{t.plannedRounds} rounds{t.rated ? ' · rated' : ''}</p>
               <p className="muted">{new Date(t.updated).toLocaleString()}</p>
-              {me.admin && <button className="link danger" onClick={cancel(t)}>Cancel tournament (admin)</button>}
             </a>
           )
         })}

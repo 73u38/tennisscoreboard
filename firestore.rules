@@ -4,9 +4,11 @@ rules_version = '2';
 // (Google confirms it; an e-mail / password account only after the link in the confirmation e-mail was opened).
 service cloud.firestore {
   match /databases/{database}/documents {
+    // a banned account (bans/{uid}, set by a Viborix administrator) counts as signed out everywhere
     function signedIn() {
       return request.auth != null
-        && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider != 'password');
+        && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider != 'password')
+        && !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
     }
     function me(uid) { return signedIn() && request.auth.uid == uid; }
     function path(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
@@ -16,6 +18,14 @@ service cloud.firestore {
     match /admins/{uid} {
       allow get: if me(uid);
       allow list, write: if false;
+    }
+    // Banned accounts: the owner may read his own ban (the app shows why); only administrators list, ban and lift a ban.
+    match /bans/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin() && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['reason', 'by', 'createdAt']) && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 200 && request.resource.data.by == request.auth.uid && request.resource.data.createdAt == request.time;
     }
     // epoch: increased by a reset, tells every device to forget the old online data
     match /meta/{id} {
@@ -203,7 +213,7 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
     function bookingOf(d) { return get(path('bookings', d.booking)).data; }
-    function sizeOf(f) { return { 'duo': 2, 'trio': 3, 'quatro': 4, 'sextet': 6 }[f]; }
+    function sizeOf(f) { return { 'duo': 2, 'trio': 3, 'quatro': 4, 'sextet': 6, 'n5': 5, 'n7': 7, 'n8': 8, 'n9': 9, 'n10': 10 }[f]; }
     function inTime(o) { return request.time < o.updatedAt + duration.value(48, 'h'); }
     function lineupDoc(cid, side) { return get(/databases/$(database)/documents/challenges/$(cid)/lineups/$(side)).data; }
     match /challenges/{id} {
@@ -272,7 +282,9 @@ service cloud.firestore {
           && (request.resource.data.locked == false
             || picked(side, request.resource.data.players, 0) && picked(side, request.resource.data.players, 1)
               && picked(side, request.resource.data.players, 2) && picked(side, request.resource.data.players, 3)
-              && picked(side, request.resource.data.players, 4) && picked(side, request.resource.data.players, 5));
+              && picked(side, request.resource.data.players, 4) && picked(side, request.resource.data.players, 5)
+              && picked(side, request.resource.data.players, 6) && picked(side, request.resource.data.players, 7)
+              && picked(side, request.resource.data.players, 8) && picked(side, request.resource.data.players, 9));
       }
       // A player's own "I play" for one side of this challenge (one document per player, so never for both sides).
       // His captain may look; a missing one reads as missing, somebody else's is hidden.
