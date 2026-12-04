@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
 import { FORMATS, FORMAT_IDS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
-import { FORMAT_NAMES, MODE_NAME, formatName } from '../lib/brand.js'
+import { FORMAT_NAMES, formatName } from '../lib/brand.js'
+import { useBrands, useModeName } from '../lib/brands.js'
+import { venueFormats, visibleBrands } from '../lib/brandRules.js'
 import { ROSTER_MAX, TEAM_FORMATS, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { teamStatus } from '../lib/team.js'
 import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
@@ -14,6 +16,7 @@ const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 /** Startomic: teams of up to 10 accounts (an account may be in several teams) play Duo, Trio, Quatro or Sextet with the
  *  official FIP rules; a team rating per format plus the players' own levels. */
 export default function RankedTeam() {
+  const MODE_NAME = useModeName()
   const [list, setList] = useShared('tournaments', [])
   const [accounts] = useShared('players', [])
   const [history] = useShared('matches', [])
@@ -128,6 +131,7 @@ export default function RankedTeam() {
 
 /** How often the team mode was used per month: team matches, player places, by court, team and player. */
 function Usage({ history, teams, byId }) {
+  const MODE_NAME = useModeName()
   const usage = teamUsage(history)
   const [month, setMonth] = useState('')
   const u = usage.find((x) => x.month === month) || usage[0]
@@ -283,7 +287,9 @@ function BookCourt({ mineList, teams, venues }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(null)
   const [again, setAgain] = useState(0)
-  const offered = active.filter((v) => v.formats.includes(f.format))
+  const me = useAccount()
+  const shown = visibleBrands(useBrands(), me.admin)
+  const offered = active.filter((v) => venueFormats(v, shown).includes(f.format))
   const venue = offered.find((v) => v.id === f.venue) || offered[0]
   const date = f.date || (venue ? venueToday(venue.tz) : '')
   const fmt = FORMATS[f.format]

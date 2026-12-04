@@ -30,7 +30,7 @@ export default function Metrics() {
     <div className="ranked">
       <section className="mode-hero team-hero">
         <h1>Pilot metrics</h1>
-        <p>Startomic at <b>{venue.name}</b>: matches per week, unique players, players who come back, formats and the monthly fee
+        <p>Ranked Team at <b>{venue.name}</b>: matches per week, unique players, players who come back, formats and the monthly fee
           ({rp(FEE_PER_PLAYER)} per player, both teams count).</p>
       </section>
       {venues.length > 1 && (

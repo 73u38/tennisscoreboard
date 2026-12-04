@@ -5,6 +5,8 @@ import { PRESETS } from '../lib/scoring.js'
 import { useShared } from '../lib/store.js'
 import RulesForm from './RulesForm.jsx'
 import { useCan, usePremiumVisible } from '../lib/premium.js'
+import { useAccount } from '../lib/cloud.js'
+import { useBrands } from '../lib/brands.js'
 
 /** Edit a tournament, before or while it is played. */
 export default function TournamentSettings({ t, onSave, onClose }) {
@@ -19,6 +21,9 @@ export default function TournamentSettings({ t, onSave, onClose }) {
   const [err, setErr] = useState('')
   const [sponsor, setSponsor] = useState(() => ({ name: t.sponsor?.name || '', logo: t.sponsor?.logo || '' }))
   const club = useCan('sponsor')
+  const me = useAccount()
+  const brands = useBrands().filter((b) => b.tournaments && b.status !== 'draft')
+  const [brand, setBrand] = useState(t.brand || '')
   const premium = usePremiumVisible()
   const [accounts] = useShared('players', [])
   const pool = accounts.filter((a) => !a.deleted && (t.owner ? a.online : !a.online))
@@ -43,6 +48,8 @@ export default function TournamentSettings({ t, onSave, onClose }) {
         if (sponsor.name.trim() || sponsor.logo.trim()) next.sponsor = { name: sponsor.name.trim().slice(0, 40), logo: sponsor.logo.trim().slice(0, 300) }
         else delete next.sponsor
       }
+      // city brand on the big screen: chosen by Viborix administrators only
+      if (me.admin) { if (brand) next.brand = brand; else delete next.brand }
       onSave(next); onClose()
     } catch (e) { setErr(e.message) }
   }
@@ -103,6 +110,13 @@ export default function TournamentSettings({ t, onSave, onClose }) {
             <label>Sponsor logo (https link)<input value={sponsor.logo} onChange={(e) => setSponsor({ ...sponsor, logo: e.target.value })} /></label>
           </div>
         ) : premium && <p className="muted">Sponsor logo on the big screen: <a href="#/premium">Viborix Club</a></p>}
+        {me.admin && (
+          <label>City brand on the big screen (Viborix administrators)
+            <select value={brand} onChange={(e) => setBrand(e.target.value)}>
+              <option value="">None: Viborix</option>
+              {brands.map((b) => <option key={b.id} value={b.id}>{b.name}{b.status === 'beta' ? ' (beta)' : ''}</option>)}
+            </select></label>
+        )}
         {err && <div className="error">{err}</div>}
         <div className="row"><button className="primary" onClick={save}>Save settings</button><button onClick={onClose}>Cancel</button></div>
       </div>

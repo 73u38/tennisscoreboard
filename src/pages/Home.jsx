@@ -1,9 +1,10 @@
-import { MODE_NAME } from '../lib/brand.js'
+import { useModeName } from '../lib/brands.js'
 import { VERSION } from '../lib/changelog.js'
 import { isNative } from '../lib/native.js'
 import { readLocal } from '../lib/store.js'
 
 export default function Home() {
+  const MODE_NAME = useModeName()
   return (
     <div className="home">
       <section className="hero">

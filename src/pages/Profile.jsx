@@ -222,7 +222,7 @@ export function Player({ id, mine }) {
 
       {myTeams.length > 0 && (
         <section className="pf-section">
-          <h2>Startomic teams</h2>
+          <h2>Ranked Team teams</h2>
           <div className="pf-teams-list">
             {myTeams.map((t) => (
               <a key={t.id} href="#/team" className="pf-team"><b>{t.name}</b>

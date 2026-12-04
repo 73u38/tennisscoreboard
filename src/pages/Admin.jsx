@@ -7,11 +7,12 @@ import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import AdminPanel, { Reports } from '../components/AdminPanel.jsx'
 import VenueAdmin from '../components/VenueAdmin.jsx'
+import BrandAdmin from '../components/BrandAdmin.jsx'
 import { Bookings } from './Partner.jsx'
 import { Dashboard } from './Metrics.jsx'
 import { PlanBadge } from './Premium.jsx'
 
-export const ADMIN_TABS = [['overview', 'Overview'], ['venues', 'Venues'], ['bookings', 'Bookings'], ['teams', 'Teams'],
+export const ADMIN_TABS = [['overview', 'Overview'], ['venues', 'Venues'], ['brands', 'Brands'], ['bookings', 'Bookings'], ['teams', 'Teams'],
   ['players', 'Players'], ['reports', 'Reports'], ['metrics', 'Metrics'], ['system', 'System']]
 const rp = (n) => `Rp${n.toLocaleString('id-ID')}`
 const match = (text, q) => !q || String(text || '').toLowerCase().includes(q.trim().toLowerCase())
@@ -28,11 +29,12 @@ export default function Admin({ query = {} }) {
     <div className="ranked admin-page">
       <section className="mode-hero team-hero">
         <h1>Admin panel</h1>
-        <p>Everything Viborix runs: partner venues and exclusive cities, Startomic bookings, teams, players, reports, pilot metrics and test tools.</p>
+        <p>Everything Viborix runs: partner venues, city brands and exclusive cities, Ranked Team bookings, teams, players, reports, pilot metrics and test tools.</p>
       </section>
       <div className="tabs wrap-tabs">{ADMIN_TABS.map(([k, label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={open(k)}>{label}</button>)}</div>
       {tab === 'overview' && <Overview open={open} />}
       {tab === 'venues' && <VenueAdmin />}
+      {tab === 'brands' && <BrandAdmin />}
       {tab === 'bookings' && <PerVenue query={query} render={(v) => <Bookings key={v.id} venue={v} canAct={v.admins.includes(me.user.uid)} />}
         note="Read only, unless you are also an admin of this venue: the venue admin confirms payments and marks matches as played." />}
       {tab === 'teams' && <Teams />}
@@ -92,12 +94,12 @@ function Overview({ open }) {
         <div className="stat-grid">
           {tile(bookings ? pending.length : '…', 'Bookings waiting for the venue', 'bookings')}
           {tile(bookings ? upcoming.length : '…', 'Confirmed, still to play', 'bookings')}
-          {tile(bookings ? played.matches : '…', 'Startomic matches played', 'metrics')}
+          {tile(bookings ? played.matches : '…', 'Ranked Team matches played', 'metrics')}
           {tile(bookings ? rp(played.players * FEE_PER_PLAYER) : '…', 'Fee so far (all venues)', 'metrics')}
           {tile(reports ?? '…', 'Open reports', 'reports')}
           {tile(venues.filter((v) => v.active).length, 'Active partner venues', 'venues')}
           {tile(people.length, 'Player accounts', 'players')}
-          {tile(teams.filter((t) => !t.deleted).length, 'Startomic teams', 'teams')}
+          {tile(teams.filter((t) => !t.deleted).length, 'Ranked Team teams', 'teams')}
         </div>
         {err && <div className="error">{err}</div>}
       </div>
@@ -111,7 +113,7 @@ function Overview({ open }) {
         {bookings && !pending.length && !loose.length && !reports && <p className="muted">Nothing waiting.</p>}
       </div>
       <div className="panel">
-        <h2>Startomic cities</h2>
+        <h2>Ranked Team cities</h2>
         <p className="muted">Ranked team matches only run at partner venues. In an exclusive city only the exclusive venue takes bookings.</p>
         <table className="standings"><thead><tr><th>City</th><th>Venues</th><th>Rule</th></tr></thead>
           <tbody>{[...new Set(venues.filter((v) => v.active).map((v) => v.city || '–'))].sort().map((c) => (
