@@ -121,7 +121,9 @@ service cloud.firestore {
       // the owner and the co-organisers he invited; the owner never changes. A finished tournament is locked:
       // only the owner can change it (open it again).
       allow update: if organiser(id, resource.data.owner) && validTournament(request.resource.data, resource.data.owner)
-        && (resource.data.get('finished', false) == false || resource.data.owner == request.auth.uid);
+        && (resource.data.get('finished', false) == false || resource.data.owner == request.auth.uid)
+        // a Viborix administrator cancels a stuck tournament: it is marked deleted and leaves every device at the next sync
+        || isAdmin() && request.resource.data.deleted == true && validTournament(request.resource.data, resource.data.owner);
       allow delete: if isAdmin();
     }
     function organiser(tid, owner) {
@@ -371,6 +373,13 @@ service cloud.firestore {
         && d.status in ['draft', 'beta', 'live'] && d.cities is list && d.cities.size() <= 50
         && d.formats is list && d.formats.size() >= 1 && d.formats.hasOnly(['duo', 'trio', 'quatro', 'sextet'])
         && d.colors is map && d.league is map && d.billing is map && d.updatedAt == request.time;
+    }
+    // App settings, read by every app: config/app = { latest: newest Android version in the Play Store, notes } (Admin → System).
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin() && id == 'app' && request.resource.data.keys().hasOnly(['latest', 'notes', 'updatedAt'])
+        && request.resource.data.latest is string && request.resource.data.latest.matches('[0-9]+[.][0-9]+[.][0-9]+')
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 300 && request.resource.data.updatedAt == request.time;
     }
     match /brands/{id} {
       allow read: if true;

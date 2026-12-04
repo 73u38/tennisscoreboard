@@ -334,8 +334,11 @@ async function upload(id) {
   }
   // another organiser may have changed it meanwhile: keep the newest settings and, court by court, the newest score
   let t = local
+  let gone = false
   await F.runTransaction(db, async (tx) => {
     const s = await tx.get(ref)
+    // deleted online (by the owner on another device, or cancelled by a Viborix administrator): never bring it back
+    if (s.exists() && s.data().deleted) { gone = true; return }
     const remote = s.exists() && !s.data().deleted ? parseTournament(id, s.data()) : null
     t = mergeTournament(local, remote)
     // finished online: only the owner may still write (to open it again); the others take the online version
@@ -344,6 +347,11 @@ async function upload(id) {
     tx.set(ref, { owner: t.owner, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared,
       ...(t.finished ? { finished: true } : {}), updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
   })
+  if (gone) {
+    removeLocal(`tournament:${id}`)
+    writeLocal('tournaments', readLocal('tournaments', []).filter((x) => x.id !== id))
+    return
+  }
   if (JSON.stringify(t) !== JSON.stringify(local) && JSON.stringify(readLocal(`tournament:${id}`)) === JSON.stringify(local)) writeLocal(`tournament:${id}`, t)
   const s = await F.getDoc(ref)
   writeLocal('cloud.stamps', { ...readLocal('cloud.stamps', {}), [id]: s.data().updatedAt.toMillis() })
@@ -886,6 +894,18 @@ export async function dropVenueRequest(id) {
 /** Viborix administrator: approve a pending venue; it becomes an active partner with the requester as venue admin. */
 export const approveVenue = (v) => saveVenue({ ...v, pending: false, active: true })
 
+/** App settings (config/app): { latest, notes } or null. Public, no account needed. */
+export async function watchAppConfig(cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'config', 'app'), (s) => cb(s.exists() ? { latest: String(s.data().latest || ''), notes: String(s.data().notes || '') } : null), () => cb(null))
+}
+
+/** Viborix administrator: tell the Android apps that this version is in the Play Store (they show the update screen). */
+export async function announceUpdate(latest, notes = '') {
+  const { F, db } = await sdk()
+  try { await F.setDoc(F.doc(db, 'config', 'app'), { latest, notes: String(notes).trim().slice(0, 300), updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+
 /** Live list of city brands ("<name> powered by Viborix"); public, no account needed. cb(brands) */
 export async function watchBrands(cb) {
   const { F, db } = await sdk()
@@ -1108,6 +1128,20 @@ export const matchLink = (id, r, c) => `${SITE}#/view/${id}/${r}/${c}`
 export const boardLink = (id) => `${SITE}#/live/${id}`
 
 /** Latest online tournaments of everybody (no account needed). */
+/** Viborix administrator: cancel a stuck online tournament (or ranked match). It disappears from the list and from the
+ *  organisers' devices; rated matches already confirmed stay. */
+export async function cancelTournament(id) {
+  const { F, db } = await sdk()
+  const ref = F.doc(db, 'tournaments', id)
+  try {
+    const s = await F.getDoc(ref)
+    if (!s.exists()) return
+    const d = s.data()
+    await F.setDoc(ref, { owner: d.owner, name: String(d.name || '').slice(0, 100), members: [...(d.members || [])], deleted: true, shared: false,
+      updatedAt: F.serverTimestamp(), json: '{}' })
+  } catch (e) { throw fail(e) }
+}
+
 export async function publicTournaments() {
   const { F, db } = await sdk()
   try {

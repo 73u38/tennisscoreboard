@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.24.0', date: '2026-12-04', title: 'Update screen', changes: [
+    ['new', 'When a newer version is available the app shows it at once, with a button straight to Google Play (the website reloads to the new version)'],
+    ['new', 'After an update the app shows what is new in this version'],
+    ['new', 'Viborix administrators can cancel a stuck online tournament or ranked match from the list of online tournaments'],
+  ] },
   { version: '2.23.0', date: '2026-12-04', title: 'Register your venue', changes: [
     ['new', 'Owners and staff of padel venues register their venue in the app (Account → Register your venue) and become its venue admin; the venue can be booked once Viborix approves it'],
     ['new', 'Admin panel: registrations waiting for approval, with Approve and Reject'],
