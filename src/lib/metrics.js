@@ -5,7 +5,7 @@
 //  - bookings marked "Played" by the venue admin (Venue panel): the official count, the basis of the invoice;
 //  - team matches whose sets were uploaded (the Startomic monthly panel): who actually played, for unique players.
 
-import { FORMATS, FORMAT_IDS } from './booking.js'
+import { FORMATS, usedFormats } from './booking.js'
 
 /** Rp per player per played match; both teams count (Duo 4 players = Rp10.000 … Sextet 12 = Rp30.000). */
 export const FEE_PER_PLAYER = 2500
@@ -67,7 +67,8 @@ export function pilotMetrics({ bookings, matches = [], venueName = '', months })
   const played = bookings.filter((b) => b.status === 'done' && FORMATS[b.format] && inRange.has(b.month))
     .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)
   const people = venuePlayers(matches, venueName)
-  const zero = () => Object.fromEntries(FORMAT_IDS.map((k) => [k, 0]))
+  const formats = usedFormats(played)
+  const zero = () => Object.fromEntries(formats.map((k) => [k, 0]))
 
   const rows = months.map((month) => {
     const list = played.filter((b) => b.month === month)
@@ -93,10 +94,10 @@ export function pilotMetrics({ bookings, matches = [], venueName = '', months })
 
   const all = new Set(months.flatMap((mo) => Object.keys(people[mo]?.byPlayer || {})))
   const byFormat = zero()
-  for (const r of rows) for (const k of FORMAT_IDS) byFormat[k] += r.byFormat[k]
+  for (const r of rows) for (const k of formats) byFormat[k] += r.byFormat[k]
   const total = { matches: played.length, byFormat, players: rows.reduce((s, r) => s + r.players, 0), fee: rows.reduce((s, r) => s + r.fee, 0),
     teamMatches: rows.reduce((s, r) => s + r.teamMatches, 0), uniquePlayers: all.size }
-  return { rows, weeks, played, total }
+  return { rows, weeks, played, total, formats }
 }
 
 // ---------------------------------------------------------------- CSV
@@ -109,6 +110,7 @@ export const toCsv = (rows) => `﻿${rows.map((r) => r.map(cell).join(',')).join
 
 /** One row per month: the invoice summary. */
 export function monthlyCsv(m, venueName) {
+  const FORMAT_IDS = m.formats
   const head = ['Venue', 'Month', 'Matches played', ...FORMAT_IDS.map((k) => FORMATS[k].label), 'Players billed', 'Fee per player (Rp)',
     'Fee (Rp)', 'Team matches recorded', 'Unique players', 'Players with 2+ matches']
   const line = (r) => [venueName, r.month, r.matches, ...FORMAT_IDS.map((k) => r.byFormat[k]), r.players, FEE_PER_PLAYER, r.fee,

@@ -5,14 +5,28 @@
 
 import { formatName } from './brand.js'
 
-/** Courts and hours per format. Keep in step with formats() in firestore.rules. */
+/** Courts and hours per format (two rounds; a brand may play one round in about half the time). Keep in step with formats()
+ *  in firestore.rules. Duo … Sextet are the standard formats; 5 and 7 to 10 a side are for city brands with their own formats. */
 export const FORMATS = {
   duo: { label: formatName(2), size: 2, courts: 1, hours: 2 },
   trio: { label: formatName(3), size: 3, courts: 1, hours: 3 },
   quatro: { label: formatName(4), size: 4, courts: 2, hours: 2 },
   sextet: { label: formatName(6), size: 6, courts: 3, hours: 2 },
+  n5: { label: formatName(5), size: 5, courts: 2, hours: 3 },
+  n7: { label: formatName(7), size: 7, courts: 3, hours: 3 },
+  n8: { label: formatName(8), size: 8, courts: 4, hours: 2 },
+  n9: { label: formatName(9), size: 9, courts: 4, hours: 3 },
+  n10: { label: formatName(10), size: 10, courts: 5, hours: 2 },
 }
 export const FORMAT_IDS = Object.keys(FORMATS)
+/** Formats without a city brand (and the default of a new brand). */
+export const STANDARD_FORMATS = ['duo', 'trio', 'quatro', 'sextet']
+/** Formats to list in a recap: the standard ones plus any other format these bookings used. */
+export const usedFormats = (bookings) => FORMAT_IDS.filter((k) => STANDARD_FORMATS.includes(k) || bookings.some((b) => b.format === k))
+/** Booked hours of a format played in 1 or 2 rounds. */
+export const formatHours = (format, legs = 2) => (FORMATS[format] ? (legs === 1 ? Math.ceil(FORMATS[format].hours / 2) : FORMATS[format].hours) : 0)
+/** Rounds of a booking: one when it was booked for the shorter time. */
+export const bookingLegs = (b) => (FORMATS[b.format] && b.hours < FORMATS[b.format].hours ? 1 : 2)
 export const formatFor = (size) => FORMAT_IDS.find((k) => FORMATS[k].size === size) || null
 
 /** The venue admin has this long to confirm (and at the latest this many hours before the start). */
@@ -67,9 +81,10 @@ export function slotsOf(b) {
  * taken: Set of 'hour_court' that are locked (by a booking that holds or by the venue admin).
  * Returns [{ hour, courts: [court numbers to use] }]. Courts are numbered 1 … venue.courts.
  */
-export function freeStarts(venue, format, date, taken, now = Date.now()) {
-  const f = FORMATS[format]
-  if (!f || !venue.formats?.includes(format)) return []
+export function freeStarts(venue, format, date, taken, now = Date.now(), legs = 2) {
+  const f0 = FORMATS[format]
+  if (!f0 || !venue.formats?.includes(format)) return []
+  const f = { ...f0, hours: formatHours(format, legs) }
   const out = []
   for (let hour = venue.open; hour + f.hours <= venue.close; hour++) {
     if (startAt(date, hour, venue.tz) - now < MIN_NOTICE_MIN * 60000) continue
@@ -85,9 +100,10 @@ export function freeStarts(venue, format, date, taken, now = Date.now()) {
 }
 
 /** A new booking (without its id). */
-export function newBooking({ venue, format, date, hour, courts, team, captain, opponent = '', now = Date.now() }) {
-  const f = FORMATS[format]
-  if (!f) throw new Error('Choose a format')
+export function newBooking({ venue, format, date, hour, courts, team, captain, opponent = '', now = Date.now(), legs = 2, label = '' }) {
+  const f0 = FORMATS[format]
+  if (!f0) throw new Error('Choose a format')
+  const f = { ...f0, label: label || f0.label, hours: formatHours(format, legs) }
   if (!venue.active) throw new Error('This court is no longer a partner')
   if (!venue.formats.includes(format)) throw new Error(`${venue.name} does not offer ${f.label}`)
   if (courts.length !== f.courts) throw new Error(`${f.label} needs ${f.courts} court(s)`)
@@ -140,7 +156,7 @@ export function bookableVenues(venues) {
 
 /** Monthly recap of a venue: played matches, players and court-hours per format (the basis of the per-player fee). */
 export function monthRecap(bookings) {
-  const rows = Object.fromEntries(FORMAT_IDS.map((k) => [k, { matches: 0, players: 0, courtHours: 0 }]))
+  const rows = Object.fromEntries(usedFormats(bookings).map((k) => [k, { matches: 0, players: 0, courtHours: 0 }]))
   for (const b of bookings) {
     if (b.status !== 'done') continue
     const f = FORMATS[b.format]
@@ -148,7 +164,7 @@ export function monthRecap(bookings) {
     const r = rows[b.format]
     r.matches++
     r.players += 2 * f.size
-    r.courtHours += f.courts * f.hours
+    r.courtHours += f.courts * (b.hours ?? f.hours)
   }
   const total = Object.values(rows).reduce((s, r) => ({ matches: s.matches + r.matches, players: s.players + r.players, courtHours: s.courtHours + r.courtHours }),
     { matches: 0, players: 0, courtHours: 0 })

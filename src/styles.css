@@ -696,3 +696,7 @@ td.warn { color: var(--orange); font-weight: 700; }
 .update-splash .modal { text-align: center; max-height: 90vh; overflow: auto; }
 .update-splash .modal ul.changes { text-align: left; }
 .update-splash .splash-icon { font-size: 40px; }
+.brand-formats td, .brand-formats th { text-align: left; }
+.brand-formats tr.off td { opacity: .5; }
+.brand-formats input:not([type=checkbox]), .brand-formats select { min-width: 120px; }
+.brand-formats { display: block; overflow-x: auto; }

@@ -116,8 +116,9 @@ export function computeRatings(players, matches) {
 }
 
 // ---------------------------------------------------------------- Startomic (team matches in fixed formats)
-/** Sizes a team match can be created with: Duo 2, Trio 3, Quatro 4, Sextet 6 a side. The names live in brand.js. */
+/** Standard sizes: Duo 2, Trio 3, Quatro 4, Sextet 6 a side (names in brand.js). A city brand may also use 5 and 7 to 10. */
 export const TEAM_FORMATS = [2, 3, 4, 6]
+export const TEAM_SIZES = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 /** Accepted when reading stored matches (2.12.0 allowed 3 … 10 a side); a roster holds up to TEAM_MAX accounts. */
 export const TEAM_MIN = 2
 export const TEAM_MAX = 10
@@ -140,25 +141,25 @@ export function teamWaves(n) {
 }
 
 /** Sets of a complete team match (two rounds), and the courts it needs at the same time. */
-export const teamSets = (n) => (n === 2 ? 4 : 2 * n)
+export const teamSets = (n, legs = 2) => (n === 2 ? 4 : 2 * n) * (legs === 1 ? 1 : 2) / 2
 export const teamCourts = (n) => Math.max(...teamWaves(n).map((w) => w.length))
 
 /** Result of one team match from its sets (records of one group): most games, then most sets, then the super tie-break.
  *  winner: 0 | 1 | null (not decided yet: sets missing or a super tie-break is needed). */
-export function teamResult(sets, n, decider = null) {
+export function teamResult(sets, n, decider = null, { legs = 2, winBy = 'games' } = {}) {
   const games = [0, 0]
   const won = [0, 0]
   for (const m of sets) {
     games[0] += m.score[0]; games[1] += m.score[1]
     if (m.result === 0 || m.result === 1) won[m.result]++
   }
-  const complete = sets.length >= teamSets(n)
+  const complete = sets.length >= teamSets(n, legs)
   let winner = null
   let by = null
   if (complete) {
-    if (games[0] !== games[1]) { winner = games[0] > games[1] ? 0 : 1; by = 'games' }
-    else if (won[0] !== won[1]) { winner = won[0] > won[1] ? 0 : 1; by = 'sets' }
-    else if (decider && (decider.result === 0 || decider.result === 1)) { winner = decider.result; by = 'decider' }
+    const order = winBy === 'sets' ? [['sets', won], ['games', games]] : [['games', games], ['sets', won]]
+    for (const [k, x] of order) if (winner === null && x[0] !== x[1]) { winner = x[0] > x[1] ? 0 : 1; by = k }
+    if (winner === null && decider && (decider.result === 0 || decider.result === 1)) { winner = decider.result; by = 'decider' }
   }
   return { games, won, complete, needsDecider: complete && games[0] === games[1] && won[0] === won[1], winner, by }
 }
@@ -173,12 +174,12 @@ export function computeTeamRatings(teams, matches) {
   for (const m of matches) if (m.group && m.team) (groups[m.group] ||= []).push(m)
   const done = []
   for (const [id, list] of Object.entries(groups)) {
-    const { a, b, n } = list[0].team
+    const { a, b, n, legs, winBy } = list[0].team
     if (!out[a] || !out[b] || a === b) continue
     const sets = list.filter((m) => !m.decider)
     const decider = list.find((m) => m.decider) || null
     if (!sets.every(counts) || (decider && !counts(decider))) continue
-    const res = teamResult(sets, n, decider)
+    const res = teamResult(sets, n, decider, { legs, winBy })
     if (res.winner === null) continue
     const date = list.map((m) => m.date).sort().at(-1)
     done.push({ id, a, b, n, date, res, event: list[0].event })
@@ -245,7 +246,8 @@ export function recordTournament(matches, t, now = new Date().toISOString()) {
       score: m.score, sets: m.sets || null, points: t.scoring === 'points', result }
     // Ranked Team: every set belongs to the team match; a super tie-break only decides the team result
     if (t.kind === 'team' && t.team) {
-      Object.assign(rec, { group: t.id, factor: r.decider ? 0 : TEAM_FACTOR, team: { a: t.team.a, b: t.team.b, n: t.team.n } })
+      Object.assign(rec, { group: t.id, factor: r.decider ? 0 : TEAM_FACTOR, team: { a: t.team.a, b: t.team.b, n: t.team.n,
+        ...(t.team.legs === 1 ? { legs: 1 } : {}), ...(t.team.winBy === 'sets' ? { winBy: 'sets' } : {}) } })
       if (r.decider) rec.decider = true
       if (t.venue) rec.venue = String(t.venue).slice(0, 60)
       if (/^\d{4}-\d{2}-\d{2}$/.test(t.date || '')) rec.day = t.date

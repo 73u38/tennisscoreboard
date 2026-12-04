@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useAccount, watchBrands } from './cloud.js'
 import { readLocal, writeLocal } from './store.js'
 import { MODE_NAME } from './brand.js'
-import { brandFor } from './brandRules.js'
+import { brandFor, formatInfo, venueBrand } from './brandRules.js'
+import { bookingLegs } from './booking.js'
 
 let brands = readLocal('brands', [])
 let started = false
@@ -53,4 +54,17 @@ export function useBrand() {
 export function useModeName() {
   const b = useBrand()
   return b ? b.name : MODE_NAME
+}
+
+/** How a booking is played: the format as named and ruled by the brand of the venue's city (draft brands do not count),
+ *  with the rounds that were booked. Returns (booking) => format info (see formatInfo) or null. */
+export function useBookingFormat(venues) {
+  const ruling = useBrands().filter((b) => b.status !== 'draft')
+  return (b) => {
+    if (!b) return null
+    const info = formatInfo(b.format, venueBrand(venues.find((v) => v.id === b.venue), ruling))
+    if (!info) return null
+    const legs = bookingLegs(b)
+    return { ...info, legs, hours: b.hours, sets: info.sets * legs / info.legs }
+  }
 }

@@ -61,7 +61,7 @@ describe('matchmaking', () => {
   it('downloaded challenges are checked', () => {
     const d = { ...base, status: 'sent' }
     expect(parseChallenge('c1', d)).toMatchObject({ id: 'c1', n: 3, status: 'sent' })
-    expect(parseChallenge('c1', { ...d, n: 5 })).toBe(null)
+    expect(parseChallenge('c1', { ...d, n: 11 })).toBe(null)
     expect(parseChallenge('c1', { ...d, status: 'won' })).toBe(null)
     expect(parseChallenge('c1', { ...d, time: '7pm' })).toBe(null)
   })

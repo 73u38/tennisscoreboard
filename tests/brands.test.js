@@ -63,3 +63,24 @@ describe('city brands', () => {
     expect(parseBrand('y', {})).toBe(null)
   })
 })
+
+describe('brand formats', () => {
+  it('a brand names its formats, plays one round and counts sets', async () => {
+    const { formatInfo, cleanBrand } = await import('../src/lib/brandRules.js')
+    const { teamResult } = await import('../src/lib/rating.js')
+    const { doc } = cleanBrand({ name: 'Bandung League', cities: ['Bandung'], formats: ['quatro', 'n5'],
+      formatRules: { n5: { name: 'Lima', legs: 1, winBy: 'sets' }, duo: { name: 'dropped' } } })
+    expect(doc.formats).toEqual(['quatro', 'n5'])
+    expect(doc.formatRules).toEqual({ n5: { name: 'Lima', legs: 1, winBy: 'sets' } })
+    const b = { ...doc, id: 'bandung-league' }
+    expect(formatInfo('n5', b)).toMatchObject({ label: 'Lima', size: 5, courts: 2, hours: 2, legs: 1, winBy: 'sets', sets: 5 })
+    expect(formatInfo('quatro', b)).toMatchObject({ label: 'Bandung League Quatro', hours: 2, legs: 2, sets: 8 })
+    expect(formatInfo('quatro')).toMatchObject({ label: 'Ranked Team Quatro' })
+    // 5 sets of one round; team A wins 3 sets but fewer games
+    const set = (score) => ({ score, result: score[0] > score[1] ? 0 : 1 })
+    const sets = [set([6, 4]), set([6, 4]), set([6, 4]), set([0, 6]), set([0, 6])]
+    expect(teamResult(sets, 5, null, { legs: 1, winBy: 'sets' })).toMatchObject({ complete: true, winner: 0, by: 'sets' })
+    expect(teamResult(sets, 5, null, { legs: 1 })).toMatchObject({ winner: 1, by: 'games' })
+    expect(teamResult(sets, 5)).toMatchObject({ complete: false, winner: null })
+  })
+})

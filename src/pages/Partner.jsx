@@ -159,7 +159,7 @@ export function Bookings({ venue, canAct = true }) {
         <table className="standings">
           <thead><tr><th>Format</th><th>Matches played</th><th>Players</th><th>Court hours</th></tr></thead>
           <tbody>
-            {FORMAT_IDS.map((k) => <tr key={k}><td>{FORMATS[k].label}</td><td>{recap.rows[k].matches}</td><td>{recap.rows[k].players}</td><td>{recap.rows[k].courtHours}</td></tr>)}
+            {Object.keys(recap.rows).map((k) => <tr key={k}><td>{FORMATS[k].label}</td><td>{recap.rows[k].matches}</td><td>{recap.rows[k].players}</td><td>{recap.rows[k].courtHours}</td></tr>)}
             <tr><td><b>Total</b></td><td><b>{recap.total.matches}</b></td><td><b>{recap.total.players}</b></td><td><b>{recap.total.courtHours}</b></td></tr>
           </tbody>
         </table>
