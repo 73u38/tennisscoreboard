@@ -451,6 +451,31 @@ describe('partner courts (Startomic)', () => {
   })
 })
 
+describe('city brands', () => {
+  const BRAND = { name: 'Malang Padel League', tagline: '', poweredBy: true, logo: '', colors: { primary: '#265f58', accent: '#d29d2b', nav: '#132d46' },
+    cities: ['malang'], formats: ['duo', 'trio'], status: 'beta', tournaments: false, league: { pointsWin: 3, pointsLoss: 0, season: 'monthly' },
+    bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0, billing: { type: 'venue', perPlayer: 2500, exclusiveFee: 1000000, freeRankedPerMonth: 0, captainPremium: false } }
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'admins', 'boss'), {}) })
+  })
+  it('everybody reads brands, even without an account; only Viborix administrators write them', async () => {
+    await assertSucceeds(getDoc(doc(db(null), 'brands', 'mpl')))
+    await assertFails(setDoc(doc(db('a'), 'brands', 'mpl'), { ...BRAND, updatedAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'brands', 'mpl'), { ...BRAND, updatedAt: serverTimestamp() }))
+    await assertSucceeds(getDocs(collection(db(null), 'brands')))
+    await assertFails(deleteDoc(doc(db('a'), 'brands', 'mpl')))
+    await assertSucceeds(deleteDoc(doc(db('boss'), 'brands', 'mpl')))
+  })
+  it('a brand needs a known status and formats, a short name and a small logo', async () => {
+    const put = (extra) => setDoc(doc(db('boss'), 'brands', 'x'), { ...BRAND, ...extra, updatedAt: serverTimestamp() })
+    await assertFails(put({ status: 'public' }))
+    await assertFails(put({ formats: ['octet'] }))
+    await assertFails(put({ name: 'X' }))
+    await assertFails(put({ logo: 'x'.repeat(150001) }))
+    await assertFails(put({ extra: 1 }))
+  })
+})
+
 describe('premium', () => {
   const ent = (plan, days) => ({ plan, until: Timestamp.fromMillis(Date.now() + days * 86400000), subs: {} })
   const wall = (owner, extra = {}) => ({ owner, title: 'Center courts', boards: ['b1234567890123456'], updatedAt: serverTimestamp(), ...extra })

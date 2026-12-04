@@ -20,8 +20,9 @@ import { mergeTournament } from './padel.js'
 import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
-import { FORMATS, hourLabel, slotId, slotsOf } from './booking.js'
+import { FORMATS, cityKey, cleanCity, hourLabel, slotId, slotsOf } from './booking.js'
 import { PHOTO_MAX, publicFields, reportBody, toggleBlock } from './social.js'
+import { LOGO_MAX, parseBrand } from './brandRules.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
 const CONFIG = {
@@ -862,6 +863,42 @@ export async function saveVenue(v) {
     await w.commit()
   } catch (e) { throw fail(e) }
   return ref.id
+}
+
+/** Live list of city brands ("<name> powered by Viborix"); public, no account needed. cb(brands) */
+export async function watchBrands(cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.collection(db, 'brands'), (s) => cb(s.docs.map((x) => parseBrand(x.id, x.data())).filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name))), () => cb([]))
+}
+
+/** Viborix administrator: save a brand (doc from cleanBrand in brandRules.js). */
+export async function saveBrand(id, doc) {
+  const { F, db } = await sdk()
+  try { await F.setDoc(F.doc(db, 'brands', id), { ...doc, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  return id
+}
+
+export async function deleteBrand(id) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'brands', id)) } catch (e) { throw fail(e) }
+}
+
+/** A logo for a brand: keeps its shape and transparency, at most 256 px, PNG (WebP when PNG is too big). */
+export async function logoFromFile(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Choose an image')
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('This image cannot be opened')); i.src = url })
+    for (const size of [256, 192, 128]) {
+      const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight))
+      const c = document.createElement('canvas')
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k))
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      for (const data of [c.toDataURL('image/png'), c.toDataURL('image/webp', 0.9)]) if (data.length <= LOGO_MAX && /^data:image\/(png|webp)/.test(data)) return data
+    }
+    throw new Error('This logo is too big')
+  } finally { URL.revokeObjectURL(url) }
 }
 
 /** Locks on one date of a venue: Set of 'hour_court'. Locks of cancelled, rejected or expired bookings are removed first. */

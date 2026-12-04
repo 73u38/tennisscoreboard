@@ -25,7 +25,7 @@ export default function Partner({ query = {} }) {
     <div className="ranked">
       <section className="mode-hero team-hero">
         <h1>Venue panel</h1>
-        <p><b>{venue.name}</b>{venue.city && ` · ${venue.city}`}{venue.exclusive && ' · exclusive Startomic venue'}{!venue.active && ' · inactive'}</p>
+        <p><b>{venue.name}</b>{venue.city && ` · ${venue.city}`}{venue.exclusive && ' · exclusive venue in its city'}{!venue.active && ' · inactive'}</p>
       </section>
       {!mine && <div className="hint">You see this venue as Viborix administrator: read only. Only its venue admins confirm bookings and close court hours. <a href="#/admin?tab=venues">Admin panel</a></div>}
       {venues.length > 1 && (
@@ -48,7 +48,7 @@ function VenueInfo({ venue: v }) {
     <div className="panel">
       <h2>{v.name}</h2>
       <table className="standings info-table"><tbody>
-        <tr><td>City</td><td>{v.city || '–'}{v.exclusive && ' (exclusive: the only Startomic venues in this city)'}</td></tr>
+        <tr><td>City</td><td>{v.city || '–'}{v.exclusive && ' (exclusive: the only Ranked Team venues in this city)'}</td></tr>
         <tr><td>Address</td><td>{v.address || '–'}{v.maps && <> · <a href={v.maps} target="_blank" rel="noreferrer">Maps</a></>}</td></tr>
         <tr><td>Courts</td><td>{v.courts}</td></tr>
         <tr><td>Opening hours</td><td>{hourLabel(v.open)}-{hourLabel(v.close)} {TZ[v.tz] || ''}</td></tr>

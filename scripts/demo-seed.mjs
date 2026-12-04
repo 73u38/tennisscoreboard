@@ -132,6 +132,16 @@ async function seed() {
     }
     // Surabaya is exclusive: only the exclusive demo venue takes bookings there (Jakarta stays open to every partner)
     await put('cities/surabaya', { venues: venues.filter((v) => v.exclusive).map((v) => v.id), updatedAt: serverTimestamp() })
+    // city brands: Startomic is the brand of Surabaya (live); a beta brand for Jakarta that only administrators see.
+    // Kamu Demo lives in Surabaya, so the app shows Startomic.
+    const league = { pointsWin: 3, pointsLoss: 0, season: 'monthly' }
+    const brandBase = { tagline: '', logo: '', tournaments: true, league, bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0, updatedAt: serverTimestamp() }
+    await put('brands/startomic', { ...brandBase, name: 'Startomic', poweredBy: false, status: 'live', cities: ['surabaya'], formats: ['duo', 'trio', 'quatro', 'sextet'],
+      colors: { primary: '#265f58', accent: '#d29d2b', nav: '#132d46' }, billing: { type: 'venue', perPlayer: 2500, exclusiveFee: 1500000, freeRankedPerMonth: 0, captainPremium: false } })
+    await put('brands/jakarta-padel-league', { ...brandBase, name: 'Jakarta Padel League', poweredBy: true, status: 'beta', cities: ['jakarta'], formats: ['duo', 'quatro'],
+      colors: { primary: '#7a2e8c', accent: '#f2b705', nav: '#2b1035' }, bookingRequired: false, confirmBy: 'captains', maxVsSameTeam: 2,
+      billing: { type: 'premium', perPlayer: 0, exclusiveFee: 0, freeRankedPerMonth: 4, captainPremium: true } })
+    await put(`users/${uid('kamu')}`, { name: 'Kamu Demo', key: 'kamu demo', start: start[uid('kamu')], city: 'Surabaya', updatedAt: serverTimestamp() })
     for (const [i, g] of played.entries()) {
       const t = teamMatch(g, i)
       await put(`tournaments/${t.id}`, { owner: t.owner, name: t.name, members: Object.values(t.profiles), deleted: false, shared: false,

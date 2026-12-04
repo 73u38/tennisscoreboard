@@ -1,5 +1,12 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.22.0', date: '2026-12-04', title: 'City brands (beta)', changes: [
+    ['new', 'Admin panel → Brands: Viborix administrators create city brands ("<name> powered by Viborix") with logo, colours, cities, formats, league and fee settings'],
+    ['new', 'A brand can make a partner venue exclusive in its city and can be shown with its logo on the big screen of a tournament'],
+    ['new', 'Players whose profile city belongs to a live brand see its logo, colours and name; beta brands are only shown to administrators, who can also preview any brand on their device'],
+    ['better', 'The team mode is now called Ranked Team; Startomic becomes the brand of Surabaya'],
+    ['fixed', 'Saving a partner venue in the Admin panel failed with an error'],
+  ] },
   { version: '2.21.0', date: '2026-12-03', title: 'Control panels', changes: [
     ['new', 'Admin panel for Viborix administrators: overview of the month, partner venues and exclusive cities, bookings of every venue, teams, players, reports, pilot metrics and test tools in one place'],
     ['better', 'The Venue panel is now the Venue panel for court admins, with tabs for bookings, court hours, metrics and invoice, and the venue details'],

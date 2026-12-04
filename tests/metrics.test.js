@@ -65,6 +65,6 @@ describe('pilot metrics', () => {
     expect(lines.at(-1)).toContain(',Total,4,')
     const detail = matchesCsv(m, 'Padel Club', (id) => ({ ta: 'Smash', tb: 'Lob' })[id]).trim().split('\r\n')
     expect(detail).toHaveLength(5)
-    expect(detail[1]).toBe('Padel Club,b1,2027-02-02,2027-02-01,19:00,Startomic Duo,1,Smash,Lob,4,10000')
+    expect(detail[1]).toBe('Padel Club,b1,2027-02-02,2027-02-01,19:00,Ranked Team Duo,1,Smash,Lob,4,10000')
   })
 })

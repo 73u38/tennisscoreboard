@@ -21,7 +21,9 @@ import Partner from './pages/Partner.jsx'
 import Metrics from './pages/Metrics.jsx'
 import Admin from './pages/Admin.jsx'
 import { useVenues } from './lib/venues.js'
-import { MODE_NAME } from './lib/brand.js'
+import { useBrand } from './lib/brands.js'
+import { MODE_NAME as DEFAULT_MODE } from './lib/brand.js'
+import { brandTitle } from './lib/brandRules.js'
 import Cups from './pages/Cups.jsx'
 import Cup from './pages/Cup.jsx'
 import About from './pages/About.jsx'
@@ -50,10 +52,25 @@ export function useRoute() {
 
 export const go = (to) => { window.location.hash = to }
 
+/** Colours of the city brand on this device (CSS variables); plain Viborix colours when there is none. */
+function useBrandTheme(brand) {
+  const key = brand ? `${brand.id}:${brand.colors.primary}:${brand.colors.accent}:${brand.colors.nav}` : ''
+  useEffect(() => {
+    const st = document.documentElement.style
+    if (!brand) { ['--accent', '--lime', '--nav'].forEach((k) => st.removeProperty(k)); return }
+    st.setProperty('--accent', brand.colors.primary)
+    st.setProperty('--lime', brand.colors.accent)
+    st.setProperty('--nav', brand.colors.nav)
+  }, [key])   // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 export function Nav() {
   const { path } = useRoute()
   const { user, profile, unverified, admin } = useAccount()
   const venues = useVenues(!!user)
+  const brand = useBrand()
+  useBrandTheme(brand)
+  const MODE_NAME = brand ? brand.name : DEFAULT_MODE
   const partner = !!user && venues.some((v) => v.admins.includes(user.uid))
   const [matches] = useShared('matches', [])
   const open = user ? waitingFor(matches, user.uid).length : 0
@@ -76,7 +93,10 @@ export function Nav() {
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
   return (
     <header className="nav">
-      <a href="#/" className="logo"><img src="./icon-light-192.png" alt="" /> Viborix</a>
+      {brand
+        ? <a href="#/" className="logo brand-logo" title={brandTitle(brand)}>{brand.logo ? <img src={brand.logo} alt="" /> : <img src="./icon-light-192.png" alt="" />}
+          <span>{brand.name}{brand.poweredBy && <small>powered by Viborix</small>}</span>{brand.status === 'beta' && <i className="beta-tag">beta</i>}</a>
+        : <a href="#/" className="logo"><img src="./icon-light-192.png" alt="" /> Viborix</a>}
       <nav>{items.map(([to, , label]) => <a key={to} href={`#${to}`} className={`${active(to) ? 'active' : ''} ${to === '/confirm' ? 'todo' : ''}`}>{label}</a>)}</nav>
       <button className="menu-btn" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>
         <span className="menu-now">{current[2]}</span>{open > 0 && <i className="menu-dot" />}<span className="burger"><b /><b /><b /></span>

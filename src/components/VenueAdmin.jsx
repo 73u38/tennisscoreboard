@@ -36,8 +36,8 @@ export default function VenueAdmin() {
   }
   return (
     <div className="panel">
-      <h2>Partner venues (Startomic)</h2>
-      <p className="muted">Startomic ranked matches are only played at these venues. In a city with an exclusive venue only that venue can be booked; in other
+      <h2>Partner venues (Ranked Team)</h2>
+      <p className="muted">Ranked Team matches are only played at these venues. In a city with an exclusive venue only that venue can be booked; in other
         cities every partner venue can. Venue admins confirm bookings in the Venue panel.</p>
       {!f && (
         <>
@@ -83,7 +83,7 @@ export default function VenueAdmin() {
             <button onClick={addAdmin}>Add admin</button>
             <datalist id="venue-admins">{accounts.filter((a) => !a.deleted).map((a) => <option key={a.id} value={a.name} />)}</datalist>
           </div>
-          <label className="check"><input type="checkbox" checked={f.exclusive} onChange={(e) => setF({ ...f, exclusive: e.target.checked })} /> Exclusive in {f.city.trim() || 'its city'}: Startomic in this city can only be booked at exclusive venues (other partner venues there are not offered)</label>
+          <label className="check"><input type="checkbox" checked={f.exclusive} onChange={(e) => setF({ ...f, exclusive: e.target.checked })} /> Exclusive in {f.city.trim() || 'its city'}: Ranked Team in this city can only be booked at exclusive venues (other partner venues there are not offered)</label>
           <label className="check"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Active partner (can be booked)</label>
           {err && <div className="error">{err}</div>}
           <div className="row"><button className="primary" disabled={busy} onClick={save}>Save venue</button><button className="link" onClick={() => setF(null)}>Cancel</button></div>
