@@ -3,7 +3,7 @@ import { createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBooking
 import { FORMATS, FORMAT_IDS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
 import { FORMAT_NAMES, formatName } from '../lib/brand.js'
-import { useBrands, useModeName } from '../lib/brands.js'
+import { useBrand, useBrands, useModeName } from '../lib/brands.js'
 import { venueFormats, visibleBrands } from '../lib/brandRules.js'
 import { ROSTER_MAX, TEAM_FORMATS, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { teamStatus } from '../lib/team.js'
@@ -161,7 +161,7 @@ function Usage({ history, teams, byId }) {
   )
 }
 
-function Roster({ names, setNames, options, ratings, captain }) {
+function Roster({ names, setNames, options, ratings, captain, max = ROSTER_MAX }) {
   const set = (i, v) => { const x = [...names]; x[i] = v; setNames(x) }
   return (
     <div className="roster">
@@ -174,7 +174,7 @@ function Roster({ names, setNames, options, ratings, captain }) {
           </label>
         )
       })}
-      {names.length < ROSTER_MAX - 1 && <button className="link" onClick={() => setNames([...names, ''])}>+ player</button>}
+      {names.length < max - 1 && <button className="link" onClick={() => setNames([...names, ''])}>+ player</button>}
       <datalist id="team-accounts">{options.filter((o) => !names.includes(o.name)).map((o) => <option key={o.id} value={o.name} />)}</datalist>
     </div>
   )
@@ -194,7 +194,11 @@ function useRoster(pool, uid, initial) {
   return { options, names, setNames, resolve }
 }
 
+/** Most players in one team: the city brand's limit (Startomic 8), else 10. */
+const useRosterMax = () => Math.min(ROSTER_MAX, useBrand()?.rosterMax || ROSTER_MAX)
+
 function NewTeam({ uid, pool, ratings, onDone, first }) {
+  const max = useRosterMax()
   const [name, setName] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -205,17 +209,17 @@ function NewTeam({ uid, pool, ratings, onDone, first }) {
     try {
       const members = r.resolve()
       const start = members.reduce((s, id) => s + (ratings[id]?.rating ?? 3), 0) / members.length
-      await saveTeam({ name, members, start })
+      await saveTeam({ name, members, start, max })
       onDone()
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   return (
     <div className="panel">
       <h2>{first ? 'Create your team' : 'Create another team'}</h2>
-      <p className="muted">You are the captain. Add up to {ROSTER_MAX - 1} more players with their own Viborix account. A player may be in
+      <p className="muted">You are the captain. Add up to {max - 1} more players with their own Viborix account. A player may be in
         several teams, and the captain can change the roster at any time.</p>
       <label>Team name<input value={name} maxLength={30} placeholder="e.g. Startomic" onChange={(e) => setName(e.target.value)} /></label>
-      <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={me?.name || 'You'} />
+      <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={me?.name || 'You'} max={max} />
       {err && <div className="error">{err}</div>}
       <div className="row">
         <button className="primary" disabled={busy} onClick={create}>Create team</button>
@@ -226,6 +230,7 @@ function NewTeam({ uid, pool, ratings, onDone, first }) {
 }
 
 function MyTeam({ team, uid, pool, byId, ratings, tr }) {
+  const max = useRosterMax()
   const captain = team.owner === uid
   const [edit, setEdit] = useState(false)
   const [err, setErr] = useState('')
@@ -234,7 +239,7 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
   const r = useRoster(pool, uid, team.members.filter((x) => x !== uid).map((x) => byId[x]?.name || ''))
   const save = async () => {
     setErr(''); setBusy(true)
-    try { await saveTeam({ id: team.id, name, members: r.resolve() }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+    try { await saveTeam({ id: team.id, name, members: r.resolve(), max }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const leave = async () => {
     if (!window.confirm(captain ? `Delete the team ${team.name}? Its matches and ratings stay.` : `Leave ${team.name}?`)) return
@@ -249,9 +254,9 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
           const f = tr?.formats[n]
           return <div key={n}><b>{(f?.rating ?? team.start).toFixed(2)}</b><span>{FORMAT_NAMES[n]}{f?.played ? ` · ${f.won}-${f.lost}` : ''}</span></div>
         })}
-        <div><b>{team.members.length}/{ROSTER_MAX}</b><span>Players</span></div>
+        <div><b>{team.members.length}/{max}</b><span>Players</span></div>
       </div>
-      {team.members.length > ROSTER_MAX && <div className="hint">A team now has at most {ROSTER_MAX} players.{captain ? ' Remove players before you change the team.' : ''}</div>}
+      {team.members.length > max && <div className="hint">A team here has at most {max} players.{captain ? ' Remove players before you change the team.' : ''}</div>}
       {!edit && (
         <ul className="plain">
           {team.members.map((id) => (
@@ -262,7 +267,7 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
       {edit && (
         <>
           <label>Team name<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>
-          <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={byId[uid]?.name || 'You'} />
+          <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={byId[uid]?.name || 'You'} max={max} />
         </>
       )}
       {err && <div className="error">{err}</div>}

@@ -4,6 +4,7 @@ import { FORMATS, FORMAT_IDS, STATUS, bookingCode, hourLabel, liveStatus, monthR
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { Dashboard } from './Metrics.jsx'
+import VenueRequest from '../components/VenueRequest.jsx'
 
 const statusText = (s) => (s === 'expired' ? 'Expired (not confirmed in time)' : STATUS[s])
 const TZ = { 7: 'WIB', 8: 'WITA', 9: 'WIT' }
@@ -18,9 +19,31 @@ export default function Partner({ query = {} }) {
   const venue = venues.find((v) => v.id === query.venue) || venues.find((v) => v.admins.includes(uid)) || venues[0]
   const tab = VENUE_TABS.some(([k]) => k === query.tab) ? query.tab : 'bookings'
   const open = (patch) => () => { window.location.hash = `/partner?${new URLSearchParams({ venue: venue.id, tab, ...patch })}` }
-  if (!uid) return <div className="panel"><a href="#/account"><b>Log in</b></a> with the account of the venue admin.</div>
-  if (!venue) return <div className="panel"><h2>Venue panel</h2><p className="muted">This account is not the admin of a partner venue. Ask Viborix to add you.</p></div>
+  const go = (id) => { window.location.hash = id ? `/partner?venue=${id}` : '/partner' }
+  if (!uid) return <div className="panel"><a href="#/account"><b>Log in</b></a> with the account of the venue admin, or to register your venue.</div>
+  if (query.tab === 'register' || !venue) {
+    return (
+      <div className="ranked">
+        <section className="mode-hero team-hero"><h1>Venue panel</h1><p>For owners and staff of padel venues.</p></section>
+        {!venue && query.tab !== 'register' && <div className="hint">This account is not the admin of a partner venue yet. Register your venue below, or ask its admin to add you.</div>}
+        <VenueRequest onDone={go} />
+      </div>
+    )
+  }
   const mine = venue.admins.includes(uid)
+  if (venue.pending) {
+    return (
+      <div className="ranked">
+        <section className="mode-hero team-hero"><h1>Venue panel</h1><p><b>{venue.name}</b>{venue.city && ` · ${venue.city}`}</p></section>
+        <div className="hint">⏳ Waiting for approval by Viborix. We check the details and contact you on WhatsApp ({venue.whatsapp}). After approval captains
+          can book your courts and you confirm their bookings here.{me.admin && <> Approve it in the <a href="#/admin?tab=venues">Admin panel</a>.</>}</div>
+        {venues.length > 1 && (
+          <div className="chips">{venues.map((v) => <button key={v.id} className={v.id === venue.id ? 'active' : ''} onClick={() => go(v.id)}>{v.name}</button>)}</div>
+        )}
+        {mine ? <VenueRequest key={venue.id} venue={venue} onDone={go} /> : <VenueInfo venue={venue} />}
+      </div>
+    )
+  }
   return (
     <div className="ranked">
       <section className="mode-hero team-hero">
@@ -36,6 +59,7 @@ export default function Partner({ query = {} }) {
       {tab === 'schedule' && <Closed key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'metrics' && <Dashboard key={venue.id} venue={venue} />}
       {tab === 'venue' && <VenueInfo venue={venue} />}
+      <p className="muted"><a href="#/partner?tab=register">+ Register another venue</a></p>
     </div>
   )
 }
@@ -56,7 +80,7 @@ function VenueInfo({ venue: v }) {
         <tr><td>Price note</td><td>{v.priceNote || '–'}</td></tr>
         <tr><td>WhatsApp</td><td>{v.whatsapp || '–'}</td></tr>
         <tr><td>Venue admins</td><td>{v.admins.map(name).join(', ') || '–'}</td></tr>
-        <tr><td>Status</td><td>{v.active ? 'Active: captains can book' : 'Inactive: not bookable'}</td></tr>
+        <tr><td>Status</td><td>{v.pending ? 'Waiting for approval by Viborix' : v.active ? 'Active: captains can book' : 'Inactive: not bookable'}</td></tr>
       </tbody></table>
       <p className="muted">To change these details or add a venue admin, contact the Viborix team.</p>
     </div>

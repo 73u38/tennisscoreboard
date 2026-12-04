@@ -6,6 +6,8 @@ import { computeRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { resultText } from './Tournament.jsx'
+import { useVenues } from '../lib/venues.js'
+import { cityKey } from '../lib/booking.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -15,7 +17,14 @@ export default function Ranked() {
   const [accounts] = useShared('players', [])
   const [history] = useShared('matches', [])
   const me = useAccount()
-  const [f, setF] = useState({ names: ['', '', '', ''], venue: '', date: today(), time: '' })
+  const [f, setF] = useState({ names: ['', '', '', ''], venueId: '', venue: '', court: '', date: today(), time: '' })
+  // venue: a partner venue from the list (own city first) or "other" typed by hand
+  const home = cityKey(me.profile?.city)
+  const venues = useVenues().filter((v) => v.active)
+    .sort((a, b) => (cityKey(b.city) === home) - (cityKey(a.city) === home) || a.city.localeCompare(b.city) || a.name.localeCompare(b.name))
+  const picked = venues.find((v) => v.id === f.venueId)
+  const venueText = [picked ? `${picked.name}${picked.city ? ` ${picked.city}` : ''}` : f.venueId === 'other' ? f.venue.trim() : '',
+    f.court.trim() && `court ${f.court.trim()}`].filter(Boolean).join(', ')
   const [err, setErr] = useState('')
   // only Viborix accounts can play ranked: one rating per account, never players registered on a device
   const pool = accounts.filter((a) => !a.deleted && a.online)
@@ -33,7 +42,7 @@ export default function Ranked() {
       const name = `${entry[0]} & ${entry[1]} vs ${entry[2]} & ${entry[3]}`
       const t = newTournament({ name, players: entry, courts: 1, rounds: 1, scoring: 'games', rules: PRESETS.padel, rated: true,
         compensation: 'none', profiles: Object.fromEntries(entry.map((x) => [x, account(x).id])) })
-      Object.assign(t, { kind: 'ranked', venue: f.venue.trim(), date: f.date, time: f.time })
+      Object.assign(t, { kind: 'ranked', venue: venueText, ...(picked ? { venueId: picked.id } : {}), date: f.date, time: f.time })
       t.rounds = [{ matches: [{ court: 1, a: [entry[0], entry[1]], b: [entry[2], entry[3]], score: null }], byes: [] }]
       t.owner = me.user.uid
       writeLocal(`tournament:${t.id}`, t)
@@ -81,7 +90,13 @@ export default function Ranked() {
         </datalist>
         {me.user && missing.length > 0 && <div className="hint">No account with this name: {missing.join(', ')}. Every player of a ranked match needs their own Viborix account (Log in → Create account).</div>}
         <div className="row">
-          <label>Club / court<input value={f.venue} placeholder="e.g. Padel Club Surabaya, court 3" onChange={(e) => setF({ ...f, venue: e.target.value })} /></label>
+          <label>Venue<select value={f.venueId} onChange={(e) => setF({ ...f, venueId: e.target.value })}>
+            <option value="">Choose a venue</option>
+            {venues.map((v) => <option key={v.id} value={v.id}>{v.name}{v.city ? ` · ${v.city}` : ''}</option>)}
+            <option value="other">Other venue…</option>
+          </select></label>
+          {f.venueId === 'other' && <label>Name of the venue<input value={f.venue} maxLength={50} placeholder="e.g. Padel Club Surabaya" onChange={(e) => setF({ ...f, venue: e.target.value })} /></label>}
+          <label className="narrow">Court<input value={f.court} maxLength={5} placeholder="3" onChange={(e) => setF({ ...f, court: e.target.value })} /></label>
           <label className="narrow">Date<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
           <label className="narrow">Time<input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
         </div>

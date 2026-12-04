@@ -104,6 +104,32 @@ export const cleanCity = (c) => String(c || '').trim().replace(/\s+/g, ' ')
 export const cityKey = (c) => cleanCity(c).toLowerCase()
 
 /**
+ * "Register your venue": checks the form of a venue owner or staff member and returns the request to save (without
+ * updatedAt). The request is inactive, not exclusive and pending, with the requester as its only venue admin; a Viborix
+ * administrator approves it. Throws an Error with a message for the form.
+ */
+export function cleanVenueRequest(f, uid) {
+  const name = String(f.name || '').trim().replace(/\s+/g, ' ')
+  if (name.length < 2 || name.length > 60) throw new Error('Name of the venue: 2 to 60 characters')
+  const city = cleanCity(f.city)
+  if (city.length < 2 || city.length > 40) throw new Error('City of the venue')
+  const whatsapp = String(f.whatsapp || '').replace(/[^\d+]/g, '')
+  if (whatsapp.length < 8 || whatsapp.length > 20) throw new Error('WhatsApp number of the venue, e.g. 0812…')
+  const int = (x) => Math.round(Number(x))
+  const courts = int(f.courts)
+  if (!(courts >= 1 && courts <= 20)) throw new Error('Courts: 1 to 20')
+  const open = int(f.open), close = int(f.close)
+  if (!(open >= 0 && close <= 24 && open < close)) throw new Error('Opening hours: open before close (0 to 24)')
+  const tz = [7, 8, 9].includes(int(f.tz)) ? int(f.tz) : 7
+  const formats = FORMAT_IDS.filter((k) => (f.formats || []).includes(k))
+  if (!formats.length) throw new Error('Choose at least one format')
+  const maps = String(f.maps || '').trim().slice(0, 300)
+  if (maps && !/^https:\/\//.test(maps)) throw new Error('Google Maps link: starts with https://')
+  return { name, city, address: String(f.address || '').trim().slice(0, 200), maps, whatsapp, courts, open, close, tz, formats,
+    priceNote: String(f.priceNote || '').trim().slice(0, 300), admins: [uid], active: false, exclusive: false, pending: true, requestedBy: uid }
+}
+
+/**
  * Venues that take Startomic bookings: active partners; in a city with an active exclusive venue (e.g. Surabaya) only
  * the exclusive one(s). Same rule as cities/{key} in firestore.rules.
  */

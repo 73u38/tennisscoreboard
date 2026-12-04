@@ -14,7 +14,7 @@ export const EMPTY_BRAND = {
   id: '', name: '', tagline: '', poweredBy: true, logo: '', colors: { primary: '#265f58', accent: '#d29d2b', nav: '#132d46' },
   cities: [], formats: [...FORMAT_IDS], status: 'draft', tournaments: false,
   league: { pointsWin: 3, pointsLoss: 0, season: 'monthly' },
-  bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0,
+  bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0, rosterMax: 8,
   billing: { type: 'venue', perPlayer: 2500, exclusiveFee: 0, freeRankedPerMonth: 0, captainPremium: false },
 }
 
@@ -37,6 +37,7 @@ export function parseBrand(id, d) {
     league: { pointsWin: int(d.league?.pointsWin, 0, 10, 3), pointsLoss: int(d.league?.pointsLoss, 0, 10, 0),
       season: SEASONS.some(([k]) => k === d.league?.season) ? d.league.season : 'monthly' },
     bookingRequired: d.bookingRequired !== false, confirmBy: d.confirmBy === 'captains' ? 'captains' : 'venue', maxVsSameTeam: int(d.maxVsSameTeam, 0, 10, 0),
+    rosterMax: int(d.rosterMax, 2, 10, 8),
     billing: { type: d.billing?.type === 'premium' ? 'premium' : 'venue', perPlayer: int(d.billing?.perPlayer, 0, 100000, 2500),
       exclusiveFee: int(d.billing?.exclusiveFee, 0, 100000000, 0), freeRankedPerMonth: int(d.billing?.freeRankedPerMonth, 0, 100, 0),
       captainPremium: !!d.billing?.captainPremium },
@@ -66,7 +67,7 @@ export function cleanBrand(f, others = []) {
   const p = parseBrand(id, { ...f, name, cities, formats })
   const doc = { name, tagline: String(f.tagline || '').trim().slice(0, 80), poweredBy: p.poweredBy, logo: f.logo || '', colors: p.colors,
     cities, formats, status: p.status, tournaments: p.tournaments, league: p.league, bookingRequired: p.bookingRequired,
-    confirmBy: p.bookingRequired ? 'venue' : 'captains', maxVsSameTeam: p.maxVsSameTeam, billing: p.billing }
+    confirmBy: p.bookingRequired ? 'venue' : 'captains', maxVsSameTeam: p.maxVsSameTeam, rosterMax: p.rosterMax, billing: p.billing }
   return { id, doc }
 }
 

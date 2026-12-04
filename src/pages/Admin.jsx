@@ -85,6 +85,7 @@ function Overview({ open }) {
   const played = monthRecap(bookings || []).total
   const exclusive = [...new Set(venues.filter((v) => v.active && v.exclusive && v.city).map((v) => v.city))]
   const loose = venues.filter((v) => v.active && !v.admins.length)
+  const requests = venues.filter((v) => v.pending)
   const plans = { plus: people.filter((p) => p.plan === 'plus' && p.planUntil > now).length, club: people.filter((p) => p.plan === 'club' && p.planUntil > now).length }
   const tile = (value, label, tab) => <button className="stat-tile" onClick={open(tab)}><b>{value}</b><span>{label}</span></button>
   return (
@@ -106,11 +107,12 @@ function Overview({ open }) {
       <div className="panel">
         <h2>Needs attention</h2>
         {reports > 0 && <p>⚠️ {reports} open report{reports === 1 ? '' : 's'}: look at them within 24 hours. <button className="link" onClick={open('reports')}>Reports</button></p>}
+        {requests.map((v) => <p key={v.id}>🏟️ {v.name} ({v.city}) registered as partner venue and waits for approval. <button className="link" onClick={open('venues')}>Venues</button></p>)}
         {loose.map((v) => <p key={v.id}>⚠️ {v.name} has no venue admin: nobody can confirm its bookings. <button className="link" onClick={open('venues')}>Venues</button></p>)}
         {pending.slice(0, 8).map((b) => (
           <p key={b.id}>⏳ <b>{bookingCode(b.id)}</b> {b.venueName}: {b.date} {hourLabel(b.hour)}, {FORMATS[b.format]?.label}. Lapses if the venue does not confirm by {new Date(b.expiresAt).toLocaleString()}.</p>
         ))}
-        {bookings && !pending.length && !loose.length && !reports && <p className="muted">Nothing waiting.</p>}
+        {bookings && !pending.length && !loose.length && !requests.length && !reports && <p className="muted">Nothing waiting.</p>}
       </div>
       <div className="panel">
         <h2>Ranked Team cities</h2>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { saveVenue } from '../lib/cloud.js'
+import { approveVenue, dropVenueRequest, saveVenue } from '../lib/cloud.js'
 import { FORMATS, FORMAT_IDS } from '../lib/booking.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
@@ -16,6 +16,12 @@ export default function VenueAdmin() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
+  const requests = venues.filter((v) => v.pending)
+  const decide = (v, ok) => async () => {
+    if (!ok && !window.confirm(`Reject and delete the registration of ${v.name}?`)) return
+    setErr(''); setBusy(true)
+    try { await (ok ? approveVenue(v) : dropVenueRequest(v.id)) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const addAdmin = () => {
     const a = accounts.find((x) => !x.deleted && x.name.toLowerCase() === adminName.trim().toLowerCase())
@@ -39,9 +45,27 @@ export default function VenueAdmin() {
       <h2>Partner venues (Ranked Team)</h2>
       <p className="muted">Ranked Team matches are only played at these venues. In a city with an exclusive venue only that venue can be booked; in other
         cities every partner venue can. Venue admins confirm bookings in the Venue panel.</p>
+      {!f && requests.length > 0 && (
+        <div className="venue-requests">
+          <h3>Registrations waiting for approval ({requests.length})</h3>
+          {requests.map((v) => (
+            <div key={v.id} className="t-item">
+              <b>{v.name}</b><span className="muted">{v.city} · {v.courts} courts · {v.open}:00-{v.close}:00 · WhatsApp {v.whatsapp}
+                {v.address && ` · ${v.address}`} · by {byId[v.requestedBy]?.name || '?'}</span>
+              <span className="row">
+                {v.maps && <a href={v.maps} target="_blank" rel="noreferrer">Maps</a>}
+                <button className="primary" disabled={busy} onClick={decide(v, true)}>Approve</button>
+                <button className="link danger" disabled={busy} onClick={decide(v, false)}>Reject</button>
+                <button className="link" onClick={() => setF({ ...EMPTY, ...v })}>edit</button>
+              </span>
+            </div>
+          ))}
+          <p className="muted">Call or WhatsApp the venue first. Approve makes it an active partner venue with the registering account as its venue admin.</p>
+        </div>
+      )}
       {!f && (
         <>
-          {venues.map((v) => (
+          {venues.filter((v) => !v.pending).map((v) => (
             <div key={v.id} className="t-item">
               <b>{v.name}</b><span className="muted">{v.city} · {v.courts} courts · {v.open}:00-{v.close}:00 · admins: {v.admins.map((id) => byId[id]?.name || '?').join(', ') || 'none'}
                 {v.exclusive && ` · exclusive in ${v.city}`}{!v.active && ' · inactive'}</span>

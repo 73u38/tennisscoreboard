@@ -20,7 +20,7 @@ import { mergeTournament } from './padel.js'
 import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
-import { FORMATS, cityKey, cleanCity, hourLabel, slotId, slotsOf } from './booking.js'
+import { FORMATS, cityKey, cleanCity, cleanVenueRequest, hourLabel, slotId, slotsOf } from './booking.js'
 import { PHOTO_MAX, publicFields, reportBody, toggleBlock } from './social.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
 
@@ -537,7 +537,7 @@ export function parseTeam(id, d) {
 const teamText = (name) => String(name || '').trim().replace(/\s+/g, ' ')
 
 /** The captain creates a team. members: account ids (the captain included), start: average level of the roster now. */
-export async function saveTeam({ id = null, name, members, start }) {
+export async function saveTeam({ id = null, name, members, start, max = ROSTER_MAX }) {
   const { F, db } = await sdk()
   const uid = state.user?.uid
   if (!uid) throw new Error('Log in first')
@@ -545,7 +545,8 @@ export async function saveTeam({ id = null, name, members, start }) {
   if (clean.length < 2 || clean.length > 30) throw new Error('The team name needs 2 to 30 characters')
   const list = [...new Set(members)]
   if (!list.includes(uid)) throw new Error('The captain plays in the team')
-  if (list.length > ROSTER_MAX) throw new Error(`A team has at most ${ROSTER_MAX} players`)
+  const most = Math.min(ROSTER_MAX, max)
+  if (list.length > most) throw new Error(`A team has at most ${most} players`)
   const ref = id ? F.doc(db, 'teams', id) : F.doc(F.collection(db, 'teams'))
   const body = { owner: uid, name: clean, members: list, deleted: false, updatedAt: F.serverTimestamp() }
   try {
@@ -826,7 +827,7 @@ export function parseVenue(id, d) {
   if (typeof d.name !== 'string' || !Number.isInteger(d.courts)) return null
   return { id, name: d.name, city: d.city || '', address: d.address || '', maps: d.maps || '', whatsapp: d.whatsapp || '',
     courts: d.courts, open: d.open, close: d.close, tz: d.tz, formats: [...(d.formats || [])], priceNote: d.priceNote || '',
-    admins: [...(d.admins || [])], active: !!d.active, exclusive: !!d.exclusive }
+    admins: [...(d.admins || [])], active: !!d.active, exclusive: !!d.exclusive, pending: !!d.pending, requestedBy: d.requestedBy || '' }
 }
 
 export function parseBooking(id, d) {
@@ -849,7 +850,8 @@ export async function saveVenue(v) {
   const int = (x) => Math.round(Number(x))
   const body = { name: String(v.name).trim(), city: cleanCity(v.city), address: String(v.address || '').trim(), maps: String(v.maps || '').trim(),
     whatsapp: String(v.whatsapp || '').trim(), courts: int(v.courts), open: int(v.open), close: int(v.close), tz: int(v.tz), formats: [...v.formats],
-    priceNote: String(v.priceNote || '').trim(), admins: [...new Set(v.admins)], active: !!v.active, exclusive: !!v.exclusive, updatedAt: F.serverTimestamp() }
+    priceNote: String(v.priceNote || '').trim(), admins: [...new Set(v.admins)], active: !!v.active, exclusive: !!v.exclusive, updatedAt: F.serverTimestamp(),
+    ...(v.pending ? { pending: true } : {}), ...(v.requestedBy ? { requestedBy: v.requestedBy } : {}) }
   try {
     await F.setDoc(ref, body)
     // exclusive cities follow the venues: one document per city that has an active exclusive venue
@@ -864,6 +866,25 @@ export async function saveVenue(v) {
   } catch (e) { throw fail(e) }
   return ref.id
 }
+
+/** "Register your venue": a signed-in owner or staff member sends (id null) or changes a pending request. Returns the id. */
+export async function requestVenue(f) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error('Log in first')
+  const body = cleanVenueRequest(f, state.user.uid)
+  const ref = f.id ? F.doc(db, 'venues', f.id) : F.doc(F.collection(db, 'venues'))
+  try { await F.setDoc(ref, { ...body, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  return ref.id
+}
+
+/** The requester withdraws a pending request, or a Viborix administrator rejects it (the request is deleted). */
+export async function dropVenueRequest(id) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'venues', id)) } catch (e) { throw fail(e) }
+}
+
+/** Viborix administrator: approve a pending venue; it becomes an active partner with the requester as venue admin. */
+export const approveVenue = (v) => saveVenue({ ...v, pending: false, active: true })
 
 /** Live list of city brands ("<name> powered by Viborix"); public, no account needed. cb(brands) */
 export async function watchBrands(cb) {

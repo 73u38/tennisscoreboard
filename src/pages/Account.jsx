@@ -109,15 +109,15 @@ export default function Account({ initialTab = 'login' }) {
   )
 }
 
-/** Shortcuts to the two control panels: Admin (Viborix administrators) and Venue panel (court admins). */
+/** Shortcuts to the two control panels: Admin (Viborix administrators) and Venue panel (court admins), or to register a venue. */
 function AdminLinks({ a }) {
   const venues = useVenues()
   const court = venues.some((v) => v.admins.includes(a.user.uid))
-  if (!a.admin && !court) return null
   return (
     <div className="row admin-links">
       {a.admin && <a className="btn" href="#/admin">🛠️ Admin panel</a>}
       {court && <a className="btn" href="#/partner">🏟️ Venue panel</a>}
+      {!court && <a className="btn" href="#/partner?tab=register">🏟️ Register your venue</a>}
     </div>
   )
 }
