@@ -157,6 +157,32 @@ describe('tournaments and matches', () => {
   })
 })
 
+describe('cancel a stuck tournament', () => {
+  it('a Viborix administrator marks it deleted; nobody else who is not an organiser can', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'admins', 'boss'), {})
+      await setDoc(doc(c.firestore(), 'tournaments', 't9'), { ...tour('a'), updatedAt: Timestamp.now() })
+    })
+    const gone = { owner: 'a', name: 'T', members: four, deleted: true, shared: false, updatedAt: serverTimestamp(), json: '{}' }
+    await assertFails(setDoc(doc(db('z'), 'tournaments', 't9'), gone))
+    await assertFails(setDoc(doc(db('boss'), 'tournaments', 't9'), { ...gone, deleted: false }))
+    await assertFails(setDoc(doc(db('boss'), 'tournaments', 't9'), { ...gone, owner: 'boss' }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'tournaments', 't9'), gone))
+  })
+})
+
+describe('app update', () => {
+  it('everybody reads config/app; only an administrator announces a version', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'admins', 'boss'), {}))
+    const cfg = { latest: '2.24.0', notes: 'New', updatedAt: serverTimestamp() }
+    await assertSucceeds(getDoc(doc(db(null), 'config', 'app')))
+    await assertFails(setDoc(doc(db('a'), 'config', 'app'), cfg))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'app'), { ...cfg, latest: 'soon' }))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'other'), cfg))
+    await assertSucceeds(setDoc(doc(db('boss'), 'config', 'app'), cfg))
+  })
+})
+
 describe('co-organisers', () => {
   const TOKEN = 'k'.repeat(24)
   const days = (n) => Timestamp.fromMillis(Date.now() + n * 86400000)

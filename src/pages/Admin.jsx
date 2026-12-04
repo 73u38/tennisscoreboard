@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { clearPublicProfile, deleteTeam, loadVenueBookings, openReports, sync, useAccount } from '../lib/cloud.js'
+import { announceUpdate, clearPublicProfile, deleteTeam, watchAppConfig, loadVenueBookings, openReports, sync, useAccount } from '../lib/cloud.js'
 import { FORMATS, bookingCode, cityKey, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
 import { FEE_PER_PLAYER } from '../lib/metrics.js'
 import { LAUNCHED } from '../lib/premium.js'
@@ -11,6 +11,7 @@ import BrandAdmin from '../components/BrandAdmin.jsx'
 import { Bookings } from './Partner.jsx'
 import { Dashboard } from './Metrics.jsx'
 import { PlanBadge } from './Premium.jsx'
+import { VERSION } from '../lib/changelog.js'
 
 export const ADMIN_TABS = [['overview', 'Overview'], ['venues', 'Venues'], ['brands', 'Brands'], ['bookings', 'Bookings'], ['teams', 'Teams'],
   ['players', 'Players'], ['reports', 'Reports'], ['metrics', 'Metrics'], ['system', 'System']]
@@ -204,15 +205,48 @@ function Players() {
   )
 }
 
+/** Tell the Android apps that a version is in the Play Store: they show "Update available" with a button to the store. */
+function AnnounceUpdate() {
+  const [cfg, setCfg] = useState(null)
+  const [f, setF] = useState({ latest: VERSION, notes: '' })
+  const [msg, setMsg] = useState('')
+  useEffect(() => {
+    let off = () => {}
+    let live = true
+    watchAppConfig(setCfg).then((u) => { if (live) off = u; else u() }, () => {})
+    return () => { live = false; off() }
+  }, [])
+  const send = async () => {
+    setMsg('')
+    if (!/^\d+\.\d+\.\d+$/.test(f.latest.trim())) { setMsg('Version like 2.24.0'); return }
+    try { await announceUpdate(f.latest.trim(), f.notes); setMsg('Sent: Android apps older than this show the update screen.') } catch (e) { setMsg(e.message) }
+  }
+  return (
+    <div className="panel">
+      <h2>App update</h2>
+      <p className="muted">The website updates itself and shows "Update available" to open browsers. For Android: once a version is live in the Play
+        Store (production, or the testing track your testers use), announce it here; older apps then show a full screen "Update available" with a
+        button to Google Play. Now announced: <b>{cfg?.latest || 'nothing'}</b>. This app: {VERSION}.</p>
+      <div className="row">
+        <label className="narrow">Version in the Play Store<input value={f.latest} onChange={(e) => setF({ ...f, latest: e.target.value })} /></label>
+        <label>Short note (optional)<input value={f.notes} maxLength={300} placeholder="e.g. Register your venue, 10-player teams" onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
+      </div>
+      <button className="primary" onClick={send}>Announce update</button>
+      {msg && <div className="hint">{msg}</div>}
+    </div>
+  )
+}
+
 function System() {
   return (
     <>
+      <AnnounceUpdate />
       <div className="panel">
         <h2>Done outside the app</h2>
         <ul className="muted">
           <li>Add or remove a Viborix administrator: Firebase console → Firestore → collection <code>admins</code>, document id = account id.</li>
           <li>Close an account or look one up by e-mail: Firebase console → Authentication.</li>
-          <li>Security rules: publish <code>firestore.rules</code> in the Firebase console after each change.</li>
+          <li>Security rules: published automatically from GitHub when <code>firestore.rules</code> changes on main.</li>
           <li>Premium prices, subscriptions and refunds: Google Play Console.</li>
         </ul>
       </div>

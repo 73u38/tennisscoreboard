@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Home from './pages/Home.jsx'
 import Changelog from './pages/Changelog.jsx'
+import UpdateSplash from './components/UpdateSplash.jsx'
 import Account from './pages/Account.jsx'
 import Confirm, { waitingFor } from './pages/Confirm.jsx'
 import Live from './pages/Live.jsx'
@@ -177,10 +178,11 @@ export default function App() {
   if (isNative && path === '/' && !(account.user && account.profile) && !skip) {
     // a saved login is still being checked: keep the screen empty (the logo screen covers it)
     if (!account.ready && readLocal('account')) return null
-    return <Welcome />
+    return <><UpdateSplash /><Welcome /></>
   }
   return (
     <>
+      <UpdateSplash />
       <Nav />
       <main className="page" key={path}>
         {path === '/control' ? <Control query={query} />

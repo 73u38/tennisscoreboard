@@ -692,3 +692,7 @@ td.warn { color: var(--orange); font-weight: 700; }
 .brand-preview i { font-style: normal; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; color: #132d46; }
 .tag.status-live { background: #e3efed; color: #265f58; } .tag.status-beta { background: #fbf0d9; color: #7a5a12; }
 .brand-form input[type=color] { height: 40px; padding: 3px; cursor: pointer; }
+.update-splash { z-index: 60; }
+.update-splash .modal { text-align: center; max-height: 90vh; overflow: auto; }
+.update-splash .modal ul.changes { text-align: left; }
+.update-splash .splash-icon { font-size: 40px; }
