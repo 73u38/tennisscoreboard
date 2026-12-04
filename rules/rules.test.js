@@ -437,6 +437,15 @@ describe('partner courts (Startomic)', () => {
     await assertSucceeds(setDoc(doc(db('a'), 'venues', 'r2'), req('a')))
     await assertSucceeds(deleteDoc(doc(db('a'), 'venues', 'r2')))
   })
+  it('brand formats: 5 a side on 2 courts, one round books half the hours (rounded up)', async () => {
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'venues', 'v1'), { formats: ['duo', 'n5', 'n10'] }))
+    await assertSucceeds(book('a', 'bk5', { format: 'n5', hours: 3, courts: [1, 2] }))
+    const at = (hour) => ({ hour, start: Timestamp.fromMillis(start + (hour - 18) * H) })
+    await assertSucceeds(book('a', 'bk6', { format: 'n5', hours: 2, courts: [3, 1], ...at(8) }))
+    await assertFails(book('a', 'bk7', { format: 'n5', hours: 1, courts: [1, 2], ...at(12) }))
+    await assertFails(book('a', 'bk8', { format: 'quatro', courts: [1, 2], ...at(14) }))   // venue does not offer it any more
+    await assertFails(book('a', 'bk9', { format: 'n10', hours: 2, courts: [1, 2, 3, 4, 5], ...at(16) }))   // only 3 courts
+  })
   it('the captain books with the courts locked; nobody can take the same court and hour', async () => {
     await assertSucceeds(book('a', 'bk1'))
     await assertFails(book('z', 'bk2', { team: 'tB', courts: [2, 3] }))

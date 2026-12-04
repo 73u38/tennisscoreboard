@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { deleteBrand, logoFromFile, saveBrand, saveVenue } from '../lib/cloud.js'
 import { FORMATS, FORMAT_IDS, cityKey } from '../lib/booking.js'
-import { BILLING, BRAND_STATUS, EMPTY_BRAND, SEASONS, brandInvoice, brandTitle, cleanBrand } from '../lib/brandRules.js'
+import { BILLING, BRAND_STATUS, EMPTY_BRAND, SEASONS, WIN_BY, brandInvoice, brandTitle, cleanBrand, formatInfo } from '../lib/brandRules.js'
+import { FORMAT_NAMES } from '../lib/brand.js'
 import { setBrandPreview, useBrandPreview, useBrands } from '../lib/brands.js'
 import { useVenues } from '../lib/venues.js'
 
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`
 const LATER = <span className="tag">saved, used in a later version</span>
+const short = (k) => FORMAT_NAMES[FORMATS[k].size] || `${FORMATS[k].size} vs ${FORMATS[k].size}`
 
 /**
  * Viborix administrators: city brands ("<name> powered by Viborix"). A brand gives the players of its cities its own logo,
@@ -77,7 +79,7 @@ export default function BrandAdmin() {
           <div key={b.id} className="t-item brand-item">
             <span className="brand-chip" style={{ background: b.colors.nav }}>{b.logo ? <img src={b.logo} alt="" /> : '🛡️'}</span>
             <b>{brandTitle(b)} <span className={`tag status-${b.status}`}>{BRAND_STATUS.find(([k]) => k === b.status)[1]}</span></b>
-            <span className="muted">{b.cities.join(', ') || 'no city'} · {b.formats.map((k) => FORMATS[k].label.split(' ').pop()).join(', ')}
+            <span className="muted">{b.cities.join(', ') || 'no city'} · {b.formats.map((k) => formatInfo(k, b).label).join(', ')}
               {inCities(b).some((v) => v.exclusive) && ` · exclusive: ${inCities(b).filter((v) => v.exclusive).map((v) => v.name).join(', ')}`}
               {' · '}{b.billing.type === 'venue' ? `venue pays ${rp(b.billing.perPlayer)}/player${b.billing.exclusiveFee ? ` + ${rp(b.billing.exclusiveFee)}/month` : ''}` : 'players pay (Premium)'}
               {b.tournaments && ' · on tournaments'}</span>
@@ -141,13 +143,30 @@ export default function BrandAdmin() {
       <label className="check"><input type="checkbox" checked={f.tournaments} onChange={set('tournaments')} /> Can be put on tournaments (logo and name on the big screen, chosen in the tournament settings)</label>
 
       <h3>Formats and league</h3>
-      <div className="chips">
-        {FORMAT_IDS.map((k) => (
-          <button key={k} className={f.formats.includes(k) ? 'active' : ''}
-            onClick={() => setF({ ...f, formats: f.formats.includes(k) ? f.formats.filter((x) => x !== k) : [...f.formats, k] })}>
-            {FORMATS[k].label.split(' ').pop()}</button>
-        ))}
-      </div>
+      <p className="muted">Tick the formats this brand plays and give them its own name and rules (as agreed with the venue). Pairs always rotate
+        1-2, 2-3 … last-1 with official FIP sets; ratings stay per number of players a side. A venue must also offer the format (Venues).</p>
+      <table className="standings brand-formats">
+        <thead><tr><th /><th>Players</th><th>Name in the app</th><th>Rounds</th><th>Winner</th><th>Courts · hours</th></tr></thead>
+        <tbody>{FORMAT_IDS.map((k) => {
+          const on = f.formats.includes(k)
+          const r = f.formatRules?.[k] || {}
+          const rule = (patch) => setF({ ...f, formatRules: { ...f.formatRules, [k]: { ...r, ...patch } } })
+          const info = formatInfo(k, { ...f, name: f.name || 'Brand' })
+          return (
+            <tr key={k} className={on ? '' : 'off'}>
+              <td><input type="checkbox" checked={on} aria-label={short(k)}
+                onChange={() => setF({ ...f, formats: on ? f.formats.filter((x) => x !== k) : [...f.formats, k] })} /></td>
+              <td>{short(k)}{FORMAT_NAMES[FORMATS[k].size] ? ` · ${FORMATS[k].size} vs ${FORMATS[k].size}` : ''}</td>
+              <td><input value={r.name || ''} maxLength={30} disabled={!on} placeholder={info.label} onChange={(e) => rule({ name: e.target.value })} /></td>
+              <td><select value={r.legs === 1 ? 1 : 2} disabled={!on} onChange={(e) => rule({ legs: Number(e.target.value) })}>
+                <option value={2}>2 rounds (4 sets each)</option><option value={1}>1 round (2 sets each)</option></select></td>
+              <td><select value={r.winBy || 'games'} disabled={!on} onChange={(e) => rule({ winBy: e.target.value })}>
+                {WIN_BY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td>
+              <td>{info.courts} · {info.hours}h</td>
+            </tr>
+          )
+        })}</tbody>
+      </table>
       <div className="row">
         <label className="narrow">Points for a win<input type="number" min={0} max={10} value={f.league.pointsWin} onChange={sub('league', 'pointsWin', true)} /></label>
         <label className="narrow">Points for a loss<input type="number" min={0} max={10} value={f.league.pointsLoss} onChange={sub('league', 'pointsLoss', true)} /></label>

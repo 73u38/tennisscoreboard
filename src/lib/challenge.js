@@ -74,7 +74,7 @@ export function lineupProblem(players, n, picks, side) {
 export function parseChallenge(id, d) {
   const str = (x, max) => typeof x === 'string' && x.length <= max
   const ok = str(d.a, 64) && d.a && str(d.b, 64) && Array.isArray(d.names) && d.names.length === 2 && d.names.every((x) => str(x, 30))
-    && [2, 3, 4, 6].includes(d.n) && str(d.booking, 64) && d.booking && str(d.venue, 60) && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && /^\d{2}:\d{2}$/.test(d.time)
+    && Number.isInteger(d.n) && d.n >= 2 && d.n <= 10 && str(d.booking, 64) && d.booking && str(d.venue, 60) && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && /^\d{2}:\d{2}$/.test(d.time)
     && Array.isArray(d.locks) && d.locks.length === 2 && d.locks.every((x) => typeof x === 'boolean')
     && ['open', 'sent', 'countered', 'accepted', 'declined', 'cancelled', 'revealed'].includes(d.status)
     && str(d.host, 128) && str(d.match, 64) && str(d.invite, 64)

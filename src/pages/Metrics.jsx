@@ -101,18 +101,18 @@ export function Dashboard({ venue }) {
         <h2>Per month</h2>
         <div className="table-scroll">
           <table className="standings">
-            <thead><tr><th>Month</th><th>Matches</th>{FORMAT_IDS.map((k) => <th key={k}>{FORMATS[k].label.replace(/^\S+ /, '')}</th>)}
+            <thead><tr><th>Month</th><th>Matches</th>{m.formats.map((k) => <th key={k}>{FORMATS[k].label.replace(/^\S+ /, '')}</th>)}
               <th>Players billed</th><th>Fee</th><th>Unique players</th><th>2+ matches</th></tr></thead>
             <tbody>
               {m.rows.map((r) => (
                 <tr key={r.month}>
                   <td>{r.month}</td>
                   <td className={r.month < now && r.matches < MONTH_TARGET ? 'warn' : ''}>{r.matches}</td>
-                  {FORMAT_IDS.map((k) => <td key={k}>{r.byFormat[k]}</td>)}
+                  {m.formats.map((k) => <td key={k}>{r.byFormat[k]}</td>)}
                   <td>{r.players}</td><td>{rp(r.fee)}</td><td>{r.uniquePlayers}</td><td>{r.returning}</td>
                 </tr>
               ))}
-              <tr><td><b>Total</b></td><td><b>{m.total.matches}</b></td>{FORMAT_IDS.map((k) => <td key={k}><b>{m.total.byFormat[k]}</b></td>)}
+              <tr><td><b>Total</b></td><td><b>{m.total.matches}</b></td>{m.formats.map((k) => <td key={k}><b>{m.total.byFormat[k]}</b></td>)}
                 <td><b>{m.total.players}</b></td><td><b>{rp(m.total.fee)}</b></td><td><b>{m.total.uniquePlayers}</b></td><td></td></tr>
             </tbody>
           </table>

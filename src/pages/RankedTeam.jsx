@@ -1,17 +1,27 @@
 import { useEffect, useState } from 'react'
 import { createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
-import { FORMATS, FORMAT_IDS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
+import { STANDARD_FORMATS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
-import { FORMAT_NAMES, formatName } from '../lib/brand.js'
-import { useBrand, useBrands, useModeName } from '../lib/brands.js'
-import { venueFormats, visibleBrands } from '../lib/brandRules.js'
-import { ROSTER_MAX, TEAM_FORMATS, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
+import { formatName, sizeName } from '../lib/brand.js'
+import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
+import { WIN_BY, formatInfo, venueBrand, venueFormats, visibleBrands } from '../lib/brandRules.js'
+import { ROSTER_MAX, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { teamStatus } from '../lib/team.js'
 import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
 import { ReportDialog } from '../components/Social.jsx'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
+
+/** The formats of this device's brand (or the standard ones), the sizes they use and a short name per size. */
+function useFormats() {
+  const brand = useBrand()
+  const ids = brand ? brand.formats : STANDARD_FORMATS
+  const list = ids.map((k) => formatInfo(k, brand)).filter(Boolean)
+  const sizes = [...new Set(list.map((x) => x.size))].sort((a, b) => a - b)
+  const own = (n) => brand?.formatRules?.[list.find((x) => x.size === n)?.id]?.name
+  return { brand, list, sizes, sizeLabel: (n) => own(n) || sizeName(n) }
+}
 
 /** Startomic: teams of up to 10 accounts (an account may be in several teams) play Duo, Trio, Quatro or Sextet with the
  *  official FIP rules; a team rating per format plus the players' own levels. */
@@ -26,7 +36,9 @@ export default function RankedTeam() {
   const uid = me.user?.uid
   const [adding, setAdding] = useState(false)
   const [reporting, setReporting] = useState(null)
-  const [fmt, setFmt] = useState(TEAM_FORMATS[1])
+  const formats = useFormats()
+  const [pickedSize, setFmt] = useState(null)
+  const fmt = formats.sizes.includes(pickedSize) ? pickedSize : formats.sizes[1] ?? formats.sizes[0]
   const pool = accounts.filter((a) => !a.deleted && a.online)
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
   const ratings = computeRatings(accounts, history)
@@ -66,10 +78,10 @@ export default function RankedTeam() {
     <div className="ranked">
       <section className="mode-hero team-hero">
         <h1>{MODE_NAME}</h1>
-        <p>Teams play in four fixed formats: {TEAM_FORMATS.map((n, i) => <span key={n}>{i ? ', ' : ''}<b>{FORMAT_NAMES[n]} {n} vs {n}</b></span>)}.
+        <p>Formats: {formats.list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<b>{x.label} {x.size} vs {x.size}</b>{x.legs === 1 ? ' (1 round)' : ''}{x.winBy === 'sets' ? ' (most sets wins)' : ''}</span>)}.
           The pairs (1-2, 2-3 … last-1) play one official FIP set against the pair with the same numbers: <b>race to 6, 7-5, tiebreak
-          at 6-6, Star Point</b>, and a second round repeats it. Every player plays 4 sets. <b>The team with the most games wins</b> (then
-          the most sets, then a super tie-break to 10). Every set changes the players’ levels by half a ranked match; the result changes
+          at 6-6, Star Point</b>, and a second round repeats it (every player plays 4 sets). <b>The team with the most games wins</b> (then
+          the most sets, then a super tie-break to 10), unless the format says otherwise. Every set changes the players’ levels by half a ranked match; the result changes
           the team rating of that format.</p>
         <p><b>Played only at partner courts:</b> the home captain books a court here, pays the venue directly, and the match can start
           once the venue has confirmed the booking.</p>
@@ -86,12 +98,12 @@ export default function RankedTeam() {
       {me.user && <Board challenges={challenges} captainOf={captainOf} rate={rate} />}
       <div className="panel">
         <h2>Team ranking</h2>
-        <div className="row">{TEAM_FORMATS.map((n) => (
-          <button key={n} className={n === fmt ? 'primary small' : 'small'} onClick={() => setFmt(n)}>{FORMAT_NAMES[n]}</button>))}</div>
+        <div className="row">{formats.sizes.map((n) => (
+          <button key={n} className={n === fmt ? 'primary small' : 'small'} onClick={() => setFmt(n)}>{formats.sizeLabel(n)}</button>))}</div>
         {!table.length && <p className="muted">No teams yet.</p>}
         {table.length > 0 && (
           <table className="standings">
-            <thead><tr><th>#</th><th>Team</th><th>{FORMAT_NAMES[fmt]} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th>{me.user && <th aria-label="Report" />}</tr></thead>
+            <thead><tr><th>#</th><th>Team</th><th>{formats.sizeLabel(fmt)} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th>{me.user && <th aria-label="Report" />}</tr></thead>
             <tbody>
               {table.map(({ t, f }, i) => (
                 <tr key={t.id} className={t.members.includes(uid) ? 'me' : ''}>
@@ -118,7 +130,7 @@ export default function RankedTeam() {
           return (
             <div key={x.id} className="t-item">
               <a href={`#/padel/${x.id}`}><b>{x.name}</b></a>
-              <span className="muted">{s ? `${formatName(t.team.n)} · games ${s.games.join('-')} · ${s.played}/${s.total} sets` : ''}
+              <span className="muted">{s ? `${t.team.label || formatName(t.team.n)} · games ${s.games.join('-')} · ${s.played}/${s.total} sets` : ''}
                 {t?.date ? ` · ${t.date}` : ''}{t?.venue ? ` · ${t.venue}` : ''}</span>
               {isMine(x) && <button className="link danger" onClick={() => remove(x.id)}>delete</button>}
             </div>
@@ -230,6 +242,7 @@ function NewTeam({ uid, pool, ratings, onDone, first }) {
 }
 
 function MyTeam({ team, uid, pool, byId, ratings, tr }) {
+  const formats = useFormats()
   const max = useRosterMax()
   const captain = team.owner === uid
   const [edit, setEdit] = useState(false)
@@ -250,9 +263,9 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
     <div className="panel">
       <h2>{team.name}</h2>
       <div className="row team-stats">
-        {TEAM_FORMATS.map((n) => {
+        {formats.sizes.map((n) => {
           const f = tr?.formats[n]
-          return <div key={n}><b>{(f?.rating ?? team.start).toFixed(2)}</b><span>{FORMAT_NAMES[n]}{f?.played ? ` · ${f.won}-${f.lost}` : ''}</span></div>
+          return <div key={n}><b>{(f?.rating ?? team.start).toFixed(2)}</b><span>{formats.sizeLabel(n)}{f?.played ? ` · ${f.won}-${f.lost}` : ''}</span></div>
         })}
         <div><b>{team.members.length}/{max}</b><span>Players</span></div>
       </div>
@@ -284,7 +297,9 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
 /** The home captain books a partner court: the format decides courts and hours; payment goes to the venue outside the app. */
 function BookCourt({ mineList, teams, venues }) {
   const active = bookableVenues(venues)
-  const [f, setF] = useState({ team: '', format: 'trio', venue: '', date: '', opp: '' })
+  const formats = useFormats()
+  const [f, setF] = useState({ team: '', format: '', venue: '', date: '', opp: '' })
+  const format = formats.list.some((x) => x.id === f.format) ? f.format : (formats.list.find((x) => x.size === 3) || formats.list[0])?.id
   const mine = mineList.find((t) => t.id === f.team) || mineList[0]
   const [free, setFree] = useState(null)
   const [hour, setHour] = useState(null)
@@ -293,24 +308,26 @@ function BookCourt({ mineList, teams, venues }) {
   const [done, setDone] = useState(null)
   const [again, setAgain] = useState(0)
   const me = useAccount()
-  const shown = visibleBrands(useBrands(), me.admin)
-  const offered = active.filter((v) => venueFormats(v, shown).includes(f.format))
+  const all = useBrands()
+  const shown = visibleBrands(all, me.admin)
+  const offered = active.filter((v) => venueFormats(v, shown).includes(format))
   const venue = offered.find((v) => v.id === f.venue) || offered[0]
   const date = f.date || (venue ? venueToday(venue.tz) : '')
-  const fmt = FORMATS[f.format]
+  // the rules of the brand of the venue's city decide name, rounds and so the hours
+  const fmt = formatInfo(format, venue ? venueBrand(venue, all.filter((b) => b.status !== 'draft')) : formats.brand) || formatInfo('trio')
   useEffect(() => {
     setFree(null); setHour(null)
     if (!venue || !date) return undefined
     let alive = true
-    takenSlots(venue.id, date).then((taken) => alive && setFree(freeStarts(venue, f.format, date, taken)), (e) => alive && setErr(e.message))
+    takenSlots(venue.id, date).then((taken) => alive && setFree(freeStarts(venue, format, date, taken, Date.now(), fmt.legs)), (e) => alive && setErr(e.message))
     return () => { alive = false }
-  }, [venue?.id, date, f.format, again])
+  }, [venue?.id, date, format, fmt.legs, again])
   const book = async () => {
     setErr(''); setBusy(true)
     try {
       const pick = free?.find((x) => x.hour === hour)
       if (!pick) throw new Error('Choose a start time')
-      const b = newBooking({ venue, format: f.format, date, hour, courts: pick.courts, team: mine.id, captain: mine.owner, opponent: '' })
+      const b = newBooking({ venue, format, date, hour, courts: pick.courts, team: mine.id, captain: mine.owner, opponent: '', legs: fmt.legs, label: fmt.label })
       const id = await createBooking(b)
       setDone({ ...b, id })
       setAgain((x) => x + 1)
@@ -321,12 +338,12 @@ function BookCourt({ mineList, teams, venues }) {
     <div className="panel">
       <h2>Book a partner court</h2>
       <div className="chips">
-        {FORMAT_IDS.map((k) => (
-          <button key={k} className={f.format === k ? 'active' : ''} onClick={() => setF({ ...f, format: k })}>
-            {FORMATS[k].label} · {FORMATS[k].size} vs {FORMATS[k].size}</button>
+        {formats.list.map((x) => (
+          <button key={x.id} className={format === x.id ? 'active' : ''} onClick={() => setF({ ...f, format: x.id })}>
+            {x.label} · {x.size} vs {x.size}</button>
         ))}
       </div>
-      <p className="muted">{fmt.label}: <b>{fmt.courts} court{fmt.courts > 1 ? 's' : ''} for {fmt.hours} hours</b>.</p>
+      <p className="muted">{fmt.label}: <b>{fmt.courts} court{fmt.courts > 1 ? 's' : ''} for {fmt.hours} hours</b>, {fmt.legs === 1 ? '1 round' : '2 rounds'}, {WIN_BY.find(([k]) => k === fmt.winBy)[1].toLowerCase()} wins.</p>
       {!offered.length ? <div className="hint">No partner court offers {fmt.label} yet.</div> : (
         <>
           <div className="row">
@@ -362,6 +379,7 @@ function BookCourt({ mineList, teams, venues }) {
 /** Bookings of my team (home or as opponent). The captain can still cancel before the venue confirms. */
 function TeamBookings({ bookings, mine, teams, venues, uid }) {
   const [err, setErr] = useState('')
+  const fmtOf = useBookingFormat(venues)
   if (!bookings.length) return null
   const now = Date.now()
   const team = (id) => teams.find((t) => t.id === id)?.name || 'team'
@@ -380,7 +398,7 @@ function TeamBookings({ bookings, mine, teams, venues, uid }) {
         return (
           <div key={b.id} className="t-item booking">
             <b>{bookingCode(b.id)}</b>
-            <span>{FORMATS[b.format]?.label} · {b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {v?.name || ''}</span>
+            <span>{fmtOf(b)?.label} · {b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {v?.name || ''}</span>
             <span className="muted">{team(mineHome ? b.team : b.opponent)} · {mineHome ? (b.opponent ? `vs ${team(b.opponent)}` : 'opponent not chosen') : `away at ${team(b.team)}`}</span>
             <span className={`tag status-${s}`}>{s === 'expired' ? 'Expired: the venue did not confirm in time' : STATUS[s]}{b.reason ? `: ${b.reason}` : ''}</span>
             {s === 'pending' && b.captain === uid && v && <a className="btn" href={whatsappLink(v, b, team(b.team))} target="_blank" rel="noreferrer">Pay via WhatsApp</a>}

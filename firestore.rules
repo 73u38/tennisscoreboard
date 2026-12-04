@@ -196,7 +196,7 @@ service cloud.firestore {
         && d.locks is list && d.locks.size() == 2 && d.locks[0] is bool && d.locks[1] is bool
         && d.a is string && d.a.size() > 0 && d.b is string && d.names is list && d.names.size() == 2
         && d.names[0] is string && d.names[0].size() <= 30 && d.names[1] is string && d.names[1].size() <= 30
-        && d.n in [2, 3, 4, 6] && d.booking is string && d.booking.size() > 0 && d.venue is string && d.venue.size() <= 60
+        && d.n is int && d.n >= 2 && d.n <= 10 && d.booking is string && d.booking.size() > 0 && d.venue is string && d.venue.size() <= 60
         && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d.time is string && d.time.matches('[0-9]{2}:[0-9]{2}')
         && d.status in ['open', 'sent', 'accepted', 'declined', 'cancelled', 'revealed']
         && d.host is string && d.match is string && d.match.size() <= 64 && d.invite is string && d.invite.size() <= 64
@@ -330,7 +330,8 @@ service cloud.firestore {
 
     // ---------------------------------------------------------------- Partner courts (Startomic)
     // Courts and hours per format: [courts, hours]. Keep in step with FORMATS in src/lib/booking.js.
-    function formats() { return { 'duo': [1, 2], 'trio': [1, 3], 'quatro': [2, 2], 'sextet': [3, 2] }; }
+    // format: [courts, hours] for two rounds (a city brand may book one round: about half the hours). Keep in step with booking.js.
+    function formats() { return { 'duo': [1, 2], 'trio': [1, 3], 'quatro': [2, 2], 'sextet': [3, 2], 'n5': [2, 3], 'n7': [3, 3], 'n8': [4, 2], 'n9': [4, 3], 'n10': [5, 2] }; }
     function pad2(n) { return (n < 10 ? '0' : '') + string(n); }
     function venueAdmin(v) { return signedIn() && request.auth.uid in get(path('venues', v)).data.admins; }
 
@@ -366,12 +367,13 @@ service cloud.firestore {
     // show the brand before login; only Viborix administrators write. The logo is a small image data URL.
     function validBrand(d) {
       return d.keys().hasOnly(['name', 'tagline', 'poweredBy', 'logo', 'colors', 'cities', 'formats', 'status', 'tournaments', 'league',
-          'bookingRequired', 'confirmBy', 'maxVsSameTeam', 'rosterMax', 'billing', 'updatedAt'])
+          'bookingRequired', 'confirmBy', 'maxVsSameTeam', 'rosterMax', 'billing', 'formatRules', 'updatedAt'])
+        && d.get('formatRules', {}) is map
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 40
         && d.get('tagline', '') is string && d.get('tagline', '').size() <= 80
         && d.get('logo', '') is string && d.get('logo', '').size() <= 150000
         && d.status in ['draft', 'beta', 'live'] && d.cities is list && d.cities.size() <= 50
-        && d.formats is list && d.formats.size() >= 1 && d.formats.hasOnly(['duo', 'trio', 'quatro', 'sextet'])
+        && d.formats is list && d.formats.size() >= 1 && d.formats.hasOnly(['duo', 'trio', 'quatro', 'sextet', 'n5', 'n7', 'n8', 'n9', 'n10'])
         && d.colors is map && d.league is map && d.billing is map && d.updatedAt == request.time;
     }
     // App settings, read by every app: config/app = { latest: newest Android version in the Play Store, notes } (Admin → System).
@@ -401,7 +403,7 @@ service cloud.firestore {
     // A booking: the home captain books, pays the venue outside the app; the venue admin confirms or rejects.
     function validBooking(d) {
       return d.keys().hasOnly(['venue', 'format', 'date', 'month', 'hour', 'hours', 'courts', 'start', 'team', 'captain', 'opponent', 'status', 'expiresAt', 'reason', 'decidedBy', 'createdAt', 'updatedAt'])
-        && d.format in formats() && d.hours == formats()[d.format][1]
+        && d.format in formats() && d.hours is int && (d.hours == formats()[d.format][1] || d.hours == (formats()[d.format][1] + 1) / 2)
         && d.courts is list && d.courts.size() == formats()[d.format][0] && d.courts.toSet().size() == d.courts.size()
         && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && d.month == d.date.split('-')[0] + '-' + d.date.split('-')[1]
@@ -416,6 +418,8 @@ service cloud.firestore {
         && d.courts[0] is int && d.courts[0] >= 1 && d.courts[0] <= v.courts
         && (d.courts.size() < 2 || d.courts[1] is int && d.courts[1] >= 1 && d.courts[1] <= v.courts)
         && (d.courts.size() < 3 || d.courts[2] is int && d.courts[2] >= 1 && d.courts[2] <= v.courts)
+        && (d.courts.size() < 4 || d.courts[3] is int && d.courts[3] >= 1 && d.courts[3] <= v.courts)
+        && (d.courts.size() < 5 || d.courts[4] is int && d.courts[4] >= 1 && d.courts[4] <= v.courts)
         && d.start == timestamp.date(int(d.date.split('-')[0]), int(d.date.split('-')[1]), int(d.date.split('-')[2])) + duration.value(d.hour - v.tz, 'h');
     }
     function slotOf(d, hour, court) { return d.venue + '_' + d.date + '_' + pad2(hour) + '_' + string(court); }

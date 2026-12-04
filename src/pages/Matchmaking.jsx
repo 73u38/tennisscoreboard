@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react'
 import { go } from '../App.jsx'
 import { hostMatch, loadChallenge, revealChallenge, saveLineup, sendChallenge, setBookingOpponent, setPick, updateChallenge } from '../lib/cloud.js'
-import { FORMATS, STATUS, bookingCode, hourLabel, liveStatus } from '../lib/booking.js'
-import { FORMAT_NAMES, formatName } from '../lib/brand.js'
+import { STATUS, bookingCode, bookingLegs, hourLabel, liveStatus } from '../lib/booking.js'
+import { useBookingFormat } from '../lib/brands.js'
+import { formatName, sizeName } from '../lib/brand.js'
 import { newTeamMatch, teamPlan } from '../lib/team.js'
 import { ANSWER_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, ratingGap, searchTeams, sideOf } from '../lib/challenge.js'
 import { readLocal, writeLocal } from '../lib/store.js'
@@ -32,17 +33,19 @@ export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenge
   const free = bookings.filter((b) => !used.has(b.id) && !b.opponent)
   const bk = free.find((b) => b.id === f.booking) || free[0]
   const mine = bk && captainOf.find((t) => t.id === bk.team)
-  const n = bk ? FORMATS[bk.format].size : 0
+  const fmtOf = useBookingFormat(venues)
+  const fi = fmtOf(bk)
+  const n = fi ? fi.size : 0
   const venueName = (b) => venues.find((v) => v.id === b.venue)?.name || ''
   const opp = !f.board && mine && teams.find((t) => t.id === f.opp && t.id !== mine.id)
   const found = mine && f.q.trim() ? searchTeams(teams, f.q, [mine.id]).slice(0, 8) : []
   const gap = opp ? ratingGap(rate(mine.id, n), rate(opp.id, n)) : null
-  const plan = n ? teamPlan(n) : null
+  const plan = n ? teamPlan(n, 30, bookingLegs(bk)) : null
   const send = async () => {
     setErr(''); setBusy(true)
     try {
       if (!bk) throw new Error('Book a partner court first')
-      if (mine.members.length < n) throw new Error(`${mine.name} needs at least ${n} players for ${formatName(n)}`)
+      if (mine.members.length < n) throw new Error(`${mine.name} needs at least ${n} players for ${fi.label}`)
       if (!f.board && !opp) throw new Error('Search and choose the team you challenge, or post the match on the board')
       if (opp && opp.members.length < n) throw new Error(`${opp.name} has fewer than ${n} players`)
       await sendChallenge({ team: mine, opp: f.board ? null : opp, booking: bk, venueName: venueName(bk) })
@@ -57,7 +60,7 @@ export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenge
         can be used for one challenge.</p> : (
         <>
           <label>Your booking<select value={bk.id} onChange={(e) => set({ booking: e.target.value, opp: '' })}>
-            {free.map((b) => <option key={b.id} value={b.id}>{bookingCode(b.id)} · {captainOf.find((t) => t.id === b.team)?.name} · {FORMATS[b.format].label} · {b.date} {hourLabel(b.hour)} · {venueName(b)}{b.status === 'pending' ? ' · waiting for the court' : ''}</option>)}
+            {free.map((b) => <option key={b.id} value={b.id}>{bookingCode(b.id)} · {captainOf.find((t) => t.id === b.team)?.name} · {fmtOf(b)?.label} · {b.date} {hourLabel(b.hour)} · {venueName(b)}{b.status === 'pending' ? ' · waiting for the court' : ''}</option>)}
           </select></label>
           <div className="row">
             <button className={!f.board ? 'primary small' : 'small'} onClick={() => set({ board: false })}>Challenge a team</button>
@@ -74,7 +77,7 @@ export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenge
                     return (
                       <li key={t.id}>
                         <button className="link" disabled={t.members.length < n} onClick={() => set({ opp: t.id })}><b>{t.name}</b></button>
-                        <span className="muted"> · captain {byId[t.owner]?.name || '?'} · {t.members.length} players · {FORMAT_NAMES[n]} {rate(t.id, n).toFixed(2)}
+                        <span className="muted"> · captain {byId[t.owner]?.name || '?'} · {t.members.length} players · {sizeName(n)} {rate(t.id, n).toFixed(2)}
                           {t.members.length < n ? ' · too few players' : g.warn ? ' · ⚠ rating far apart' : ''}</span>
                       </li>
                     )
@@ -85,14 +88,14 @@ export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenge
           )}
           {opp && (
             <div className="row">
-              <span>Opponent: <b>{opp.name}</b> <span className="muted">· {FORMAT_NAMES[n]} rating {rate(opp.id, n).toFixed(2)}</span></span>
+              <span>Opponent: <b>{opp.name}</b> <span className="muted">· {sizeName(n)} rating {rate(opp.id, n).toFixed(2)}</span></span>
               <button className="link" onClick={() => set({ opp: '' })}>change</button>
             </div>
           )}
           {f.board && <p className="muted">Your booking appears on Find an opponent. Any captain can take it with a team of at least {n} players;
             teams with a similar rating see it first.</p>}
           {gap?.warn && <Warning gap={gap.gap} ra={rate(mine.id, n)} rb={rate(opp.id, n)} na={mine.name} nb={opp.name} />}
-          {plan && <p className="muted">{formatName(n)}: {plan.sets} sets on {plan.courts} court{plan.courts > 1 ? 's' : ''}.
+          {plan && <p className="muted">{fi.label}: {plan.sets} sets on {plan.courts} court{plan.courts > 1 ? 's' : ''}.
             Each captain picks his own lineup; the other team only sees it once both are locked ({LOCK_HOURS} hours before the start at the
             latest) and the venue confirmed the booking.</p>}
           {err && <div className="error">{err}</div>}
@@ -114,7 +117,7 @@ export function Board({ challenges, captainOf, rate }) {
   const take = async (c) => {
     setErr(''); setBusy(true)
     try {
-      if (mine.members.length < c.n) throw new Error(`${mine.name} needs at least ${c.n} players for ${FORMAT_NAMES[c.n]}`)
+      if (mine.members.length < c.n) throw new Error(`${mine.name} needs at least ${c.n} players for ${sizeName(c.n)}`)
       await updateChallenge(c, 'accepted', { team: mine })
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
@@ -159,13 +162,14 @@ export function Challenges({ challenges, teams, uid, byId, ratings, rate, bookin
     <div className="panel">
       <h2>Your challenges</h2>
       {!list.length && <p className="muted">None yet.</p>}
-      {shown.map((c) => <ChallengeCard key={c.id} c={c} teams={teams} uid={uid} byId={byId} ratings={ratings} rate={rate} all={challenges} booking={bookings.find((b) => b.id === c.booking)} />)}
+      {shown.map((c) => <ChallengeCard key={c.id} c={c} teams={teams} uid={uid} byId={byId} ratings={ratings} rate={rate} all={challenges} booking={bookings.find((b) => b.id === c.booking)} venues={venues} />)}
       {shown.length < sorted.length && <button className="link" onClick={() => setAll(true)}>Show all {sorted.length}</button>}
     </div>
   )
 }
 
-function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking }) {
+function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venues = [] }) {
+  const fi = useBookingFormat(venues)(booking)
   const teamOf = (side) => teams.find((t) => t.id === (side === 'a' ? c.a : c.b))
   const [ta, tb] = [teamOf('a'), teamOf('b')]
   const capSide = ta?.owner === uid ? 'a' : tb?.owner === uid ? 'b' : null
@@ -192,7 +196,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking }) {
     const lb = lineups.b.players.map(name)
     const profiles = Object.fromEntries([...lineups.a.players, ...lineups.b.players].map((id) => [name(id), id]))
     return newTeamMatch({ teamA: { id: ch.a, name: ch.names[0] }, teamB: { id: ch.b, name: ch.names[1] }, lineupA: la, lineupB: lb, profiles,
-      venue: ch.venue, date: ch.date, time: ch.time })
+      venue: ch.venue, date: ch.date, time: ch.time, legs: fi?.legs, winBy: fi?.winBy, label: fi?.label })
   }
   const gap = c.b ? ratingGap(rate(c.a, c.n), rate(c.b, c.n)) : null
   const court = booking ? liveStatus(booking) : null
@@ -207,7 +211,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking }) {
     <div className="challenge">
       <div className="t-item">
         <b>{c.names[0]} vs {c.names[1] || '…'}</b>
-        <span className="muted">{formatName(c.n)} · {where(c)}</span>
+        <span className="muted">{fi?.label || formatName(c.n)} · {where(c)}</span>
       </div>
       <div className="muted">{PHASE[st.phase] || st.phase}
         {st.phase === 'sent' && ` · ${c.names[1]} answers by ${when(st.answerBy)}`}

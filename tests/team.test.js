@@ -39,8 +39,9 @@ describe('team pairs and waves', () => {
       for (const p of t.players) expect(all.filter((m) => [...m.a, ...m.b].includes(p))).toHaveLength(4)
     })
   }
-  it('only Duo, Trio, Quatro and Sextet can be created', () => {
-    for (const n of [5, 7, 8, 10]) expect(() => make(n)).toThrow('2, 3, 4, 6')
+  it('2 to 10 players a side (5 and 7 to 10 for city brands)', () => {
+    for (const n of [5, 7, 8, 10]) expect(make(n).team.n).toBe(n)
+    expect(() => make(11)).toThrow('2 to 10')
   })
   it('Trio is AB-DE, BC-EF, CA-FD on one court, twice', () => {
     const t = make(3)

@@ -59,7 +59,7 @@ const teams = [
 const team = Object.fromEntries(teams.map((t) => [t.id, t]))
 const avg = (ids) => Math.round((ids.reduce((s, x) => s + start[x], 0) / ids.length) * 100) / 100
 
-const ALL = ['duo', 'trio', 'quatro', 'sextet']
+const ALL = ['duo', 'trio', 'quatro', 'sextet', 'n5']
 const venues = [
   { id: 'demo-sby', name: 'Demo Padel Surabaya', city: 'Surabaya', address: 'Jl. Contoh No. 1, Surabaya', courts: 4, exclusive: true },
   { id: 'demo-jkt', name: 'Demo Padel Jakarta', city: 'Jakarta', address: 'Jl. Contoh No. 2, Jakarta', courts: 3, exclusive: false },
@@ -136,7 +136,8 @@ async function seed() {
     // Kamu Demo lives in Surabaya, so the app shows Startomic.
     const league = { pointsWin: 3, pointsLoss: 0, season: 'monthly' }
     const brandBase = { tagline: '', logo: '', tournaments: true, league, bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0, updatedAt: serverTimestamp() }
-    await put('brands/startomic', { ...brandBase, name: 'Startomic', poweredBy: false, status: 'live', cities: ['surabaya'], formats: ['duo', 'trio', 'quatro', 'sextet'],
+    await put('brands/startomic', { ...brandBase, name: 'Startomic', poweredBy: false, status: 'live', cities: ['surabaya'], formats: ['duo', 'trio', 'quatro', 'sextet', 'n5'],
+      formatRules: { n5: { name: 'Startomic Lima', legs: 1, winBy: 'sets' } },
       colors: { primary: '#265f58', accent: '#d29d2b', nav: '#132d46' }, billing: { type: 'venue', perPlayer: 2500, exclusiveFee: 1500000, freeRankedPerMonth: 0, captainPremium: false } })
     await put('brands/jakarta-padel-league', { ...brandBase, name: 'Jakarta Padel League', poweredBy: true, status: 'beta', cities: ['jakarta'], formats: ['duo', 'quatro'],
       colors: { primary: '#7a2e8c', accent: '#f2b705', nav: '#2b1035' }, bookingRequired: false, confirmBy: 'captains', maxVsSameTeam: 2,

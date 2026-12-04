@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { dropVenueRequest, requestVenue } from '../lib/cloud.js'
-import { FORMATS, FORMAT_IDS } from '../lib/booking.js'
+import { FORMATS, STANDARD_FORMATS } from '../lib/booking.js'
 import { cityOptions } from '../lib/cities.js'
 
 const EMPTY = { id: null, name: '', city: '', address: '', maps: '', whatsapp: '', courts: 2, open: 7, close: 23, tz: 7,
-  formats: [...FORMAT_IDS], priceNote: '' }
+  formats: [...STANDARD_FORMATS], priceNote: '' }
 
 /**
  * "Register your venue": the owner or staff of a padel venue fills in its details and becomes its venue admin. The venue
@@ -48,7 +48,7 @@ export default function VenueRequest({ venue = null, onDone = () => {} }) {
       </div>
       <div><b>Ranked Team formats you can host</b></div>
       <div className="chips">
-        {FORMAT_IDS.map((k) => (
+        {STANDARD_FORMATS.map((k) => (
           <button type="button" key={k} className={f.formats.includes(k) ? 'active' : ''}
             onClick={() => setF({ ...f, formats: f.formats.includes(k) ? f.formats.filter((x) => x !== k) : [...f.formats, k] })}>
             {FORMATS[k].label}</button>

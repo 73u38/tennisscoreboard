@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.25.0', date: '2026-12-04', title: 'Own formats for city brands', changes: [
+    ['new', 'A city brand can play its own Ranked Team formats: its own names, 2 to 10 players a side (5 and 7 to 10 are new), one or two rounds, and whether most games or most sets win'],
+    ['better', 'Booking, challenges and team matches use the format rules of the brand of the venue’s city; one round books about half the court time'],
+    ['better', 'Team rankings and team ratings show the formats of your city'],
+  ] },
   { version: '2.24.0', date: '2026-12-04', title: 'Update screen', changes: [
     ['new', 'When a newer version is available the app shows it at once, with a button straight to Google Play (the website reloads to the new version)'],
     ['new', 'After an update the app shows what is new in this version'],

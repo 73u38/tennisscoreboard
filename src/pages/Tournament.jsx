@@ -196,7 +196,7 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{teamMode ? <>{formatName(t.team.n)} · {t.team.n} vs {t.team.n}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · 1 set each: race to 6, tiebreak 6-6, Star Point</>
+          <div className="muted">{teamMode ? <>{t.team.label || formatName(t.team.n)} · {t.team.n} vs {t.team.n}{t.team.legs === 1 ? ' · 1 round' : ''}{t.team.winBy === 'sets' ? ' · most sets wins' : ''}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · 1 set each: race to 6, tiebreak 6-6, Star Point</>
             : ranked ? <>Ranked match{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · {rulesSummary(t)}</>
             : <>{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {t.courts} court(s) · {rulesSummary(t)}{t.rated ? ' · rated' : ''}</>}</div>
         </div>
