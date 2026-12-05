@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { boardSlots, challengeState, clashes, lineupProblem, parseChallenge, ratingGap, searchTeams, startsAt } from '../src/lib/challenge.js'
+
+const H = 3600000
+const base = { id: 'c1', a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 3, booking: 'bk', venue: 'Club', date: '2026-12-20', time: '19:00', locks: [false, false], host: '', match: '', invite: '' }
+
+describe('challenge state', () => {
+  const start = startsAt(base)
+  it('a challenge or proposal not answered within 48 hours expires', () => {
+    const c = { ...base, status: 'sent', updatedAt: start - 100 * H }
+    expect(challengeState(c, {}, start - 60 * H).phase).toBe('sent')
+    expect(challengeState(c, {}, start - 60 * H).waitingFor).toBe('b')
+    expect(challengeState(c, {}, start - 51 * H).phase).toBe('expired')
+    expect(challengeState({ ...c, status: 'countered' }, {}, start - 60 * H).waitingFor).toBe('a')
+  })
+  it('lineups not locked 2 hours before the start: the side that locked wins by walkover', () => {
+    const c = { ...base, status: 'accepted', updatedAt: start - 10 * H }
+    expect(challengeState(c, { a: true }, start - 3 * H).phase).toBe('accepted')
+    expect(challengeState(c, { a: true }, start - 1 * H)).toMatchObject({ phase: 'walkover', walkover: 'a' })
+    expect(challengeState(c, {}, start - 1 * H).walkover).toBe('none')
+    expect(challengeState(c, { a: true, b: true }, start - 1 * H).phase).toBe('accepted')
+  })
+  it('an open slot disappears from the board once lineups could no longer be locked', () => {
+    const c = { ...base, status: 'open', b: '', updatedAt: start - 10 * H }
+    expect(challengeState(c, {}, start - 3 * H).phase).toBe('open')
+    expect(challengeState(c, {}, start - 1 * H).phase).toBe('expired')
+  })
+})
+
+describe('matchmaking', () => {
+  it('a team rating difference above 0.5 warns but is allowed', () => {
+    expect(ratingGap(3.2, 3.6)).toEqual({ gap: 0.4, warn: false })
+    expect(ratingGap(3.2, 4.1)).toEqual({ gap: 0.9, warn: true })
+  })
+  it('search by team name, names starting with the text first, own team left out', () => {
+    const teams = [{ id: '1', name: 'Smash Bros' }, { id: '2', name: 'The Smashers' }, { id: '3', name: 'Lobbers' }, { id: '4', name: 'Smash Old', deleted: true }]
+    expect(searchTeams(teams, ' smash').map((t) => t.id)).toEqual(['1', '2'])
+    expect(searchTeams(teams, 'SMASH', ['1']).map((t) => t.id)).toEqual(['2'])
+    expect(searchTeams(teams, '').length).toBe(3)
+  })
+  it('the board shows open slots of other teams, the closest rating first', () => {
+    const now = startsAt(base) - 20 * H
+    const slots = [{ ...base, id: 's1', a: 't1', status: 'open' }, { ...base, id: 's2', a: 't2', status: 'open' },
+      { ...base, id: 's3', a: 'mine', status: 'open' }, { ...base, id: 's4', a: 't3', status: 'accepted' }]
+    const r = { t1: 4.5, t2: 3.1 }
+    const list = boardSlots(slots, ['mine'], (id) => r[id], () => 3, now)
+    expect(list.map((x) => x.c.id)).toEqual(['s2', 's1'])
+    expect(list[1].warn).toBe(true)
+  })
+  it('a player cannot play two matches at the same time', () => {
+    const other = { ...base, id: 'c2', time: '21:00' }
+    expect(clashes(base, [base, other]).map((x) => x.id)).toEqual(['c2'])
+    expect(clashes(base, [{ ...other, time: '22:00' }])).toEqual([])
+  })
+  it('a lineup is locked when full and every player said "I play" for this side', () => {
+    expect(lineupProblem(['a', ''], 2, {}, 'a')).toBe('Choose 2 players')
+    expect(lineupProblem(['a', 'a'], 2, {}, 'a')).toBe('Every player only once')
+    expect(lineupProblem(['a', 's'], 2, { a: 'a', s: 'b' }, 'a')).toBe('waiting')
+    expect(lineupProblem(['a', 's'], 2, { a: 'a', s: 'a' }, 'a')).toBe('')
+  })
+  it('downloaded challenges are checked', () => {
+    const d = { ...base, status: 'sent' }
+    expect(parseChallenge('c1', d)).toMatchObject({ id: 'c1', n: 3, status: 'sent' })
+    expect(parseChallenge('c1', { ...d, n: 11 })).toBe(null)
+    expect(parseChallenge('c1', { ...d, status: 'won' })).toBe(null)
+    expect(parseChallenge('c1', { ...d, time: '7pm' })).toBe(null)
+  })
+})

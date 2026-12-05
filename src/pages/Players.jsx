@@ -1,6 +1,12 @@
 import { CALIBRATION, LEVELS, computeRatings, levelName } from '../lib/rating.js'
+import { useState } from 'react'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
+import { planOf, usePremiumVisible } from '../lib/premium.js'
+import { PlanBadge } from './Premium.jsx'
+import { searchPlayers } from '../lib/social.js'
+import { playerCities } from '../lib/cities.js'
+import { Avatar } from './Profile.jsx'
 
 const signed = (v) => (v > 0 ? `▲ +${v.toFixed(2)}` : v < 0 ? `▼ ${v.toFixed(2)}` : '0.00')
 const tone = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : '')
@@ -20,15 +26,21 @@ export function Status({ r }) {
 export default function Players() {
   const [players] = useShared('players', [])
   const [matches] = useShared('matches', [])
+  const [blocked] = useShared('blocks', [])
   const me = useAccount()
+  const viewer = me.user?.uid
   const ratings = computeRatings(players, matches)
-  // a rating belongs to one Viborix account: only account profiles are listed (no players registered on a device)
-  const shown = new Set(players.filter((p) => p.online && !p.deleted).map((p) => p.id))
+  const premium = usePremiumVisible()
+  const byId = new Map(players.map((p) => [p.id, p]))
+  // a rating belongs to one Viborix account: only account profiles are listed (no players registered on a device);
+  // private profiles and blocked players are left out (your own profile always shows)
+  const shown = new Set(players.filter((p) => p.online && !p.deleted && !blocked.includes(p.id) && (p.visibility !== 'private' || p.id === viewer)).map((p) => p.id))
   const ranked = Object.values(ratings).filter((r) => shown.has(r.id)).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
   return (
     <div className="players">
       {!me.user && <div className="panel"><a href="#/account"><b>Log in or create an account</b></a> to get your own rating.
         Every account has exactly one rating — its own — built only from the ranked matches that player confirmed.</div>}
+      {me.user && <FindPlayers players={players} ratings={ratings} viewer={viewer} blocked={blocked} />}
       <div className="panel">
         <h2>Ratings (0.5 – 7.0)</h2>
         {!ranked.length && <p className="muted">No players yet. Every player creates their own account; then play a ranked match.</p>}
@@ -41,7 +53,7 @@ export default function Players() {
                   const last = r.history[r.history.length - 1]
                   return (
                     <tr key={r.id}><td>{i + 1}</td>
-                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> <Status r={r} /><div className="muted">{levelName(r.rating)}</div></span></td>
+                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted">{levelName(r.rating)}{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' ? ` · ${byId.get(r.id).city}` : ''}</div></span></td>
                       <td><b className="lvl">{r.rating.toFixed(2)}</b></td><td className={last ? tone(last.change) : ''}>{last ? signed(last.change) : '–'}</td>
                       <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td></tr>
                   )
@@ -51,6 +63,47 @@ export default function Players() {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+const LEVEL_RANGES = [['all', 'Any level', 0.5, 7], ['near', 'Near my level (±0.5)', null, null], ['1', 'Up to 2.0', 0.5, 2], ['2', '2.0 – 3.5', 2, 3.5], ['3', '3.5 – 5.0', 3.5, 5], ['4', '5.0 and above', 5, 7]]
+
+/** Find players by name, level and city (only public profiles of other accounts). */
+function FindPlayers({ players, ratings, viewer, blocked }) {
+  const [q, setQ] = useState('')
+  const [city, setCity] = useState('')
+  const [range, setRange] = useState('all')
+  const mine = ratings[viewer]?.rating ?? players.find((p) => p.id === viewer)?.start ?? 2.5
+  const [, , lo, hi] = LEVEL_RANGES.find((x) => x[0] === range)
+  const min = range === 'near' ? mine - 0.5 : lo
+  const max = range === 'near' ? mine + 0.5 : hi
+  const active = q.trim() || city.trim() || range !== 'all'
+  const found = active ? searchPlayers(players, ratings, { query: q, city, min, max, viewer, blocked, near: mine }) : []
+  return (
+    <div className="panel find-players">
+      <h2>Find players</h2>
+      <div className="row">
+        <label>Name<input type="search" value={q} placeholder="Search by name" autoComplete="off" onChange={(e) => setQ(e.target.value)} /></label>
+        <label>City<select value={city} onChange={(e) => setCity(e.target.value)}>
+          <option value="">Any city</option>
+          {playerCities(players.filter((p) => p.id !== viewer)).map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
+        </select></label>
+        <label>Level<select value={range} onChange={(e) => setRange(e.target.value)}>{LEVEL_RANGES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
+      </div>
+      {active && !found.length && <p className="muted">No player found. Private profiles do not appear in the search.</p>}
+      {found.length > 0 && (
+        <div className="found">
+          {found.slice(0, 30).map((x) => (
+            <a key={x.id} className="found-row" href={`#/players/${x.id}`}>
+              <Avatar name={x.name} size="sm" />
+              <span><b>{x.name}</b><span className="muted">{levelName(x.level)}{x.city ? ` · ${x.city}` : ''} · {x.played} match{x.played === 1 ? '' : 'es'}</span></span>
+              <b className="lvl">{x.level.toFixed(2)}</b>
+            </a>
+          ))}
+          {found.length > 30 && <p className="muted">{found.length - 30} more: type more of the name.</p>}
+        </div>
+      )}
     </div>
   )
 }

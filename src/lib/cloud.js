@@ -1,17 +1,28 @@
 // Online accounts and sync (Firebase Authentication + Firestore). The SDK is loaded only when it is needed, and the
 // app keeps working offline: everything is saved locally first and uploaded later.
-//   users/{uid}        public profile: name, starting level       names/{key}  reserved names
+//   users/{uid}        public profile: name, starting level, city, bio, private/public       names/{key}  reserved names
+//   photos/{uid}       profile photo (small JPEG data URL)       reports/{id}  reports for administrators       blocks/{uid}  own block list
 //   tournaments/{id}   the organiser's tournament as JSON (readable by link once shared)
 //   matches/{id}       finished rated matches; every device calculates the ratings from them
 //   boards/{id}        a single match from Match control, shared by link
 //   invites/{token}    invitation link to run a tournament together (7 days)
 //   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
-//   teams/{id}         Ranked Team: name, captain and roster (up to 10 accounts); every device calculates the team ratings
+//   teams/{id}         Startomic (team mode): name, captain and roster (up to 10 accounts); every device calculates the team ratings
+//   challenges/{id}    Startomic matchmaking: challenge or open slot, with sealed lineups/{a|b} and the players' picks/{uid}
+//   venues/{id}        partner courts (Startomic), added by Viborix administrators; admins = venue admins
+//   bookings/{id}      court bookings of a home captain; the venue admin confirms (payment outside the app)
+//   slots/{v_d_h_c}    one lock per court and hour, so two bookings never take the same court
+//   entitlements/{uid} Premium plan of the account, written only by the Cloud Functions after Google Play confirmed it
+//   walls/{id}         score wall (Club): several shared scores on one TV
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
-import { TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
+import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
+import { parseChallenge } from './challenge.js'
+import { FORMATS, cityKey, cleanCity, cleanVenueRequest, hourLabel, slotId, slotsOf } from './booking.js'
+import { PHOTO_MAX, publicFields, reportBody, toggleBlock } from './social.js'
+import { LOGO_MAX, parseBrand } from './brandRules.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
 const CONFIG = {
@@ -72,7 +83,7 @@ function sdk() {
 }
 
 // ---------------------------------------------------------------- account state
-let state = { admin: false, ready: false, user: null, profile: null, unverified: null, syncing: false, error: '' }
+let state = { admin: false, ready: false, user: null, profile: null, unverified: null, syncing: false, error: '', banned: '' }
 const listeners = new Set()
 const setState = (patch) => { state = { ...state, ...patch }; listeners.forEach((f) => f(state)) }
 export const account = () => state
@@ -115,7 +126,7 @@ export async function startCloud(force = false) {
 const needsVerify = (u) => !u.emailVerified && u.providerData.some((p) => p.providerId === 'password')
 
 async function applyUser(u) {
-  if (!u) { setState({ ready: true, user: null, profile: null, admin: false, unverified: null }); return }
+  if (!u) { setState({ ready: true, user: null, profile: null, admin: false, unverified: null, banned: '' }); return }
   writeLocal('account', { uid: u.uid })
   if (needsVerify(u)) { setState({ ready: true, user: null, profile: null, admin: false, unverified: { email: u.email } }); return }
   // confirmed after the last login: the security rules need a fresh ID token that says so
@@ -138,8 +149,13 @@ async function applyUser(u) {
 
 async function loadProfile() {
   const { F, db } = await sdk()
+  // a banned account can do nothing online: say why instead of failing everywhere
+  const ban = await F.getDoc(F.doc(db, 'bans', state.user.uid)).catch(() => null)
+  if (ban?.exists()) { setState({ banned: ban.data().reason || 'Blocked by Viborix', profile: null, admin: false }); return null }
+  if (state.banned) setState({ banned: '' })
   const s = await F.getDoc(F.doc(db, 'users', state.user.uid))
-  const profile = s.exists() && !s.data().deleted ? { uid: state.user.uid, name: s.data().name, start: s.data().start } : null
+  const profile = s.exists() && !s.data().deleted ? { uid: state.user.uid, name: s.data().name, start: s.data().start,
+    ...publicFields(s.data()), photo: !!s.data().photo } : null
   setState({ profile })
   F.getDoc(F.doc(db, 'admins', state.user.uid)).then((x) => setState({ admin: x.exists() }), () => {})
   if (profile) writeLocal('account.profile', profile)
@@ -222,10 +238,11 @@ function clearOnline() {
   writeLocal('players', readLocal('players', []).filter((p) => !p.online))
   writeLocal('matches', readLocal('matches', []).filter((m) => !m.online))
   removeLocal('teams')
+  removeLocal('challenges')
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
-  for (const k of ['account', 'account.profile', 'account.wanted', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
+  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
 }
 
 export async function logOut() {
@@ -249,8 +266,9 @@ export async function deleteAccount(password) {
     const snap = await F.getDoc(ref)
     if (snap.exists() && !snap.data().deleted) {
       const b = F.writeBatch(db)
-      b.update(ref, { name: 'Deleted player', key: '', deleted: true, updatedAt: F.serverTimestamp() })
+      b.update(ref, { name: 'Deleted player', key: '', deleted: true, city: '', bio: '', photo: false, updatedAt: F.serverTimestamp() })
       b.delete(F.doc(db, 'names', snap.data().key))
+      b.delete(F.doc(db, 'photos', state.user.uid))
       await b.commit()
     }
     await A.deleteUser(auth.currentUser)
@@ -320,8 +338,11 @@ async function upload(id) {
   }
   // another organiser may have changed it meanwhile: keep the newest settings and, court by court, the newest score
   let t = local
+  let gone = false
   await F.runTransaction(db, async (tx) => {
     const s = await tx.get(ref)
+    // deleted online (by the owner on another device, or cancelled by a Viborix administrator): never bring it back
+    if (s.exists() && s.data().deleted) { gone = true; return }
     const remote = s.exists() && !s.data().deleted ? parseTournament(id, s.data()) : null
     t = mergeTournament(local, remote)
     // finished online: only the owner may still write (to open it again); the others take the online version
@@ -330,6 +351,11 @@ async function upload(id) {
     tx.set(ref, { owner: t.owner, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared,
       ...(t.finished ? { finished: true } : {}), updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
   })
+  if (gone) {
+    removeLocal(`tournament:${id}`)
+    writeLocal('tournaments', readLocal('tournaments', []).filter((x) => x.id !== id))
+    return
+  }
   if (JSON.stringify(t) !== JSON.stringify(local) && JSON.stringify(readLocal(`tournament:${id}`)) === JSON.stringify(local)) writeLocal(`tournament:${id}`, t)
   const s = await F.getDoc(ref)
   writeLocal('cloud.stamps', { ...readLocal('cloud.stamps', {}), [id]: s.data().updatedAt.toMillis() })
@@ -389,7 +415,9 @@ export function parseMatch(id, d) {
       const ok = m.group === d.tournament && tm && typeof tm.a === 'string' && typeof tm.b === 'string' && tm.a.length <= 64 && tm.b.length <= 64
         && Number.isInteger(tm.n) && tm.n >= TEAM_MIN && tm.n <= TEAM_MAX
       if (!ok) return null
-      Object.assign(out, { group: d.tournament, team: { a: tm.a, b: tm.b, n: tm.n }, factor: m.decider ? 0 : TEAM_FACTOR, ...(m.decider ? { decider: true } : {}) })
+      Object.assign(out, { group: d.tournament, team: { a: tm.a, b: tm.b, n: tm.n, ...(tm.legs === 1 ? { legs: 1 } : {}), ...(tm.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(typeof tm.brand === 'string' && /^[a-z0-9-]{2,40}$/.test(tm.brand) ? { brand: tm.brand } : {}) }, factor: m.decider ? 0 : TEAM_FACTOR, ...(m.decider ? { decider: true } : {}) })
+      if (typeof m.venue === 'string' && m.venue.trim()) out.venue = m.venue.trim().slice(0, 60)
+      if (typeof m.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.day)) out.day = m.day
     }
     return out
   } catch { return null }
@@ -431,9 +459,15 @@ async function doSync() {
   const users = await news('users')
   if (users.length) {
     const map = new Map(readLocal('players', []).map((p) => [p.id, p]))
-    for (const s of users) map.set(s.id, { id: s.id, name: s.data().name, start: s.data().start, online: true, deleted: !!s.data().deleted })
+    for (const s of users) {
+      const d = s.data()
+      map.set(s.id, { id: s.id, name: d.name, start: d.start, online: true, deleted: !!d.deleted, ...publicFields(d), photo: !!d.photo,
+        photoAt: d.photo ? d.updatedAt.toMillis() : 0,
+        ...(d.plan ? { plan: d.plan, planUntil: d.planUntil?.toMillis() || 0 } : {}) })
+    }
     writeLocal('players', [...map.values()])
   }
+  loadBlocks().catch(() => {})
   const teams = await news('teams')
   if (teams.length) {
     const map = new Map(readLocal('teams', []).map((x) => [x.id, x]))
@@ -443,6 +477,16 @@ async function doSync() {
       else map.delete(s.id)
     }
     writeLocal('teams', [...map.values()])
+  }
+  const chs = await news('challenges')
+  if (chs.length) {
+    const map = new Map(readLocal('challenges', []).map((x) => [x.id, x]))
+    for (const s of chs) {
+      const x = parseChallenge(s.id, s.data())
+      if (x) map.set(s.id, x)
+      else map.delete(s.id)
+    }
+    writeLocal('challenges', [...map.values()])
   }
   const found = await news('matches')
   if (found.length) {
@@ -488,6 +532,7 @@ async function doSync() {
   }
   writeLocal('cloud.stamps', stamps)
   writeLocal('tournaments', list)
+  await joinRevealed(uid)
 }
 
 // ---------------------------------------------------------------- Ranked Team
@@ -504,7 +549,7 @@ export function parseTeam(id, d) {
 const teamText = (name) => String(name || '').trim().replace(/\s+/g, ' ')
 
 /** The captain creates a team. members: account ids (the captain included), start: average level of the roster now. */
-export async function saveTeam({ id = null, name, members, start }) {
+export async function saveTeam({ id = null, name, members, start, max = ROSTER_MAX }) {
   const { F, db } = await sdk()
   const uid = state.user?.uid
   if (!uid) throw new Error('Log in first')
@@ -512,7 +557,8 @@ export async function saveTeam({ id = null, name, members, start }) {
   if (clean.length < 2 || clean.length > 30) throw new Error('The team name needs 2 to 30 characters')
   const list = [...new Set(members)]
   if (!list.includes(uid)) throw new Error('The captain plays in the team')
-  if (list.length > TEAM_MAX) throw new Error(`A team has at most ${TEAM_MAX} players`)
+  const most = Math.min(ROSTER_MAX, max)
+  if (list.length > most) throw new Error(`A team has at most ${most} players`)
   const ref = id ? F.doc(db, 'teams', id) : F.doc(F.collection(db, 'teams'))
   const body = { owner: uid, name: clean, members: list, deleted: false, updatedAt: F.serverTimestamp() }
   try {
@@ -533,6 +579,474 @@ export async function leaveTeam(team) {
     else await F.updateDoc(ref, { members: team.members.filter((x) => x !== uid), updatedAt: F.serverTimestamp() })
   } catch (e) { throw fail(e) }
   await sync()
+}
+
+/** Viborix administrator: removes a team for good (offensive name, abuse). Played matches and ratings stay. */
+export async function deleteTeam(id) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'teams', id)) } catch (e) { throw fail(e) }
+  writeLocal('teams', readLocal('teams', []).filter((t) => t.id !== id))
+}
+
+// ---------------------------------------------------------------- public profile, report, block
+/** Saves city, bio and private / public of the own profile. */
+export async function saveProfile(fields) {
+  const { F, db } = await sdk()
+  if (!state.user || !state.profile) throw new Error('Log in first')
+  const body = publicFields(fields)
+  try { await F.updateDoc(F.doc(db, 'users', state.user.uid), { ...body, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  await loadProfile()
+  await sync()
+}
+
+/** Sets the profile photo (JPEG data URL from photoFromFile) or removes it (null). */
+export async function savePhoto(data) {
+  const { F, db } = await sdk()
+  if (!state.user || !state.profile) throw new Error('Log in first')
+  const uid = state.user.uid
+  if (data && (data.length > PHOTO_MAX || !data.startsWith('data:image/jpeg;base64,'))) throw new Error('This photo is too big')
+  const b = F.writeBatch(db)
+  if (data) b.set(F.doc(db, 'photos', uid), { data, updatedAt: F.serverTimestamp() })
+  else b.delete(F.doc(db, 'photos', uid))
+  b.update(F.doc(db, 'users', uid), { photo: !!data, updatedAt: F.serverTimestamp() })
+  try { await b.commit() } catch (e) { throw fail(e) }
+  photos.delete(uid)
+  await loadProfile()
+  await sync()
+}
+
+/** Square crop in the middle, PHOTO_SIZE px, JPEG: a few dozen kB, small enough for a Firestore document. */
+export async function photoFromFile(file, size = 256) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Choose a photo')
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('This photo cannot be opened')); i.src = url })
+    const side = Math.min(img.naturalWidth, img.naturalHeight)
+    const c = document.createElement('canvas')
+    c.width = size; c.height = size
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size)
+    for (const q of [0.85, 0.7, 0.55, 0.4]) {
+      const data = c.toDataURL('image/jpeg', q)
+      if (data.length <= PHOTO_MAX) return data
+    }
+    throw new Error('This photo is too big')
+  } finally { URL.revokeObjectURL(url) }
+}
+
+// photos are read only when a profile shows them (key: account id + time of the last change)
+const photos = new Map()
+export async function loadPhoto(uid, at = 0) {
+  const hit = photos.get(uid)
+  if (hit && hit.at >= at) return hit.data
+  const { F, db } = await sdk()
+  let data = null
+  try { const s = await F.getDoc(F.doc(db, 'photos', uid)); data = s.exists() ? s.data().data : null } catch { data = null }
+  photos.set(uid, { at, data })
+  return data
+}
+
+/** Sends a report to the Viborix administrators. */
+export async function report(input) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error('Log in first')
+  const body = reportBody(input, state.user.uid)
+  try { await F.addDoc(F.collection(db, 'reports'), { ...body, by: state.user.uid, createdAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+
+async function loadBlocks() {
+  const { F, db } = await sdk()
+  if (!state.user) return
+  const s = await F.getDoc(F.doc(db, 'blocks', state.user.uid))
+  writeLocal('blocks', s.exists() ? s.data().list : [])
+}
+
+/** Blocks (on = true) or unblocks a player: they disappear from search and ratings, and their profile is hidden. */
+export async function setBlocked(id, on) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error('Log in first')
+  if (id === state.user.uid) throw new Error('You cannot block yourself')
+  const list = toggleBlock(readLocal('blocks', []), id, on)
+  try { await F.setDoc(F.doc(db, 'blocks', state.user.uid), { list, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  writeLocal('blocks', list)
+}
+
+/** Administrator: open reports, newest first. */
+export async function openReports() {
+  const { F, db } = await sdk()
+  const q = F.query(F.collection(db, 'reports'), F.where('status', '==', 'open'), F.limit(100))
+  try {
+    return (await F.getDocs(q)).docs.map((d) => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toMillis?.() ?? 0 }))
+      .sort((a, b) => b.createdAt - a.createdAt)
+  } catch (e) { throw fail(e) }
+}
+
+export async function closeReport(id, status) {
+  const { F, db } = await sdk()
+  try { await F.updateDoc(F.doc(db, 'reports', id), { status }) } catch (e) { throw fail(e) }
+}
+
+/** Administrator: removes the photo, city and bio of a reported player. */
+export async function clearPublicProfile(uid) {
+  const { F, db } = await sdk()
+  const b = F.writeBatch(db)
+  b.update(F.doc(db, 'users', uid), { city: '', bio: '', photo: false, updatedAt: F.serverTimestamp() })
+  b.delete(F.doc(db, 'photos', uid))
+  try { await b.commit() } catch (e) { throw fail(e) }
+  photos.delete(uid)
+  await sync()
+}
+
+// ---------------------------------------------------------------- Startomic matchmaking
+const H = 3600000
+const chDoc = (F, db, id, ...rest) => F.doc(db, 'challenges', id, ...rest)
+const ts = (F) => ({ updatedAt: F.serverTimestamp() })
+
+/** A captain challenges another team (opp) or, without opp, posts an open slot on the "Find an opponent" board. The
+ *  match is played at a partner court booked by his team: booking (pending or confirmed) gives format, court and time. */
+export async function sendChallenge({ team, opp = null, booking, venueName = '' }) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error('Log in first')
+  if (!booking) throw new Error('Book a partner court first: the challenge uses that booking')
+  const n = FORMATS[booking.format]?.size
+  const ref = F.doc(F.collection(db, 'challenges'))
+  try {
+    await F.setDoc(ref, { a: team.id, b: opp ? opp.id : '', names: [team.name, opp ? opp.name : ''], n, booking: booking.id,
+      venue: teamText(venueName).slice(0, 60), date: booking.date, time: hourLabel(booking.hour), status: opp ? 'sent' : 'open',
+      locks: [false, false], host: '', match: '', invite: '', createdAt: F.serverTimestamp(), ...ts(F) })
+  } catch (e) { throw fail(e) }
+  await sync()
+  return ref.id
+}
+
+/** The home captain names the opponent of his booking once a challenge is accepted (or '' when it falls through). */
+export async function setBookingOpponent(bookingId, team) {
+  const { F, db } = await sdk()
+  try { await F.updateDoc(F.doc(db, 'bookings', bookingId), { opponent: team, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+
+/** Changes the status of a challenge: take an open slot (team), answer or cancel. */
+export async function updateChallenge(c, status, extra = {}) {
+  const { F, db } = await sdk()
+  const body = { status, ...ts(F) }
+  if (extra.team) Object.assign(body, { b: extra.team.id, names: [c.names[0], extra.team.name] })
+  try { await F.updateDoc(chDoc(F, db, c.id), body) } catch (e) { throw fail(e) }
+  await sync()
+}
+
+/** What this user may see of a challenge right now: the lineups he can read, his own pick and (for a captain: uids =
+ *  his roster) the picks of his players. picks: uid → 'a' | 'b' | 'other' (said "I play" for the other team) */
+export async function loadChallenge(c, uids = []) {
+  const { F, db } = await sdk()
+  const get = async (...p) => { try { const s = await F.getDoc(chDoc(F, db, c.id, ...p)); return s.exists() ? s.data() : null } catch { return undefined } }
+  const [a, b] = await Promise.all([get('lineups', 'a'), get('lineups', 'b')])
+  const lineups = {}
+  for (const [side, d] of [['a', a], ['b', b]]) if (d && Array.isArray(d.players)) lineups[side] = { players: d.players, locked: !!d.locked }
+  const want = [...new Set([...uids, state.user?.uid].filter(Boolean))]
+  const picks = {}
+  await Promise.all(want.map(async (u) => {
+    const d = await get('picks', u)
+    if (d === undefined) picks[u] = 'other'
+    else if (d && ['a', 'b'].includes(d.side)) picks[u] = d.side
+  }))
+  return { lineups, picks }
+}
+
+/** The captain saves his lineup (ordered: 1-2, 2-3 … are the pairs); locked = final. His own "I play" goes with it. */
+export async function saveLineup(c, side, players, locked) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  try {
+    if (locked && players.includes(uid)) {
+      const mine = await F.getDoc(chDoc(F, db, c.id, 'picks', uid))
+      if (!mine.exists()) await F.setDoc(chDoc(F, db, c.id, 'picks', uid), { side, ...ts(F) })
+    }
+    // the lineup stays sealed; the challenge only shows whether it is locked
+    const b = F.writeBatch(db)
+    b.set(chDoc(F, db, c.id, 'lineups', side), { players, locked, ...ts(F) })
+    const locks = side === 'a' ? [locked, !!c.locks?.[1]] : [!!c.locks?.[0], locked]
+    b.update(chDoc(F, db, c.id), { locks, ...ts(F) })
+    await b.commit()
+  } catch (e) { throw fail(e) }
+  await sync()
+}
+
+/** A player says "I play" for his side (on = true) or takes it back. */
+export async function setPick(c, side, on) {
+  const { F, db } = await sdk()
+  const ref = chDoc(F, db, c.id, 'picks', state.user.uid)
+  try { if (on) await F.setDoc(ref, { side, ...ts(F) }); else await F.deleteDoc(ref) } catch (e) { throw fail(e) }
+}
+
+/** Both lineups are locked: reveal them and create the team match (this captain hosts it; the other captain joins
+ *  as co-organiser through the invitation stored in the challenge). make(challenge, lineups) → the new tournament. */
+export async function revealChallenge(c, make) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  const ref = chDoc(F, db, c.id)
+  let won = false
+  try {
+    await F.runTransaction(db, async (tx) => {
+      const d = (await tx.get(ref)).data()
+      won = d.status === 'accepted'
+      if (won) tx.update(ref, { status: 'revealed', host: uid, match: `tc${c.id}`, ...ts(F) })
+    })
+  } catch (e) { throw fail(e) }
+  if (!won) { await sync(); return null }
+  return hostMatch({ ...c, status: 'revealed', host: uid, match: `tc${c.id}` }, make)
+}
+
+/** The host creates the team match of a revealed challenge (again, if that did not finish the first time). */
+export async function hostMatch(c, make) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  const tid = c.match
+  let t = readLocal(`tournament:${tid}`)
+  if (!t) {
+    const { lineups } = await loadChallenge(c)
+    if (!lineups.a || !lineups.b) throw new Error('The lineups could not be read, try again')
+    t = make(c, lineups)
+    Object.assign(t, { id: tid, owner: uid, booking: c.booking })
+    writeLocal(`tournament:${tid}`, t)
+    writeLocal('tournaments', [{ id: t.id, name: t.name, format: t.format, kind: t.kind, players: t.players.length, createdAt: t.createdAt, owner: uid },
+      ...readLocal('tournaments', []).filter((x) => x.id !== tid)])
+    writeLocal('cloud.pending', { ...readLocal('cloud.pending', {}), [tid]: Date.now() })
+  }
+  await flush()
+  if (!c.invite) {
+    const inv = await createInvite(t)
+    try { await F.updateDoc(chDoc(F, db, c.id), { invite: inv.token, ...ts(F) }) } catch (e) { throw fail(e) }
+  }
+  await sync()
+  return t
+}
+
+/** The other captain of a revealed challenge becomes co-organiser of its team match by himself. */
+async function joinRevealed(uid) {
+  const teams = new Map(readLocal('teams', []).map((t) => [t.id, t]))
+  const organising = readLocal('cloud.organising', [])
+  for (const c of readLocal('challenges', [])) {
+    if (c.status !== 'revealed' || !c.invite || !c.match || c.host === uid || organising.includes(c.match)) continue
+    if (![teams.get(c.a)?.owner, teams.get(c.b)?.owner].includes(uid)) continue
+    if (c.updatedAt && c.updatedAt < Date.now() - 7 * 86400000) continue
+    try { await joinTournament(c.match, c.invite) } catch { /* try again at the next sync */ }
+  }
+}
+
+// ---------------------------------------------------------------- partner courts (Startomic)
+const ms = (t) => t?.toMillis?.() ?? null
+
+export function parseVenue(id, d) {
+  if (typeof d.name !== 'string' || !Number.isInteger(d.courts)) return null
+  return { id, name: d.name, city: d.city || '', address: d.address || '', maps: d.maps || '', whatsapp: d.whatsapp || '',
+    courts: d.courts, open: d.open, close: d.close, tz: d.tz, formats: [...(d.formats || [])], priceNote: d.priceNote || '',
+    admins: [...(d.admins || [])], active: !!d.active, exclusive: !!d.exclusive, pending: !!d.pending, requestedBy: d.requestedBy || '' }
+}
+
+export function parseBooking(id, d) {
+  return { id, venue: d.venue, format: d.format, date: d.date, month: d.month, hour: d.hour, hours: d.hours, courts: [...d.courts],
+    start: ms(d.start), team: d.team, captain: d.captain, opponent: d.opponent || '', status: d.status, expiresAt: ms(d.expiresAt),
+    reason: d.reason || '', decidedBy: d.decidedBy || '', createdAt: ms(d.createdAt) }
+}
+
+/** Live list of partner venues. cb(venues) */
+export async function watchVenues(cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.collection(db, 'venues'), (s) => cb(s.docs.map((x) => parseVenue(x.id, x.data())).filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name))), () => cb([]))
+}
+
+/** Viborix administrator: add (id null) or change a partner venue. */
+export async function saveVenue(v) {
+  const { F, db } = await sdk()
+  const ref = v.id ? F.doc(db, 'venues', v.id) : F.doc(F.collection(db, 'venues'))
+  const int = (x) => Math.round(Number(x))
+  const body = { name: String(v.name).trim(), city: cleanCity(v.city), address: String(v.address || '').trim(), maps: String(v.maps || '').trim(),
+    whatsapp: String(v.whatsapp || '').trim(), courts: int(v.courts), open: int(v.open), close: int(v.close), tz: int(v.tz), formats: [...v.formats],
+    priceNote: String(v.priceNote || '').trim(), admins: [...new Set(v.admins)], active: !!v.active, exclusive: !!v.exclusive, updatedAt: F.serverTimestamp(),
+    ...(v.pending ? { pending: true } : {}), ...(v.requestedBy ? { requestedBy: v.requestedBy } : {}) }
+  try {
+    await F.setDoc(ref, body)
+    // exclusive cities follow the venues: one document per city that has an active exclusive venue
+    const all = (await F.getDocs(F.collection(db, 'venues'))).docs.map((x) => parseVenue(x.id, x.data())).filter(Boolean)
+    const want = {}
+    for (const x of all) if (x.active && x.exclusive && x.city) (want[cityKey(x.city)] ||= []).push(x.id)
+    const have = (await F.getDocs(F.collection(db, 'cities'))).docs.map((x) => x.id)
+    const w = F.writeBatch(db)
+    for (const [k, venues] of Object.entries(want)) w.set(F.doc(db, 'cities', k), { venues: venues.sort(), updatedAt: F.serverTimestamp() })
+    for (const k of have) if (!want[k]) w.delete(F.doc(db, 'cities', k))
+    await w.commit()
+  } catch (e) { throw fail(e) }
+  return ref.id
+}
+
+/** "Register your venue": a signed-in owner or staff member sends (id null) or changes a pending request. Returns the id. */
+export async function requestVenue(f) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error('Log in first')
+  const body = cleanVenueRequest(f, state.user.uid)
+  const ref = f.id ? F.doc(db, 'venues', f.id) : F.doc(F.collection(db, 'venues'))
+  try { await F.setDoc(ref, { ...body, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  return ref.id
+}
+
+/** The requester withdraws a pending request, or a Viborix administrator rejects it (the request is deleted). */
+export async function dropVenueRequest(id) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'venues', id)) } catch (e) { throw fail(e) }
+}
+
+/** Viborix administrator: approve a pending venue; it becomes an active partner with the requester as venue admin. */
+export const approveVenue = (v) => saveVenue({ ...v, pending: false, active: true })
+
+/** App settings (config/app): { latest, notes } or null. Public, no account needed. */
+export async function watchAppConfig(cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'config', 'app'), (s) => cb(s.exists() ? { latest: String(s.data().latest || ''), notes: String(s.data().notes || '') } : null), () => cb(null))
+}
+
+/** Viborix administrator: tell the Android apps that this version is in the Play Store (they show the update screen). */
+export async function announceUpdate(latest, notes = '') {
+  const { F, db } = await sdk()
+  try { await F.setDoc(F.doc(db, 'config', 'app'), { latest, notes: String(notes).trim().slice(0, 300), updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+
+/** Live list of city brands ("<name> powered by Viborix"); public, no account needed. cb(brands) */
+export async function watchBrands(cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.collection(db, 'brands'), (s) => cb(s.docs.map((x) => parseBrand(x.id, x.data())).filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name))), () => cb([]))
+}
+
+/** Viborix administrator: save a brand (doc from cleanBrand in brandRules.js). */
+export async function saveBrand(id, doc) {
+  const { F, db } = await sdk()
+  try { await F.setDoc(F.doc(db, 'brands', id), { ...doc, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  return id
+}
+
+export async function deleteBrand(id) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'brands', id)) } catch (e) { throw fail(e) }
+}
+
+/** A logo for a brand: keeps its shape and transparency, at most 256 px, PNG (WebP when PNG is too big). */
+export async function logoFromFile(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Choose an image')
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('This image cannot be opened')); i.src = url })
+    for (const size of [256, 192, 128]) {
+      const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight))
+      const c = document.createElement('canvas')
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k))
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      for (const data of [c.toDataURL('image/png'), c.toDataURL('image/webp', 0.9)]) if (data.length <= LOGO_MAX && /^data:image\/(png|webp)/.test(data)) return data
+    }
+    throw new Error('This logo is too big')
+  } finally { URL.revokeObjectURL(url) }
+}
+
+/** Locks on one date of a venue: Set of 'hour_court'. Locks of cancelled, rejected or expired bookings are removed first. */
+export async function takenSlots(venue, date) {
+  const { F, db } = await sdk()
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'slots'), F.where('venue', '==', venue), F.where('date', '==', date)))
+    const ids = [...new Set(s.docs.map((x) => x.data().booking).filter(Boolean))]
+    const books = Object.fromEntries((await Promise.all(ids.map((id) => F.getDoc(F.doc(db, 'bookings', id)))))
+      .map((x) => [x.id, x.exists() ? parseBooking(x.id, x.data()) : null]))
+    const now = Date.now()
+    const taken = new Set()
+    const gone = []
+    for (const x of s.docs) {
+      const d = x.data()
+      const b = d.booking ? books[d.booking] : null
+      const dead = b && (['cancelled', 'rejected'].includes(b.status) || (b.status === 'pending' && b.expiresAt <= now))
+      if (dead) gone.push(F.deleteDoc(x.ref).catch(() => taken.add(`${d.hour}_${d.court}`)))
+      else taken.add(`${d.hour}_${d.court}`)
+    }
+    await Promise.all(gone)
+    return taken
+  } catch (e) { throw fail(e) }
+}
+
+/** The home captain books: the booking and all its court locks in one write. b from newBooking(). Returns the id. */
+export async function createBooking(b) {
+  const { F, db } = await sdk()
+  const uid = state.user?.uid
+  if (!uid) throw new Error('Log in first')
+  const ref = F.doc(F.collection(db, 'bookings'))
+  const w = F.writeBatch(db)
+  w.set(ref, { ...b, captain: uid, start: F.Timestamp.fromMillis(b.start), expiresAt: F.Timestamp.fromMillis(b.expiresAt),
+    decidedBy: '', createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp() })
+  for (const court of b.courts) {
+    for (let hour = b.hour; hour < b.hour + b.hours; hour++) {
+      w.set(F.doc(db, 'slots', slotId(b.venue, b.date, hour, court)), { venue: b.venue, date: b.date, hour, court, booking: ref.id, by: uid })
+    }
+  }
+  try { await w.commit() } catch (e) {
+    throw /permission/i.test(e?.code || e?.message || '') ? new Error('That time was just taken or is no longer possible. Choose another time.') : fail(e)
+  }
+  return ref.id
+}
+
+/** Change the status of a booking. Cancelling or rejecting also frees its courts. */
+export async function setBookingStatus(b, status, reason = '') {
+  const { F, db } = await sdk()
+  const uid = state.user?.uid
+  const w = F.writeBatch(db)
+  const ref = F.doc(db, 'bookings', b.id)
+  const captain = b.captain === uid && status === 'cancelled' && b.status === 'pending'
+  w.update(ref, captain ? { status, updatedAt: F.serverTimestamp() }
+    : { status, reason: String(reason).slice(0, 200), decidedBy: uid, updatedAt: F.serverTimestamp() })
+  if (['cancelled', 'rejected'].includes(status)) for (const id of slotsOf(b)) w.delete(F.doc(db, 'slots', id))
+  try { await w.commit() } catch (e) { throw fail(e) }
+}
+
+/** Venue admin: close (booking '') or open one court hour. */
+export async function setClosed(venue, date, hour, court, closed) {
+  const { F, db } = await sdk()
+  const ref = F.doc(db, 'slots', slotId(venue, date, hour, court))
+  try {
+    if (closed) await F.setDoc(ref, { venue, date, hour, court, booking: '', by: state.user.uid })
+    else await F.deleteDoc(ref)
+  } catch (e) { throw fail(e) }
+}
+
+/** Closed hours (by the venue admin) on a date: Set of 'hour_court'. */
+export async function closedSlots(venue, date) {
+  const { F, db } = await sdk()
+  const s = await F.getDocs(F.query(F.collection(db, 'slots'), F.where('venue', '==', venue), F.where('date', '==', date)))
+  return new Set(s.docs.filter((x) => !x.data().booking).map((x) => `${x.data().hour}_${x.data().court}`))
+}
+
+/** Live bookings of a venue in a month ('YYYY-MM'). */
+export async function watchVenueBookings(venue, month, cb) {
+  const { F, db } = await sdk()
+  const q = F.query(F.collection(db, 'bookings'), F.where('venue', '==', venue), F.where('month', '==', month))
+  return F.onSnapshot(q, (s) => cb(s.docs.map((x) => parseBooking(x.id, x.data())).sort((a, b) => a.start - b.start)), () => cb([]))
+}
+
+/** All bookings of a venue in some months ['YYYY-MM', …] (pilot metrics). At most 30 months per call. */
+export async function loadVenueBookings(venue, months) {
+  if (!months.length) return []
+  const { F, db } = await sdk()
+  const q = F.query(F.collection(db, 'bookings'), F.where('venue', '==', venue), F.where('month', 'in', months.slice(0, 30)))
+  try {
+    return (await F.getDocs(q)).docs.map((x) => parseBooking(x.id, x.data()))
+  } catch (e) { throw fail(e) }
+}
+
+/** Live bookings where a team plays (as home team or as opponent). */
+export async function watchTeamBookings(team, cb) {
+  const { F, db } = await sdk()
+  const col = F.collection(db, 'bookings')
+  let home = []
+  let away = []
+  const send = () => cb([...new Map([...home, ...away].map((b) => [b.id, b])).values()].sort((a, b) => b.start - a.start))
+  const parse = (s) => s.docs.map((x) => parseBooking(x.id, x.data()))
+  const u1 = F.onSnapshot(F.query(col, F.where('team', '==', team), F.limit(100)), (s) => { home = parse(s); send() }, () => {})
+  const u2 = F.onSnapshot(F.query(col, F.where('opponent', '==', team), F.limit(100)), (s) => { away = parse(s); send() }, () => {})
+  return () => { u1(); u2() }
 }
 
 // ---------------------------------------------------------------- co-organisers
@@ -618,6 +1132,39 @@ export const matchLink = (id, r, c) => `${SITE}#/view/${id}/${r}/${c}`
 export const boardLink = (id) => `${SITE}#/live/${id}`
 
 /** Latest online tournaments of everybody (no account needed). */
+/** Viborix administrator: ban an account (it can no longer read or write anything online) or lift the ban. */
+export async function banAccount(uid, reason) {
+  const { F, db } = await sdk()
+  if (uid === state.user?.uid) throw new Error('You cannot ban yourself')
+  try { await F.setDoc(F.doc(db, 'bans', uid), { reason: String(reason || '').trim().slice(0, 200), by: state.user.uid, createdAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+export async function unbanAccount(uid) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'bans', uid)) } catch (e) { throw fail(e) }
+}
+/** Viborix administrator: all bans, { [uid]: { reason, createdAt } }. */
+export async function loadBans() {
+  const { F, db } = await sdk()
+  try {
+    const s = await F.getDocs(F.collection(db, 'bans'))
+    return Object.fromEntries(s.docs.map((d) => [d.id, { reason: d.data().reason || '', createdAt: d.data().createdAt?.toMillis?.() ?? null }]))
+  } catch (e) { throw fail(e) }
+}
+
+/** Viborix administrator: cancel a stuck online tournament (or ranked match). It disappears from the list and from the
+ *  organisers' devices; rated matches already confirmed stay. */
+export async function cancelTournament(id) {
+  const { F, db } = await sdk()
+  const ref = F.doc(db, 'tournaments', id)
+  try {
+    const s = await F.getDoc(ref)
+    if (!s.exists()) return
+    const d = s.data()
+    await F.setDoc(ref, { owner: d.owner, name: String(d.name || '').slice(0, 100), members: [...(d.members || [])], deleted: true, shared: false,
+      updatedAt: F.serverTimestamp(), json: '{}' })
+  } catch (e) { throw fail(e) }
+}
+
 export async function publicTournaments() {
   const { F, db } = await sdk()
   try {
@@ -665,6 +1212,40 @@ export async function watchBoard(id, cb) {
   }, () => cb(null))
 }
 
+// ---------------------------------------------------------------- Premium
+/** Live plan of the logged-in account. cb({ plan, until } | null) */
+export async function watchEntitlement(uid, cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'entitlements', uid), (s) => cb(s.exists() ? { plan: s.data().plan, until: s.data().until?.toMillis() || 0 } : null),
+    () => cb(null))
+}
+
+let fnEmulator = false
+/** Sends a Google Play purchase to the server, which checks it with Google and saves the plan. */
+export async function verifyPurchase(productId, purchaseToken) {
+  await sdk()
+  const [{ getApp }, Fn] = await Promise.all([import('firebase/app'), import('firebase/functions')])
+  const fns = Fn.getFunctions(getApp(), 'asia-southeast2')
+  if (EMULATOR && !fnEmulator) { Fn.connectFunctionsEmulator(fns, '127.0.0.1', 5001); fnEmulator = true }
+  try {
+    return (await Fn.httpsCallable(fns, 'verifyPurchase')({ productId, purchaseToken })).data
+  } catch (e) {
+    throw new Error(e.code === 'functions/not-found' || e.code === 'functions/internal' ? 'Purchases cannot be checked yet. Try again later.' : e.message)
+  }
+}
+
+export const wallLink = (id) => `${SITE}#/wall/${id}`
+export async function saveWall(id, { title, boards, sponsor = '' }) {
+  const { F, db } = await sdk()
+  try {
+    await F.setDoc(F.doc(db, 'walls', id), { owner: state.user.uid, title: title.slice(0, 60), boards: boards.slice(0, 6), sponsor, updatedAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
+}
+export async function watchWall(id, cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'walls', id), (s) => cb(s.exists() ? s.data() : null), () => cb(null))
+}
+
 export function autoSync() {
   let last = Date.now()
   const again = () => { if (Date.now() - last > 60000) { last = Date.now(); sync() } }
@@ -678,7 +1259,7 @@ export function autoSync() {
 export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
-  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams']) {
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'venues', 'bookings', 'slots', 'reports']) {
     progress(`Reading ${name}…`)
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }
@@ -691,7 +1272,7 @@ export async function resetOnline(withPlayers, progress) {
   const meta = F.doc(db, 'meta', 'app')
   const old = await F.getDoc(meta)
   await F.setDoc(meta, { epoch: (old.exists() ? old.data().epoch : 0) + 1, at: F.serverTimestamp() })
-  for (const name of ['matches', 'boards', 'tournaments', 'teams', ...(withPlayers ? ['names', 'users'] : [])]) {
+  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', ...(withPlayers ? ['names', 'users'] : [])]) {
     const docs = (await F.getDocs(F.collection(db, name))).docs
     for (let i = 0; i < docs.length; i += 400) {
       progress(`Deleting ${name} ${i}/${docs.length}…`)

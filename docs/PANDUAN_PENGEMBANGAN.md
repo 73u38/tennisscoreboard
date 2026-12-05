@@ -7,6 +7,7 @@ kode, tes, dan pembuatan aplikasi Android/iOS (otomatis di GitHub Actions).
 - Web: https://viborix.kakatoa.my.id/ (Firebase Hosting, domain sendiri; alamat lama https://viborix-9a6c6.web.app/ tetap jalan) — setiap push ke `main` langsung online ±2 menit
 - Kebijakan privasi: https://viborix.kakatoa.my.id/privacy · Hapus akun: https://viborix.kakatoa.my.id/delete-account (dua URL ini untuk Google Play)
 - Firebase: https://console.firebase.google.com/project/viborix-9a6c6 (akun Google pemilik, paket Spark gratis)
+- Premium (langganan Google Play, Cloud Functions): lihat `docs/PREMIUM.md`
 
 ## 1. Dari HP (tanpa install apa pun)
 

@@ -1,36 +1,43 @@
-// Ranked Team: two teams of N players (3 … 10) play 2 × N sets of doubles. Pairs (1,2) (2,3) … (N,1) of each team meet the
+// Startomic (team mode): two teams of N players (Duo 2, Trio 3, Quatro 4, Sextet 6) play two rounds of doubles sets. Pairs (1,2) (2,3) … (N,1) of each team meet the
 // pair with the same numbers of the other team; the second round repeats the first. Every player plays 4 sets.
 // The team with the most games wins (then the most sets, then a super tie-break to 10). A team match is a tournament of
 // kind 'team': every set is a rated match of 4 accounts, so votes, upload and ratings work as for a ranked match.
 import { newId, stamp } from './padel.js'
 import { PRESETS } from './scoring.js'
-import { TEAM_MAX, TEAM_MIN, teamResult, teamWaves } from './rating.js'
+import { TEAM_SIZES, teamCourts, teamResult, teamSets, teamWaves } from './rating.js'
 
 /** One official FIP set: race to 6 games, 5-5 → play to 7, tiebreak at 6-6, Star Point. */
 export const TEAM_RULES = { ...PRESETS.padel, bestOf: 1 }
 export const DECIDER_TO = 10
 
-export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue = '', date = '', time = '' }) {
+export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue = '', date = '', time = '', legs = 2, winBy = 'games', label = '', brand = '' }) {
   const n = lineupA.length
   if (teamA.id === teamB.id) throw new Error('Choose another team as opponent')
   if (n !== lineupB.length) throw new Error('Both teams play with the same number of players')
-  if (n < TEAM_MIN || n > TEAM_MAX) throw new Error(`A team match needs ${TEAM_MIN} to ${TEAM_MAX} players a team`)
+  if (!TEAM_SIZES.includes(n)) throw new Error('A team match is played with 2 to 10 players a team')
   const all = [...lineupA, ...lineupB]
   if (all.some((x) => !x) || new Set(all).size !== all.length) throw new Error('Choose different players for every place')
   if (!all.every((x) => profiles[x])) throw new Error('Every player needs a Viborix account')
   const waves = teamWaves(n)
   const rounds = []
-  for (let leg = 1; leg <= 2; leg++) {
+  for (let leg = 1; leg <= (legs === 1 ? 1 : 2); leg++) {
     waves.forEach((wave, w) => rounds.push({ leg, wave: w + 1, byes: [],
       matches: wave.map(([i, j], c) => ({ court: c + 1, a: [lineupA[i], lineupA[j]], b: [lineupB[i], lineupB[j]], score: null })) }))
   }
   return {
     id: newId('t'), name: `${teamA.name} vs ${teamB.name}`, format: 'team', kind: 'team', players: all,
-    courts: Math.max(...waves.map((w) => w.length)), scoring: 'games', compensation: 'none', rated: true, profiles: { ...profiles },
+    courts: teamCourts(n), scoring: 'games', compensation: 'none', rated: true, profiles: { ...profiles },
     rules: { ...TEAM_RULES }, pointsPerMatch: 0, seed: 0, rounds, plannedRounds: rounds.length, createdAt: new Date().toISOString(),
-    team: { a: teamA.id, b: teamB.id, names: [teamA.name, teamB.name], n, lineups: [[...lineupA], [...lineupB]] },
+    team: { a: teamA.id, b: teamB.id, names: [teamA.name, teamB.name], n, lineups: [[...lineupA], [...lineupB]],
+      ...(legs === 1 ? { legs: 1 } : {}), ...(winBy === 'sets' ? { winBy: 'sets' } : {}), ...(label ? { label } : {}), ...(brand ? { brand } : {}) },
     venue, date, time,
   }
+}
+
+/** Sets and courts of a format, and the time it takes when one set lasts `minutes`. */
+export function teamPlan(n, minutes = 30, legs = 2) {
+  const waves = (legs === 1 ? 1 : 2) * teamWaves(n).length
+  return { sets: teamSets(n, legs), courts: teamCourts(n), waves, minutes: waves * minutes }
 }
 
 /** Where the team match stands: totals, winner, and whether a super tie-break is needed. */
@@ -38,7 +45,7 @@ export function teamStatus(t) {
   const sets = t.rounds.filter((r) => !r.decider).flatMap((r) => r.matches)
   const played = sets.filter((m) => m.score)
   const decider = t.rounds.find((r) => r.decider)?.matches[0] || null
-  const res = teamResult(played, t.team.n, decider?.score ? decider : null)
+  const res = teamResult(played, t.team.n, decider?.score ? decider : null, { legs: t.team.legs, winBy: t.team.winBy })
   return { ...res, played: played.length, total: sets.length, decider }
 }
 

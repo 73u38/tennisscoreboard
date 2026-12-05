@@ -1,21 +1,45 @@
 name: Build web, Android and iOS
 
+# Saving Actions minutes (the repository is private, so every minute counts against the monthly quota):
+# - changes that only touch docs, Markdown or the licence do not run this workflow;
+# - a newer push to the same pull request cancels the run still going for the older commit;
+# - pull requests build only the debug APK; the signed bundle and the Play upload run on main;
+# - the iOS build (macOS minutes count 10x) and the emulator / simulator launch checks run only when
+#   started by hand: Actions > "Build web, Android and iOS" > Run workflow, with "launch checks" ticked.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   workflow_dispatch:
+    inputs:
+      smoke:
+        description: 'Also build iOS and run the launch checks on an Android emulator and an iPhone simulator'
+        type: boolean
+        default: false
+      closed_test:
+        description: 'Only on main: put the versionCode of this commit (already on internal testing) on Closed testing (alpha)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: mobile-${{ github.event.pull_request.number || github.ref }}
+  # never cancel a run on main: it may be uploading a bundle to Google Play
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 2 }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v5
@@ -43,8 +67,12 @@ jobs:
             echo "keyPassword=${KEY_PASSWORD//\\/\\\\}"
           } > android/keystore.properties
           echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
-      - run: ./gradlew assembleDebug bundleRelease --no-daemon
+      - name: Build with Gradle
         working-directory: android
+        env:
+          # the signed release bundle is only needed on main (Play upload) and on manual runs
+          TASKS: ${{ github.event_name == 'pull_request' && 'assembleDebug' || 'assembleDebug bundleRelease' }}
+        run: ./gradlew $TASKS --no-daemon
       - name: Remove release keystore
         if: always()
         run: rm -f android/keystore.properties "$RUNNER_TEMP/release.jks"
@@ -53,8 +81,9 @@ jobs:
           name: viborix-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
       - name: Upload signed release bundle (for Google Play)
-        if: env.SIGNED_RELEASE == 'true'
+        if: env.SIGNED_RELEASE == 'true' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v6
         with:
           name: viborix-android-release-aab
@@ -62,8 +91,9 @@ jobs:
           if-no-files-found: error
       # Every push to main sends the signed bundle to Play internal testing (never production). Needs the secret
       # PLAY_SERVICE_ACCOUNT_JSON: JSON key of the service account play-upload@viborix-9a6c6, invited in Play Console with
-      # "Release apps to testing tracks". A versionCode that is already on Play is refused; the step then only warns.
+      # "Release apps to testing tracks". A versionCode that is already on Play is refused; see the next step.
       - name: Upload to Google Play internal testing
+        id: play
         if: env.SIGNED_RELEASE == 'true' && env.HAS_PLAY == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: r0adkll/upload-google-play@v1
@@ -73,12 +103,42 @@ jobs:
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
           track: internal
           status: completed
+      # The upload step above may fail without failing the run only when this push did not change the versionCode
+      # (Play refuses a versionCode it already has). When the version was bumped, a refusal (for example a Play
+      # Console declaration that does not match the bundle) means testers never get the build, so the run fails.
+      - name: Fail the run when Play refused a new version
+        if: steps.play.outcome == 'failure'
+        run: |
+          now=$(grep -m1 -oE 'versionCode [0-9]+' android/app/build.gradle | grep -oE '[0-9]+')
+          before=$(git show HEAD~1:android/app/build.gradle 2>/dev/null | grep -m1 -oE 'versionCode [0-9]+' | grep -oE '[0-9]+' || true)
+          if [ "$now" = "$before" ]; then
+            echo "::warning::Play upload refused, but versionCode $now was not changed by this push, so this is expected."
+            exit 0
+          fi
+          echo "::error::Google Play refused versionCode $now (was ${before:-unknown}). See the error of the upload step above; testers will not get this build."
+          exit 1
+      # Every build that reached internal testing also goes to Closed testing (track "alpha"), as the same versionCode.
+      # Managed publishing is on, so Play shows it under Publishing overview until it is published there.
+      # Run the workflow by hand on main with "closed_test" ticked to put the current versionCode on alpha again.
+      - name: Put the build on Google Play closed testing
+        if: >-
+          env.HAS_PLAY == 'true' && github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'push' && steps.play.outcome == 'success') || (github.event_name == 'workflow_dispatch' && inputs.closed_test))
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          code=$(grep -m1 -oE 'versionCode [0-9]+' android/app/build.gradle | grep -oE '[0-9]+')
+          name=$(grep -m1 -oE 'versionName "[^"]+"' android/app/build.gradle | cut -d'"' -f2)
+          node .github/play-promote.mjs com.kakatoanetwork.viborix alpha "$code" "$name ($code)"
+      # Launch check on an emulator: about 11 minutes and it often fails to boot on hosted runners, so manual runs only.
       - name: Enable KVM for the emulator
+        if: inputs.smoke
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install and launch on an Android emulator
+        if: inputs.smoke
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -87,11 +147,14 @@ jobs:
           profile: pixel_6
           script: bash .github/android-smoke.sh
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: always() && inputs.smoke
         with: { name: screenshot-android, path: android-home.png }
 
   ios:
+    # macOS minutes count 10x against the quota, so iOS builds only on a manual run with "smoke" ticked
+    if: inputs.smoke
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

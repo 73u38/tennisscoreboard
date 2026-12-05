@@ -12,3 +12,6 @@ keystore.properties
 *.mobileprovision
 *-debug.log
 .firebase/
+
+# Catatan agen pribadi (tidak di-commit)
+.agents/rules/*.local.md

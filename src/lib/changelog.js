@@ -1,5 +1,96 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.28.1', date: '2026-12-05', title: 'Menu above the ad', changes: [
+    ['fixed', 'The ad banner at the bottom no longer covers the last items of the menu and other windows'],
+  ] },
+  { version: '2.28.0', date: '2026-12-05', title: 'Ranked Team 2vs2 to 10vs10', changes: [
+    ['new', 'Ranked Team without a city brand offers every size from 2vs2 to 10vs10, picked from a dropdown in the team ranking and when booking a court'],
+    ['better', 'Formats are named 2vs2 … 10vs10 (city brands keep their own names, such as Duo or Trio)'],
+    ['better', 'Partner courts can register for any size from 2vs2 to 10vs10'],
+  ] },
+  { version: '2.27.0', date: '2026-12-04', title: 'Brand league', changes: [
+    ['new', 'League table of your city brand on the Ranked Team page: points for a win and a loss per month, quarter or year, set by the brand'],
+    ['new', 'A brand can count only the first matches between the same two teams in a month for its league'],
+  ] },
+  { version: '2.26.0', date: '2026-12-04', title: 'Ban accounts', changes: [
+    ['new', 'Admin panel → Players: Viborix administrators can ban an account (it can no longer read or change anything online) and lift the ban; the player sees why'],
+    ['better', 'Cancelling a stuck online tournament moved to Admin panel → Tournaments; public pages no longer show admin buttons'],
+    ['fixed', 'Challenges in the new brand formats (5 and 7 to 10 a side) could not be sent, and lineups of more than 6 players were not checked completely'],
+  ] },
+  { version: '2.25.0', date: '2026-12-04', title: 'Own formats for city brands', changes: [
+    ['new', 'A city brand can play its own Ranked Team formats: its own names, 2 to 10 players a side (5 and 7 to 10 are new), one or two rounds, and whether most games or most sets win'],
+    ['better', 'Booking, challenges and team matches use the format rules of the brand of the venue’s city; one round books about half the court time'],
+    ['better', 'Team rankings and team ratings show the formats of your city'],
+  ] },
+  { version: '2.24.0', date: '2026-12-04', title: 'Update screen', changes: [
+    ['new', 'When a newer version is available the app shows it at once, with a button straight to Google Play (the website reloads to the new version)'],
+    ['new', 'After an update the app shows what is new in this version'],
+    ['new', 'Viborix administrators can cancel a stuck online tournament or ranked match from the list of online tournaments'],
+  ] },
+  { version: '2.23.0', date: '2026-12-04', title: 'Register your venue', changes: [
+    ['new', 'Owners and staff of padel venues register their venue in the app (Account → Register your venue) and become its venue admin; the venue can be booked once Viborix approves it'],
+    ['new', 'Admin panel: registrations waiting for approval, with Approve and Reject'],
+    ['better', 'Ranked play: choose the venue from the list of partner venues (or type another one) and the court'],
+    ['better', 'Ranked Team: a team now holds up to 10 players; a city brand can set a smaller limit (Startomic: 8)'],
+    ['better', 'City as a dropdown: in your profile (it also picks the city brand) and in Find players, which lists the cities with players; the ratings list shows the city'],
+    ['new', 'Match control: hide the overlay or delete the match, so the stream overlay is empty again'],
+  ] },
+  { version: '2.22.0', date: '2026-12-04', title: 'City brands (beta)', changes: [
+    ['new', 'Admin panel → Brands: Viborix administrators create city brands ("<name> powered by Viborix") with logo, colours, cities, formats, league and fee settings'],
+    ['new', 'A brand can make a partner venue exclusive in its city and can be shown with its logo on the big screen of a tournament'],
+    ['new', 'Players whose profile city belongs to a live brand see its logo, colours and name; beta brands are only shown to administrators, who can also preview any brand on their device'],
+    ['better', 'The team mode is now called Ranked Team; Startomic becomes the brand of Surabaya'],
+    ['fixed', 'Saving a partner venue in the Admin panel failed with an error'],
+  ] },
+  { version: '2.21.0', date: '2026-12-03', title: 'Control panels', changes: [
+    ['new', 'Admin panel for Viborix administrators: overview of the month, partner venues and exclusive cities, bookings of every venue, teams, players, reports, pilot metrics and test tools in one place'],
+    ['better', 'The Venue panel is now the Venue panel for court admins, with tabs for bookings, court hours, metrics and invoice, and the venue details'],
+  ] },
+  { version: '2.20.0', date: '2026-12-03', title: 'Groundwork for Premium', changes: [
+    ['better', 'Preparation for optional Viborix Premium subscriptions (not available yet); everything in the app stays free'],
+  ] },
+  { version: '2.19.0', date: '2026-12-03', title: 'Pilot metrics', changes: [
+    ['new', 'Pilot metrics for Viborix administrators and venue admins: Startomic matches per week, unique players, players with 2 or more matches a month and matches by format'],
+    ['new', 'The monthly fee for the venue (Rp2.500 per player, both teams count) from the bookings marked as played'],
+    ['new', 'Export to CSV: a monthly summary for the invoice and the list of played matches behind it'],
+  ] },
+  { version: '2.18.0', date: '2026-12-03', title: 'Free with ads', changes: [
+    ['new', 'The free Android and iOS app shows a small Google AdMob banner at the bottom of the screen; scoring screens, tournament pages, the big screen, the overlay and the website stay without ads'],
+    ['new', 'Where the law asks for it (EEA, UK, Switzerland), the app first asks whether ads may be personalised; change your choice any time in About → Ad privacy choices'],
+    ['better', 'New privacy policy in English and Bahasa Indonesia: what Google AdMob collects, your choices and rights, and the contact e-mail viborix@kakatoa.my.id'],
+  ] },
+  { version: '2.17.0', date: '2026-12-03', title: 'Exclusive cities', changes: [
+    ['new', 'A partner venue can be exclusive in its city: there Startomic can only be booked at the exclusive venue; in other cities every partner venue can be booked'],
+    ['better', 'A Startomic team now has at most 8 players (Sextet plus 2 substitutes); larger teams keep playing but the captain has to remove players before changing the team'],
+  ] },
+  { version: '2.16.0', date: '2026-12-03', title: 'Player profiles', changes: [
+    ['new', 'Public profile: add a photo, your city and a short text about you; your profile also shows your Startomic teams'],
+    ['new', 'Private profile: other players only see your name and level, and you do not appear in search or the ratings list'],
+    ['new', 'Find players by name, city and level (any level, near my level or a level range) on the Ratings page'],
+    ['new', 'Report a player or a team to the Viborix team, and block a player: they disappear from your search, ratings list and profile view'],
+  ] },
+  { version: '2.15.0', date: '2026-12-03', title: 'Startomic matchmaking', changes: [
+    ['new', 'Challenge a team: search it by name, choose the format, court, day and time; the other captain accepts, declines or proposes another time within 48 hours'],
+    ['new', 'Find an opponent: post an open match that any team can take; teams with a similar rating see it first'],
+    ['new', 'A warning when the team ratings are more than 0.5 apart; the match is still allowed'],
+    ['new', 'Every captain picks his own lineup by hand. It stays hidden from the other team until both lineups are locked, at the latest 2 hours before the start'],
+    ['new', 'Picked players confirm with “I play”; a player in both teams can only play for one side'],
+    ['new', 'Once both lineups are locked they are revealed and the team match is created; the other captain runs it together with the host'],
+  ] },
+  { version: '2.14.0', date: '2026-12-03', title: 'Partner courts', changes: [
+    ['new', 'Startomic is played at partner courts: the home captain books a court in the app, chooses the format and a free start time; the app takes the courts and hours the format needs (Duo 1 court 2 h, Trio 1 court 3 h, Quatro 2 courts 2 h, Sextet 3 courts 2 h)'],
+    ['new', 'Payment goes directly to the venue: send the booking code with one tap via WhatsApp; the venue confirms the booking in the app'],
+    ['new', 'Venue panel for venue admins: confirm or reject bookings, mark played or no-show, close court hours and see the monthly recap'],
+    ['better', 'A Startomic match now starts from a confirmed booking, which sets the format, court and time'],
+    ['better', 'An unconfirmed booking lapses after 12 hours (at the latest 3 hours before the start) and frees the courts'],
+  ] },
+  { version: '2.13.0', date: '2026-12-03', title: 'Startomic', changes: [
+    ['new', 'Ranked Team is now called Startomic and is played in four fixed formats: Duo 2 vs 2 (4 sets, 1 court), Trio 3 vs 3 (6 sets, 1 court), Quatro 4 vs 4 (8 sets, 2 courts) and Sextet 6 vs 6 (12 sets, 3 courts)'],
+    ['new', 'Every format has its own team rating and its own team ranking'],
+    ['new', 'Startomic per month: how many team matches were played, by court, team and player'],
+    ['better', 'A player can be in several teams; when a player is in both teams, they play for one side only'],
+    ['fixed', 'New team match: the opponent list is no longer empty when the other teams load after the page opened'],
+  ] },
   { version: '2.12.1', date: '2026-12-03', title: 'Overlay fixes', changes: [
     ['better', 'The overlay opened in a normal browser explains why it is empty when no match is running, with a link to Match control (in OBS it stays transparent)'],
     ['better', 'With remote sync set, the overlay URL from Match control carries the database, so an OBS Browser Source shows the score without a control dock'],

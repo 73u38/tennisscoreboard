@@ -157,6 +157,52 @@ describe('tournaments and matches', () => {
   })
 })
 
+describe('cancel a stuck tournament', () => {
+  it('a Viborix administrator marks it deleted; nobody else who is not an organiser can', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'admins', 'boss'), {})
+      await setDoc(doc(c.firestore(), 'tournaments', 't9'), { ...tour('a'), updatedAt: Timestamp.now() })
+    })
+    const gone = { owner: 'a', name: 'T', members: four, deleted: true, shared: false, updatedAt: serverTimestamp(), json: '{}' }
+    await assertFails(setDoc(doc(db('z'), 'tournaments', 't9'), gone))
+    await assertFails(setDoc(doc(db('boss'), 'tournaments', 't9'), { ...gone, deleted: false }))
+    await assertFails(setDoc(doc(db('boss'), 'tournaments', 't9'), { ...gone, owner: 'boss' }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'tournaments', 't9'), gone))
+  })
+})
+
+describe('app update', () => {
+  it('everybody reads config/app; only an administrator announces a version', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'admins', 'boss'), {}))
+    const cfg = { latest: '2.24.0', notes: 'New', updatedAt: serverTimestamp() }
+    await assertSucceeds(getDoc(doc(db(null), 'config', 'app')))
+    await assertFails(setDoc(doc(db('a'), 'config', 'app'), cfg))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'app'), { ...cfg, latest: 'soon' }))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'other'), cfg))
+    await assertSucceeds(setDoc(doc(db('boss'), 'config', 'app'), cfg))
+  })
+})
+
+describe('banned accounts', () => {
+  it('only an administrator bans; a banned account can no longer read or write, only see its own ban', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'admins', 'boss'), {}))
+    await signUp('b', 'Bob')
+    const ban = (by) => ({ reason: 'cheating', by, createdAt: serverTimestamp() })
+    await assertFails(setDoc(doc(db('a'), 'bans', 'b'), ban('a')))
+    await assertFails(setDoc(doc(db('boss'), 'bans', 'boss'), ban('boss')))
+    await assertSucceeds(setDoc(doc(db('a'), 'tournaments', 't1'), tour('a')))
+    await assertSucceeds(setDoc(doc(db('boss'), 'bans', 'a'), ban('boss')))
+    await assertSucceeds(getDoc(doc(db('a'), 'bans', 'a')))
+    await assertFails(getDoc(doc(db('b'), 'bans', 'a')))
+    await assertFails(getDoc(doc(db('a'), 'users', 'b')))
+    await assertFails(setDoc(doc(db('a'), 'tournaments', 't2'), tour('a')))
+    await assertFails(getDocs(collection(db('a'), 'bans')))
+    await assertSucceeds(getDocs(collection(db('boss'), 'bans')))
+    await assertSucceeds(deleteDoc(doc(db('boss'), 'bans', 'a')))
+    await assertSucceeds(setDoc(doc(db('a'), 'tournaments', 't2'), tour('a')))
+  })
+})
+
 describe('co-organisers', () => {
   const TOKEN = 'k'.repeat(24)
   const days = (n) => Timestamp.fromMillis(Date.now() + n * 86400000)
@@ -226,6 +272,8 @@ describe('Ranked Team', () => {
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('b')))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { members: ['b', 'c'] })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { members: ['a', ...'bcdefghijk'] })))
+    await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x4'), team('a', { members: ['a', ...'bcdefghij'] })))
+    await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x3'), team('a', { members: ['a', ...'bcdefgh'] })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { members: ['a', 'b', 'b'] })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { start: 9 })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { name: 'X' })))
@@ -244,5 +292,375 @@ describe('Ranked Team', () => {
     await assertSucceeds(updateDoc(at('b'), { members: ['a', 'c', 'd'], updatedAt: serverTimestamp() }))
     await assertSucceeds(updateDoc(at('a'), { deleted: true, updatedAt: serverTimestamp() }))
     await assertFails(deleteDoc(at('a')))
+  })
+})
+
+describe('Startomic challenges', () => {
+  // team x: captain a with b, c, s · team y: captain p with q, r, s (s plays in both teams)
+  const seedTeams = () => env.withSecurityRulesDisabled(async (ctx) => {
+    const d = ctx.firestore()
+    const t = (owner, members) => ({ owner, name: owner === 'a' ? 'Xen' : 'Yaw', members, start: 3, deleted: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+    await setDoc(doc(d, 'teams', 'x'), t('a', ['a', 'b', 'c', 's']))
+    await setDoc(doc(d, 'teams', 'y'), t('p', ['p', 'q', 'r', 's']))
+    await setDoc(doc(d, 'bookings', 'bk'), { team: 'x', captain: 'a', format: 'duo', date: '2026-12-20', status: 'pending' })
+    await setDoc(doc(d, 'bookings', 'bky'), { team: 'y', captain: 'p', format: 'duo', date: '2026-12-20', status: 'pending' })
+  })
+  const bookingStatus = (status) => env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'bookings', 'bk'), { status }))
+  const ch = (extra = {}) => ({ a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 2, booking: 'bk', venue: 'Club', date: '2026-12-20', time: '19:00', status: 'sent', locks: [false, false],
+    host: '', match: '', invite: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra })
+  const at = (uid, ...p) => doc(db(uid), 'challenges', 'c1', ...p)
+  const set = (uid, data) => updateDoc(at(uid), { ...data, updatedAt: serverTimestamp() })
+  const pick = (uid, side) => setDoc(at(uid, 'picks', uid), { side, updatedAt: serverTimestamp() })
+  const lineup = (uid, side, players, locked) => setDoc(at(uid, 'lineups', side), { players, locked, updatedAt: serverTimestamp() })
+  beforeEach(seedTeams)
+
+  it('only a captain challenges, with his own team and its own court booking', async () => {
+    await assertFails(setDoc(at('b'), ch()))
+    await assertFails(setDoc(at('a'), ch({ n: 3 })))
+    await assertFails(setDoc(at('a'), ch({ booking: 'bky' })))
+    await assertFails(setDoc(at('a'), ch({ date: '2026-12-21' })))
+    await assertFails(setDoc(at('a'), ch({ b: 'x' })))
+    await assertFails(setDoc(at('a'), ch({ time: '' })))
+    await assertFails(setDoc(at('a'), ch({ status: 'accepted' })))
+    await assertFails(setDoc(at('a'), ch({ match: 't1' })))
+    await assertFails(setDoc(at('a'), ch({ locks: [true, false] })))
+    await assertSucceeds(setDoc(at('a'), ch()))
+    await assertSucceeds(getDoc(at('z')))
+  })
+  it('only the challenged captain answers; either captain cancels', async () => {
+    await setDoc(at('a'), ch())
+    await assertFails(set('a', { status: 'accepted' }))
+    await assertFails(set('q', { status: 'accepted' }))
+    await assertFails(set('p', { status: 'accepted', time: '20:00' }))
+    await assertSucceeds(set('p', { status: 'accepted' }))
+    await assertFails(set('p', { status: 'declined' }))
+    await assertSucceeds(set('p', { status: 'cancelled' }))
+  })
+  it('a booking that was rejected cannot be used', async () => {
+    await bookingStatus('rejected')
+    await assertFails(setDoc(at('a'), ch()))
+  })
+  it('an open slot on the board is taken by another captain with his own team', async () => {
+    await setDoc(at('a'), ch({ status: 'open', b: '', names: ['Xen', ''] }))
+    await assertFails(set('q', { status: 'accepted', b: 'y', names: ['Xen', 'Yaw'] }))
+    await assertFails(set('a', { status: 'accepted', b: 'x', names: ['Xen', 'Xen'] }))
+    await assertSucceeds(set('p', { status: 'accepted', b: 'y', names: ['Xen', 'Yaw'] }))
+  })
+  it('lineups are sealed until both are locked, and every player says "I play" for one side only', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'challenges', 'c1'), ch({ status: 'accepted' })))
+    await assertSucceeds(lineup('a', 'a', ['a', 's'], false))
+    await assertFails(lineup('a', 'b', ['p', 'q'], false))
+    await assertFails(lineup('a', 'a', ['a', 'p'], false))
+    await assertFails(lineup('a', 'a', ['a', 'b', 'c'], false))
+    // the other team cannot peek
+    await assertSucceeds(getDoc(at('b', 'lineups', 'a')))
+    await assertFails(getDoc(at('p', 'lineups', 'a')))
+    await assertFails(getDoc(at('z', 'lineups', 'a')))
+    // locking needs the players' own "I play"
+    await assertFails(lineup('a', 'a', ['a', 's'], true))
+    await assertFails(pick('a', 'b'))
+    await assertFails(setDoc(at('s', 'picks', 'a'), { side: 'a', updatedAt: serverTimestamp() }))
+    await assertSucceeds(pick('a', 'a'))
+    await assertSucceeds(pick('s', 'a'))
+    await assertFails(setDoc(at('s', 'picks', 's'), { side: 'b', updatedAt: serverTimestamp() }))
+    await assertSucceeds(lineup('a', 'a', ['a', 's'], true))
+    // the lock is shown to the other team on the challenge, only as it really is
+    await assertFails(set('a', { locks: [false, true] }))
+    await assertFails(set('p', { locks: [true, false] }))
+    await assertSucceeds(set('a', { locks: [true, false] }))
+    // a player in a locked lineup cannot step out; the other captain sees nothing of him
+    await assertFails(deleteDoc(at('s', 'picks', 's')))
+    await assertFails(getDoc(at('p', 'picks', 's')))
+    await assertSucceeds(getDoc(at('a', 'picks', 's')))
+    await assertSucceeds(getDoc(at('p', 'picks', 'q')))
+    // no reveal before both are locked
+    await assertFails(set('p', { status: 'revealed', host: 'p', match: 't1' }))
+    await assertSucceeds(pick('p', 'b'))
+    await assertSucceeds(pick('q', 'b'))
+    await assertSucceeds(lineup('p', 'b', ['p', 'q'], true))
+    // not before the venue confirmed the court
+    await assertFails(set('p', { status: 'revealed', host: 'p', match: 't1' }))
+    await bookingStatus('confirmed')
+    await assertFails(set('q', { status: 'revealed', host: 'q', match: 't1' }))
+    await assertFails(set('p', { status: 'revealed', host: 'a', match: 't1' }))
+    await assertSucceeds(set('p', { status: 'revealed', host: 'p', match: 't1' }))
+    await assertSucceeds(getDoc(at('a', 'lineups', 'b')))
+    await assertFails(lineup('a', 'a', ['a', 'b'], false))
+    await assertFails(set('a', { invite: 'tok' }))
+    await assertSucceeds(set('p', { invite: 'tok' }))
+  })
+})
+
+describe('partner courts (Startomic)', () => {
+  const H = 3600000
+  const VENUE = { name: 'Padel Club', city: 'Surabaya', address: '', maps: '', whatsapp: '0812', courts: 3, open: 7, close: 23, tz: 7,
+    formats: ['duo', 'trio', 'quatro', 'sextet'], priceNote: '', admins: ['adm'], active: true }
+  // a date a few days ahead, 18:00 at the venue (UTC+7)
+  const date = new Date(Date.now() + 5 * 24 * H).toISOString().slice(0, 10)
+  const start = Date.parse(`${date}T00:00:00Z`) + (18 - 7) * H
+  const pad = (n) => String(n).padStart(2, '0')
+  const booking = (extra = {}) => ({ venue: 'v1', format: 'quatro', date, month: date.slice(0, 7), hour: 18, hours: 2, courts: [1, 2],
+    start: Timestamp.fromMillis(start), team: 'tA', captain: 'a', opponent: '', status: 'pending', expiresAt: Timestamp.fromMillis(Date.now() + 12 * H),
+    reason: '', decidedBy: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra })
+  const locks = (b) => b.courts.flatMap((court) => Array.from({ length: b.hours }, (_, i) => ({ venue: b.venue, date: b.date, hour: b.hour + i, court })))
+  const book = (uid, id, extra = {}, only = null) => {
+    const d = db(uid)
+    const b = booking({ captain: uid, ...extra })
+    const w = writeBatch(d)
+    w.set(doc(d, 'bookings', id), b)
+    for (const s of only || locks(b)) w.set(doc(d, 'slots', `${s.venue}_${s.date}_${pad(s.hour)}_${s.court}`), { ...s, booking: id, by: uid })
+    return w.commit()
+  }
+  const release = (uid, id, status, extra = {}) => {
+    const d = db(uid)
+    const w = writeBatch(d)
+    w.update(doc(d, 'bookings', id), { status, updatedAt: serverTimestamp(), ...extra })
+    for (const s of locks(booking())) w.delete(doc(d, 'slots', `${s.venue}_${s.date}_${pad(s.hour)}_${s.court}`))
+    return w.commit()
+  }
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const f = c.firestore()
+      await setDoc(doc(f, 'admins', 'boss'), {})
+      await setDoc(doc(f, 'venues', 'v1'), { ...VENUE, updatedAt: Timestamp.now() })
+      await setDoc(doc(f, 'teams', 'tA'), { owner: 'a', name: 'A', members: ['a', 'b'], start: 3, deleted: false })
+      await setDoc(doc(f, 'teams', 'tB'), { owner: 'z', name: 'B', members: ['z'], start: 3, deleted: false })
+    })
+  })
+
+  it('only Viborix administrators add partner venues; everybody sees them', async () => {
+    await assertSucceeds(getDoc(doc(db(null), 'venues', 'v1')))
+    await assertFails(setDoc(doc(db('a'), 'venues', 'v2'), { ...VENUE, updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('adm'), 'venues', 'v2'), { ...VENUE, updatedAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'venues', 'v2'), { ...VENUE, updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('boss'), 'venues', 'v3'), { ...VENUE, formats: ['octet'], updatedAt: serverTimestamp() }))
+  })
+  it('a venue owner registers a pending venue; only a Viborix administrator approves it', async () => {
+    const req = (uid, x = {}) => ({ ...VENUE, admins: [uid], active: false, exclusive: false, pending: true, requestedBy: uid, updatedAt: serverTimestamp(), ...x })
+    await assertFails(setDoc(doc(db(null), 'venues', 'r0'), req('a')))
+    await assertFails(setDoc(doc(unconfirmed('a'), 'venues', 'r0'), req('a')))
+    await assertFails(setDoc(doc(db('a'), 'venues', 'r1'), req('a', { active: true })))
+    await assertFails(setDoc(doc(db('a'), 'venues', 'r1'), req('a', { exclusive: true })))
+    await assertFails(setDoc(doc(db('a'), 'venues', 'r1'), req('a', { admins: ['a', 'b'] })))
+    await assertFails(setDoc(doc(db('a'), 'venues', 'r1'), req('a', { requestedBy: 'b' })))
+    await assertFails(setDoc(doc(db('a'), 'venues', 'r1'), req('a', { pending: false })))
+    await assertFails(setDoc(doc(db('a'), 'venues', 'v1'), req('a')))   // not over an existing venue
+    await assertSucceeds(setDoc(doc(db('a'), 'venues', 'r1'), req('a')))
+    await assertSucceeds(setDoc(doc(db('a'), 'venues', 'r1'), req('a', { courts: 4 })))
+    await assertFails(setDoc(doc(db('b'), 'venues', 'r1'), req('b')))
+    await assertFails(updateDoc(doc(db('a'), 'venues', 'r1'), { active: true, pending: false, updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(db('b'), 'venues', 'r1')))
+    await assertSucceeds(updateDoc(doc(db('boss'), 'venues', 'r1'), { active: true, pending: false, updatedAt: serverTimestamp() }))
+    // approved: the owner no longer changes or deletes it by himself
+    await assertFails(setDoc(doc(db('a'), 'venues', 'r1'), req('a')))
+    await assertFails(deleteDoc(doc(db('a'), 'venues', 'r1')))
+    await assertSucceeds(setDoc(doc(db('a'), 'venues', 'r2'), req('a')))
+    await assertSucceeds(deleteDoc(doc(db('a'), 'venues', 'r2')))
+  })
+  it('brand formats: 5 a side on 2 courts, one round books half the hours (rounded up)', async () => {
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'venues', 'v1'), { formats: ['duo', 'n5', 'n10'] }))
+    await assertSucceeds(book('a', 'bk5', { format: 'n5', hours: 3, courts: [1, 2] }))
+    const at = (hour) => ({ hour, start: Timestamp.fromMillis(start + (hour - 18) * H) })
+    await assertSucceeds(book('a', 'bk6', { format: 'n5', hours: 2, courts: [3, 1], ...at(8) }))
+    await assertFails(book('a', 'bk7', { format: 'n5', hours: 1, courts: [1, 2], ...at(12) }))
+    await assertFails(book('a', 'bk8', { format: 'quatro', courts: [1, 2], ...at(14) }))   // venue does not offer it any more
+    await assertFails(book('a', 'bk9', { format: 'n10', hours: 2, courts: [1, 2, 3, 4, 5], ...at(16) }))   // only 3 courts
+  })
+  it('the captain books with the courts locked; nobody can take the same court and hour', async () => {
+    await assertSucceeds(book('a', 'bk1'))
+    await assertFails(book('z', 'bk2', { team: 'tB', courts: [2, 3] }))
+    await assertSucceeds(book('z', 'bk3', { team: 'tB', courts: [3], format: 'trio', hours: 3 }))
+  })
+  it('no booking for another team, without locks, with the wrong courts or hours, or outside opening hours', async () => {
+    await assertFails(book('b', 'bk1', { team: 'tA' }))
+    await assertFails(book('a', 'bk1', {}, []))
+    await assertFails(book('a', 'bk1', { courts: [1] }))
+    await assertFails(book('a', 'bk1', { hours: 3 }))
+    await assertFails(book('a', 'bk1', { courts: [1, 4] }))
+    await assertFails(book('a', 'bk1', { hour: 22, start: Timestamp.fromMillis(start + 4 * H) }))
+    await assertFails(book('a', 'bk1', { start: Timestamp.fromMillis(start + H) }))
+    await assertFails(book('a', 'bk1', { status: 'confirmed' }))
+    await assertFails(book('a', 'bk1', { expiresAt: Timestamp.fromMillis(Date.now() + 24 * H) }))
+  })
+  it('the venue admin confirms; the captain cannot', async () => {
+    await book('a', 'bk1')
+    const set = (uid, status) => updateDoc(doc(db(uid), 'bookings', 'bk1'), { status, decidedBy: uid, updatedAt: serverTimestamp() })
+    await assertFails(set('a', 'confirmed'))
+    await assertFails(set('z', 'confirmed'))
+    await assertSucceeds(set('adm', 'confirmed'))
+    await assertFails(release('a', 'bk1', 'cancelled'))
+    await assertSucceeds(set('adm', 'done'))
+  })
+  it('cancel or reject frees the courts', async () => {
+    await book('a', 'bk1')
+    await assertFails(release('z', 'bk1', 'cancelled'))
+    await assertSucceeds(release('a', 'bk1', 'cancelled'))
+    await assertSucceeds(book('z', 'bk2', { team: 'tB' }))
+    await assertSucceeds(release('adm', 'bk2', 'rejected', { decidedBy: 'adm', reason: 'closed' }))
+  })
+  it('an expired booking can no longer be confirmed and its locks can be removed', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const f = c.firestore()
+      await setDoc(doc(f, 'bookings', 'old'), { ...booking(), expiresAt: Timestamp.fromMillis(Date.now() - 1000), createdAt: Timestamp.now(), updatedAt: Timestamp.now() })
+      await setDoc(doc(f, 'slots', `v1_${date}_18_1`), { venue: 'v1', date, hour: 18, court: 1, booking: 'old', by: 'a' })
+    })
+    await assertFails(updateDoc(doc(db('adm'), 'bookings', 'old'), { status: 'confirmed', decidedBy: 'adm', updatedAt: serverTimestamp() }))
+    await assertSucceeds(deleteDoc(doc(db('z'), 'slots', `v1_${date}_18_1`)))
+  })
+  it('in an exclusive city only the exclusive venue takes bookings', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const f = c.firestore()
+      await setDoc(doc(f, 'venues', 'v2'), { ...VENUE, admins: [], updatedAt: Timestamp.now() })
+      await setDoc(doc(f, 'cities', 'surabaya'), { venues: ['v2'], updatedAt: Timestamp.now() })
+    })
+    await assertFails(book('a', 'bk1'))
+    await assertSucceeds(book('a', 'bk2', { venue: 'v2' }))
+    await assertFails(setDoc(doc(db('a'), 'cities', 'surabaya'), { venues: ['v1'], updatedAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'cities', 'surabaya'), { venues: ['v1'], updatedAt: serverTimestamp() }))
+  })
+  it('the venue admin closes and opens a court hour', async () => {
+    const lock = { venue: 'v1', date, hour: 9, court: 2, booking: '' }
+    await assertFails(setDoc(doc(db('a'), 'slots', `v1_${date}_09_2`), { ...lock, by: 'a' }))
+    await assertFails(setDoc(doc(db('adm'), 'slots', `v1_${date}_09_4`), { ...lock, court: 4, by: 'adm' }))
+    await assertSucceeds(setDoc(doc(db('adm'), 'slots', `v1_${date}_09_2`), { ...lock, by: 'adm' }))
+    await assertFails(deleteDoc(doc(db('a'), 'slots', `v1_${date}_09_2`)))
+    await assertSucceeds(deleteDoc(doc(db('adm'), 'slots', `v1_${date}_09_2`)))
+  })
+})
+
+describe('city brands', () => {
+  const BRAND = { name: 'Malang Padel League', tagline: '', poweredBy: true, logo: '', colors: { primary: '#265f58', accent: '#d29d2b', nav: '#132d46' },
+    cities: ['malang'], formats: ['duo', 'trio'], status: 'beta', tournaments: false, league: { pointsWin: 3, pointsLoss: 0, season: 'monthly' },
+    bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0, billing: { type: 'venue', perPlayer: 2500, exclusiveFee: 1000000, freeRankedPerMonth: 0, captainPremium: false } }
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'admins', 'boss'), {}) })
+  })
+  it('everybody reads brands, even without an account; only Viborix administrators write them', async () => {
+    await assertSucceeds(getDoc(doc(db(null), 'brands', 'mpl')))
+    await assertFails(setDoc(doc(db('a'), 'brands', 'mpl'), { ...BRAND, updatedAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'brands', 'mpl'), { ...BRAND, updatedAt: serverTimestamp() }))
+    await assertSucceeds(getDocs(collection(db(null), 'brands')))
+    await assertFails(deleteDoc(doc(db('a'), 'brands', 'mpl')))
+    await assertSucceeds(deleteDoc(doc(db('boss'), 'brands', 'mpl')))
+  })
+  it('a brand needs a known status and formats, a short name and a small logo', async () => {
+    const put = (extra) => setDoc(doc(db('boss'), 'brands', 'x'), { ...BRAND, ...extra, updatedAt: serverTimestamp() })
+    await assertFails(put({ status: 'public' }))
+    await assertFails(put({ formats: ['octet'] }))
+    await assertFails(put({ name: 'X' }))
+    await assertFails(put({ logo: 'x'.repeat(150001) }))
+    await assertFails(put({ extra: 1 }))
+  })
+})
+
+describe('premium', () => {
+  const ent = (plan, days) => ({ plan, until: Timestamp.fromMillis(Date.now() + days * 86400000), subs: {} })
+  const wall = (owner, extra = {}) => ({ owner, title: 'Center courts', boards: ['b1234567890123456'], updatedAt: serverTimestamp(), ...extra })
+  const give = (uid, e) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'entitlements', uid), e))
+  it('only the account reads its entitlement and nobody can write it or the purchases', async () => {
+    await give('a', ent('plus', 30))
+    await assertSucceeds(getDoc(doc(db('a'), 'entitlements', 'a')))
+    await assertFails(getDoc(doc(db('b'), 'entitlements', 'a')))
+    await assertFails(setDoc(doc(db('a'), 'entitlements', 'a'), ent('club', 365)))
+    await assertFails(setDoc(doc(db('b'), 'entitlements', 'b'), ent('plus', 30)))
+    await assertFails(setDoc(doc(db('a'), 'purchases', 'x'), { uid: 'a' }))
+    await assertFails(getDoc(doc(db('a'), 'purchases', 'x')))
+  })
+  it('a player cannot give themselves a plan on the public profile', async () => {
+    const d = db('a')
+    const b = writeBatch(d)
+    b.set(doc(d, 'users', 'a'), profile('Ann', 3, { plan: 'club' }))
+    b.set(doc(d, 'names', 'ann'), { uid: 'a' })
+    await assertFails(b.commit())
+    await signUp('a', 'Ann')
+    await assertFails(updateDoc(doc(d, 'users', 'a'), { plan: 'plus', updatedAt: serverTimestamp() }))
+  })
+  it('a score wall needs an active Club plan; everybody may watch it', async () => {
+    await assertFails(setDoc(doc(db('a'), 'walls', 'w1234567890123456'), wall('a')))
+    await give('a', ent('plus', 30))
+    await assertFails(setDoc(doc(db('a'), 'walls', 'w1234567890123456'), wall('a')))
+    await give('a', ent('club', -1))
+    await assertFails(setDoc(doc(db('a'), 'walls', 'w1234567890123456'), wall('a')))
+    await give('a', ent('club', 30))
+    await assertSucceeds(setDoc(doc(db('a'), 'walls', 'w1234567890123456'), wall('a')))
+    await assertFails(setDoc(doc(db('a'), 'walls', 'w2234567890123456'), wall('a', { boards: [] })))
+    await assertFails(setDoc(doc(db('a'), 'walls', 'w3234567890123456'), wall('a', { extra: 1 })))
+    await assertSucceeds(getDoc(doc(db(null), 'walls', 'w1234567890123456')))
+    await give('b', ent('club', 30))
+    await assertFails(setDoc(doc(db('b'), 'walls', 'w1234567890123456'), wall('b')))
+    await assertSucceeds(deleteDoc(doc(db('a'), 'walls', 'w1234567890123456')))
+  })
+})
+
+describe('public profile, report and block', () => {
+  const jpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='
+  const admin = () => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'admins', 'boss'), {}))
+  it('the player sets city, bio and private; nothing else, not too long, not for somebody else', async () => {
+    await signUp('a', 'Ann')
+    const d = db('a')
+    await assertSucceeds(updateDoc(doc(d, 'users', 'a'), { city: 'Jakarta', bio: 'Left side', visibility: 'private', photo: false, updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(d, 'users', 'a'), { bio: 'x'.repeat(161), updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(d, 'users', 'a'), { visibility: 'friends', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(d, 'users', 'a'), { city: 'Bali', start: 6, updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(db('b'), 'users', 'a'), { city: 'Bali', updatedAt: serverTimestamp() }))
+  })
+  it('deleting the account also clears the public part', async () => {
+    await signUp('a', 'Ann')
+    const d = db('a')
+    await updateDoc(doc(d, 'users', 'a'), { city: 'Jakarta', bio: 'Hi', photo: true, updatedAt: serverTimestamp() })
+    const keep = writeBatch(d)
+    keep.update(doc(d, 'users', 'a'), { name: 'Deleted player', key: '', deleted: true, updatedAt: serverTimestamp() })
+    keep.delete(doc(d, 'names', 'ann'))
+    await assertFails(keep.commit())
+    const b = writeBatch(d)
+    b.update(doc(d, 'users', 'a'), { name: 'Deleted player', key: '', deleted: true, city: '', bio: '', photo: false, updatedAt: serverTimestamp() })
+    b.delete(doc(d, 'names', 'ann'))
+    b.delete(doc(d, 'photos', 'a'))
+    await assertSucceeds(b.commit())
+    await assertFails(updateDoc(doc(d, 'users', 'a'), { city: 'Bali', updatedAt: serverTimestamp() }))
+  })
+  it('photo: only your own small JPEG; a private profile hides it from others', async () => {
+    await signUp('a', 'Ann')
+    await signUp('b', 'Bob')
+    await assertSucceeds(setDoc(doc(db('a'), 'photos', 'a'), { data: jpeg, updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('b'), 'photos', 'a'), { data: jpeg, updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('a'), 'photos', 'a'), { data: 'data:image/svg+xml;base64,PHN2Zz4=', updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('a'), 'photos', 'a'), { data: jpeg + 'A'.repeat(100000), updatedAt: serverTimestamp() }))
+    await assertSucceeds(getDoc(doc(db('b'), 'photos', 'a')))
+    await assertFails(getDoc(doc(db(null), 'photos', 'a')))
+    await updateDoc(doc(db('a'), 'users', 'a'), { visibility: 'private', updatedAt: serverTimestamp() })
+    await assertFails(getDoc(doc(db('b'), 'photos', 'a')))
+    await assertSucceeds(getDoc(doc(db('a'), 'photos', 'a')))
+    await assertFails(getDocs(collection(db('a'), 'photos')))
+    await admin()
+    await assertSucceeds(getDoc(doc(db('boss'), 'photos', 'a')))
+  })
+  it('a report is sent by its author and read only by administrators, who can clear a profile', async () => {
+    await signUp('a', 'Ann')
+    const rep = { by: 'b', kind: 'player', target: 'a', name: 'Ann', reason: 'abuse', note: 'rude', status: 'open', createdAt: serverTimestamp() }
+    await assertSucceeds(setDoc(doc(db('b'), 'reports', 'r1'), rep))
+    await assertFails(setDoc(doc(db('c'), 'reports', 'r2'), rep))
+    await assertFails(setDoc(doc(db('a'), 'reports', 'r3'), { ...rep, by: 'a' }))
+    await assertFails(setDoc(doc(db('b'), 'reports', 'r4'), { ...rep, reason: 'boring' }))
+    await assertFails(setDoc(doc(db('b'), 'reports', 'r5'), { ...rep, status: 'done' }))
+    await assertFails(setDoc(doc(db(null), 'reports', 'r6'), rep))
+    await assertFails(getDoc(doc(db('b'), 'reports', 'r1')))
+    await assertFails(updateDoc(doc(db('b'), 'reports', 'r1'), { status: 'dismissed' }))
+    await admin()
+    const boss = db('boss')
+    await assertSucceeds(getDocs(query(collection(boss, 'reports'), where('status', '==', 'open'))))
+    await assertSucceeds(updateDoc(doc(boss, 'reports', 'r1'), { status: 'done' }))
+    await assertFails(updateDoc(doc(boss, 'reports', 'r1'), { note: '' }))
+    await updateDoc(doc(db('a'), 'users', 'a'), { city: 'Jakarta', bio: 'Rude text', photo: true, updatedAt: serverTimestamp() })
+    await assertFails(updateDoc(doc(boss, 'users', 'a'), { name: 'X', updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(doc(boss, 'users', 'a'), { city: '', bio: '', photo: false, updatedAt: serverTimestamp() }))
+    await assertSucceeds(deleteDoc(doc(boss, 'photos', 'a')))
+  })
+  it('the block list is private', async () => {
+    await assertSucceeds(setDoc(doc(db('a'), 'blocks', 'a'), { list: ['b'], updatedAt: serverTimestamp() }))
+    await assertSucceeds(getDoc(doc(db('a'), 'blocks', 'a')))
+    await assertFails(getDoc(doc(db('b'), 'blocks', 'a')))
+    await assertFails(setDoc(doc(db('b'), 'blocks', 'a'), { list: [], updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('a'), 'blocks', 'a'), { list: ['b'], extra: 1, updatedAt: serverTimestamp() }))
   })
 })

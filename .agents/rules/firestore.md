@@ -1,0 +1,15 @@
+---
+trigger: glob
+globs: firestore.rules, rules/**, src/lib/cloud.js
+---
+
+# Firestore
+
+- Semua akses data lewat `src/lib/cloud.js`; logika murni tetap di `src/lib/*` lain agar bisa dites tanpa Firebase.
+- Setiap perubahan `firestore.rules` wajib disertai tes di `rules/rules.test.js` dan lulus `npm run test:rules`.
+- Merge ke `main` mem-publish rules otomatis (`.github/workflows/firestore-rules.yml`); rules yang gagal tes tidak
+  dipublish. Jangan publish manual lewat console kecuali pemilik minta.
+- `signedIn()` mensyaratkan tidak di-ban (`bans/{uid}`); akun e-mail/sandi harus terverifikasi. Admin = dokumen
+  `admins/{uid}` (dibuat manual). Turnamen dengan `finished: true` terkunci untuk co-organiser.
+- Deploy web tidak pernah menghapus data. Reset data hanya lewat Admin panel → System.
+- Untuk mencoba: emulator `demo-viborix` (`npm run demo` atau `npm run emulators`), jangan tulis ke produksi.

@@ -13,6 +13,7 @@ export default function Overlay({ query }) {
     document.body.classList.add('transparent')
     return () => document.body.classList.remove('transparent')
   }, [])
+  if (state?.match && state.hidden) return null   // hidden from Match control
   if (!state?.match) {
     // OBS keeps the source transparent; in a normal browser say why the page is empty
     if (inObs) return null

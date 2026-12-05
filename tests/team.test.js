@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { setSets } from '../src/lib/padel.js'
-import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamWaves } from '../src/lib/rating.js'
-import { addDecider, newTeamMatch, teamStatus } from '../src/lib/team.js'
+import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
+import { addDecider, newTeamMatch, teamPlan, teamStatus } from '../src/lib/team.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
-const make = (n) => {
+const make = (n, extra = {}) => {
   const la = lineup('A', n)
   const lb = lineup('B', n)
   const profiles = Object.fromEntries([...la, ...lb].map((x) => [x, x.toLowerCase()]))
-  return newTeamMatch({ teamA: { id: 'ta', name: 'Startomic' }, teamB: { id: 'tb', name: 'Viper' }, lineupA: la, lineupB: lb, profiles })
+  return newTeamMatch({ teamA: { id: 'ta', name: 'Startomic' }, teamB: { id: 'tb', name: 'Viper' }, lineupA: la, lineupB: lb, profiles, ...extra })
 }
 const players = (n, start = 3) => [...lineup('a', n), ...lineup('b', n)].map((id) => ({ id, name: id, start }))
 const scoreAll = (t, sets) => {
@@ -20,27 +20,38 @@ const confirm = (ms) => ms.map((m) => ({ ...m, online: false }))
 
 describe('team pairs and waves', () => {
   for (let n = 3; n <= 10; n++) {
-    it(`${n} players: every pair once a round, nobody twice in a wave, every player 4 sets`, () => {
+    it(`${n} players: every pair once a round, nobody twice in a wave`, () => {
       const waves = teamWaves(n)
       const pairs = waves.flat()
       expect(pairs).toHaveLength(n)
       for (const w of waves) expect(new Set(w.flat()).size).toBe(w.length * 2)
       expect(waves.length).toBe(n === 3 ? 3 : n % 2 ? 3 : 2)
-      const t = make(n)
-      expect(t.rounds.flatMap((r) => r.matches)).toHaveLength(2 * n)
-      for (const p of t.players) expect(t.rounds.flatMap((r) => r.matches).filter((m) => [...m.a, ...m.b].includes(p))).toHaveLength(4)
     })
   }
+  for (const [n, sets, courts, hours] of [[2, 4, 1, 2], [3, 6, 1, 3], [4, 8, 2, 2], [6, 12, 3, 2]]) {
+    it(`format ${n} vs ${n}: ${sets} sets on ${courts} court(s), ${hours} hours at 30 minutes a set, every player 4 sets`, () => {
+      expect(teamPlan(n)).toMatchObject({ sets, courts, minutes: hours * 60 })
+      const t = make(n)
+      const all = t.rounds.flatMap((r) => r.matches)
+      expect(all).toHaveLength(sets)
+      expect(t.courts).toBe(courts)
+      for (const r of t.rounds) expect(new Set(r.matches.flatMap((m) => [...m.a, ...m.b])).size).toBe(r.matches.length * 4)
+      for (const p of t.players) expect(all.filter((m) => [...m.a, ...m.b].includes(p))).toHaveLength(4)
+    })
+  }
+  it('2 to 10 players a side (5 and 7 to 10 for city brands)', () => {
+    for (const n of [5, 7, 8, 10]) expect(make(n).team.n).toBe(n)
+    expect(() => make(11)).toThrow('2 to 10')
+  })
   it('Trio is AB-DE, BC-EF, CA-FD on one court, twice', () => {
     const t = make(3)
     expect(t.rounds.map((r) => [r.matches[0].a.join(''), r.matches[0].b.join('')])).toEqual([
       ['A1A2', 'B1B2'], ['A2A3', 'B2B3'], ['A3A1', 'B3B1'], ['A1A2', 'B1B2'], ['A2A3', 'B2B3'], ['A3A1', 'B3B1']])
     expect(t.courts).toBe(1)
-    expect(make(10).courts).toBe(5)
   })
   it('rejects wrong line-ups', () => {
     expect(() => newTeamMatch({ teamA: { id: 'x' }, teamB: { id: 'x' }, lineupA: ['a'], lineupB: ['b'], profiles: {} })).toThrow()
-    expect(() => newTeamMatch({ teamA: { id: 'x' }, teamB: { id: 'y' }, lineupA: ['a', 'b'], lineupB: ['c', 'd'], profiles: {} })).toThrow('3 to 10')
+    expect(() => newTeamMatch({ teamA: { id: 'x' }, teamB: { id: 'y' }, lineupA: ['a', 'b'], lineupB: ['c', 'd'], profiles: {} })).toThrow()
     expect(() => newTeamMatch({ teamA: { id: 'x' }, teamB: { id: 'y' }, lineupA: ['a', 'b', 'c'], lineupB: ['a', 'e', 'f'], profiles: {} })).toThrow('different')
   })
 })
@@ -85,14 +96,23 @@ describe('ratings from a team match', () => {
     const t = scoreAll({ ...make(4), owner: 'zz' }, [[6, 2], [6, 3], [4, 6]])
     const ms = recordTournament([], t)
     const teams = [{ id: 'ta', name: 'Startomic', start: 3.2 }, { id: 'tb', name: 'Viper', start: 3 }]
-    expect(computeTeamRatings(teams, ms).ta.played).toBe(0)               // online, not confirmed yet
+    expect(computeTeamRatings(teams, ms).ta.formats[4]).toBeUndefined()    // online, not confirmed yet
     const all = confirm(ms)
     const tr = computeTeamRatings(teams, all)
-    expect(tr.ta).toMatchObject({ played: 1, won: 1 })
-    expect(tr.tb).toMatchObject({ played: 1, lost: 1 })
+    expect(tr.ta.formats[4]).toMatchObject({ played: 1, won: 1 })
+    expect(tr.tb.formats[4]).toMatchObject({ played: 1, lost: 1 })
     // favourite wins: 0.4 × (1 − 59%) ≈ +0.16 in its first team match
-    expect(tr.ta.rating).toBeCloseTo(3.2 + 0.4 * (1 - 1 / (1 + 10 ** (-0.2 / 1.25))), 2)
-    expect(computeTeamRatings(teams, all.slice(1)).ta.played).toBe(0)      // a set is missing
+    expect(tr.ta.formats[4].rating).toBeCloseTo(3.2 + 0.4 * (1 - 1 / (1 + 10 ** (-0.2 / 1.25))), 2)
+    expect(computeTeamRatings(teams, all.slice(1)).ta.formats[4]).toBeUndefined()      // a set is missing
+  })
+  it('every format has its own team rating', () => {
+    const teams = [{ id: 'ta', name: 'Startomic', start: 3 }, { id: 'tb', name: 'Viper', start: 3 }]
+    const quatro = confirm(recordTournament([], scoreAll(make(4), [[6, 2]])))
+    const duo = confirm(recordTournament([], scoreAll(make(2), [[2, 6]])))
+    const tr = computeTeamRatings(teams, [...quatro, ...duo])
+    expect(tr.ta.formats[4]).toMatchObject({ played: 1, won: 1, rating: 3.2 })
+    expect(tr.ta.formats[2]).toMatchObject({ played: 1, lost: 1, rating: 2.8 })
+    expect(tr.ta.formats[3]).toBeUndefined()
   })
   it('a downloaded set keeps its team, a forged factor or group is replaced or refused', async () => {
     globalThis.window ||= { location: { origin: 'http://x', pathname: '/' } }
@@ -105,5 +125,24 @@ describe('ratings from a team match', () => {
     expect(parseMatch(id, doc({ ...m, group: 'other' }))).toBe(null)
     expect(parseMatch(id, doc({ ...m, team: { ...m.team, n: 50 } }))).toBe(null)
     expect(signature(parseMatch(id, doc(m)))).toBe(signature(m))
+  })
+})
+
+describe('usage per month', () => {
+  it('counts team matches by month, court, team and player, with the venue and date of the match', async () => {
+    const a = recordTournament([], scoreAll(make(3, { venue: 'Court One', date: '2026-12-20' }), [[6, 2]]), '2026-12-03T10:00:00Z')
+    const b = recordTournament([], scoreAll(make(2, { venue: 'Court One', date: '2027-01-05' }), [[6, 2]]))
+    const c = recordTournament([], scoreAll(make(4), [[6, 2]]), '2026-12-04T10:00:00Z')
+    const u = teamUsage([...a, ...b, ...c])
+    expect(u.map((x) => x.month)).toEqual(['2027-01', '2026-12'])
+    expect(u[1]).toMatchObject({ matches: 2, players: 14, byVenue: { 'Court One': 1, '—': 1 }, byTeam: { ta: 2, tb: 2 } })
+    expect(u[1].byPlayer.a1).toBe(2)
+    expect(u[1].byPlayer.a4).toBe(1)
+    expect(u[0]).toMatchObject({ matches: 1, players: 4 })
+    globalThis.window ||= { location: { origin: 'http://x', pathname: '/' } }
+    const { parseMatch } = await import('../src/lib/cloud.js')
+    const m = a[0]
+    const back = parseMatch(m.id, { tournament: m.tournament, players: [...m.a, ...m.b], votes: {}, json: JSON.stringify(m) })
+    expect(back).toMatchObject({ venue: 'Court One', day: '2026-12-20' })
   })
 })

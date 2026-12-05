@@ -115,16 +115,24 @@ export function computeRatings(players, matches) {
   return out
 }
 
-// ---------------------------------------------------------------- Ranked Team (N vs N, 3 … 10 players a team)
-export const TEAM_MIN = 3
+// ---------------------------------------------------------------- Startomic (team matches in fixed formats)
+/** Standard sizes: Duo 2, Trio 3, Quatro 4, Sextet 6 a side (names in brand.js). A city brand may also use 5 and 7 to 10. */
+export const TEAM_FORMATS = [2, 3, 4, 6]
+export const TEAM_SIZES = [2, 3, 4, 5, 6, 7, 8, 9, 10]
+/** Accepted when reading stored matches (2.12.0 allowed 3 … 10 a side); a roster holds up to TEAM_MAX accounts. */
+export const TEAM_MIN = 2
 export const TEAM_MAX = 10
+/** Most accounts in a new or changed roster: 10 (a city brand may set fewer, Startomic 8 = Sextet 6 + 2 substitutes). */
+export const ROSTER_MAX = 10
 export const TEAM_FACTOR = 0.5
 const TEAM_K = [0.4, 0.35, 0.3, 0.25, 0.2]
 
 /** Pairs of one round for N players a team: (1,2) (2,3) … (N,1), as waves of sets without a shared player
- *  (played at the same time on different courts). Returns [[[i, j], …], …] with 0-based player positions. */
+ *  (played at the same time on different courts). Returns [[[i, j], …], …] with 0-based player positions.
+ *  Duo has a single pair, which plays two sets a round, so every player still plays 4 sets. */
 export function teamWaves(n) {
   if (!(n >= TEAM_MIN && n <= TEAM_MAX)) throw new Error(`A team match needs ${TEAM_MIN} to ${TEAM_MAX} players a team`)
+  if (n === 2) return [[[0, 1]], [[0, 1]]]
   const pairs = Array.from({ length: n }, (_, i) => [i, (i + 1) % n])
   if (n === 3) return pairs.map((p) => [p])                          // one court: AB, BC, CA
   const odd = pairs.filter((_, i) => i % 2 === 0 && !(n % 2 && i === n - 1))
@@ -132,50 +140,56 @@ export function teamWaves(n) {
   return n % 2 ? [odd, even, [pairs[n - 1]]] : [odd, even]
 }
 
+/** Sets of a complete team match (two rounds), and the courts it needs at the same time. */
+export const teamSets = (n, legs = 2) => (n === 2 ? 4 : 2 * n) * (legs === 1 ? 1 : 2) / 2
+export const teamCourts = (n) => Math.max(...teamWaves(n).map((w) => w.length))
+
 /** Result of one team match from its sets (records of one group): most games, then most sets, then the super tie-break.
  *  winner: 0 | 1 | null (not decided yet: sets missing or a super tie-break is needed). */
-export function teamResult(sets, n, decider = null) {
+export function teamResult(sets, n, decider = null, { legs = 2, winBy = 'games' } = {}) {
   const games = [0, 0]
   const won = [0, 0]
   for (const m of sets) {
     games[0] += m.score[0]; games[1] += m.score[1]
     if (m.result === 0 || m.result === 1) won[m.result]++
   }
-  const complete = sets.length >= 2 * n
+  const complete = sets.length >= teamSets(n, legs)
   let winner = null
   let by = null
   if (complete) {
-    if (games[0] !== games[1]) { winner = games[0] > games[1] ? 0 : 1; by = 'games' }
-    else if (won[0] !== won[1]) { winner = won[0] > won[1] ? 0 : 1; by = 'sets' }
-    else if (decider && (decider.result === 0 || decider.result === 1)) { winner = decider.result; by = 'decider' }
+    const order = winBy === 'sets' ? [['sets', won], ['games', games]] : [['games', games], ['sets', won]]
+    for (const [k, x] of order) if (winner === null && x[0] !== x[1]) { winner = x[0] > x[1] ? 0 : 1; by = k }
+    if (winner === null && decider && (decider.result === 0 || decider.result === 1)) { winner = decider.result; by = 'decider' }
   }
   return { games, won, complete, needsDecider: complete && games[0] === games[1] && won[0] === won[1], winner, by }
 }
 
-/** Team ratings, replayed from the confirmed sets of all team matches.
- *  teams: [{ id, name, start }]. Returns { [teamId]: { id, name, rating, played, won, lost, history } }. */
+/** Team ratings, replayed from the confirmed sets of all team matches. Every format (players a side) has its own rating,
+ *  which starts at the team's starting level.
+ *  teams: [{ id, name, start }]. Returns { [teamId]: { id, name, start, formats: { [n]: { n, rating, played, won, lost, history } } } }. */
 export function computeTeamRatings(teams, matches) {
-  const out = Object.fromEntries(teams.map((t) => [t.id, { id: t.id, name: t.name, start: t.start, rating: t.start, played: 0, won: 0, lost: 0, history: [] }]))
+  const out = Object.fromEntries(teams.map((t) => [t.id, { id: t.id, name: t.name, start: t.start, formats: {} }]))
+  const fmt = (id, n) => (out[id].formats[n] ||= { n, rating: out[id].start, played: 0, won: 0, lost: 0, history: [] })
   const groups = {}
   for (const m of matches) if (m.group && m.team) (groups[m.group] ||= []).push(m)
   const done = []
   for (const [id, list] of Object.entries(groups)) {
-    const { a, b, n } = list[0].team
+    const { a, b, n, legs, winBy } = list[0].team
     if (!out[a] || !out[b] || a === b) continue
     const sets = list.filter((m) => !m.decider)
     const decider = list.find((m) => m.decider) || null
     if (!sets.every(counts) || (decider && !counts(decider))) continue
-    const res = teamResult(sets, n, decider)
+    const res = teamResult(sets, n, decider, { legs, winBy })
     if (res.winner === null) continue
     const date = list.map((m) => m.date).sort().at(-1)
     done.push({ id, a, b, n, date, res, event: list[0].event })
   }
   done.sort((x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id))
   for (const g of done) {
-    const win = expected(out[g.a].rating, out[g.b].rating)
-    const change = [g.a, g.b].map((id, side) => (TEAM_K[out[id].played] ?? K_SETTLED) * ((g.res.winner === side ? 1 : 0) - (side === 0 ? win : 1 - win)))
-    ;[g.a, g.b].forEach((id, side) => {
-      const t = out[id]
+    const [fa, fb] = [fmt(g.a, g.n), fmt(g.b, g.n)]
+    const win = expected(fa.rating, fb.rating)
+    const change = [fa, fb].map((f, side) => (TEAM_K[f.played] ?? K_SETTLED) * ((g.res.winner === side ? 1 : 0) - (side === 0 ? win : 1 - win)))
+    ;[fa, fb].forEach((t, side) => {
       const before = t.rating
       t.rating = r2(clamp(before + change[side]))
       t.played++
@@ -187,6 +201,30 @@ export function computeTeamRatings(teams, matches) {
     })
   }
   return out
+}
+
+/** Startomic usage per month (YYYY-MM): team matches with at least one uploaded set, by venue, team and player.
+ *  Returns [{ month, matches, players, byVenue: { [venue]: count }, byTeam: { [teamId]: count }, byPlayer: { [id]: count } }],
+ *  newest first. players counts places (a player in two matches counts twice). */
+export function teamUsage(matches) {
+  const groups = {}
+  for (const m of matches) if (m.group && m.team) (groups[m.group] ||= []).push(m)
+  const months = {}
+  for (const list of Object.values(groups)) {
+    const first = list[0]
+    const day = first.day || list.map((m) => m.date).sort()[0]
+    const month = String(day || '').slice(0, 7)
+    if (!/^\d{4}-\d{2}$/.test(month)) continue
+    const u = (months[month] ||= { month, matches: 0, players: 0, byVenue: {}, byTeam: {}, byPlayer: {} })
+    const ids = [...new Set(list.flatMap((m) => [...m.a, ...m.b]))]
+    const venue = first.venue || '—'
+    u.matches++
+    u.players += ids.length
+    u.byVenue[venue] = (u.byVenue[venue] || 0) + 1
+    for (const t of [first.team.a, first.team.b]) u.byTeam[t] = (u.byTeam[t] || 0) + 1
+    for (const p of ids) u.byPlayer[p] = (u.byPlayer[p] || 0) + 1
+  }
+  return Object.values(months).sort((x, y) => y.month.localeCompare(x.month))
 }
 
 /** Copies the finished matches of a rated tournament into the match list (adds, updates, and removes cleared scores). */
@@ -208,8 +246,11 @@ export function recordTournament(matches, t, now = new Date().toISOString()) {
       score: m.score, sets: m.sets || null, points: t.scoring === 'points', result }
     // Ranked Team: every set belongs to the team match; a super tie-break only decides the team result
     if (t.kind === 'team' && t.team) {
-      Object.assign(rec, { group: t.id, factor: r.decider ? 0 : TEAM_FACTOR, team: { a: t.team.a, b: t.team.b, n: t.team.n } })
+      Object.assign(rec, { group: t.id, factor: r.decider ? 0 : TEAM_FACTOR, team: { a: t.team.a, b: t.team.b, n: t.team.n,
+        ...(t.team.legs === 1 ? { legs: 1 } : {}), ...(t.team.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(t.team.brand ? { brand: t.team.brand } : {}) } })
       if (r.decider) rec.decider = true
+      if (t.venue) rec.venue = String(t.venue).slice(0, 60)
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t.date || '')) rec.day = t.date
     }
     if (t.owner) {
       // online: everybody has to confirm; the organiser who plays himself confirms by entering the score

@@ -16,6 +16,7 @@ import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { matchStatus, recordTournament } from '../lib/rating.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
 import { addDecider, roundLabel, teamStatus } from '../lib/team.js'
+import { formatName } from '../lib/brand.js'
 
 export function rulesSummary(t) {
   if (t.scoring === 'points') return `${t.pointsPerMatch} points per match`
@@ -195,7 +196,7 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{teamMode ? <>Ranked Team · {t.team.n} vs {t.team.n}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · 1 set each: race to 6, tiebreak 6-6, Star Point</>
+          <div className="muted">{teamMode ? <>{t.team.label || formatName(t.team.n)} · {t.team.n} vs {t.team.n}{t.team.legs === 1 ? ' · 1 round' : ''}{t.team.winBy === 'sets' ? ' · most sets wins' : ''}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · 1 set each: race to 6, tiebreak 6-6, Star Point</>
             : ranked ? <>Ranked match{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString()}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · {rulesSummary(t)}</>
             : <>{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {t.courts} court(s) · {rulesSummary(t)}{t.rated ? ' · rated' : ''}</>}</div>
         </div>
@@ -278,7 +279,7 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
   )
 }
 
-/** Ranked Team: total games of both teams, the winner, and the super tie-break when games and sets are equal. */
+/** Startomic: total games of both teams, the winner, and the super tie-break when games and sets are equal. */
 function TeamPanel({ t, edit, onSave }) {
   const s = teamStatus(t)
   const [pa, setPa] = useState(t.team.lineups[0].slice(0, 2))

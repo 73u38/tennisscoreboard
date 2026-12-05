@@ -24,6 +24,10 @@ By using Viborix you agree to them. If you do not agree, do not use Viborix.
 - Online tournaments are public. Only enter other people's names when they agree to it, and do not enter content that is
   unlawful, hateful, sexual, or that infringes someone else's rights.
 - We may hide or remove content, or a tournament, that breaks these terms or the law.
+- Your profile photo, city and "about you" text are public to logged-in players unless you make the profile private. Use only a
+  photo of yourself, and no insults, advertising, sexual content or other people's personal data.
+- Any player can **report** a player or a team in the app, and **block** a player so that they no longer see them. We look at
+  reports, usually within 24 hours, and may remove a photo or text, or close an account that breaks these terms.
 
 ## 4. Ranked matches and fair play
 - Ratings must reflect real matches. Enter only matches that were really played, with the real players and the real score.
@@ -33,8 +37,10 @@ By using Viborix you agree to them. If you do not agree, do not use Viborix.
   playing level, not an official ranking, and it has no money value.
 
 ## 5. Advertising
-- The free version of Viborix may show advertisements, also from third parties such as Google. Ads are shown by those
-  partners under their own terms; we are not responsible for the products or websites in an ad.
+- The free version of the Viborix app shows advertisements from Google AdMob. Ads are shown by Google under its own terms; we
+  are not responsible for the products or websites in an ad. Which data is used for ads, and how to choose personalised or
+  non-personalised ads, is explained in the [privacy policy](https://viborix-9a6c6.web.app/privacy).
+- Do not click your own or anyone's ads on purpose, or ask others to; this is ad fraud and can close an account.
 
 ## 6. Premium (paid features)
 - Viborix may offer paid features or a subscription ("Premium"). In the Android app they are bought through Google Play
@@ -107,6 +113,10 @@ Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS
 - Turnamen online bersifat publik. Masukkan nama orang lain hanya jika mereka setuju, dan jangan memasukkan konten yang
   melanggar hukum, mengandung kebencian, bersifat seksual, atau melanggar hak orang lain.
 - Kami dapat menyembunyikan atau menghapus konten atau turnamen yang melanggar ketentuan ini atau hukum.
+- Foto profil, kota dan teks "tentang Anda" terlihat oleh pemain lain yang sudah masuk, kecuali profil Anda dibuat privat. Gunakan
+  hanya foto diri sendiri, dan jangan memuat hinaan, iklan, konten seksual atau data pribadi orang lain.
+- Setiap pemain dapat **melaporkan** pemain atau tim di aplikasi, dan **memblokir** pemain agar tidak lagi melihatnya. Kami memeriksa
+  laporan, biasanya dalam 24 jam, dan dapat menghapus foto atau teks, atau menutup akun yang melanggar ketentuan ini.
 
 ## 4. Pertandingan ranked dan sportivitas
 - Rating harus mencerminkan pertandingan yang sebenarnya. Masukkan hanya pertandingan yang benar-benar dimainkan, dengan
@@ -117,8 +127,10 @@ Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS
   akun. Rating adalah panduan tingkat permainan, bukan peringkat resmi, dan tidak memiliki nilai uang.
 
 ## 5. Iklan
-- Versi gratis Viborix dapat menampilkan iklan, termasuk dari pihak ketiga seperti Google. Iklan ditampilkan oleh mitra
-  tersebut menurut ketentuan mereka sendiri; kami tidak bertanggung jawab atas produk atau situs dalam iklan.
+- Versi gratis aplikasi Viborix menampilkan iklan dari Google AdMob. Iklan ditampilkan oleh Google menurut ketentuannya
+  sendiri; kami tidak bertanggung jawab atas produk atau situs dalam iklan. Data yang digunakan untuk iklan, dan cara memilih
+  iklan personal atau non-personal, dijelaskan dalam [kebijakan privasi](https://viborix-9a6c6.web.app/privacy).
+- Jangan sengaja mengklik iklan, atau meminta orang lain melakukannya; itu penipuan iklan dan dapat membuat akun ditutup.
 
 ## 6. Premium (fitur berbayar)
 - Viborix dapat menawarkan fitur berbayar atau langganan ("Premium"). Di aplikasi Android, pembelian dilakukan melalui Google
