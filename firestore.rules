@@ -62,10 +62,24 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
     }
+    // A private profile keeps city and bio out of this (readable) document: they live in users/{uid}/private/profile.
     function validPublic(d) {
       return d.get('city', '') is string && d.get('city', '').size() <= 40
         && d.get('bio', '') is string && d.get('bio', '').size() <= 160
-        && d.get('visibility', 'public') in ['public', 'private'] && d.get('photo', false) is bool;
+        && d.get('visibility', 'public') in ['public', 'private'] && d.get('photo', false) is bool
+        && (d.get('visibility', 'public') == 'public' || d.get('city', '') == '' && d.get('bio', '') == '');
+    }
+    // The owner's own copy of city and bio while the profile is private (so they come back when it is public again).
+    // Only the owner reads it; an administrator may move old data here (migration) or remove it after a report.
+    match /users/{uid}/private/{doc} {
+      allow get: if me(uid) || isAdmin();
+      allow list: if false;
+      allow create, update: if (me(uid) || isAdmin()) && doc == 'profile'
+        && request.resource.data.keys().hasOnly(['city', 'bio', 'updatedAt'])
+        && request.resource.data.city is string && request.resource.data.city.size() <= 40
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 160
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if me(uid) || isAdmin();
     }
     function isPublic(uid) { return get(path('users', uid)).data.get('visibility', 'public') == 'public'; }
 
@@ -172,26 +186,42 @@ service cloud.firestore {
 
     // Ranked Team: the captain (owner) keeps the name and the roster (1 to 10 accounts, the captain included; a city brand
     // such as Startomic may allow fewer, checked by the app).
-    // A player can only leave; the starting team rating is fixed when the team is created.
+    // Nobody joins a team without saying yes: the captain only invites (invites), the player moves himself from invites to
+    // members, declines, or leaves later. The captain can remove members and invitations. The starting team rating is fixed
+    // when the team is created.
     function validTeam(d) {
-      return d.keys().hasOnly(['owner', 'name', 'members', 'start', 'deleted', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['owner', 'name', 'members', 'invites', 'start', 'deleted', 'createdAt', 'updatedAt'])
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 30
         && d.members is list && d.members.size() >= 1 && d.members.size() <= 10 && d.members.toSet().size() == d.members.size()
+        && d.get('invites', []) is list && d.get('invites', []).size() <= 10 && d.get('invites', []).toSet().size() == d.get('invites', []).size()
+        && d.members.toSet().intersection(d.get('invites', []).toSet()).size() == 0
         && d.owner in d.members && d.deleted is bool
         && d.start is number && d.start >= 0.5 && d.start <= 7 && d.updatedAt == request.time;
     }
+    function invitesOf(d) { return d.get('invites', []).toSet(); }
     match /teams/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validTeam(request.resource.data)
+        && request.resource.data.members == [request.auth.uid]
         && request.resource.data.deleted == false && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && validTeam(request.resource.data)
                 && request.resource.data.owner == resource.data.owner && request.resource.data.start == resource.data.start
         && request.resource.data.createdAt == resource.data.createdAt
         && (resource.data.owner == request.auth.uid
+            // the captain never adds a member himself
+            && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0
+          // a member leaves
           || request.auth.uid in resource.data.members && !(request.auth.uid in request.resource.data.members)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt'])
             && resource.data.members.toSet().difference(request.resource.data.members.toSet()) == [request.auth.uid].toSet()
-            && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0);
+            && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0
+          // an invited player accepts (joins) or declines
+          || request.auth.uid in invitesOf(resource.data) && resource.data.deleted == false
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'invites', 'updatedAt'])
+            && invitesOf(request.resource.data) == invitesOf(resource.data).difference([request.auth.uid].toSet())
+            && (request.resource.data.members.toSet() == resource.data.members.toSet().union([request.auth.uid].toSet())
+                && request.resource.data.members.size() == resource.data.members.size() + 1
+              || request.resource.data.members == resource.data.members));
       allow delete: if isAdmin();
     }
 
@@ -216,12 +246,17 @@ service cloud.firestore {
     function sizeOf(f) { return { 'duo': 2, 'trio': 3, 'quatro': 4, 'sextet': 6, 'n5': 5, 'n7': 7, 'n8': 8, 'n9': 9, 'n10': 10 }[f]; }
     function inTime(o) { return request.time < o.updatedAt + duration.value(48, 'h'); }
     function lineupDoc(cid, side) { return get(/databases/$(database)/documents/challenges/$(cid)/lineups/$(side)).data; }
+    // x blocked y (blocks/{x}.list). Read here by the rules only; the list itself stays private to x.
+    function blocks(x, y) { return exists(path('blocks', x)) && y in get(path('blocks', x)).data.list; }
+    // the captains of two teams never meet when one of them blocked the other
+    function apart(x, y) { return !blocks(x, y) && !blocks(y, x); }
     match /challenges/{id} {
       allow read: if signedIn();
       allow create: if validChallenge(request.resource.data) && captainOf(request.resource.data.a)
         && request.resource.data.createdAt == request.time
         && request.resource.data.host == '' && request.resource.data.match == '' && request.resource.data.invite == ''
         && request.resource.data.locks == [false, false]
+        && request.resource.data.names[0] == teamDoc(request.resource.data.a).name
         // the booking of the own team, still open or confirmed, with the same format and day
         && bookingOf(request.resource.data).team == request.resource.data.a
         && bookingOf(request.resource.data).status in ['pending', 'confirmed']
@@ -229,12 +264,16 @@ service cloud.firestore {
         && bookingOf(request.resource.data).date == request.resource.data.date
         && (request.resource.data.status == 'open' && request.resource.data.b == ''
           || request.resource.data.status == 'sent' && request.resource.data.b != request.resource.data.a
-            && teamDoc(request.resource.data.b).deleted == false);
+            && teamDoc(request.resource.data.b).deleted == false
+            && request.resource.data.names[1] == teamDoc(request.resource.data.b).name
+            && apart(request.auth.uid, teamDoc(request.resource.data.b).owner));
       allow update: if validChallenge(request.resource.data) && (
         // somebody takes an open slot with his own team
         resource.data.status == 'open' && request.resource.data.status == 'accepted'
           && request.resource.data.b != resource.data.a && captainOf(request.resource.data.b)
           && request.resource.data.names[0] == resource.data.names[0]
+          && request.resource.data.names[1] == teamDoc(request.resource.data.b).name
+          && apart(request.auth.uid, teamDoc(resource.data.a).owner)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['b', 'names', 'status', 'updatedAt'])
         // b answers within 48 hours
         || resource.data.status == 'sent' && captainOf(resource.data.b) && inTime(resource.data)
@@ -369,8 +408,10 @@ service cloud.firestore {
     function ownRequest() {
       return signedIn() && resource.data.get('pending', false) == true && resource.data.get('requestedBy', '') == request.auth.uid;
     }
+    // Anybody (also without an account) sees active partner venues; an inactive or pending one (a request with the requester's
+    // WhatsApp number) only its venue admins and the Viborix administrators.
     match /venues/{id} {
-      allow read: if true;
+      allow read: if resource.data.active == true || isAdmin() || signedIn() && request.auth.uid in resource.data.admins;
       allow create: if (isAdmin() && validVenue(request.resource.data)) || (signedIn() && venueRequest(request.resource.data));
       allow update: if (isAdmin() && validVenue(request.resource.data)) || (ownRequest() && venueRequest(request.resource.data));
       allow delete: if isAdmin() || ownRequest();

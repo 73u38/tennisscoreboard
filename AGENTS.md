@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-05: versi **2.28.1** (versionCode 31, iOS build 23).
+Status per 2026-12-05: versi **2.29.0** (versionCode 33, iOS build 25; PR terbuka, lihat HANDOFF).
 
 ## Proyek dalam satu paragraf
 
@@ -24,8 +24,10 @@ mitra. Di Surabaya, Ranked Team memakai brand kota **Startomic** dengan venue mi
    - `src/lib/changelog.js` → entri baru paling atas (`new` / `better` / `fixed`)
    Bila dua PR paralel memakai nomor yang sama, yang di-merge belakangan menaikkan lagi.
 3. **Branch + PR**, jangan push langsung ke `main`. Setiap merge ke `main` = rilis otomatis (lihat "Rilis" di bawah).
-4. Pemilik ingin PR fitur **langsung di-merge begitu tes/CI hijau**, dan setiap fitur yang di-merge langsung dikirim ke
-   Play testing (terjadi otomatis bila versionCode naik).
+4. PR fitur yang **diminta pemilik sendiri di sesi itu** boleh langsung di-merge begitu tes/CI hijau, dan setiap fitur
+   yang di-merge langsung dikirim ke Play testing (otomatis bila versionCode naik). **Wajib persetujuan eksplisit pemilik**
+   sebelum merge bila: PR mengubah `firestore.rules` (langsung live), workflow CI, signing, iklan/premium, atau data
+   produksi; PR itu milik agen lain; atau pemilik meminta audit/review saja ("jangan merge").
 5. Jalankan `npm test` sebelum PR. Bila `firestore.rules` berubah: `npm run test:rules` (perlu JDK 21) dan tambah tes di
    `rules/rules.test.js`.
 6. **Jangan pernah commit rahasia**: keystore (`*.jks`), `keystore.properties`, JSON service account, `.env`. Repo ini

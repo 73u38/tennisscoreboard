@@ -21,7 +21,8 @@ import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signatur
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
 import { FORMATS, cityKey, cleanCity, cleanVenueRequest, hourLabel, slotId, slotsOf } from './booking.js'
-import { PHOTO_MAX, publicFields, reportBody, toggleBlock } from './social.js'
+import { PHOTO_MAX, leaksPrivate, publicFields, reportBody, splitProfile, toggleBlock } from './social.js'
+import { rosterChange } from './team.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
@@ -153,9 +154,24 @@ async function loadProfile() {
   const ban = await F.getDoc(F.doc(db, 'bans', state.user.uid)).catch(() => null)
   if (ban?.exists()) { setState({ banned: ban.data().reason || 'Blocked by Viborix', profile: null, admin: false }); return null }
   if (state.banned) setState({ banned: '' })
-  const s = await F.getDoc(F.doc(db, 'users', state.user.uid))
-  const profile = s.exists() && !s.data().deleted ? { uid: state.user.uid, name: s.data().name, start: s.data().start,
-    ...publicFields(s.data()), photo: !!s.data().photo } : null
+  const uid = state.user.uid
+  const s = await F.getDoc(F.doc(db, 'users', uid))
+  let fields = s.exists() ? publicFields(s.data()) : null
+  if (fields && !s.data().deleted && fields.visibility === 'private') {
+    const own = F.doc(db, 'users', uid, 'private', 'profile')
+    if (leaksPrivate(s.data())) {
+      // a private profile from before 2.29.0 still has city and bio where everybody can read them: move them to the own copy
+      const b = F.writeBatch(db)
+      b.set(own, { city: fields.city, bio: fields.bio, updatedAt: F.serverTimestamp() })
+      b.update(F.doc(db, 'users', uid), { city: '', bio: '', updatedAt: F.serverTimestamp() })
+      await b.commit().catch(() => {})
+    } else {
+      const c = await F.getDoc(own).catch(() => null)
+      if (c?.exists()) fields = { ...fields, city: c.data().city || '', bio: c.data().bio || '' }
+    }
+  }
+  const profile = s.exists() && !s.data().deleted ? { uid, name: s.data().name, start: s.data().start,
+    ...fields, photo: !!s.data().photo } : null
   setState({ profile })
   F.getDoc(F.doc(db, 'admins', state.user.uid)).then((x) => setState({ admin: x.exists() }), () => {})
   if (profile) writeLocal('account.profile', profile)
@@ -266,10 +282,26 @@ export async function deleteAccount(password) {
     const snap = await F.getDoc(ref)
     if (snap.exists() && !snap.data().deleted) {
       const b = F.writeBatch(db)
+      const uid = state.user.uid
       b.update(ref, { name: 'Deleted player', key: '', deleted: true, city: '', bio: '', photo: false, updatedAt: F.serverTimestamp() })
       b.delete(F.doc(db, 'names', snap.data().key))
-      b.delete(F.doc(db, 'photos', state.user.uid))
+      b.delete(F.doc(db, 'photos', uid))
+      b.delete(F.doc(db, 'users', uid, 'private', 'profile'))
+      b.delete(F.doc(db, 'blocks', uid))
       await b.commit()
+      // leave every team (a captain's team is closed), and decline open invitations; matches and ratings stay
+      const col = F.collection(db, 'teams')
+      const [inTeams, invited] = await Promise.all([F.getDocs(F.query(col, F.where('members', 'array-contains', uid))),
+        F.getDocs(F.query(col, F.where('invites', 'array-contains', uid)))])
+      for (const t of inTeams.docs) {
+        const d = t.data()
+        if (d.deleted) continue
+        await F.updateDoc(t.ref, d.owner === uid ? { deleted: true, updatedAt: F.serverTimestamp() }
+          : { members: d.members.filter((x) => x !== uid), updatedAt: F.serverTimestamp() }).catch(() => {})
+      }
+      for (const t of invited.docs) {
+        await F.updateDoc(t.ref, { invites: (t.data().invites || []).filter((x) => x !== uid), updatedAt: F.serverTimestamp() }).catch(() => {})
+      }
     }
     await A.deleteUser(auth.currentUser)
   } catch (e) { throw fail(e) }
@@ -465,6 +497,9 @@ async function doSync() {
         photoAt: d.photo ? d.updatedAt.toMillis() : 0,
         ...(d.plan ? { plan: d.plan, planUntil: d.planUntil?.toMillis() || 0 } : {}) })
     }
+    // the own private city and bio are not in the shared document; this device knows them from the own copy
+    const own = map.get(uid)
+    if (own && state.profile?.visibility === 'private') map.set(uid, { ...own, city: state.profile.city || '', bio: state.profile.bio || '' })
     writeLocal('players', [...map.values()])
   }
   loadBlocks().catch(() => {})
@@ -542,7 +577,8 @@ export function parseTeam(id, d) {
     && Array.isArray(d.members) && d.members.length <= TEAM_MAX && d.members.every((x) => typeof x === 'string')
     && Number.isFinite(d.start) && d.start >= 0.5 && d.start <= 7
   if (!ok) return null
-  return { id, name: d.name, owner: d.owner, members: [...d.members], start: d.start, deleted: !!d.deleted,
+  const invites = Array.isArray(d.invites) ? d.invites.filter((x) => typeof x === 'string') : []
+  return { id, name: d.name, owner: d.owner, members: [...d.members], invites, start: d.start, deleted: !!d.deleted,
     createdAt: d.createdAt?.toMillis?.() ?? null }
 }
 
@@ -560,13 +596,36 @@ export async function saveTeam({ id = null, name, members, start, max = ROSTER_M
   const most = Math.min(ROSTER_MAX, max)
   if (list.length > most) throw new Error(`A team has at most ${most} players`)
   const ref = id ? F.doc(db, 'teams', id) : F.doc(F.collection(db, 'teams'))
-  const body = { owner: uid, name: clean, members: list, deleted: false, updatedAt: F.serverTimestamp() }
+  // nobody joins without saying yes: new players are invited, they accept in their own app
+  let now = null
+  if (id) {
+    try { const snap = await F.getDoc(ref); now = snap.exists() ? snap.data() : null } catch (e) { throw fail(e) }
+    if (!now) throw new Error('This team no longer exists')
+  }
+  const roster = rosterChange(list, now, uid)
+  const body = { owner: uid, name: clean, members: roster.members, invites: roster.invites, deleted: false, updatedAt: F.serverTimestamp() }
   try {
     if (id) await F.updateDoc(ref, body)
     else await F.setDoc(ref, { ...body, start: Math.round(Number(start) * 100) / 100, createdAt: F.serverTimestamp() })
   } catch (e) { throw fail(e) }
   await sync()
   return ref.id
+}
+
+/** An invited player joins the team (yes = true) or declines the invitation. */
+export async function answerInvite(team, yes) {
+  const { F, db } = await sdk()
+  const uid = state.user?.uid
+  if (!uid) throw new Error('Log in first')
+  const ref = F.doc(db, 'teams', team.id)
+  try {
+    await F.runTransaction(db, async (tx) => {
+      const d = (await tx.get(ref)).data()
+      if (!d || d.deleted || !(d.invites || []).includes(uid)) throw new Error('This invitation is no longer open')
+      tx.update(ref, { invites: d.invites.filter((x) => x !== uid), ...(yes ? { members: [...d.members, uid] } : {}), updatedAt: F.serverTimestamp() })
+    })
+  } catch (e) { throw e?.code ? fail(e) : e }
+  await sync()
 }
 
 /** The captain deletes the team (its matches and ratings stay), or a player leaves it. */
@@ -593,8 +652,14 @@ export async function deleteTeam(id) {
 export async function saveProfile(fields) {
   const { F, db } = await sdk()
   if (!state.user || !state.profile) throw new Error('Log in first')
-  const body = publicFields(fields)
-  try { await F.updateDoc(F.doc(db, 'users', state.user.uid), { ...body, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  const uid = state.user.uid
+  // a private profile: city and bio only in the own copy, never in the document other players read
+  const { pub, own } = splitProfile(fields)
+  const b = F.writeBatch(db)
+  b.update(F.doc(db, 'users', uid), { ...pub, updatedAt: F.serverTimestamp() })
+  if (own) b.set(F.doc(db, 'users', uid, 'private', 'profile'), { ...own, updatedAt: F.serverTimestamp() })
+  else b.delete(F.doc(db, 'users', uid, 'private', 'profile'))
+  try { await b.commit() } catch (e) { throw fail(e) }
   await loadProfile()
   await sync()
 }
@@ -691,13 +756,35 @@ export async function clearPublicProfile(uid) {
   const b = F.writeBatch(db)
   b.update(F.doc(db, 'users', uid), { city: '', bio: '', photo: false, updatedAt: F.serverTimestamp() })
   b.delete(F.doc(db, 'photos', uid))
+  b.delete(F.doc(db, 'users', uid, 'private', 'profile'))
   try { await b.commit() } catch (e) { throw fail(e) }
   photos.delete(uid)
   await sync()
 }
 
+/** Administrator, once after 2.29.0: private profiles from before still have city and bio in the readable document.
+ *  Moves them to the owner's own copy. Returns how many profiles were moved. */
+export async function movePrivateProfiles(progress = () => {}) {
+  const { F, db } = await sdk()
+  const docs = (await F.getDocs(F.query(F.collection(db, 'users'), F.where('visibility', '==', 'private')))).docs.filter((d) => leaksPrivate(d.data()))
+  for (let i = 0; i < docs.length; i += 200) {
+    progress(`Moving ${i}/${docs.length}…`)
+    const b = F.writeBatch(db)
+    for (const d of docs.slice(i, i + 200)) {
+      const f = publicFields(d.data())
+      b.set(F.doc(db, 'users', d.id, 'private', 'profile'), { city: f.city, bio: f.bio, updatedAt: F.serverTimestamp() })
+      b.update(d.ref, { city: '', bio: '', updatedAt: F.serverTimestamp() })
+    }
+    try { await b.commit() } catch (e) { throw fail(e) }
+  }
+  await sync()
+  return docs.length
+}
+
 // ---------------------------------------------------------------- Startomic matchmaking
 const H = 3600000
+// refused by the rules: also when one captain blocked the other (which side is not told)
+const notPossible = (e) => (/permission/i.test(e?.code || e?.message || '') ? new Error('This match is not possible with this team. Choose another team.') : fail(e))
 const chDoc = (F, db, id, ...rest) => F.doc(db, 'challenges', id, ...rest)
 const ts = (F) => ({ updatedAt: F.serverTimestamp() })
 
@@ -713,7 +800,7 @@ export async function sendChallenge({ team, opp = null, booking, venueName = '' 
     await F.setDoc(ref, { a: team.id, b: opp ? opp.id : '', names: [team.name, opp ? opp.name : ''], n, booking: booking.id,
       venue: teamText(venueName).slice(0, 60), date: booking.date, time: hourLabel(booking.hour), status: opp ? 'sent' : 'open',
       locks: [false, false], host: '', match: '', invite: '', createdAt: F.serverTimestamp(), ...ts(F) })
-  } catch (e) { throw fail(e) }
+  } catch (e) { throw notPossible(e) }
   await sync()
   return ref.id
 }
@@ -729,7 +816,7 @@ export async function updateChallenge(c, status, extra = {}) {
   const { F, db } = await sdk()
   const body = { status, ...ts(F) }
   if (extra.team) Object.assign(body, { b: extra.team.id, names: [c.names[0], extra.team.name] })
-  try { await F.updateDoc(chDoc(F, db, c.id), body) } catch (e) { throw fail(e) }
+  try { await F.updateDoc(chDoc(F, db, c.id), body) } catch (e) { throw extra.team ? notPossible(e) : fail(e) }
   await sync()
 }
 
@@ -851,8 +938,26 @@ export function parseBooking(id, d) {
 /** Live list of partner venues. cb(venues) */
 export async function watchVenues(cb) {
   const { F, db } = await sdk()
-  return F.onSnapshot(F.collection(db, 'venues'), (s) => cb(s.docs.map((x) => parseVenue(x.id, x.data())).filter(Boolean)
-    .sort((a, b) => a.name.localeCompare(b.name))), () => cb([]))
+  const col = F.collection(db, 'venues')
+  // everybody sees active venues; inactive and pending ones only their venue admins and the administrators
+  let key = null
+  let offs = []
+  let parts = {}
+  const send = () => cb([...new Map(Object.values(parts).flat().map((v) => [v.id, v])).values()].sort((a, b) => a.name.localeCompare(b.name)))
+  const listen = (name, q) => F.onSnapshot(q, (s) => { parts[name] = s.docs.map((x) => parseVenue(x.id, x.data())).filter(Boolean); send() }, () => { parts[name] = []; send() })
+  const follow = (st) => {
+    const uid = st.user?.uid || ''
+    const k = `${uid}|${st.admin}`
+    if (k === key) return
+    key = k
+    offs.forEach((u) => u())
+    parts = {}
+    offs = [st.admin ? listen('all', col) : listen('active', F.query(col, F.where('active', '==', true)))]
+    if (uid && !st.admin) offs.push(listen('mine', F.query(col, F.where('admins', 'array-contains', uid))))
+  }
+  follow(state)
+  listeners.add(follow)
+  return () => { listeners.delete(follow); offs.forEach((u) => u()) }
 }
 
 /** Viborix administrator: add (id null) or change a partner venue. */

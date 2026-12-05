@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { announceUpdate, banAccount, cancelTournament, clearPublicProfile, loadBans, publicTournaments, unbanAccount, deleteTeam, watchAppConfig, loadVenueBookings, openReports, sync, useAccount } from '../lib/cloud.js'
+import { announceUpdate, banAccount, movePrivateProfiles, cancelTournament, clearPublicProfile, loadBans, publicTournaments, unbanAccount, deleteTeam, watchAppConfig, loadVenueBookings, openReports, sync, useAccount } from '../lib/cloud.js'
 import { FORMATS, bookingCode, cityKey, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
 import { FEE_PER_PLAYER } from '../lib/metrics.js'
 import { LAUNCHED } from '../lib/premium.js'
@@ -293,10 +293,32 @@ function AnnounceUpdate() {
   )
 }
 
+/** Once after 2.29.0: private profiles from before still had city and bio where every player could read them. */
+function PrivateProfiles() {
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    setBusy(true); setMsg('')
+    try { const n = await movePrivateProfiles(setMsg); setMsg(n ? `Done: ${n} private profile${n > 1 ? 's' : ''} moved.` : 'Nothing to move: every private profile is clean.') }
+    catch (e) { setMsg(e.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="panel">
+      <h2>Private profiles</h2>
+      <p className="muted">Since 2.29.0 the city and bio of a private profile are kept only in the owner's own copy. Profiles made private
+        before still have them where other players can read them; each owner's app moves them at the next login. This button moves all of
+        them now (nothing is lost).</p>
+      <button disabled={busy} onClick={run}>Move private city and bio</button>
+      {msg && <div className="hint">{msg}</div>}
+    </div>
+  )
+}
+
 function System() {
   return (
     <>
       <AnnounceUpdate />
+      <PrivateProfiles />
       <div className="panel">
         <h2>Done outside the app</h2>
         <ul className="muted">
