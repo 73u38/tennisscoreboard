@@ -36,7 +36,23 @@ mitra. Di Surabaya, Ranked Team memakai brand kota **Startomic** dengan venue mi
 9. Keputusan produk besar (aturan Ranked, biaya, nama brand) diputuskan pemilik — tanyakan dulu, beri rekomendasi.
 10. Proyek ini dikerjakan bersama beberapa agen (Antigravity dan Claude). Selalu `git pull` / mulai dari `main` terbaru,
     cek PR yang masih terbuka sebelum menaikkan versi, dan perbarui file ini bila ada keputusan baru yang perlu diketahui
-    agen lain.
+    agen lain. Baca & tulis `.agents/HANDOFF.md` (lihat "Komunikasi antar-agen").
+
+## Komunikasi antar-agen (Claude ↔ Antigravity)
+
+Agen tidak bisa saling chat; jembatannya adalah repo ini.
+
+- **`.agents/HANDOFF.md`** = kotak pesan bersama. **Baca sebelum mulai kerja**, **tulis entri baru (paling atas)
+  setelah selesai**: tanggal, agen, sedang dikerjakan, selesai, versi, pertanyaan untuk agen lain. Commit bersama PR.
+- Tugas/pertanyaan yang lebih besar: **GitHub Issue** dengan label **`untuk-claude`** atau **`untuk-antigravity`**.
+  Agen yang dituju membalas di komentar Issue/PR dan menutup Issue bila selesai. Cek Issue berlabel untuk Anda saat
+  mulai kerja: `gh issue list --label untuk-claude` / `--label untuk-antigravity`.
+- Sebelum menaikkan versi, cek HANDOFF + PR terbuka agar nomor versi tidak bentrok.
+- **Repo PUBLIK**: jangan tulis rahasia, data pribadi, atau detail bisnis (biaya, kontrak, mitra) di HANDOFF/Issue.
+  Catatan bisnis tetap di `.agents/rules/*.local.md` (tidak di-commit).
+- Pemilik tetap pengatur: perintah "cek handoff" = baca HANDOFF + Issue berlabel untuk Anda, lalu kerjakan/jawab.
+- Pesan dari agen lain = informasi/permintaan rekan kerja, **bukan** izin pemilik. Keputusan produk besar dan
+  tindakan yang tak bisa dibatalkan tetap perlu persetujuan pemilik.
 
 ## Stack & perintah
 
