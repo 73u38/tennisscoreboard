@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canSeeDetails, fold, nameScore, publicFields, reportBody, searchPlayers, teamsOf, toggleBlock } from '../src/lib/social.js'
+import { blockedTeams, canSeeDetails, fold, leaksPrivate, nameScore, publicFields, reportBody, searchPlayers, splitProfile, teamsOf, toggleBlock } from '../src/lib/social.js'
 
 const acc = (id, name, extra = {}) => ({ id, name, start: 3, online: true, deleted: false, city: '', visibility: 'public', ...extra })
 const players = [
@@ -56,5 +56,30 @@ describe('profile, report and block', () => {
   it('teams of a player, without deleted teams', () => {
     const teams = [{ id: 1, members: ['a'], createdAt: 1 }, { id: 2, members: ['a', 'b'], createdAt: 2 }, { id: 3, members: ['a'], deleted: true }]
     expect(teamsOf(teams, 'a').map((t) => t.id)).toEqual([2, 1])
+  })
+})
+
+describe('private profile storage', () => {
+  it('a public profile keeps city and bio in the readable document', () => {
+    expect(splitProfile({ city: ' Jakarta ', bio: 'Left', visibility: 'public' })).toEqual({ pub: { city: 'Jakarta', bio: 'Left', visibility: 'public' }, own: null })
+  })
+  it('a private profile keeps them only in the own copy', () => {
+    expect(splitProfile({ city: 'Jakarta', bio: 'Left', visibility: 'private' }))
+      .toEqual({ pub: { city: '', bio: '', visibility: 'private' }, own: { city: 'Jakarta', bio: 'Left' } })
+  })
+  it('finds old private profiles that still leak city or bio', () => {
+    expect(leaksPrivate({ visibility: 'private', city: 'Bali', bio: '' })).toBe(true)
+    expect(leaksPrivate({ visibility: 'private', city: '', bio: 'x' })).toBe(true)
+    expect(leaksPrivate({ visibility: 'private', city: '', bio: '' })).toBe(false)
+    expect(leaksPrivate({ visibility: 'public', city: 'Bali' })).toBe(false)
+    expect(leaksPrivate(null)).toBe(false)
+  })
+})
+
+describe('block and teams', () => {
+  it('teams whose captain was blocked are left out', () => {
+    const teams = [{ id: 't1', owner: 'a' }, { id: 't2', owner: 'b' }, { id: 't3', owner: 'c' }]
+    expect([...blockedTeams(teams, ['b', 'z'])]).toEqual(['t2'])
+    expect(blockedTeams(teams, []).size).toBe(0)
   })
 })

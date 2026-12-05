@@ -29,6 +29,23 @@ export function publicFields({ city = '', bio = '', visibility = 'public' } = {}
   return { city: clean(city, CITY_MAX), bio: clean(bio, BIO_MAX), visibility: visibility === 'private' ? 'private' : 'public' }
 }
 
+/**
+ * Where the public part of a profile is stored. A public profile keeps city and bio in users/{uid}, which every
+ * logged-in player can read. A private one keeps them out of it (empty there) and only in the owner's own copy
+ * users/{uid}/private/profile (own = null: no copy needed, delete it).
+ */
+export function splitProfile(fields) {
+  const f = publicFields(fields)
+  if (f.visibility === 'public') return { pub: f, own: null }
+  return { pub: { city: '', bio: '', visibility: 'private' }, own: { city: f.city, bio: f.bio } }
+}
+
+/** True when a readable profile document still holds the city or bio of a private profile (data from before 2.29.0). */
+export const leaksPrivate = (d) => !!d && d.visibility === 'private' && !!(d.city || d.bio)
+
+/** Teams whose captain the viewer blocked are left out of challenges, the board and invitations. */
+export const blockedTeams = (teams, blocked) => new Set(teams.filter((t) => blocked.includes(t.owner)).map((t) => t.id))
+
 /** A private profile shows only name and level to other players; its owner always sees everything. */
 export const canSeeDetails = (player, viewer) => !!player && (player.id === viewer || player.visibility !== 'private')
 

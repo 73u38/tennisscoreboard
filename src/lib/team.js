@@ -64,3 +64,16 @@ export function addDecider(t, pairA, pairB) {
 }
 
 export const roundLabel = (r, i) => (r.decider ? 'Super tie-break' : r.leg ? `Round ${r.leg} · wave ${r.wave}` : `Round ${i + 1}`)
+
+/**
+ * The captain's roster edit, as the security rules allow it: nobody becomes a member without saying yes. wanted: the
+ * account ids the captain wants (captain first); team: the team now (null for a new team). Members who stay remain
+ * members, everybody new is invited; members and invitations left out are removed.
+ */
+export function rosterChange(wanted, team = null, owner = wanted[0]) {
+  const list = [...new Set(wanted)]
+  const now = new Set(team ? team.members : [owner])
+  const members = [owner, ...list.filter((x) => x !== owner && now.has(x))]
+  const invites = list.filter((x) => x !== owner && !now.has(x))
+  return { members, invites }
+}

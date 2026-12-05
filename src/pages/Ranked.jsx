@@ -27,7 +27,9 @@ export default function Ranked() {
     f.court.trim() && `court ${f.court.trim()}`].filter(Boolean).join(', ')
   const [err, setErr] = useState('')
   // only Viborix accounts can play ranked: one rating per account, never players registered on a device
-  const pool = accounts.filter((a) => !a.deleted && a.online)
+  const [blocked] = useShared('blocks', [])
+  // blocked players are not offered as opponents or partners
+  const pool = accounts.filter((a) => !a.deleted && a.online && !blocked.includes(a.id))
   const account = (name) => pool.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
   const ratings = computeRatings(accounts, history)
   const missing = [...new Set(f.names.map((x) => x.trim()).filter((x) => x && !account(x)))]

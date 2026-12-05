@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { setSets } from '../src/lib/padel.js'
 import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
-import { addDecider, newTeamMatch, teamPlan, teamStatus } from '../src/lib/team.js'
+import { addDecider, newTeamMatch, rosterChange, teamPlan, teamStatus } from '../src/lib/team.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
 const make = (n, extra = {}) => {
@@ -144,5 +144,18 @@ describe('usage per month', () => {
     const m = a[0]
     const back = parseMatch(m.id, { tournament: m.tournament, players: [...m.a, ...m.b], votes: {}, json: JSON.stringify(m) })
     expect(back).toMatchObject({ venue: 'Court One', day: '2026-12-20' })
+  })
+})
+
+describe('roster changes need the player\'s yes', () => {
+  it('a new team: only the captain is a member, everybody else is invited', () => {
+    expect(rosterChange(['a', 'b', 'c'])).toEqual({ members: ['a'], invites: ['b', 'c'] })
+  })
+  it('members who stay remain, new players are invited, left-out players and invitations go', () => {
+    const team = { members: ['a', 'b', 'c'], invites: ['d', 'e'] }
+    expect(rosterChange(['a', 'b', 'd', 'f'], team)).toEqual({ members: ['a', 'b'], invites: ['d', 'f'] })
+  })
+  it('the captain always stays a member, duplicates count once', () => {
+    expect(rosterChange(['a', 'b', 'b'], { members: ['a'] }, 'a')).toEqual({ members: ['a'], invites: ['b'] })
   })
 })

@@ -57,9 +57,10 @@ Dua akun sekaligus di satu PC: buka `http://localhost:5173` dan `http://helper.l
 - **Commit** atas nama `73u38` (`git config user.name 73u38`, `git config user.email 6307962+73u38@users.noreply.github.com`).
 - **Versi**: naikkan di `package.json`, `android/app/build.gradle` (`versionName` + `versionCode` +1), `ios/App/App.xcodeproj/project.pbxproj`
   (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), dan tambahkan entri paling atas di `src/lib/changelog.js` — tes `changelog.test.js` memeriksa semuanya sama.
-- **Aturan Firestore** (`firestore.rules`): setelah diubah, jalankan `npm run test:rules`, lalu tempel isinya di
-  Firebase console → Firestore → **Rules** → Publish. Deploy web TIDAK mengubah aturan maupun data.
-- Data online tidak pernah terhapus oleh deploy. Reset data hanya lewat tombol admin di halaman Account
+- **Aturan Firestore** (`firestore.rules`): setelah diubah, jalankan `npm run test:rules` dan tambah tes di `rules/rules.test.js`.
+  Rules **dipublish otomatis** oleh workflow `firestore-rules.yml` saat di-merge ke `main` (hanya bila tesnya lulus);
+  jangan tempel manual di console. Deploy web TIDAK mengubah aturan maupun data.
+- Data online tidak pernah terhapus oleh deploy. Reset data hanya lewat **Admin panel** (`#/admin` → System)
   (admin = dokumen `admins/{uid}` yang dibuat manual di Firestore).
 - Logika murni ada di `src/lib/*` (ada tesnya); tampilan di `src/pages` dan `src/components`.
 

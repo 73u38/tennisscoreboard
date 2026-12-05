@@ -79,7 +79,7 @@ export function Player({ id, mine }) {
   const isBlocked = social && blocked.includes(id)
   const details = own || (!isBlocked && canSeeDetails(account, viewer))
   const block = async (on) => {
-    if (on && !window.confirm(`Block ${r.name}? They disappear from your search and ratings list and you no longer see their profile. They are not told.`)) return
+    if (on && !window.confirm(`Block ${r.name}? They disappear from your search and ratings list, you no longer see their profile, and your teams and theirs cannot challenge each other. They are not told.`)) return
     try { await setBlocked(id, on); setErr('') } catch (e) { setErr(e.message) }
   }
   const myTeams = details ? teamsOf(teams, id) : []
@@ -137,8 +137,8 @@ export function Player({ id, mine }) {
       </section>
       {dialog === 'report' && <ReportDialog kind="player" target={id} name={r.name} onClose={() => setDialog(null)} />}
       {err && !edit && <div className="error">{err}</div>}
-      {isBlocked && <div className="panel">You blocked {r.name}. Their profile and matches are hidden for you, and they no longer appear in your
-        search and ratings list. They are not told.</div>}
+      {isBlocked && <div className="panel">You blocked {r.name}. Their profile and matches are hidden for you, they no longer appear in your
+        search and ratings list, and teams with you or them as captain cannot challenge each other. They are not told.</div>}
       {!isBlocked && !details && <div className="panel">🔒 {r.name} keeps their profile private: only the name and level are visible.</div>}
       {details && <>
       <div className="pf-counts">
