@@ -55,7 +55,7 @@ required.
   podium), smooth animations and bottom sheets on phones, printable schedule.
 - Everything is stored in the browser (`localStorage`) — works offline at the court.
 
-**Use it online:** https://viborix.kakatoa.my.id/ (Firebase Hosting; https://viborix-9a6c6.web.app/ also works)
+**Use it online:** https://viborix.kakatoa.my.id/ (Firebase Hosting; https://viborix.kakatoa.my.id/ also works)
 
 ## Getting started
 

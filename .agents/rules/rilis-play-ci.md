@@ -28,8 +28,8 @@ Belum dirilis: perlu akun Apple Developer, `DEVELOPMENT_TEAM`, dan **Sign in wit
 CI hanya manual (menit macOS mahal).
 
 ## Web
-Firebase Hosting `viborix-9a6c6.web.app` (deploy otomatis dari `main`). Domain `viborix.kakatoa.my.id` sedang
-disiapkan; e-mail kontak `viborix@kakatoa.my.id`. `TERMS.md` masih ada placeholder alamat usaha.
+Firebase Hosting `viborix.kakatoa.my.id` (alamat lama `viborix-9a6c6.web.app` tetap jalan; deploy otomatis dari `main`). Domain sudah aktif.
+E-mail kontak `viborix@kakatoa.my.id`. `TERMS.md` masih ada placeholder alamat usaha.
 Halaman legal dibangun dari `PRIVACY.md` / `TERMS.md` (`scripts/legal-pages.js`).
 
 ## Iklan (AdMob + UMP)

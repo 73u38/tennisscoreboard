@@ -39,7 +39,7 @@ By using Viborix you agree to them. If you do not agree, do not use Viborix.
 ## 5. Advertising
 - The free version of the Viborix app shows advertisements from Google AdMob. Ads are shown by Google under its own terms; we
   are not responsible for the products or websites in an ad. Which data is used for ads, and how to choose personalised or
-  non-personalised ads, is explained in the [privacy policy](https://viborix-9a6c6.web.app/privacy).
+  non-personalised ads, is explained in the [privacy policy](https://viborix.kakatoa.my.id/privacy).
 - Do not click your own or anyone's ads on purpose, or ask others to; this is ad fraud and can close an account.
 
 ## 6. Premium (paid features)
@@ -129,7 +129,7 @@ Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS
 ## 5. Iklan
 - Versi gratis aplikasi Viborix menampilkan iklan dari Google AdMob. Iklan ditampilkan oleh Google menurut ketentuannya
   sendiri; kami tidak bertanggung jawab atas produk atau situs dalam iklan. Data yang digunakan untuk iklan, dan cara memilih
-  iklan personal atau non-personal, dijelaskan dalam [kebijakan privasi](https://viborix-9a6c6.web.app/privacy).
+  iklan personal atau non-personal, dijelaskan dalam [kebijakan privasi](https://viborix.kakatoa.my.id/privacy).
 - Jangan sengaja mengklik iklan, atau meminta orang lain melakukannya; itu penipuan iklan dan dapat membuat akun ditutup.
 
 ## 6. Premium (fitur berbayar)

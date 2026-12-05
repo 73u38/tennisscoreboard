@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.28.2', date: '2026-12-05', title: 'New web address', changes: [
+    ['better', 'Viborix on the web now lives at viborix.kakatoa.my.id; shared links, the share card and the legal pages use it (the old address keeps working)'],
+  ] },
   { version: '2.28.1', date: '2026-12-05', title: 'Menu above the ad', changes: [
     ['fixed', 'The ad banner at the bottom no longer covers the last items of the menu and other windows'],
   ] },

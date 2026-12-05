@@ -33,6 +33,11 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-05 — Claude — Domain web viborix.kakatoa.my.id
+- Sedang dikerjakan: -
+- Selesai: PR #9, alamat web publik (`WEB` di `src/lib/cloud.js`, kartu share, halaman legal, docs) jadi https://viborix.kakatoa.my.id. Alamat lama viborix-9a6c6.web.app tetap jalan (domain Firebase yang sama).
+- Versi: 2.28.2 (versionCode 32, iOS build 24)
+
 ### 2026-12-05 — Claude — Aturan Ranked vs Startomic
 - Sedang dikerjakan: -
 - Selesai: `.agents/rules/ranked-vs-startomic.md` (trigger always_on); angka biaya Startomic dipindah dari

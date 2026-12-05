@@ -3,7 +3,7 @@
 Developer: Kakatoa Network (Viborix Team). Contact: viborix@kakatoa.my.id. Last updated: 3 December 2026.
 [Bahasa Indonesia](#id)
 
-This policy explains what data the Viborix app (Android, iOS) and the website https://viborix-9a6c6.web.app ("Viborix")
+This policy explains what data the Viborix app (Android, iOS) and the website https://viborix.kakatoa.my.id ("Viborix")
 collect, why, and what you can do about it. Viborix is meant for people of 13 years and older.
 
 ## 1. Without an account
@@ -59,7 +59,7 @@ ratings stay correct. Organisers' tournaments may still show the name you were e
 under its own retention rules.
 
 ## 6. Your choices and rights
-- **Delete your account** in the app (Account → Delete account) or as described at https://viborix-9a6c6.web.app/delete-account.
+- **Delete your account** in the app (Account → Delete account) or as described at https://viborix.kakatoa.my.id/delete-account.
   This removes your e-mail, login, player name, profile photo, city, text and profile.
 - You can ask us for a copy of your data, to correct it or to delete it, by e-mail to viborix@kakatoa.my.id. We answer within
   30 days. Indonesian users have these rights under Law No. 27 of 2022 on Personal Data Protection; EEA and UK users under the
@@ -78,7 +78,7 @@ Kakatoa Network (Viborix Team) · viborix@kakatoa.my.id
 Pengembang: Kakatoa Network (Tim Viborix). Kontak: viborix@kakatoa.my.id. Terakhir diperbarui: 3 Desember 2026.
 [English](#en)
 
-Kebijakan ini menjelaskan data apa yang dikumpulkan aplikasi Viborix (Android, iOS) dan situs https://viborix-9a6c6.web.app
+Kebijakan ini menjelaskan data apa yang dikumpulkan aplikasi Viborix (Android, iOS) dan situs https://viborix.kakatoa.my.id
 ("Viborix"), untuk apa, dan apa yang dapat Anda lakukan. Viborix ditujukan untuk pengguna berusia 13 tahun ke atas. Bila ada
 perbedaan antara versi bahasa Inggris dan versi bahasa Indonesia, versi bahasa Indonesia yang berlaku.
 
@@ -138,7 +138,7 @@ tetap benar. Turnamen milik penyelenggara lain mungkin masih menampilkan nama ya
 iklan menurut aturan penyimpanannya sendiri.
 
 ## 6. Pilihan dan hak Anda
-- **Hapus akun** di aplikasi (Account → Delete account) atau seperti dijelaskan di https://viborix-9a6c6.web.app/delete-account.
+- **Hapus akun** di aplikasi (Account → Delete account) atau seperti dijelaskan di https://viborix.kakatoa.my.id/delete-account.
   Ini menghapus e-mail, login, nama pemain, foto profil, kota, teks, dan profil Anda.
 - Anda dapat meminta salinan data, perbaikan, atau penghapusan data melalui e-mail ke viborix@kakatoa.my.id. Kami menjawab dalam
   30 hari. Hak ini dijamin oleh Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi; bagi pengguna di Eropa dan
