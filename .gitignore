@@ -15,3 +15,16 @@ keystore.properties
 
 # Catatan agen pribadi (tidak di-commit)
 .agents/rules/*.local.md
+
+# Backup Firestore (docs/BACKUP_RESTORE.md): data pemain + credential tidak pernah masuk repo (repo PUBLIK)
+backups/
+*.vbk
+*.vbk.partial
+*.manifest.json
+*service-account*.json
+*-sa.json
+backup-reader*.json
+restore-writer*.json
+*-private.pem
+*-public.pem
+.viborix-backup/
