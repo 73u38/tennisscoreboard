@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-05 — Claude — Logo brand kota di Home, menu & halaman mode tim
+- Sedang dikerjakan: branch claude/project-thread-36qc5w
+- Selesai: logo brand (brand.logo) kini juga dipakai di tile Home mode tim, ikon menu ponsel, dan judul halaman #/team (dulu hanya top bar; tempat lain masih emoji 🛡️).
+- Versi: 2.29.2 (versionCode 35, iOS build 27)
+- File yang disentuh: src/pages/Home.jsx, src/App.jsx, src/pages/RankedTeam.jsx, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: -
+
 ### 2026-12-05 — Claude — Backup & restore Firestore manual (tanpa Blaze)
 - Sedang dikerjakan: -
 - Selesai (PR #37, di-merge atas persetujuan pemilik): `scripts/backup/` (backup, verify, restore, keygen), `docs/BACKUP_RESTORE.md`, tes `tests/backup-*.test.js`

@@ -85,7 +85,7 @@ export default function RankedTeam() {
   return (
     <div className="ranked">
       <section className="mode-hero team-hero">
-        <h1>{MODE_NAME}</h1>
+        <h1>{formats.brand?.logo && <img className="page-logo" src={formats.brand.logo} alt="" />}{MODE_NAME}</h1>
         <p>Formats: {formats.list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<b>{x.label} {x.size} vs {x.size}</b>{x.legs === 1 ? ' (1 round)' : ''}{x.winBy === 'sets' ? ' (most sets wins)' : ''}</span>)}.
           The pairs (1-2, 2-3 … last-1) play one official FIP set against the pair with the same numbers: <b>race to 6, 7-5, tiebreak
           at 6-6, Star Point</b>, and a second round repeats it (every player plays 4 sets). <b>The team with the most games wins</b> (then

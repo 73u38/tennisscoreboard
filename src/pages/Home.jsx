@@ -1,10 +1,12 @@
-import { useModeName } from '../lib/brands.js'
+import { useBrand } from '../lib/brands.js'
+import { MODE_NAME as DEFAULT_MODE } from '../lib/brand.js'
 import { VERSION } from '../lib/changelog.js'
 import { isNative } from '../lib/native.js'
 import { readLocal } from '../lib/store.js'
 
 export default function Home() {
-  const MODE_NAME = useModeName()
+  const brand = useBrand()
+  const MODE_NAME = brand ? brand.name : DEFAULT_MODE
   return (
     <div className="home">
       <section className="hero">
@@ -27,7 +29,7 @@ export default function Home() {
             the competitive matches you know from the big padel apps.</p>
         </a>
         <a className="tile mode ranked" href="#/team">
-          <h2>🛡️ {MODE_NAME}</h2>
+          <h2>{brand?.logo ? <img className="tile-logo" src={brand.logo} alt="" /> : '🛡️'} {MODE_NAME}</h2>
           <p>Team matches in four formats: Duo, Trio, Quatro and Sextet (2, 3, 4 or 6 a side). Pairs play one FIP set each,
             the team with the most games wins. A team rating per format plus your own level.</p>
         </a>

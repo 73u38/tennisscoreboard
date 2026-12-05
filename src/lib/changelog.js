@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.29.2', date: '2026-12-05', title: 'City brand logo everywhere', changes: [
+    ['fixed', 'The logo of your city brand now also shows on its Home tile, in the menu and on the team mode page (it was only in the top bar)'],
+  ] },
   { version: '2.29.1', date: '2026-12-05', title: 'New web address', changes: [
     ['better', 'Viborix on the web now lives at viborix.kakatoa.my.id; shared links, the share card and the legal pages use it (the old address keeps working)'],
   ] },
