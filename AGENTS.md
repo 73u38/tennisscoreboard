@@ -1,0 +1,90 @@
+# Viborix — konteks untuk agen AI (Antigravity, Claude, Codex, dll.)
+
+File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
+`.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
+Status per 2026-12-05: versi **2.28.1** (versionCode 31, iOS build 23).
+
+## Proyek dalam satu paragraf
+
+**Viborix** (developer: *Kakatoa Network*, paket Android `com.kakatoanetwork.viborix`) adalah aplikasi skor & turnamen
+**padel/tenis**: papan skor (FIP: golden point, Star Point, tiebreak), Americano/Mexicano, turnamen grup + bracket,
+big screen/TV/overlay OBS, rating pemain 0,5–7, dan **Ranked Team** (tim lawan tim 2vs2…10vs10) dengan booking lapangan
+mitra. Di Surabaya, Ranked Team memakai brand kota **Startomic** dengan venue mitra eksklusif. Tujuan saat ini:
+**rilis publik pertama di Google Play** (closed test berjalan; rilis publik target akhir Jan 2027).
+
+## Aturan kerja (wajib)
+
+1. **Bahasa**: pemilik proyek menulis dalam bahasa Indonesia — **selalu balas pengguna dalam bahasa Indonesia**.
+   Teks di dalam aplikasi, changelog, nama commit/PR boleh bahasa Inggris (seperti yang sudah ada).
+2. **Naikkan versi di setiap PR yang mengubah aplikasi** (bukan PR yang hanya docs/CI). Semua tempat harus sama, dicek
+   `tests/changelog.test.js`:
+   - `package.json` → `version`
+   - `android/app/build.gradle` → `versionName` + `versionCode` (+1)
+   - `ios/App/App.xcodeproj/project.pbxproj` → `MARKETING_VERSION` + `CURRENT_PROJECT_VERSION` (+1, dua tempat)
+   - `src/lib/changelog.js` → entri baru paling atas (`new` / `better` / `fixed`)
+   Bila dua PR paralel memakai nomor yang sama, yang di-merge belakangan menaikkan lagi.
+3. **Branch + PR**, jangan push langsung ke `main`. Setiap merge ke `main` = rilis otomatis (lihat "Rilis" di bawah).
+4. Pemilik ingin PR fitur **langsung di-merge begitu tes/CI hijau**, dan setiap fitur yang di-merge langsung dikirim ke
+   Play testing (terjadi otomatis bila versionCode naik).
+5. Jalankan `npm test` sebelum PR. Bila `firestore.rules` berubah: `npm run test:rules` (perlu JDK 21) dan tambah tes di
+   `rules/rules.test.js`.
+6. **Jangan pernah commit rahasia**: keystore (`*.jks`), `keystore.properties`, JSON service account, `.env`. Repo ini
+   **PUBLIK**. Client ID Google dan konfigurasi Firebase web di `src/lib/cloud.js` memang bukan rahasia.
+7. Semua tindakan khusus admin hanya di **Admin panel** (`#/admin`); urusan pengelola lapangan di **Venue panel**
+   (`#/partner`). Jangan menaruh fitur admin di halaman Account.
+8. Aturan bisnis: **tidak ada fitur gratis hari ini yang dijadikan berbayar**. Rumus rating jangan diubah tanpa izin pemilik.
+9. Keputusan produk besar (aturan Ranked, biaya, nama brand) diputuskan pemilik — tanyakan dulu, beri rekomendasi.
+10. Proyek ini dikerjakan bersama beberapa agen (Antigravity dan Claude). Selalu `git pull` / mulai dari `main` terbaru,
+    cek PR yang masih terbuka sebelum menaikkan versi, dan perbarui file ini bila ada keputusan baru yang perlu diketahui
+    agen lain.
+
+## Stack & perintah
+
+- React 18 + Vite (JS, bukan TS), hash routing (`#/control`, `#/ranked`, `#/team`, `#/admin`, …) di `src/App.jsx`.
+- Capacitor 8 untuk Android/iOS (`android/`, `ios/` — jangan diedit manual kecuali konfigurasi; `npx cap sync`).
+- Firebase project **`viborix-9a6c6`** (paket Spark): Auth (Google + e-mail/sandi; e-mail wajib diverifikasi, Google
+  dikecualikan), Firestore, Hosting. Cloud Functions di `functions/` (premium) **belum di-deploy** (butuh Blaze).
+- Node 22, Java 21.
+
+```bash
+npm ci
+npm run dev            # http://localhost:5173
+npm test               # vitest: tests/*.test.js
+npm run test:rules     # aturan Firestore di emulator (JDK 21)
+npm run build
+npm run demo           # emulator Auth+Firestore + data demo (akun <nama>@demo.test / demo1234), lihat docs/DEMO.md
+VITE_FIREBASE_EMULATOR=1 npm run dev   # app memakai emulator, bukan data online
+```
+
+Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
+
+## Peta kode
+
+- `src/lib/*` = logika murni (ada tesnya di `tests/`): `scoring.js` (mesin skor), `padel.js` (Americano/Mexicano),
+  `cup.js` (grup + bracket), `rating.js` (rating, Ranked Team, `ROSTER_MAX`), `team.js`, `challenge.js` (matchmaking,
+  lineup tertutup), `booking.js` / `venues.js` (booking lapangan mitra), `brands.js` / `brandRules.js` / `league.js`
+  (brand kota & liga), `cities.js`, `metrics.js` (metrik pilot + CSV tagihan, `FEE_PER_PLAYER`), `social.js` (profil,
+  cari pemain, report/block), `ads.js` (AdMob), `premium.js` (Play Billing), `update.js` (splash update),
+  `changelog.js`, `version.js`, `cloud.js` (semua akses Firebase).
+- `src/pages/*` = halaman, `src/components/*` = komponen (AdminPanel, VenueAdmin, BrandAdmin, …).
+- `firestore.rules` + `rules/rules.test.js`. Koleksi utama: users, photos, names, admins, bans, tournaments, invites,
+  organisers, matches, teams, challenges (+ lineups, picks), boards, venues, cities, bookings, slots, brands, config,
+  meta, reports, blocks, entitlements, purchases, walls.
+- `scripts/` (seed demo, halaman legal, version.json), `.github/` (workflow + skrip Play).
+
+## Rilis & CI (otomatis saat merge ke `main`)
+
+- `mobile.yml`: tes + build. Di `main`: AAB bertanda tangan → **Play Internal testing** + **Closed testing (track
+  `alpha`)** bila versionCode naik. Run menjadi **merah** bila Play menolak versi baru. Perubahan yang hanya `*.md`/`docs/`
+  tidak menjalankan workflow ini. iOS + uji emulator hanya manual (`workflow_dispatch`, centang `smoke`).
+- `firebase-hosting.yml`: deploy web ke https://viborix-9a6c6.web.app (juga `/privacy`, `/delete-account`, `/terms`).
+- `firestore-rules.yml`: tes lalu **publish `firestore.rules` otomatis** (tidak perlu lagi tempel manual di console —
+  bagian itu di PANDUAN sudah usang).
+- Produksi Play **tetap manual** oleh pemilik (managed publishing; service account tidak punya izin produksi).
+
+## Topik lain (dibaca sesuai kebutuhan)
+
+- `.agents/rules/fitur-produk.md` — Ranked/Ranked Team, Startomic, booking, brand kota, panel admin/venue, sosial.
+- `.agents/rules/rilis-play-ci.md` — Play Console, signing, CI, iklan & Advertising ID, premium.
+- `.agents/rules/firestore.md` — cara mengubah aturan & data Firestore dengan aman.
+- `.agents/rules/*.local.md` — catatan pribadi pemilik (tidak di-commit, ada di `.gitignore`).
