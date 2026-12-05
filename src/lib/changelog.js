@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.28.1', date: '2026-12-05', title: 'Menu above the ad', changes: [
+    ['fixed', 'The ad banner at the bottom no longer covers the last items of the menu and other windows'],
+  ] },
   { version: '2.28.0', date: '2026-12-05', title: 'Ranked Team 2vs2 to 10vs10', changes: [
     ['new', 'Ranked Team without a city brand offers every size from 2vs2 to 10vs10, picked from a dropdown in the team ranking and when booking a court'],
     ['better', 'Formats are named 2vs2 … 10vs10 (city brands keep their own names, such as Duo or Trio)'],
