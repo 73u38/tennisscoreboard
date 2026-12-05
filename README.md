@@ -1,8 +1,8 @@
 # Viborix — Tennis & Padel Scoreboard
 
 A browser app to **keep score of tennis and padel matches**, show a **live score bug in OBS**, and run **social padel
-tournaments** (Americano & Mexicano) for any number of players — built with **React + JavaScript (Vite)**, no server
-required.
+tournaments** (Americano & Mexicano) for any number of players — built with **React + JavaScript (Vite)**. It works offline without an account; online features (accounts, ratings, Ranked
+Team, partner-court booking) use Firebase Authentication and Firestore.
 
 ## Features
 
@@ -93,8 +93,13 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 - **Online tournaments are public** (Live page and share links, no account needed); Match control can share a live score.
 - **Confirmed results**: a rated online match counts only after all four players confirmed exactly this score.
 - **Result cards** (1080 × 1350) with an optional photo for social media.
-- Deploying never touches the data. An administrator (document `admins/{uid}` added in the Firebase console) gets a reset
-  button on the account page: backup download, then delete all online results (optionally the player profiles).
+- Deploying never touches the data. An administrator (document `admins/{uid}` added in the Firebase console) uses the
+  **Admin panel** (`#/admin`): venues, brands, bookings, teams, players (ban), reports, metrics and, under System, backup and reset.
+  Venue staff use the **Venue panel** (`#/partner`).
+- **Ranked Team** (`#/team`): fixed teams (players join by invitation), team ratings, challenges and a "Find an opponent" board,
+  played on partner courts booked in the app (`src/lib/team.js`, `challenge.js`, `booking.js`).
+- **Privacy**: private profiles keep city and bio in an owner-only document; blocking also stops challenges between the captains.
+- Security rules are published automatically from `main` (`.github/workflows/firestore-rules.yml`) after their tests pass.
 - Security rules are tested against the emulator: `npm run test:rules` (JDK 21+). Local development with emulators:
   `npm run emulators` and `VITE_FIREBASE_EMULATOR=1 npm run dev`.
 
@@ -122,12 +127,20 @@ downloads, Firestore rules, Google login keys): [docs/PANDUAN_PENGEMBANGAN.md](d
 src/
   lib/scoring.js     tennis/padel scoring engine (pure)
   lib/padel.js       Americano / Mexicano scheduling, scores, standings (pure)
+  lib/cup.js         group stage + knockout bracket (pure)
+  lib/rating.js      player and team ratings (pure)
+  lib/team.js, challenge.js, booking.js, venues.js, brands.js, league.js   Ranked Team, matchmaking, partner courts, city brands
+  lib/social.js      profile, player search, report, block (pure)
+  lib/ads.js, premium.js   AdMob banner + consent, Play Billing (hidden until launch)
+  lib/cloud.js       every Firebase call (Auth, Firestore)
   lib/native.js      Android/iOS features with web fallbacks
   lib/store.js       shared state: localStorage + BroadcastChannel, optional Firebase REST sync
-  components/        ScoreBug (overlay), RulesForm
-  pages/             Home, Control, Overlay, Tournaments, Tournament, Display
+  components/        ScoreBug (overlay), RulesForm, AdminPanel, VenueAdmin, BrandAdmin, …
+  pages/             Home, Control, Ranked, RankedTeam, Players, Profile, Account, Admin, Partner, Metrics, …
 tests/               Vitest unit tests
+rules/               Firestore security rules tests (emulator)
 ```
+Agent and contributor rules: [AGENTS.md](AGENTS.md).
 
 ## Roadmap
 - **Facebook login** (prepared in the code, needs a Meta app), Sign in with Apple, store releases.

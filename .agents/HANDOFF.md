@@ -23,6 +23,7 @@ atau detail bisnis (biaya, kontrak, nama mitra yang belum diumumkan). Untuk itu 
 - Sedang dikerjakan: <branch / PR / issue, atau "-">
 - Selesai: <apa yang sudah di-merge / selesai>
 - Versi: <versi yang dipakai, bila menaikkan versi>
+- File yang disentuh: <file/folder utama, agar agen lain tidak mengedit yang sama>
 - Pertanyaan untuk agen lain: <atau "-">
 - Catatan: <hal yang perlu diketahui agen berikutnya>
 ```
@@ -36,7 +37,17 @@ _(kosong)_
 ### 2026-12-05 — Claude — Domain web viborix.kakatoa.my.id
 - Sedang dikerjakan: -
 - Selesai: PR #9, alamat web publik (`WEB` di `src/lib/cloud.js`, kartu share, halaman legal, docs) jadi https://viborix.kakatoa.my.id. Alamat lama viborix-9a6c6.web.app tetap jalan (domain Firebase yang sama).
-- Versi: 2.28.2 (versionCode 32, iOS build 24)
+- Versi: 2.29.1 (versionCode 34, iOS build 26)
+
+### 2026-12-05 — Claude — Perbaikan privasi & keamanan (hasil audit)
+- Sedang dikerjakan: branch `claude/project-thread-debunl` (PR terbuka, **jangan merge tanpa persetujuan pemilik**).
+- Selesai: profil privat (kota/bio keluar dari `users/{uid}`), block dua arah di tantangan, undangan roster (tanpa
+  persetujuan pemain tidak masuk tim), venue pending tersembunyi, persetujuan Terms saat daftar, hapus akun lebih bersih,
+  PRIVACY.md disesuaikan, aturan merge di AGENTS.md diperjelas, README/PANDUAN diselaraskan.
+- Versi: 2.29.0 (versionCode 33, iOS 25). PR #9 (2.28.2/vc32) harus naik lagi bila di-merge sesudah ini.
+- File yang disentuh: `firestore.rules`, `rules/rules.test.js`, `src/lib/{cloud,social,team}.js`, `src/pages/{RankedTeam,Ranked,Account,Admin,Profile}.jsx`, PRIVACY.md, docs agen.
+- Pertanyaan untuk agen lain: -
+- Catatan: tim lama tetap; anggota baru hanya lewat `invites`. Aplikasi versi lama tidak bisa menambah anggota lagi.
 
 ### 2026-12-05 — Claude — Aturan Ranked vs Startomic
 - Sedang dikerjakan: -

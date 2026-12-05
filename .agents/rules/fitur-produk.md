@@ -15,6 +15,8 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 ## Ranked Team (`#/team`)
 - Tim tetap dengan roster (default maks **10**, `ROSTER_MAX` di `rating.js`; brand bisa membatasi via `rosterMax`,
   Startomic 8). Roster fleksibel: satu pemain boleh di beberapa tim, tapi hanya di satu sisi per match.
+- **Tidak ada yang masuk roster tanpa persetujuan** (sejak 2.29.0): kapten hanya mengundang (`teams.invites`), pemain
+  bergabung/menolak sendiri ("Team invitations"); rules menolak kapten menambah `members`. `rosterChange()` di `team.js`.
 - Tanpa brand: semua ukuran **2vs2 … 10vs10** (dropdown), nama format "2vs2".."10vs10".
 - Pola: pasangan siklis A1A2..ANA1 vs pasangan B bernomor sama, 2 ronde; tiap rubber = aturan FIP resmi (1 set ke 6,
   5-5 ke 7, 6-6 tiebreak ke 7, Star Point). Pemenang = total game terbanyak.
@@ -46,9 +48,13 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 
 ## Sosial (fase 1, sudah ada)
 Profil publik/privat (foto 256px di `photos/{uid}`, kota, bio), tim di profil, Cari pemain, report pemain/tim (admin
-melihat di Reports), block (`blocks/{uid}`). Belum: follow, feed, notifikasi push (butuh Blaze + Functions), block belum
-memfilter roster/tantangan.
+melihat di Reports), block (`blocks/{uid}`). Belum: follow, feed, notifikasi push (butuh Blaze + Functions).
+- **Profil privat** (sejak 2.29.0): kota/bio **tidak** boleh ada di `users/{uid}` (rules menolak); disimpan di
+  `users/{uid}/private/profile` (hanya pemilik + admin). `splitProfile()` di `social.js`. Profil lama dipindah saat
+  pemilik login, atau lewat Admin → System → "Move private city and bio".
+- **Block**: dua arah untuk tantangan (rules `apart()` di `challenges`: kirim tantangan & ambil slot terbuka ditolak bila
+  salah satu kapten memblokir yang lain); di klien pemain/tim yang diblokir disaring dari pencarian, rating, roster,
+  ranked, Matchmaking dan papan Cari lawan. Daftar block tetap privat.
 
-## Celah yang diketahui (belum diperbaiki)
-Kota/bio profil privat masih terbaca lewat API; booking hanya mengunci slot lapangan pertama; spam pendaftaran venue;
-App Check belum aktif.
+## Celah keamanan yang diketahui
+Tidak ditulis di repo publik. Lihat catatan lokal pemilik (`viborix-bisnis.local.md`).

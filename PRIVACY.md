@@ -1,6 +1,6 @@
 # Viborix — Privacy Policy {#en}
 
-Developer: Kakatoa Network (Viborix Team). Contact: viborix@kakatoa.my.id. Last updated: 3 December 2026.
+Developer: Kakatoa Network (Viborix Team). Contact: viborix@kakatoa.my.id. Last updated: 5 December 2026.
 [Bahasa Indonesia](#id)
 
 This policy explains what data the Viborix app (Android, iOS) and the website https://viborix.kakatoa.my.id ("Viborix")
@@ -19,13 +19,23 @@ iOS may include them; uninstalling the app removes them from the device.
   result. Nobody sees your e-mail address. **Online tournaments are public**: everybody, also without an account, can see their
   player names and scores. Matches from Match control are public only after the organiser creates a link.
 - **Partner courts**: when a captain books a court, the venue's admins see the booking (team names, captain's player name,
-  format, date, time and booking code). Contacting the venue by WhatsApp happens in WhatsApp, outside Viborix, under WhatsApp's
+  format, date, time and booking code). Other logged-in players can see which team booked which court and time, so that the app
+  can show free courts and challenges. Contacting the venue by WhatsApp happens in WhatsApp, outside Viborix, under WhatsApp's
   own terms. Payment for the court goes directly to the venue; Viborix never handles payment details.
+- **Registering a venue**: if you ask to become a partner venue, we store the venue's name, city, address, map link, WhatsApp
+  number, courts, opening hours and your account as its admin. Until a Viborix administrator approves it, only you and the
+  administrators see the request; an approved, active venue is shown to everybody, also without an account.
+- **Teams**: nobody is added to a team without accepting: a captain invites you, and you join or decline in your own app. You
+  can leave a team at any time.
 - **Public profile** (optional): a profile photo, your city and a short text about you. Logged-in players see them and can find
   you by name, level and city. A **private profile** shows only your name and level, keeps you out of search and the ratings
-  list, and hides your photo. Removing the photo deletes it from our database.
+  list, and hides your photo: its city and text are then stored only in a copy that only you can read (Viborix administrators
+  can see it when they handle a report). Your name still appears in rated matches, teams and tournaments you play in. Removing
+  the photo deletes it from our database.
 - **Reports and blocks**: a report (reason, optional text, the reported player or team and who sent it) is seen only by the
-  Viborix administrators. Your block list is private: only you can read it.
+  Viborix administrators. Your block list is private: only you can read it. A blocked player disappears from your search and
+  ratings list, you no longer see their profile, and teams with one of you as captain cannot challenge each other. The blocked
+  player is not told.
 - **Photos** for result cards are processed on your device and are never uploaded. Only a profile photo you choose is uploaded.
 - **Optional remote sync**: if you enter your own Firebase Realtime Database URL, the match score and names on it are sent
   there.
@@ -60,7 +70,9 @@ under its own retention rules.
 
 ## 6. Your choices and rights
 - **Delete your account** in the app (Account → Delete account) or as described at https://viborix.kakatoa.my.id/delete-account.
-  This removes your e-mail, login, player name, profile photo, city, text and profile.
+  This removes your e-mail, login, player name, profile photo, city, text, profile and block list, and takes you out of your
+  teams (a team you captain is closed). Court bookings you made as captain stay for the venue's records, and reports you sent
+  stay with the administrators.
 - You can ask us for a copy of your data, to correct it or to delete it, by e-mail to viborix@kakatoa.my.id. We answer within
   30 days. Indonesian users have these rights under Law No. 27 of 2022 on Personal Data Protection; EEA and UK users under the
   GDPR.
@@ -75,7 +87,7 @@ Kakatoa Network (Viborix Team) · viborix@kakatoa.my.id
 
 # Viborix — Kebijakan Privasi {#id}
 
-Pengembang: Kakatoa Network (Tim Viborix). Kontak: viborix@kakatoa.my.id. Terakhir diperbarui: 3 Desember 2026.
+Pengembang: Kakatoa Network (Tim Viborix). Kontak: viborix@kakatoa.my.id. Terakhir diperbarui: 5 Desember 2026.
 [English](#en)
 
 Kebijakan ini menjelaskan data apa yang dikumpulkan aplikasi Viborix (Android, iOS) dan situs https://viborix.kakatoa.my.id
@@ -96,13 +108,23 @@ yang dibuat Android atau iOS dapat ikut menyimpannya; menghapus aplikasi menghap
   juga tanpa akun, dapat melihat nama pemain dan skornya. Pertandingan dari Match control baru publik setelah penyelenggara
   membuat tautan.
 - **Lapangan mitra**: saat kapten memesan lapangan, admin venue melihat pemesanan itu (nama tim, nama pemain kapten, format,
-  tanggal, jam, dan kode booking). Menghubungi venue lewat WhatsApp terjadi di WhatsApp, di luar Viborix, menurut ketentuan
-  WhatsApp. Pembayaran lapangan langsung ke venue; Viborix tidak pernah memproses data pembayaran.
+  tanggal, jam, dan kode booking). Pemain lain yang login dapat melihat tim mana memesan lapangan dan jam berapa, agar aplikasi
+  bisa menampilkan lapangan kosong dan tantangan. Menghubungi venue lewat WhatsApp terjadi di WhatsApp, di luar Viborix, menurut
+  ketentuan WhatsApp. Pembayaran lapangan langsung ke venue; Viborix tidak pernah memproses data pembayaran.
+- **Mendaftarkan venue**: bila Anda mengajukan venue menjadi mitra, kami menyimpan nama venue, kota, alamat, tautan peta, nomor
+  WhatsApp, jumlah lapangan, jam buka, dan akun Anda sebagai admin venue. Sampai disetujui administrator Viborix, pengajuan itu
+  hanya terlihat oleh Anda dan administrator; venue aktif yang sudah disetujui terlihat oleh semua orang, juga tanpa akun.
+- **Tim**: tidak ada yang dimasukkan ke tim tanpa persetujuannya: kapten mengundang, dan Anda bergabung atau menolak di
+  aplikasi Anda sendiri. Anda dapat keluar dari tim kapan saja.
 - **Profil publik** (opsional): foto profil, kota, dan teks singkat tentang Anda. Pemain yang login dapat melihatnya dan
   mencari Anda berdasarkan nama, level, dan kota. **Profil privat** hanya menampilkan nama dan level, tidak muncul di pencarian
-  dan daftar rating, serta menyembunyikan foto. Menghapus foto berarti menghapusnya dari database kami.
+  dan daftar rating, serta menyembunyikan foto: kota dan teksnya hanya disimpan dalam salinan yang hanya bisa Anda baca
+  (administrator Viborix dapat melihatnya saat menangani laporan). Nama Anda tetap tampil di pertandingan berperingkat, tim, dan
+  turnamen yang Anda ikuti. Menghapus foto berarti menghapusnya dari database kami.
 - **Laporan dan blokir**: laporan (alasan, teks opsional, pemain atau tim yang dilaporkan, dan pengirimnya) hanya dilihat oleh
-  administrator Viborix. Daftar blokir Anda bersifat pribadi: hanya Anda yang dapat membacanya.
+  administrator Viborix. Daftar blokir Anda bersifat pribadi: hanya Anda yang dapat membacanya. Pemain yang Anda blokir hilang
+  dari pencarian dan daftar rating Anda, Anda tidak lagi melihat profilnya, dan tim yang kaptennya salah satu dari kalian tidak
+  dapat saling menantang. Pemain yang diblokir tidak diberi tahu.
 - **Foto** untuk kartu hasil diproses di perangkat Anda dan tidak pernah diunggah. Hanya foto profil yang Anda pilih yang diunggah.
 - **Sinkronisasi jarak jauh opsional**: bila Anda memasukkan URL Firebase Realtime Database milik Anda sendiri, skor dan nama
   pada pertandingan dikirim ke sana.
@@ -139,7 +161,9 @@ iklan menurut aturan penyimpanannya sendiri.
 
 ## 6. Pilihan dan hak Anda
 - **Hapus akun** di aplikasi (Account → Delete account) atau seperti dijelaskan di https://viborix.kakatoa.my.id/delete-account.
-  Ini menghapus e-mail, login, nama pemain, foto profil, kota, teks, dan profil Anda.
+  Ini menghapus e-mail, login, nama pemain, foto profil, kota, teks, profil, dan daftar blokir Anda, serta mengeluarkan Anda dari
+  tim (tim yang Anda kapteni ditutup). Pemesanan lapangan yang Anda buat sebagai kapten tetap disimpan untuk catatan venue, dan
+  laporan yang Anda kirim tetap ada pada administrator.
 - Anda dapat meminta salinan data, perbaikan, atau penghapusan data melalui e-mail ke viborix@kakatoa.my.id. Kami menjawab dalam
   30 hari. Hak ini dijamin oleh Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi; bagi pengguna di Eropa dan
   Inggris juga oleh GDPR.

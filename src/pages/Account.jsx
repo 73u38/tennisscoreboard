@@ -101,11 +101,14 @@ export default function Account({ initialTab = 'login' }) {
           <label>E-mail{field('email', { type: 'email', required: true, autoComplete: 'email' })}</label>
           <label>Password (at least 8 characters){field('password', { type: 'password', required: true, minLength: 8, autoComplete: 'new-password' })}</label>
           <label>Starting level (self-assessment)<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
-          <p className="muted">Other players see your name, rating and rated matches, never your e-mail. <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy policy</a></p>
+          <p className="muted">Other players see your name, rating and rated matches, never your e-mail. By creating an account you agree to
+            the <a href={TERMS_URL} target="_blank" rel="noreferrer">terms of service</a> and the <a href={PRIVACY_URL} target="_blank" rel="noreferrer">privacy policy</a>.</p>
           {notes}<button className="primary" disabled={busy}>Create account</button>
         </form>
       )}
       {googleEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('google'))}>Continue with Google</button>}
+      {googleEnabled && <p className="muted small">With a new Google account you agree to the <a href={TERMS_URL} target="_blank" rel="noreferrer">terms of service</a> and
+        the <a href={PRIVACY_URL} target="_blank" rel="noreferrer">privacy policy</a>.</p>}
       {facebookEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('facebook'))}>Continue with Facebook</button>}
     </div>
   )

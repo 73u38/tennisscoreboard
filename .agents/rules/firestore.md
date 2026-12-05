@@ -12,4 +12,6 @@ globs: firestore.rules, rules/**, src/lib/cloud.js
 - `signedIn()` mensyaratkan tidak di-ban (`bans/{uid}`); akun e-mail/sandi harus terverifikasi. Admin = dokumen
   `admins/{uid}` (dibuat manual). Turnamen dengan `finished: true` terkunci untuk co-organiser.
 - Deploy web tidak pernah menghapus data. Reset data hanya lewat Admin panel → System.
+- Privasi: data yang dijanjikan privat di PRIVACY.md harus dijaga **di rules**, bukan hanya disembunyikan di UI (contoh:
+  `users/{uid}/private/profile`). Semua yang `read: if signedIn()` bisa dibaca dan di-*list* siapa pun yang login.
 - Untuk mencoba: emulator `demo-viborix` (`npm run demo` atau `npm run emulators`), jangan tulis ke produksi.

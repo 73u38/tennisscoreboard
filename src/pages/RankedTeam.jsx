@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
+import { answerInvite, createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
 import { ALL_FORMATS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
 import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
@@ -11,6 +11,7 @@ import { leagueSeasons, seasonOf } from '../lib/league.js'
 import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
 import { ReportDialog } from '../components/Social.jsx'
+import { blockedTeams } from '../lib/social.js'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
@@ -40,11 +41,17 @@ export default function RankedTeam() {
   const formats = useFormats()
   const [pickedSize, setFmt] = useState(null)
   const fmt = formats.sizes.includes(pickedSize) ? pickedSize : formats.sizes[1] ?? formats.sizes[0]
-  const pool = accounts.filter((a) => !a.deleted && a.online)
+  const [blocked] = useShared('blocks', [])
+  // blocked players are not offered for a roster
+  const pool = accounts.filter((a) => !a.deleted && a.online && !blocked.includes(a.id))
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
   const ratings = computeRatings(accounts, history)
   const teamRatings = computeTeamRatings(teams, history)
   const live = teams.filter((t) => !t.deleted)
+  // teams whose captain this player blocked: no challenges with them, no invitations from them
+  const hidden = blockedTeams(live, blocked)
+  const open = live.filter((t) => !hidden.has(t.id))
+  const invitations = open.filter((t) => (t.invites || []).includes(uid))
   const rate = (id, n) => teamRatings[id]?.formats[n]?.rating ?? teams.find((t) => t.id === id)?.start ?? 3
   const mine = live.filter((t) => t.members.includes(uid))
   const captainOf = mine.filter((t) => t.owner === uid)
@@ -88,15 +95,16 @@ export default function RankedTeam() {
           once the venue has confirmed the booking.</p>
       </section>
       {!me.user && <div className="hint"><a href="#/account"><b>Log in</b></a> to create a team and play team matches. Every player needs their own Viborix account.</div>}
+      {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
       {me.user && mine.map((t) => <MyTeam key={t.id} team={t} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />)}
       {me.user && (!mine.length || adding ? <NewTeam uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(false)} first={!mine.length} />
         : <button className="link" onClick={() => setAdding(true)}>+ Create another team</button>)}
       {me.user && captainOf.length > 0 && <BookCourt mineList={captainOf} teams={live} venues={venues} />}
       {me.user && mine.length > 0 && <TeamBookings bookings={bookings} mine={mine} teams={teams} venues={venues} uid={uid} />}
       {me.user && mine.length > 0 && <Challenges challenges={challenges} teams={live} uid={uid} byId={byId} ratings={ratings} rate={rate} bookings={bookings} venues={venues} />}
-      {me.user && captainOf.length > 0 && <NewChallenge captainOf={captainOf} teams={live} rate={rate} byId={byId} challenges={challenges} venues={venues}
+      {me.user && captainOf.length > 0 && <NewChallenge captainOf={captainOf} teams={open} rate={rate} byId={byId} challenges={challenges} venues={venues}
         bookings={bookings.filter((b) => ['pending', 'confirmed'].includes(liveStatus(b)) && captainOf.some((t) => t.id === b.team))} />}
-      {me.user && <Board challenges={challenges} captainOf={captainOf} rate={rate} />}
+      {me.user && <Board challenges={challenges.filter((c) => !hidden.has(c.a))} captainOf={captainOf} rate={rate} />}
       <div className="panel">
         <h2>Team ranking</h2>
         <div className="row">
@@ -205,6 +213,29 @@ function Usage({ history, teams, byId }) {
   )
 }
 
+/** Teams that invited this player: join (becomes a member) or decline. Nobody is put in a roster without saying yes. */
+function Invitations({ teams, byId }) {
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const answer = async (t, yes) => {
+    setErr(''); setBusy(true)
+    try { await answerInvite(t, yes) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="panel">
+      <h2>Team invitations</h2>
+      {teams.map((t) => (
+        <div key={t.id} className="t-item">
+          <b>{t.name}</b><span className="muted"> · captain {byId[t.owner]?.name || '?'} · {t.members.length} player{t.members.length > 1 ? 's' : ''}</span>
+          <button className="primary small" disabled={busy} onClick={() => answer(t, true)}>Join</button>
+          <button className="small" disabled={busy} onClick={() => answer(t, false)}>Decline</button>
+        </div>
+      ))}
+      {err && <div className="error">{err}</div>}
+    </div>
+  )
+}
+
 function Roster({ names, setNames, options, ratings, captain, max = ROSTER_MAX }) {
   const set = (i, v) => { const x = [...names]; x[i] = v; setNames(x) }
   return (
@@ -230,7 +261,7 @@ function useRoster(pool, uid, initial) {
   const resolve = () => {
     const filled = names.map((x) => x.trim()).filter(Boolean)
     const missing = filled.filter((x) => !options.some((o) => o.name.toLowerCase() === x.toLowerCase()))
-    if (missing.length) throw new Error(`Not available: ${missing.join(', ')} (no Viborix account)`)
+    if (missing.length) throw new Error(`Not available: ${missing.join(', ')} (no Viborix account, or blocked)`)
     const ids = filled.map((x) => options.find((o) => o.name.toLowerCase() === x.toLowerCase()).id)
     if (new Set(ids).size !== ids.length) throw new Error('Every player only once')
     return [uid, ...ids]
@@ -260,8 +291,8 @@ function NewTeam({ uid, pool, ratings, onDone, first }) {
   return (
     <div className="panel">
       <h2>{first ? 'Create your team' : 'Create another team'}</h2>
-      <p className="muted">You are the captain. Add up to {max - 1} more players with their own Viborix account. A player may be in
-        several teams, and the captain can change the roster at any time.</p>
+      <p className="muted">You are the captain. Invite up to {max - 1} more players with their own Viborix account: they join once they
+        accept in their own app. A player may be in several teams, and the captain can change the roster at any time.</p>
       <label>Team name<input value={name} maxLength={30} placeholder="e.g. Startomic" onChange={(e) => setName(e.target.value)} /></label>
       <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={me?.name || 'You'} max={max} />
       {err && <div className="error">{err}</div>}
@@ -281,7 +312,8 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState(team.name)
-  const r = useRoster(pool, uid, team.members.filter((x) => x !== uid).map((x) => byId[x]?.name || ''))
+  const invited = team.invites || []
+  const r = useRoster(pool, uid, [...team.members, ...invited].filter((x) => x !== uid).map((x) => byId[x]?.name || ''))
   const save = async () => {
     setErr(''); setBusy(true)
     try { await saveTeam({ id: team.id, name, members: r.resolve(), max }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
@@ -306,6 +338,9 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
         <ul className="plain">
           {team.members.map((id) => (
             <li key={id}><a href={`#/players/${id}`}>{byId[id]?.name || '?'}</a> <span className="muted">level {lvl(ratings[id])}{id === team.owner ? ' · captain' : ''}</span></li>
+          ))}
+          {captain && invited.map((id) => (
+            <li key={id} className="muted">{byId[id]?.name || '?'} · invited, not answered yet</li>
           ))}
         </ul>
       )}
