@@ -19,6 +19,8 @@ export const FORMATS = {
   n10: { label: formatName(10), size: 10, courts: 5, hours: 2 },
 }
 export const FORMAT_IDS = Object.keys(FORMATS)
+/** Every format, smallest team first (2vs2 … 10vs10): what Ranked Team offers without a city brand. */
+export const ALL_FORMATS = [...FORMAT_IDS].sort((a, b) => FORMATS[a].size - FORMATS[b].size)
 /** Formats without a city brand (and the default of a new brand). */
 export const STANDARD_FORMATS = ['duo', 'trio', 'quatro', 'sextet']
 /** Formats to list in a recap: the standard ones plus any other format these bookings used. */

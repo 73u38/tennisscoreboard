@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
-import { STANDARD_FORMATS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
+import { ALL_FORMATS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
-import { formatName, sizeName } from '../lib/brand.js'
+import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
 import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
 import { WIN_BY, formatInfo, venueBrand, venueFormats, visibleBrands } from '../lib/brandRules.js'
 import { ROSTER_MAX, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
@@ -14,14 +14,14 @@ import { ReportDialog } from '../components/Social.jsx'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
-/** The formats of this device's brand (or the standard ones), the sizes they use and a short name per size. */
+/** The formats of this device's brand (or 2vs2 … 10vs10 without one), the sizes they use and a short name per size. */
 function useFormats() {
   const brand = useBrand()
-  const ids = brand ? brand.formats : STANDARD_FORMATS
+  const ids = brand ? brand.formats : ALL_FORMATS
   const list = ids.map((k) => formatInfo(k, brand)).filter(Boolean)
   const sizes = [...new Set(list.map((x) => x.size))].sort((a, b) => a - b)
   const own = (n) => brand?.formatRules?.[list.find((x) => x.size === n)?.id]?.name
-  return { brand, list, sizes, sizeLabel: (n) => own(n) || sizeName(n) }
+  return { brand, list, sizes, sizeLabel: (n) => own(n) || (brand ? brandSizeName(n) : sizeName(n)) }
 }
 
 /** Startomic: teams of up to 10 accounts (an account may be in several teams) play Duo, Trio, Quatro or Sextet with the
@@ -99,8 +99,10 @@ export default function RankedTeam() {
       {me.user && <Board challenges={challenges} captainOf={captainOf} rate={rate} />}
       <div className="panel">
         <h2>Team ranking</h2>
-        <div className="row">{formats.sizes.map((n) => (
-          <button key={n} className={n === fmt ? 'primary small' : 'small'} onClick={() => setFmt(n)}>{formats.sizeLabel(n)}</button>))}</div>
+        <div className="row">
+          <label className="narrow">Format<select value={fmt} onChange={(e) => setFmt(Number(e.target.value))}>
+            {formats.sizes.map((n) => <option key={n} value={n}>{formats.sizeLabel(n)}</option>)}</select></label>
+        </div>
         {!table.length && <p className="muted">No teams yet.</p>}
         {table.length > 0 && (
           <table className="standings">
@@ -367,11 +369,9 @@ function BookCourt({ mineList, teams, venues }) {
   return (
     <div className="panel">
       <h2>Book a partner court</h2>
-      <div className="chips">
-        {formats.list.map((x) => (
-          <button key={x.id} className={format === x.id ? 'active' : ''} onClick={() => setF({ ...f, format: x.id })}>
-            {x.label} · {x.size} vs {x.size}</button>
-        ))}
+      <div className="row">
+        <label>Format<select value={format} onChange={(e) => setF({ ...f, format: e.target.value })}>
+          {formats.list.map((x) => <option key={x.id} value={x.id}>{x.label}{x.label.includes(`${x.size}vs${x.size}`) ? '' : ` · ${x.size}vs${x.size}`}</option>)}</select></label>
       </div>
       <p className="muted">{fmt.label}: <b>{fmt.courts} court{fmt.courts > 1 ? 's' : ''} for {fmt.hours} hours</b>, {fmt.legs === 1 ? '1 round' : '2 rounds'}, {WIN_BY.find(([k]) => k === fmt.winBy)[1].toLowerCase()} wins.</p>
       {!offered.length ? <div className="hint">No partner court offers {fmt.label} yet.</div> : (

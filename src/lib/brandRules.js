@@ -1,6 +1,7 @@
 // City brands ("<name> powered by Viborix"): pure helpers, no Firebase. The Admin panel saves brands/{id}; the app picks the
 // brand of the player's home city for its look (logo, colours, name of the team mode). Ratings stay one number for everybody.
-import { FORMATS, FORMAT_IDS, STANDARD_FORMATS, cityKey, formatHours } from './booking.js'
+import { ALL_FORMATS, FORMATS, FORMAT_IDS, STANDARD_FORMATS, cityKey, formatHours } from './booking.js'
+import { brandSizeName } from './brand.js'
 
 /** draft: only in the Admin panel · beta: Viborix administrators see it in the app (test) · live: every player in its cities. */
 export const BRAND_STATUS = [['draft', 'Draft'], ['beta', 'Beta (admins only)'], ['live', 'Live']]
@@ -108,10 +109,10 @@ export const brandInvoice = (b, players) => (b && b.billing.type === 'venue' ? b
 /** The brand whose rules apply at a venue: the brand of its city (shown brands only), or null. */
 export const venueBrand = (v, brands) => (v ? brands.find((x) => x.cities.includes(cityKey(v.city))) || null : null)
 
-/** Formats a venue offers: its own, narrowed to the formats of the brand of its city; without a brand the standard ones. */
+/** Formats a venue offers: its own, narrowed to the formats of the brand of its city; without a brand any of 2vs2 … 10vs10. */
 export function venueFormats(v, brands) {
   const b = venueBrand(v, brands)
-  return v.formats.filter((f) => (b ? b.formats : STANDARD_FORMATS).includes(f))
+  return v.formats.filter((f) => (b ? b.formats : ALL_FORMATS).includes(f))
 }
 
 /**
@@ -123,7 +124,7 @@ export function formatInfo(format, brand = null) {
   if (!f) return null
   const r = brand?.formatRules?.[format] || {}
   const legs = r.legs === 1 ? 1 : 2
-  const label = r.name || (brand ? f.label.replace(/^Ranked Team\b/, brand.name) : f.label)
+  const label = r.name || (brand ? `${brand.name} ${brandSizeName(f.size)}` : f.label)
   return { id: format, label, size: f.size, courts: f.courts, hours: formatHours(format, legs), legs, winBy: r.winBy === 'sets' ? 'sets' : 'games',
     sets: (f.size === 2 ? 4 : 2 * f.size) * legs / 2 }
 }

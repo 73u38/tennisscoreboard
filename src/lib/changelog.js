@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.28.0', date: '2026-12-05', title: 'Ranked Team 2vs2 to 10vs10', changes: [
+    ['new', 'Ranked Team without a city brand offers every size from 2vs2 to 10vs10, picked from a dropdown in the team ranking and when booking a court'],
+    ['better', 'Formats are named 2vs2 … 10vs10 (city brands keep their own names, such as Duo or Trio)'],
+    ['better', 'Partner courts can register for any size from 2vs2 to 10vs10'],
+  ] },
   { version: '2.27.0', date: '2026-12-04', title: 'Brand league', changes: [
     ['new', 'League table of your city brand on the Ranked Team page: points for a win and a loss per month, quarter or year, set by the brand'],
     ['new', 'A brand can count only the first matches between the same two teams in a month for its league'],

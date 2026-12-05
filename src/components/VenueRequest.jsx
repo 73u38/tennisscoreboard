@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { dropVenueRequest, requestVenue } from '../lib/cloud.js'
-import { FORMATS, STANDARD_FORMATS } from '../lib/booking.js'
+import { ALL_FORMATS, FORMATS, STANDARD_FORMATS } from '../lib/booking.js'
 import { cityOptions } from '../lib/cities.js'
 
 const EMPTY = { id: null, name: '', city: '', address: '', maps: '', whatsapp: '', courts: 2, open: 7, close: 23, tz: 7,
@@ -48,7 +48,7 @@ export default function VenueRequest({ venue = null, onDone = () => {} }) {
       </div>
       <div><b>Ranked Team formats you can host</b></div>
       <div className="chips">
-        {STANDARD_FORMATS.map((k) => (
+        {ALL_FORMATS.map((k) => (
           <button type="button" key={k} className={f.formats.includes(k) ? 'active' : ''}
             onClick={() => setF({ ...f, formats: f.formats.includes(k) ? f.formats.filter((x) => x !== k) : [...f.formats, k] })}>
             {FORMATS[k].label}</button>
