@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Startomic, booking lapangan mitra, brand kota, liga, panel Admin/Venue, profil sosial. Baca sebelum mengubah fitur-fitur ini.
+description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Startomic, booking lapangan mitra, brand kota, liga, panel Admin/Venue, profil sosial. Baca sebelum mengubah fitur-fitur ini. Ringkasan wajib: ranked-vs-startomic.md.
 ---
 
 # Fitur & keputusan produk (per 2026-12-05)
@@ -30,8 +30,8 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 - Booking lapangan (`booking.js`): kapten tim tuan rumah booking di app, **bayar langsung ke admin venue di luar app**
   (WhatsApp), admin venue mengonfirmasi. Koleksi `venues`, `bookings`, `slots` (kunci per lapangan-jam). Venue bisa
   daftar sendiri (`venues.pending`), disetujui di Admin → Venues.
-- Biaya ke Viborix: **Rp2.500 per pemain, kedua tim dihitung**, ditagih ke venue bulanan (`FEE_PER_PLAYER`,
-  halaman Pilot metrics `#/metrics` + CSV).
+- Biaya ke Viborix: **per pemain per match, kedua tim dihitung**, ditagih ke venue bulanan (`FEE_PER_PLAYER`,
+  halaman Pilot metrics `#/metrics` + CSV). Angka & kontrak: `viborix-bisnis.local.md` (lokal, tidak di repo).
 - **Brand kota** (`brands/{id}`, Admin → Brands): nama, logo, warna, kota, venue eksklusif, format & aturan sendiri
   (`formatRules`), liga (`league.js`, poin per bulan/kuartal/tahun), `maxVsSameTeam`, status draft/beta/live. Tema brand
   mengikuti kota di profil (tanpa GPS); aturan match mengikuti kota venue.

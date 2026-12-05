@@ -100,6 +100,7 @@ Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
 
 ## Topik lain (dibaca sesuai kebutuhan)
 
+- `.agents/rules/ranked-vs-startomic.md` — **selalu berlaku**: beda Ranked/Ranked Team vs Startomic (brand Surabaya).
 - `.agents/rules/fitur-produk.md` — Ranked/Ranked Team, Startomic, booking, brand kota, panel admin/venue, sosial.
 - `.agents/rules/rilis-play-ci.md` — Play Console, signing, CI, iklan & Advertising ID, premium.
 - `.agents/rules/firestore.md` — cara mengubah aturan & data Firestore dengan aman.
