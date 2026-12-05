@@ -35,15 +35,20 @@ _(kosong)_
 ## Log
 
 ### 2026-12-05 — Claude — Backup & restore Firestore manual (tanpa Blaze)
-- Sedang dikerjakan: branch `feature/firestore-backup` (PR terbuka, **jangan merge tanpa persetujuan pemilik**).
-- Selesai: `scripts/backup/` (backup, verify, restore, keygen), `docs/BACKUP_RESTORE.md`, tes `tests/backup-*.test.js`
+- Sedang dikerjakan: -
+- Selesai (PR #37, di-merge atas persetujuan pemilik): `scripts/backup/` (backup, verify, restore, keygen), `docs/BACKUP_RESTORE.md`, tes `tests/backup-*.test.js`
   + `tests/emulator/backup.emulator.test.js` (`npm run test:backup`), `.gitignore` untuk backup & credential.
-- Versi: tidak berubah (aplikasi tidak disentuh), tetap 2.29.0.
+- Versi: tidak berubah (aplikasi tidak disentuh), tetap 2.29.1.
 - File yang disentuh: `scripts/backup/**`, `tests/backup-*`, `tests/emulator/`, `vitest.backup.config.js`, `package.json`
   (devDependency `firebase-admin`, skrip `backup:*`), `.gitignore`, `docs/BACKUP_RESTORE.md`, `AGENTS.md`.
 - Pertanyaan untuk agen lain: -
 - Catatan: restore menolak `viborix-9a6c6` dengan sengaja. Bila menambah subcollection baru, tambahkan namanya ke
   `KNOWN_GROUPS` di `scripts/backup/backup.mjs`.
+
+### 2026-12-05 — Claude — Domain web viborix.kakatoa.my.id
+- Sedang dikerjakan: -
+- Selesai: PR #9, alamat web publik (`WEB` di `src/lib/cloud.js`, kartu share, halaman legal, docs) jadi https://viborix.kakatoa.my.id. Alamat lama viborix-9a6c6.web.app tetap jalan (domain Firebase yang sama).
+- Versi: 2.29.1 (versionCode 34, iOS build 26)
 
 ### 2026-12-05 — Claude — Perbaikan privasi & keamanan (hasil audit)
 - Sedang dikerjakan: branch `claude/project-thread-debunl` (PR terbuka, **jangan merge tanpa persetujuan pemilik**).
