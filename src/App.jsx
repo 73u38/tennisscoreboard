@@ -85,7 +85,7 @@ export function Nav() {
   // keeps the plan of the account up to date (ads, badges) while the app is open
   const { plan } = usePlan()
   const premium = usePremiumVisible()
-  const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/team', '🛡️', MODE_NAME], ['/padel', '🔁', 'Casual'],
+  const items = [['/', '🏠', 'Home'], ['/control', '🎾', 'Match control'], ['/ranked', '⚔️', 'Ranked'], ['/team', brand?.logo ? <img className="menu-icon" src={brand.logo} alt="" /> : '🛡️', MODE_NAME], ['/padel', '🔁', 'Casual'],
     ...(partner ? [['/partner', '🏟️', 'Venue panel']] : []),
     ...(admin ? [['/admin', '🛠️', 'Admin']] : []),
     ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/me', '⭐', 'My level'], ['/players', '📈', 'Ratings'],

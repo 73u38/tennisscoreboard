@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-05 — Claude — Logo brand kota di Home, menu & halaman mode tim
+- Sedang dikerjakan: branch claude/project-thread-36qc5w
+- Selesai: logo brand (brand.logo) kini juga dipakai di tile Home mode tim, ikon menu ponsel, dan judul halaman #/team (dulu hanya top bar; tempat lain masih emoji 🛡️).
+- Versi: 2.29.2 (versionCode 35, iOS build 27)
+- File yang disentuh: src/pages/Home.jsx, src/App.jsx, src/pages/RankedTeam.jsx, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: PR #37 (backup) masih memakai 2.29.0; bila di-merge setelah ini harus naik ke 2.29.3+.
+
 ### 2026-12-05 — Claude — Domain web viborix.kakatoa.my.id
 - Sedang dikerjakan: -
 - Selesai: PR #9, alamat web publik (`WEB` di `src/lib/cloud.js`, kartu share, halaman legal, docs) jadi https://viborix.kakatoa.my.id. Alamat lama viborix-9a6c6.web.app tetap jalan (domain Firebase yang sama).

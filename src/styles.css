@@ -43,6 +43,8 @@ details.panel summary { cursor: pointer; font-weight: 600; }
 /* home */
 .hero { padding: 30px 6px 18px; } .hero h1 { font-size: 32px; } .hero p { max-width: 720px; color: var(--muted); font-size: 16px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.tile h2 .tile-logo { height: 1.4em; width: auto; max-width: 3em; object-fit: contain; vertical-align: -0.3em; }
+.page-logo { height: 1em; width: auto; max-width: 3em; object-fit: contain; vertical-align: -0.12em; margin-right: 8px; }
 .tile { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px; text-decoration: none; color: var(--ink); }
 .tile:hover { border-color: var(--accent); box-shadow: 0 6px 20px rgba(19, 45, 70, .08); }
 .tile p { color: var(--muted); margin-bottom: 0; }
@@ -475,6 +477,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .menu-grid a { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line);
   color: var(--ink); text-decoration: none; font-weight: 600; font-size: 13px; text-align: center; overflow-wrap: anywhere; animation: rise .32s var(--ease) backwards; }
 .menu-grid a span { font-size: 26px; line-height: 1; }
+.menu-grid a .menu-icon { width: 30px; height: 26px; object-fit: contain; display: block; }
 .menu-grid a.active { background: var(--navy); border-color: var(--navy); color: #fff; }
 @media (max-width: 700px) {
   .nav { flex-wrap: nowrap; justify-content: space-between; }
