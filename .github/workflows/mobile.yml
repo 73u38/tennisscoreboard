@@ -18,6 +18,10 @@ on:
         description: 'Also build iOS and run the launch checks on an Android emulator and an iPhone simulator'
         type: boolean
         default: false
+      closed_test:
+        description: 'Only on main: put the versionCode of this commit (already on internal testing) on Closed testing (alpha)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -113,6 +117,19 @@ jobs:
           fi
           echo "::error::Google Play refused versionCode $now (was ${before:-unknown}). See the error of the upload step above; testers will not get this build."
           exit 1
+      # Every build that reached internal testing also goes to Closed testing (track "alpha"), as the same versionCode.
+      # Managed publishing is on, so Play shows it under Publishing overview until it is published there.
+      # Run the workflow by hand on main with "closed_test" ticked to put the current versionCode on alpha again.
+      - name: Put the build on Google Play closed testing
+        if: >-
+          env.HAS_PLAY == 'true' && github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'push' && steps.play.outcome == 'success') || (github.event_name == 'workflow_dispatch' && inputs.closed_test))
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          code=$(grep -m1 -oE 'versionCode [0-9]+' android/app/build.gradle | grep -oE '[0-9]+')
+          name=$(grep -m1 -oE 'versionName "[^"]+"' android/app/build.gradle | cut -d'"' -f2)
+          node .github/play-promote.mjs com.kakatoanetwork.viborix alpha "$code" "$name ($code)"
       # Launch check on an emulator: about 11 minutes and it often fails to boot on hosted runners, so manual runs only.
       - name: Enable KVM for the emulator
         if: inputs.smoke
