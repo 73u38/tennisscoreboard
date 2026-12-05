@@ -10,12 +10,17 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --project demo-viborix --only firestore \"vitest run --config vitest.rules.config.js\"",
+    "test:backup": "firebase emulators:exec --project demo-viborix --only firestore,auth \"vitest run --config vitest.backup.config.js\"",
     "emulators": "firebase emulators:start --project demo-viborix",
     "demo": "firebase emulators:exec --project demo-viborix --only auth,firestore \"node scripts/demo-seed.mjs && vite --mode demo --open\"",
     "demo:confirm": "node scripts/demo-confirm.mjs",
     "sync": "vite build && cap sync",
     "android": "npm run sync && cap open android",
-    "ios": "npm run sync && cap open ios"
+    "ios": "npm run sync && cap open ios",
+    "backup": "node scripts/backup/backup.mjs",
+    "backup:verify": "node scripts/backup/verify.mjs",
+    "backup:restore": "node scripts/backup/restore.mjs",
+    "backup:keygen": "node scripts/backup/keygen.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.5.1",
@@ -38,6 +43,7 @@
     "@capacitor/ios": "^8.6.3",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "firebase-admin": "^14.5.1",
     "firebase-tools": "^15.37.0",
     "vite": "^5.4.11",
     "vitest": "^2.1.8"
