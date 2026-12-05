@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.29.1', date: '2026-12-05', title: 'New web address', changes: [
+    ['better', 'Viborix on the web now lives at viborix.kakatoa.my.id; shared links, the share card and the legal pages use it (the old address keeps working)'],
+  ] },
   { version: '2.29.0', date: '2026-12-05', title: 'Privacy and safety', changes: [
     ['fixed', 'A private profile now really keeps your city and text to yourself: they are stored only in your own copy, other players cannot read them'],
     ['better', 'Teams: nobody is added without saying yes. The captain invites, the player joins or declines under Team invitations'],

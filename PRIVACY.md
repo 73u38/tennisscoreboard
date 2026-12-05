@@ -3,7 +3,7 @@
 Developer: Kakatoa Network (Viborix Team). Contact: viborix@kakatoa.my.id. Last updated: 5 December 2026.
 [Bahasa Indonesia](#id)
 
-This policy explains what data the Viborix app (Android, iOS) and the website https://viborix-9a6c6.web.app ("Viborix")
+This policy explains what data the Viborix app (Android, iOS) and the website https://viborix.kakatoa.my.id ("Viborix")
 collect, why, and what you can do about it. Viborix is meant for people of 13 years and older.
 
 ## 1. Without an account
@@ -69,7 +69,7 @@ ratings stay correct. Organisers' tournaments may still show the name you were e
 under its own retention rules.
 
 ## 6. Your choices and rights
-- **Delete your account** in the app (Account → Delete account) or as described at https://viborix-9a6c6.web.app/delete-account.
+- **Delete your account** in the app (Account → Delete account) or as described at https://viborix.kakatoa.my.id/delete-account.
   This removes your e-mail, login, player name, profile photo, city, text, profile and block list, and takes you out of your
   teams (a team you captain is closed). Court bookings you made as captain stay for the venue's records, and reports you sent
   stay with the administrators.
@@ -90,7 +90,7 @@ Kakatoa Network (Viborix Team) · viborix@kakatoa.my.id
 Pengembang: Kakatoa Network (Tim Viborix). Kontak: viborix@kakatoa.my.id. Terakhir diperbarui: 5 Desember 2026.
 [English](#en)
 
-Kebijakan ini menjelaskan data apa yang dikumpulkan aplikasi Viborix (Android, iOS) dan situs https://viborix-9a6c6.web.app
+Kebijakan ini menjelaskan data apa yang dikumpulkan aplikasi Viborix (Android, iOS) dan situs https://viborix.kakatoa.my.id
 ("Viborix"), untuk apa, dan apa yang dapat Anda lakukan. Viborix ditujukan untuk pengguna berusia 13 tahun ke atas. Bila ada
 perbedaan antara versi bahasa Inggris dan versi bahasa Indonesia, versi bahasa Indonesia yang berlaku.
 
@@ -160,7 +160,7 @@ tetap benar. Turnamen milik penyelenggara lain mungkin masih menampilkan nama ya
 iklan menurut aturan penyimpanannya sendiri.
 
 ## 6. Pilihan dan hak Anda
-- **Hapus akun** di aplikasi (Account → Delete account) atau seperti dijelaskan di https://viborix-9a6c6.web.app/delete-account.
+- **Hapus akun** di aplikasi (Account → Delete account) atau seperti dijelaskan di https://viborix.kakatoa.my.id/delete-account.
   Ini menghapus e-mail, login, nama pemain, foto profil, kota, teks, profil, dan daftar blokir Anda, serta mengeluarkan Anda dari
   tim (tim yang Anda kapteni ditutup). Pemesanan lapangan yang Anda buat sebagai kapten tetap disimpan untuk catatan venue, dan
   laporan yang Anda kirim tetap ada pada administrator.

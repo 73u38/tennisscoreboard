@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-05: versi **2.29.0** (versionCode 33, iOS build 25; PR terbuka, lihat HANDOFF).
+Status per 2026-12-05: versi **2.29.1** (versionCode 34, iOS build 26; PR terbuka, lihat HANDOFF).
 
 ## Proyek dalam satu paragraf
 
@@ -95,7 +95,7 @@ Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
 - `mobile.yml`: tes + build. Di `main`: AAB bertanda tangan → **Play Internal testing** + **Closed testing (track
   `alpha`)** bila versionCode naik. Run menjadi **merah** bila Play menolak versi baru. Perubahan yang hanya `*.md`/`docs/`
   tidak menjalankan workflow ini. iOS + uji emulator hanya manual (`workflow_dispatch`, centang `smoke`).
-- `firebase-hosting.yml`: deploy web ke https://viborix-9a6c6.web.app (juga `/privacy`, `/delete-account`, `/terms`).
+- `firebase-hosting.yml`: deploy web ke https://viborix.kakatoa.my.id (juga `/privacy`, `/delete-account`, `/terms`).
 - `firestore-rules.yml`: tes lalu **publish `firestore.rules` otomatis** (tidak perlu lagi tempel manual di console —
   bagian itu di PANDUAN sudah usang).
 - Produksi Play **tetap manual** oleh pemilik (managed publishing; service account tidak punya izin produksi).

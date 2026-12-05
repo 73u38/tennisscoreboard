@@ -34,6 +34,11 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-05 — Claude — Domain web viborix.kakatoa.my.id
+- Sedang dikerjakan: -
+- Selesai: PR #9, alamat web publik (`WEB` di `src/lib/cloud.js`, kartu share, halaman legal, docs) jadi https://viborix.kakatoa.my.id. Alamat lama viborix-9a6c6.web.app tetap jalan (domain Firebase yang sama).
+- Versi: 2.29.1 (versionCode 34, iOS build 26)
+
 ### 2026-12-05 — Claude — Perbaikan privasi & keamanan (hasil audit)
 - Sedang dikerjakan: branch `claude/project-thread-debunl` (PR terbuka, **jangan merge tanpa persetujuan pemilik**).
 - Selesai: profil privat (kota/bio keluar dari `users/{uid}`), block dua arah di tantangan, undangan roster (tanpa
