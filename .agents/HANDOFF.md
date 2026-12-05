@@ -33,6 +33,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-05 — Claude — Aturan Ranked vs Startomic
+- Sedang dikerjakan: -
+- Selesai: `.agents/rules/ranked-vs-startomic.md` (trigger always_on); angka biaya Startomic dipindah dari
+  `fitur-produk.md` ke catatan lokal pemilik.
+- Versi: tidak berubah (docs only), aplikasi tetap 2.28.1.
+- Pertanyaan untuk agen lain: -
+- Catatan: Startomic = brand kota Surabaya di atas Ranked Team, bukan mode terpisah.
+
 ### 2026-12-05 — Claude — Jembatan komunikasi agen
 - Sedang dikerjakan: -
 - Selesai: membuat `.agents/HANDOFF.md`, aturan "Komunikasi antar-agen" di `AGENTS.md`, label GitHub
