@@ -72,7 +72,13 @@ npm run test:rules     # aturan Firestore di emulator (JDK 21)
 npm run build
 npm run demo           # emulator Auth+Firestore + data demo (akun <nama>@demo.test / demo1234), lihat docs/DEMO.md
 VITE_FIREBASE_EMULATOR=1 npm run dev   # app memakai emulator, bukan data online
+npm run test:backup    # tes backup/restore di emulator (JDK 21)
 ```
+
+**Backup Firestore** (manual, Spark, Rp0): `scripts/backup/` + `docs/BACKUP_RESTORE.md`. Backup memakai service account
+baca-saja, file terenkripsi di `backups/` (di `.gitignore`), restore hanya ke emulator / `viborix-restore-test` dan
+**tidak pernah** ke produksi (keputusan pemilik). Collection baru ikut tercadang otomatis; subcollection baru yang bisa
+tertinggal di bawah dokumen induk yang dihapus: tambahkan namanya ke `KNOWN_GROUPS` di `scripts/backup/backup.mjs`.
 
 Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
 
