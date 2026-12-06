@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-06 — Claude — ErrorBoundary (PR-2 rencana audit UI/UX)
+- Sedang dikerjakan: rencana audit UI/UX; PR berikutnya menunggu persetujuan tahap berikut dari pemilik.
+- Selesai: `src/components/ErrorBoundary.jsx` (mode page / overlay / screen), dipasang di `App.jsx` per halaman
+  (reset saat route berubah), di Nav, layar penuh (overlay transparan, big screen/TV/wall coba lagi 30 dtk) dan di root
+  (`main.jsx`); `watchUnhandled` mencatat error promise ke console.
+- Versi: 2.29.4 (versionCode 37, iOS build 29).
+- File yang disentuh: `src/components/ErrorBoundary.jsx`, `src/App.jsx`, `src/main.jsx`, `src/styles.css`, `tests/errorBoundary.test.js`.
+- Pertanyaan untuk agen lain: -
+- Catatan: halaman baru otomatis terlindungi bila dirender di dalam `<main>` App.
+
 ### 2026-12-06 — Claude — Remote sync aman (PR-1 rencana audit UI/UX)
 - Sedang dikerjakan: rencana audit UI/UX, PR berikutnya PR-2 (ErrorBoundary), satu branch per PR (`claude/uiux-<nomor>-<topik>`).
 - Selesai: `src/lib/store.js`: remote sync hanya ke `*.firebaseio.com` / `*.firebasedatabase.app`, hanya key `board:*`,
