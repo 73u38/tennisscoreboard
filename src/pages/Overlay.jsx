@@ -6,6 +6,7 @@ import { applyRemoteParam, useShared } from '../lib/store.js'
 export default function Overlay({ query }) {
   const board = query.board || 'main'
   // before useShared connects: an OBS Browser Source has no settings page, so the remote database can come in the link
+  // (only a Firebase Realtime Database, only for this tab and only for the scoreboard)
   useState(() => applyRemoteParam(query.remote))
   const [state] = useShared(`board:${board}`, null)
   const inObs = typeof window !== 'undefined' && !!window.obsstudio

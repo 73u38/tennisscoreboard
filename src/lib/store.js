@@ -30,27 +30,58 @@ export function removeLocal(key) {
   mirror(key, null)
 }
 
-/** A remote database URL given in a link (?remote=…): only https, without a trailing slash; '' when not usable. */
+// Only Firebase Realtime Database addresses are accepted, and only the scoreboards (board:…) are synced through them:
+// players, matches, tournaments and settings never leave the device this way.
+const REMOTE_HOSTS = ['.firebaseio.com', '.firebasedatabase.app']
+const SESSION_REMOTE = 'tsb:remote.session'
+
+/** Keys that may sync through the remote database: the scoreboards of Match control and the overlay. */
+export const isRemoteKey = (key) => /^board:[^/]{1,80}$/.test(String(key))
+
+/** A Firebase Realtime Database URL (https, *.firebaseio.com or *.firebasedatabase.app, no path, query or hash) without a
+ *  trailing slash; '' when not usable. */
 export function cleanRemoteUrl(value) {
   try {
     const u = new URL(String(value || '').trim())
-    return u.protocol === 'https:' && !u.search && !u.hash ? u.href.replace(/\/+$/, '') : ''
+    const host = u.hostname.toLowerCase()
+    const firebase = REMOTE_HOSTS.some((h) => host.endsWith(h) && host.length > h.length)
+    const plain = u.protocol === 'https:' && !u.search && !u.hash && !u.username && !u.password && !u.port && u.pathname === '/'
+    return firebase && plain ? `https://${host}` : ''
   } catch { return '' }
 }
 
-/** Save a remote database URL from a link, so a page that cannot show the settings (OBS Browser Source) still syncs. */
+/** A remote database URL from an overlay link (?remote=…): used by this browser tab only (an OBS Browser Source opens the
+ *  link again every time), never saved in the settings of the device. */
 export function applyRemoteParam(value) {
   const url = cleanRemoteUrl(value)
-  if (url && url !== remoteUrl()) writeLocal('settings', { ...readLocal('settings', {}), remoteUrl: url })
+  try { if (url) sessionStorage.setItem(SESSION_REMOTE, url) } catch { /* no session storage */ }
 }
 
+/** The remote database of this tab ('' = none): from the overlay link, else from Match control → Remote sync. A saved
+ *  address that is not a Firebase database (for example one saved by an older version from a link) is ignored. */
 export function remoteUrl() {
-  return (readLocal('settings', {}).remoteUrl || '').replace(/\/+$/, '')
+  let session = ''
+  try { session = sessionStorage.getItem(SESSION_REMOTE) || '' } catch { /* no session storage */ }
+  return cleanRemoteUrl(session) || cleanRemoteUrl(readLocal('settings', {}).remoteUrl)
 }
+
+/** Save (or with '' remove) the remote database of this device; returns the saved address ('' when not a Firebase URL). */
+export function saveRemoteUrl(value) {
+  const url = cleanRemoteUrl(value)
+  const rest = { ...(readLocal('settings', {}) || {}) }
+  delete rest.remoteUrl
+  writeLocal('settings', url ? { ...rest, remoteUrl: url } : rest)
+  try { sessionStorage.removeItem(SESSION_REMOTE) } catch { /* no session storage */ }
+  return url
+}
+
+/** A scoreboard from the remote database: a plain object (or null = empty board); anything else is ignored. */
+export const validRemoteValue = (v) => v === null || (typeof v === 'object' && !Array.isArray(v)
+  && (v.match === undefined || v.match === null || (typeof v.match === 'object' && !Array.isArray(v.match))))
 
 async function writeRemote(key, value) {
   const base = remoteUrl()
-  if (!base) return
+  if (!base || !isRemoteKey(key)) return
   try {
     await fetch(`${base}/tsb/${encodeURIComponent(key)}.json`, { method: 'PUT', body: JSON.stringify(value) })
   } catch { /* offline: local copy still works */ }
@@ -68,13 +99,13 @@ export function useShared(key, initial) {
     window.addEventListener('tsb:write', onWrite)
     window.addEventListener('storage', onStorage)
     let es = null
-    const base = remoteUrl()
+    const base = isRemoteKey(key) ? remoteUrl() : ''
     if (base && typeof EventSource !== 'undefined') {
       es = new EventSource(`${base}/tsb/${encodeURIComponent(key)}.json`)
       const apply = (ev) => {
         try {
           const msg = JSON.parse(ev.data)
-          if (msg && msg.path === '/' && msg.data) {
+          if (msg && msg.path === '/' && msg.data && validRemoteValue(msg.data)) {
             localStorage.setItem(PREFIX + key, JSON.stringify(msg.data))
             mirror(key, JSON.stringify(msg.data))
             setValue(msg.data)

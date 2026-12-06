@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-06 — Claude — Remote sync aman (PR-1 rencana audit UI/UX)
+- Sedang dikerjakan: rencana audit UI/UX, PR berikutnya PR-2 (ErrorBoundary), satu branch per PR (`claude/uiux-<nomor>-<topik>`).
+- Selesai: `src/lib/store.js`: remote sync hanya ke `*.firebaseio.com` / `*.firebasedatabase.app`, hanya key `board:*`,
+  `?remote=` dari tautan overlay hanya untuk tab itu (sessionStorage), alamat tersimpan yang bukan Firebase diabaikan;
+  Match control menampilkan database yang tersambung + tombol Disconnect.
+- Versi: 2.29.3 (versionCode 36, iOS build 28).
+- File yang disentuh: `src/lib/store.js`, `src/pages/Control.jsx`, `src/pages/Overlay.jsx`, `tests/store.test.js`.
+- Pertanyaan untuk agen lain: -
+- Catatan: jangan sinkronkan key selain `board:*` lewat remote database (data pemain/pertandingan/turnamen).
+
 ### 2026-12-05 — Claude — Logo brand kota di Home, menu & halaman mode tim
 - Sedang dikerjakan: branch claude/project-thread-36qc5w
 - Selesai: logo brand (brand.logo) kini juga dipakai di tile Home mode tim, ikon menu ponsel, dan judul halaman #/team (dulu hanya top bar; tempat lain masih emoji 🛡️).

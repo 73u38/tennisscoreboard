@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.29.3', date: '2026-12-06', title: 'Safer remote sync', changes: [
+    ['fixed', 'Remote sync of Match control and the OBS overlay accepts only a Firebase Realtime Database address and only sends the score; players, matches and tournaments never go there'],
+    ['fixed', 'A database address in an overlay link now only counts for that overlay and is no longer saved on the device'],
+    ['better', 'Match control → Remote sync shows the connected database and has a Disconnect button'],
+  ] },
   { version: '2.29.2', date: '2026-12-05', title: 'City brand logo everywhere', changes: [
     ['fixed', 'The logo of your city brand now also shows on its Home tile, in the menu and on the team mode page (it was only in the top bar)'],
   ] },

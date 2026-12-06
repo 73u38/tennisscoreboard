@@ -8,17 +8,18 @@ import RulesForm from '../components/RulesForm.jsx'
 import ScoreBug, { THEMES } from '../components/ScoreBug.jsx'
 import { PRESETS, decisivePoint, newMatch, point, setsWon } from '../lib/scoring.js'
 import { isNative, tap, useKeepAwake } from '../lib/native.js'
-import { readLocal, useShared, writeLocal } from '../lib/store.js'
+import { remoteUrl, saveRemoteUrl, useShared } from '../lib/store.js'
 
 export default function Control({ query }) {
   const board = query.board || 'main'
   const [state, setState] = useShared(`board:${board}`, null)
   const [setup, setSetup] = useState(() => ({ names: ['Player 1', 'Player 2'], ...PRESETS.tennis, superTo: 10 }))
-  const [remote, setRemote] = useState(() => readLocal('settings', {}).remoteUrl || '')
+  const savedRemote = remoteUrl()
+  const [remote, setRemote] = useState(savedRemote)
+  const [remoteErr, setRemoteErr] = useState('')
   const [copied, setCopied] = useState(false)
   const match = state?.match
   useKeepAwake()
-  const savedRemote = readLocal('settings', {}).remoteUrl || ''
   const overlayUrl = `${window.location.origin}${window.location.pathname}#/overlay?board=${encodeURIComponent(board)}`
     + (savedRemote ? `&remote=${encodeURIComponent(savedRemote)}` : '')
 
@@ -136,12 +137,19 @@ export default function Control({ query }) {
       <details className="panel">
         <summary>Remote sync (optional)</summary>
         <p className="muted">Paste a Firebase Realtime Database URL (e.g. <code>https://your-project-default-rtdb.firebaseio.com</code>).
-          Control and overlay then sync through it, on any device. Use database rules that limit writes — anyone with the URL can
-          otherwise change the score.</p>
+          The score of Match control and the overlay then sync through it, on any device; nothing else is sent there. Use database
+          rules that limit writes — anyone with the URL can otherwise change the score.</p>
+        {savedRemote && <p className="muted">Connected to <b>{savedRemote}</b></p>}
         <div className="row">
-          <input value={remote} onChange={(e) => setRemote(e.target.value)} placeholder="https://…firebaseio.com" />
-          <button onClick={() => { writeLocal('settings', { ...readLocal('settings', {}), remoteUrl: remote.trim() }); window.location.reload() }}>Save & reload</button>
+          <input value={remote} onChange={(e) => { setRemote(e.target.value); setRemoteErr('') }} placeholder="https://…firebaseio.com" />
+          <button onClick={() => {
+            if (remote.trim() && !saveRemoteUrl(remote)) { setRemoteErr('Only a Firebase Realtime Database address (…firebaseio.com or …firebasedatabase.app) can be used'); return }
+            if (!remote.trim()) saveRemoteUrl('')
+            window.location.reload()
+          }}>Save & reload</button>
+          {savedRemote && <button onClick={() => { saveRemoteUrl(''); window.location.reload() }}>Disconnect</button>}
         </div>
+        {remoteErr && <div className="error">{remoteErr}</div>}
       </details>
     </div>
   )
