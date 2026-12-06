@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Home from './pages/Home.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Changelog from './pages/Changelog.jsx'
 import UpdateSplash from './components/UpdateSplash.jsx'
 import Account from './pages/Account.jsx'
@@ -162,30 +163,32 @@ export default function App() {
   const fullScreen = path === '/overlay' || /^\/padel\/[^/]+\/display$/.test(path) || /^\/tv(\/|$)/.test(path)
   const welcome = path === '/welcome' || (isNative && path === '/' && !(account.user && account.profile) && !skip)
   useBanner(fullScreen || welcome ? '/welcome' : path)
-  if (path === '/overlay') return <Overlay query={query} />
+  // a page that fails to draw shows a message (or stays transparent / retries on screens) instead of a blank app
+  if (path === '/overlay') return <ErrorBoundary mode="overlay" resetKey={path}><Overlay query={query} /></ErrorBoundary>
   const m = path.match(/^\/padel\/([^/]+)(\/display)?$/)
-  if (m && m[2]) return <Display id={m[1]} code={query.remote} />
-  if (path === '/tv') return <TvCode />
+  if (m && m[2]) return <ErrorBoundary mode="screen" resetKey={path}><Display id={m[1]} code={query.remote} /></ErrorBoundary>
+  if (path === '/tv') return <ErrorBoundary mode="screen" resetKey={path}><TvCode /></ErrorBoundary>
   const wall = path.match(/^\/wall\/([a-f0-9]{16,})$/)
-  if (wall) return <Wall key={wall[1]} id={wall[1]} />
+  if (wall) return <ErrorBoundary mode="screen" resetKey={path}><Wall key={wall[1]} id={wall[1]} /></ErrorBoundary>
   const tv = path.match(/^\/tv\/([A-Z0-9]{6})$/)
-  if (tv) return <Tv key={tv[1]} code={tv[1]} />
+  if (tv) return <ErrorBoundary mode="screen" resetKey={path}><Tv key={tv[1]} code={tv[1]} /></ErrorBoundary>
   const v = path.match(/^\/view\/([A-Za-z0-9]+)(?:\/(\d+)\/(\d+))?$/)
   const lv = path.match(/^\/live\/([A-Za-z0-9]+)$/)
   const pl = path.match(/^\/players\/([^/]+)$/)
   const og = path.match(/^\/organise\/([A-Za-z0-9]+)\/([a-f0-9]{32})$/)
-  if (path === '/welcome') return <Welcome />
+  if (path === '/welcome') return <ErrorBoundary resetKey={path}><Welcome /></ErrorBoundary>
   if (isNative && path === '/' && !(account.user && account.profile) && !skip) {
     // a saved login is still being checked: keep the screen empty (the logo screen covers it)
     if (!account.ready && readLocal('account')) return null
-    return <><UpdateSplash /><Welcome /></>
+    return <><UpdateSplash /><ErrorBoundary resetKey={path}><Welcome /></ErrorBoundary></>
   }
   return (
     <>
       <UpdateSplash />
-      <Nav />
+      <ErrorBoundary resetKey={path}><Nav /></ErrorBoundary>
       {account.banned && <div className="hint warn banned">⛔ This account is banned by Viborix: {account.banned}. Questions: viborix@kakatoa.my.id</div>}
       <main className="page" key={path}>
+        <ErrorBoundary resetKey={path}>
         {path === '/control' ? <Control query={query} />
           : path === '/confirm' ? <Confirm /> : path === '/live' ? <Live />
           : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
@@ -195,6 +198,7 @@ export default function App() {
           : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : path === '/team' ? <RankedTeam /> : path === '/partner' ? <Partner query={query} /> : path === '/admin' ? <Admin query={query} /> : path === '/metrics' ? <Metrics /> : path === '/cup' ? <Cups />
             : m ? (readLocal(`tournament:${m[1]}`)?.kind === 'cup' ? <Cup key={m[1]} id={m[1]} /> : <Tournament key={m[1]} id={m[1]} />)
               : <Home />}
+        </ErrorBoundary>
       </main>
     </>
   )

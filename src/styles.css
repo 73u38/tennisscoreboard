@@ -704,3 +704,9 @@ td.warn { color: var(--orange); font-weight: 700; }
 .brand-formats tr.off td { opacity: .5; }
 .brand-formats input:not([type=checkbox]), .brand-formats select { min-width: 120px; }
 .brand-formats { display: block; overflow-x: auto; }
+
+/* 2.29.4: a page that failed to draw */
+.error-page { max-width: 520px; margin: 24px auto; }
+.error-page h2 { margin-bottom: 6px; }
+.error-screen { display: grid; place-items: center; background: #081421; }
+.error-screen .dx-empty { color: #9fb1c4; font-size: clamp(16px, 3vh, 32px); }
