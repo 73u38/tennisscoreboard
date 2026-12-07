@@ -776,3 +776,8 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
   animation: rise .25s var(--ease) both; max-width: 100%; }
 .toast.ok { background: var(--teal); } .toast.error { background: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+/* 2.31.0: website without an account */
+.guest-gate > .panel { margin-bottom: 18px; }
+.guest-gate > .panel p { max-width: 640px; }
+.guest-gate .row { flex-wrap: wrap; gap: 10px; }

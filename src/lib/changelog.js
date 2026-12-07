@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.31.0', date: '2026-12-07', title: 'Website: log in to play', changes: [
+    ['new', 'On the website, visitors without an account can watch live tournaments and log in or create an account; Match control, Ranked, Ranked Team, Casual, Tournament, My level and Ratings ask them to log in first'],
+    ['better', 'A locked page explains why and has Log in and Create account buttons; the Android and iOS app are not changed'],
+  ] },
   { version: '2.30.0', date: '2026-12-07', title: 'Faster start', changes: [
     ['better', 'Viborix opens faster: pages most players rarely use (Admin, Venue panel, Ranked Team, TV, Live, About, What\'s new) load only when you open them'],
     ['better', 'The Viborix logo is a smaller file, and ratings are worked out once instead of on every tap'],
