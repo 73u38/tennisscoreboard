@@ -190,7 +190,9 @@ service cloud.firestore {
     // members, declines, or leaves later. The captain can remove members and invitations. The starting team rating is fixed
     // when the team is created.
     function validTeam(d) {
-      return d.keys().hasOnly(['owner', 'name', 'members', 'invites', 'start', 'deleted', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['owner', 'name', 'members', 'invites', 'start', 'n', 'deleted', 'createdAt', 'updatedAt'])
+        // n: the one format (players a side) the team plays; 0 / missing only for teams from before 2.36.0
+        && d.get('n', 0) is int && (d.get('n', 0) == 0 || d.get('n', 0) >= 2 && d.get('n', 0) <= 10)
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 30
         && d.members is list && d.members.size() >= 1 && d.members.size() <= 10 && d.members.toSet().size() == d.members.size()
         && d.get('invites', []) is list && d.get('invites', []).size() <= 10 && d.get('invites', []).toSet().size() == d.get('invites', []).size()
@@ -202,10 +204,13 @@ service cloud.firestore {
     match /teams/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validTeam(request.resource.data)
-        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.members == [request.auth.uid] && request.resource.data.get('n', 0) >= 2
         && request.resource.data.deleted == false && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && validTeam(request.resource.data)
                 && request.resource.data.owner == resource.data.owner && request.resource.data.start == resource.data.start
+        // the format is fixed; a team from before 2.36.0 gets it once from its captain
+        && (request.resource.data.get('n', 0) == resource.data.get('n', 0)
+          || resource.data.get('n', 0) == 0 && request.resource.data.get('n', 0) >= 2 && resource.data.owner == request.auth.uid)
         && request.resource.data.createdAt == resource.data.createdAt
         && (resource.data.owner == request.auth.uid
             // the captain never adds a member himself
@@ -231,6 +236,8 @@ service cloud.firestore {
     // the lineups and hosts the team match.
     function teamDoc(tid) { return get(path('teams', tid)).data; }
     function captainOf(tid) { return signedIn() && tid != '' && teamDoc(tid).owner == request.auth.uid && teamDoc(tid).deleted == false; }
+    // a team plays only its own format (teams from before 2.36.0 without one: any)
+    function playsFormat(tid, n) { return teamDoc(tid).get('n', 0) in [0, n]; }
     function validChallenge(d) {
       return d.keys().hasOnly(['a', 'b', 'names', 'n', 'booking', 'venue', 'date', 'time', 'status', 'locks', 'host', 'match', 'invite', 'createdAt', 'updatedAt'])
         && d.locks is list && d.locks.size() == 2 && d.locks[0] is bool && d.locks[1] is bool
@@ -262,15 +269,16 @@ service cloud.firestore {
         && bookingOf(request.resource.data).status in ['pending', 'confirmed']
         && sizeOf(bookingOf(request.resource.data).format) == request.resource.data.n
         && bookingOf(request.resource.data).date == request.resource.data.date
+        && playsFormat(request.resource.data.a, request.resource.data.n)
         && (request.resource.data.status == 'open' && request.resource.data.b == ''
           || request.resource.data.status == 'sent' && request.resource.data.b != request.resource.data.a
-            && teamDoc(request.resource.data.b).deleted == false
+            && teamDoc(request.resource.data.b).deleted == false && playsFormat(request.resource.data.b, request.resource.data.n)
             && request.resource.data.names[1] == teamDoc(request.resource.data.b).name
             && apart(request.auth.uid, teamDoc(request.resource.data.b).owner));
       allow update: if validChallenge(request.resource.data) && (
         // somebody takes an open slot with his own team
         resource.data.status == 'open' && request.resource.data.status == 'accepted'
-          && request.resource.data.b != resource.data.a && captainOf(request.resource.data.b)
+          && request.resource.data.b != resource.data.a && captainOf(request.resource.data.b) && playsFormat(request.resource.data.b, resource.data.n)
           && request.resource.data.names[0] == resource.data.names[0]
           && request.resource.data.names[1] == teamDoc(request.resource.data.b).name
           && apart(request.auth.uid, teamDoc(resource.data.a).owner)
@@ -483,6 +491,7 @@ service cloud.firestore {
         && request.resource.data.reason == '' && request.resource.data.decidedBy == '' && request.resource.data.createdAt == request.time
         && get(path('teams', request.resource.data.team)).data.owner == request.auth.uid
         && get(path('teams', request.resource.data.team)).data.deleted == false
+        && get(path('teams', request.resource.data.team)).data.get('n', 0) in [0, sizeOf(request.resource.data.format)]
         && fitsVenue(request.resource.data, get(path('venues', request.resource.data.venue)).data)
         && cityAllows(request.resource.data.venue, get(path('venues', request.resource.data.venue)).data)
         && request.resource.data.start > request.time && request.resource.data.expiresAt <= request.resource.data.start

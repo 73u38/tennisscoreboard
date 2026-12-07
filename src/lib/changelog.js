@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.36.0', date: '2026-12-07', title: 'One format per team', changes: [
+    ['new', 'Ranked Team: every team plays one format (Duo, Trio, Quatro, Sextet), chosen when the team is created, and has one team rating'],
+    ['better', 'Your teams are grouped by format: open a format to see its teams or create a new team for it'],
+    ['better', 'Challenges, Find an opponent and court bookings only offer teams and formats that match your team; the team ranking lists each format\'s own teams'],
+    ['better', 'Teams created before this version: the captain chooses the format once under Edit team'],
+  ] },
   { version: '2.35.0', date: '2026-12-07', title: 'Startomic courts in Surabaya', changes: [
     ['better', 'Startomic (players with Surabaya as their city): Book a partner court only lists the partner courts in Surabaya, no longer courts in other cities'],
     ['better', 'Book a partner court is always on the team page: without a team of your own it lists the partner courts and explains that the captain of a team books'],

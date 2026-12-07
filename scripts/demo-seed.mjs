@@ -42,19 +42,23 @@ async function createAccounts() {
 }
 
 // ---------------------------------------------------------------- teams and courts
+// every team plays one format (n players a side); "kamu" captains one team per format
 const teams = [
-  { id: 'demo-smash', name: 'Surabaya Smash', owner: 'kamu', members: ['kamu', 'andi', 'budi', 'citra', 'dewi', 'eko', 'fajar'] },
-  { id: 'demo-kings', name: 'Kenjeran Kings', owner: 'gilang', members: ['gilang', 'hana', 'indra', 'joko', 'kiki', 'lina'] },
-  { id: 'demo-darmo', name: 'Darmo Drop', owner: 'maya', members: ['maya', 'nanda', 'oka', 'putri'] },
-  { id: 'demo-rungkut', name: 'Rungkut Rally', owner: 'rudi', members: ['rudi', 'sari', 'tono'] },
-  { id: 'demo-galaxy', name: 'Galaxy Duo', owner: 'umar', members: ['umar', 'vina'] },
+  { id: 'demo-smash', name: 'Surabaya Smash', n: 6, owner: 'kamu', members: ['kamu', 'andi', 'budi', 'citra', 'dewi', 'eko', 'fajar'] },
+  { id: 'demo-smash4', name: 'Smash Quatro', n: 4, owner: 'kamu', members: ['kamu', 'andi', 'budi', 'citra', 'dewi'] },
+  { id: 'demo-smash3', name: 'Smash Trio', n: 3, owner: 'kamu', members: ['kamu', 'dewi', 'eko', 'fajar'] },
+  { id: 'demo-smash2', name: 'Smash Duo', n: 2, owner: 'kamu', members: ['kamu', 'fajar'] },
+  { id: 'demo-kings', name: 'Kenjeran Kings', n: 6, owner: 'gilang', members: ['gilang', 'hana', 'indra', 'joko', 'kiki', 'lina'] },
+  { id: 'demo-darmo', name: 'Darmo Drop', n: 4, owner: 'maya', members: ['maya', 'nanda', 'oka', 'putri'] },
+  { id: 'demo-rungkut', name: 'Rungkut Rally', n: 3, owner: 'rudi', members: ['rudi', 'sari', 'tono'] },
+  { id: 'demo-galaxy', name: 'Galaxy Duo', n: 2, owner: 'umar', members: ['umar', 'vina'] },
   // a player may be in several teams: Andi, Budi and Hana also play here
-  { id: 'demo-pakuwon', name: 'Pakuwon Padel', owner: 'wawan', members: ['wawan', 'yudi', 'zahra', 'xena', 'andi', 'budi', 'hana'] },
+  { id: 'demo-pakuwon', name: 'Pakuwon Padel', n: 6, owner: 'wawan', members: ['wawan', 'yudi', 'zahra', 'xena', 'andi', 'budi', 'hana'] },
   // bot teams: opponents for every format, from weak to strong
-  { id: 'demo-bot-tigers', name: 'Bot Tigers', owner: 'bot01', members: ['bot01', 'bot02', 'bot03', 'bot04', 'bot05', 'bot06'] },
-  { id: 'demo-bot-sharks', name: 'Bot Sharks', owner: 'bot07', members: ['bot07', 'bot08', 'bot09', 'bot10'] },
-  { id: 'demo-bot-trio', name: 'Bot Trio', owner: 'bot11', members: ['bot11', 'bot12', 'bot03'] },
-  { id: 'demo-bot-duo', name: 'Bot Duo', owner: 'bot09', members: ['bot09', 'bot06'] },
+  { id: 'demo-bot-tigers', name: 'Bot Tigers', n: 6, owner: 'bot01', members: ['bot01', 'bot02', 'bot03', 'bot04', 'bot05', 'bot06'] },
+  { id: 'demo-bot-sharks', name: 'Bot Sharks', n: 4, owner: 'bot07', members: ['bot07', 'bot08', 'bot09', 'bot10'] },
+  { id: 'demo-bot-trio', name: 'Bot Trio', n: 3, owner: 'bot11', members: ['bot11', 'bot12', 'bot03'] },
+  { id: 'demo-bot-duo', name: 'Bot Duo', n: 2, owner: 'bot09', members: ['bot09', 'bot06'] },
 ].map((t) => ({ ...t, owner: uid(t.owner), members: t.members.map(uid) }))
 const team = Object.fromEntries(teams.map((t) => [t.id, t]))
 const avg = (ids) => Math.round((ids.reduce((s, x) => s + start[x], 0) / ids.length) * 100) / 100
@@ -70,11 +74,11 @@ const venues = [
 const SCORES = [[6, 3], [4, 6], [7, 5], [6, 2], [5, 7], [7, 6], [6, 4], [3, 6], [6, 1], [6, 7], [7, 5], [2, 6]]
 const played = [
   { home: 'demo-smash', away: 'demo-kings', n: 6, venue: 'demo-sby', date: '2026-11-14', hour: 16 },
-  { home: 'demo-smash', away: 'demo-darmo', n: 4, venue: 'demo-sby', date: '2026-11-21', hour: 8 },
-  { home: 'demo-darmo', away: 'demo-rungkut', n: 3, venue: 'demo-sby', date: '2026-11-28', hour: 10 },
-  { home: 'demo-galaxy', away: 'demo-smash', n: 2, venue: 'demo-jkt', date: '2026-12-01', hour: 19 },
+  { home: 'demo-smash4', away: 'demo-darmo', n: 4, venue: 'demo-sby', date: '2026-11-21', hour: 8 },
+  { home: 'demo-bot-trio', away: 'demo-rungkut', n: 3, venue: 'demo-sby', date: '2026-11-28', hour: 10 },
+  { home: 'demo-galaxy', away: 'demo-smash2', n: 2, venue: 'demo-jkt', date: '2026-12-01', hour: 19 },
   { home: 'demo-kings', away: 'demo-pakuwon', n: 6, venue: 'demo-sby', date: '2026-12-02', hour: 18 },
-  { home: 'demo-rungkut', away: 'demo-smash', n: 3, venue: 'demo-sby', date: '2026-12-02', hour: 9 },
+  { home: 'demo-rungkut', away: 'demo-smash3', n: 3, venue: 'demo-sby', date: '2026-12-02', hour: 9 },
   { home: 'demo-bot-tigers', away: 'demo-kings', n: 6, venue: 'demo-jkt', date: '2026-11-20', hour: 18 },
   { home: 'demo-bot-sharks', away: 'demo-darmo', n: 4, venue: 'demo-sby', date: '2026-12-01', hour: 7 },
 ]
@@ -100,11 +104,11 @@ function teamMatch(g, i) {
 // ---------------------------------------------------------------- upcoming bookings (confirmed, one per format)
 const day = (plus) => new Date(Date.now() + 7 * 3600000 + plus * 86400000).toISOString().slice(0, 10)
 const bookings = [
-  { id: 'duo01-demo', format: 'duo', hours: 2, courts: [1], date: day(1), hour: 8, team: 'demo-smash', opponent: 'demo-galaxy', status: 'confirmed' },
-  { id: 'trio1-demo', format: 'trio', hours: 3, courts: [2], date: day(1), hour: 10, team: 'demo-smash', opponent: 'demo-rungkut', status: 'confirmed' },
-  { id: 'quat1-demo', format: 'quatro', hours: 2, courts: [1, 2], date: day(2), hour: 8, team: 'demo-smash', opponent: 'demo-darmo', status: 'confirmed' },
+  { id: 'duo01-demo', format: 'duo', hours: 2, courts: [1], date: day(1), hour: 8, team: 'demo-smash2', opponent: 'demo-galaxy', status: 'confirmed' },
+  { id: 'trio1-demo', format: 'trio', hours: 3, courts: [2], date: day(1), hour: 10, team: 'demo-smash3', opponent: 'demo-rungkut', status: 'confirmed' },
+  { id: 'quat1-demo', format: 'quatro', hours: 2, courts: [1, 2], date: day(2), hour: 8, team: 'demo-smash4', opponent: 'demo-darmo', status: 'confirmed' },
   { id: 'sext1-demo', format: 'sextet', hours: 2, courts: [1, 2, 3], date: day(2), hour: 16, team: 'demo-smash', opponent: 'demo-bot-tigers', status: 'confirmed' },
-  { id: 'quat2-demo', format: 'quatro', hours: 2, courts: [3, 4], date: day(1), hour: 8, team: 'demo-smash', opponent: 'demo-bot-sharks', status: 'confirmed' },
+  { id: 'quat2-demo', format: 'quatro', hours: 2, courts: [3, 4], date: day(1), hour: 8, team: 'demo-smash4', opponent: 'demo-bot-sharks', status: 'confirmed' },
   // waiting for the venue: log in as the venue admin to confirm it
   { id: 'wait1-demo', format: 'sextet', hours: 2, courts: [1, 2, 3], date: day(3), hour: 19, team: 'demo-kings', opponent: 'demo-pakuwon', status: 'pending' },
 ].map((b) => ({ ...b, venue: 'demo-sby', month: b.date.slice(0, 7), start: startAt(b.date, b.hour, 7), captain: team[b.team].owner }))
@@ -125,7 +129,7 @@ async function seed() {
     await put(`admins/${uid('kamu')}`, { demo: true })
     const created = Timestamp.fromMillis(Date.parse('2026-11-01T00:00:00Z'))
     for (const t of teams) {
-      await put(`teams/${t.id}`, { owner: t.owner, name: t.name, members: t.members, start: avg(t.members), deleted: false, createdAt: created, updatedAt: serverTimestamp() })
+      await put(`teams/${t.id}`, { owner: t.owner, name: t.name, n: t.n, members: t.members, start: avg(t.members), deleted: false, createdAt: created, updatedAt: serverTimestamp() })
     }
     for (const v of venues) {
       const { id, ...body } = v

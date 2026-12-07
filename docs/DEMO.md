@@ -21,7 +21,7 @@ npm run demo
 
 | Account | What it is |
 |---|---|
-| kamu@demo.test | You: captain of **Surabaya Smash** (7 players), Viborix admin, confirmed bookings for Duo, Trio, Quatro (2×) and Sextet |
+| kamu@demo.test | You: captain of one team per format: **Surabaya Smash** (Sextet, 7 players), **Smash Quatro**, **Smash Trio**, **Smash Duo**, Viborix admin, confirmed bookings for Duo, Trio, Quatro (2×) and Sextet |
 | lapangan@demo.test | Admin of **Demo Padel Surabaya** and **Demo Padel Jakarta**; one booking waits for confirmation |
 | gilang@demo.test | Captain of Kenjeran Kings (6) |
 | maya@demo.test | Captain of Darmo Drop (4) |

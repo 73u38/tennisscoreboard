@@ -34,6 +34,17 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — Satu tim Ranked Team = satu format
+- Sedang dikerjakan: branch `claude/project-thread-tkxeh9`
+- Selesai: field `n` di `teams` (wajib saat buat, tetap; tim lama diisi sekali oleh kapten). Tantangan/papan/booking hanya
+  format yang sama (UI + `firestore.rules` `playsFormat()`). "Tim saya" per format dalam `<details>` dengan tombol buat tim.
+  Ranking tim per format hanya memuat tim format itu. Data demo: kamu@demo.test punya satu tim per format.
+- Versi: 2.36.0 (vc 51, iOS 43); 2.35.1/vc50 dipakai PR #52, 2.33.0 PR #49.
+- File yang disentuh: firestore.rules, rules/rules.test.js, src/lib/team.js, src/lib/cloud.js, src/pages/RankedTeam.jsx,
+  src/pages/Matchmaking.jsx, scripts/demo-seed.mjs, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: tombol "+ Create another team" global diganti tombol per format (PR #52 mengubah tombol itu: konflik kecil).
+
 ### 2026-12-07 — Claude — Pasangan Startomic Quatro (4v4) sesuai aturan pemilik
 - Sedang dikerjakan: branch `claude/project-thread-4r28lq`
 - Selesai: Quatro ABCD x EFGH = R1/R3 AB-EF, CD-GH; R2/R4 AC-EH, BD-FG (keputusan pemilik). `teamMatchups(n)` di
