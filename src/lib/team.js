@@ -1,10 +1,11 @@
 // Startomic (team mode): two teams of N players (Duo 2, Trio 3, Quatro 4, Sextet 6) play two rounds of doubles sets. Pairs (1,2) (2,3) … (N,1) of each team meet the
-// pair with the same numbers of the other team; the second round repeats the first. Every player plays 4 sets.
+// pair with the same numbers of the other team (Quatro ABCD x EFGH: AB x EF, CD x GH, then AC x EH, BD x FG); the second round
+// repeats the first. Every player plays 4 sets.
 // The team with the most games wins (then the most sets, then a super tie-break to 10). A team match is a tournament of
 // kind 'team': every set is a rated match of 4 accounts, so votes, upload and ratings work as for a ranked match.
 import { newId, stamp } from './padel.js'
 import { PRESETS } from './scoring.js'
-import { TEAM_SIZES, teamCourts, teamResult, teamSets, teamWaves } from './rating.js'
+import { TEAM_SIZES, teamCourts, teamMatchups, teamResult, teamSets, teamWaves } from './rating.js'
 
 /** One official FIP set: race to 6 games, 5-5 → play to 7, tiebreak at 6-6, Star Point. */
 export const TEAM_RULES = { ...PRESETS.padel, bestOf: 1 }
@@ -18,11 +19,11 @@ export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue =
   const all = [...lineupA, ...lineupB]
   if (all.some((x) => !x) || new Set(all).size !== all.length) throw new Error('Choose different players for every place')
   if (!all.every((x) => profiles[x])) throw new Error('Every player needs a Viborix account')
-  const waves = teamWaves(n)
+  const waves = teamMatchups(n)
   const rounds = []
   for (let leg = 1; leg <= (legs === 1 ? 1 : 2); leg++) {
     waves.forEach((wave, w) => rounds.push({ leg, wave: w + 1, byes: [],
-      matches: wave.map(([i, j], c) => ({ court: c + 1, a: [lineupA[i], lineupA[j]], b: [lineupB[i], lineupB[j]], score: null })) }))
+      matches: wave.map(({ a: [i, j], b: [k, l] }, c) => ({ court: c + 1, a: [lineupA[i], lineupA[j]], b: [lineupB[k], lineupB[l]], score: null })) }))
   }
   return {
     id: newId('t'), name: `${teamA.name} vs ${teamB.name}`, format: 'team', kind: 'team', players: all,

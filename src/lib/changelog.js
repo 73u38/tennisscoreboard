@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.34.0', date: '2026-12-07', title: 'Quatro pairs', changes: [
+    ['better', 'Quatro (4 vs 4, ABCD vs EFGH): rounds 1 and 3 are AB vs EF and CD vs GH, rounds 2 and 4 are now AC vs EH and BD vs FG'],
+  ] },
   { version: '2.32.0', date: '2026-12-07', title: 'Pick registered players by search', changes: [
     ['new', 'Ranked play, Ranked Team rosters and rated tournaments: type part of a name and pick the player from the list (e.g. "adi" finds Adi, Adinda and Rahadi)'],
     ['better', 'Only players with their own Viborix account can be picked; a name that is not an account is marked until you choose someone from the list'],

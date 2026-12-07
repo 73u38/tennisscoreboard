@@ -302,7 +302,7 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
           </select>
         </label>
       ))}
-      <p className="muted">Pairs: {c.n === 2 ? '1-2' : `1-2, 2-3 … ${c.n}-1`}. Only your team sees this lineup until both teams locked.</p>
+      <p className="muted">Pairs: {c.n === 2 ? '1-2' : c.n === 4 ? (side === 'b' ? '1-2, 3-4, then 1-4, 2-3' : '1-2, 3-4, then 1-3, 2-4') : `1-2, 2-3 … ${c.n}-1`}. Only your team sees this lineup until both teams locked.</p>
       {problem === 'waiting' && <p className="muted">Waiting for “I play” from: {list.filter((p) => picks[p] !== side).map((p) => byId[p]?.name || '?').join(', ')}</p>}
       <div className="row">
         {!locked && <button className="small" disabled={busy || !['', 'waiting'].includes(problem)}
