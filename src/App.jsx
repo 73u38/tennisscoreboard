@@ -27,6 +27,7 @@ import { usePlan, usePremiumVisible } from './lib/premium.js'
 import { useBanner } from './lib/ads.js'
 import { useOwnPhoto } from './components/Social.jsx'
 import { PageState } from './components/ui.jsx'
+import { guestLocked } from './lib/guest.js'
 
 // pages most players rarely open load on demand, so the app starts faster (a failed download after an update reloads once)
 const later = (load) => lazy(() => load().catch((e) => {
@@ -102,6 +103,8 @@ export function Nav() {
     ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/me', '⭐', 'My level'], ['/players', '📈', 'Ratings'],
     ...(premium ? [['/premium', '💎', plan === 'free' ? 'Premium' : plan === 'club' ? 'Club' : 'Plus']] : []), ['/about', 'ℹ️', 'About'],
     ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', ownPhoto ? <img className="menu-icon menu-photo" src={ownPhoto} alt="" /> : '👤', profile ? profile.name : user ? 'Account' : unverified ? 'Confirm e-mail' : 'Log in']]
+  // website without an account: only Home, Live and Log in (the other pages need an account)
+  if (!isNative && !user) items.splice(0, items.length, ['/', '🏠', 'Home'], ['/live', '📡', 'Live'], ['/account', '👤', unverified ? 'Confirm e-mail' : 'Log in'])
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
   return (
     <header className="nav">
@@ -165,6 +168,26 @@ function Welcome() {
   )
 }
 
+// website without an account: a locked page says why and links to log in / create an account
+function GuestGate({ home }) {
+  return (
+    <div className="guest-gate">
+      <div className="panel">
+        <h1>{home ? 'Welcome to Viborix' : '🔒 Log in first'}</h1>
+        <p>{home ? 'Live scores, ranked matches, Americano and real tournaments.' : 'This part of Viborix needs an account.'}{' '}
+          Log in or create a free account to use Match control, Ranked, Ranked Team, Casual, Tournament, My level and Ratings.
+          Without an account you can still watch live tournaments.</p>
+        <div className="row">
+          <a className="btn primary" href="#/account">Log in</a>
+          <a className="btn" href="#/account?tab=register">Create account</a>
+          {!home && <a className="btn" href="#/live">📡 Watch live tournaments</a>}
+        </div>
+      </div>
+      {home && <Live />}
+    </div>
+  )
+}
+
 export default function App() {
   const { path, query } = useRoute()
   const account = useAccount()
@@ -193,6 +216,9 @@ export default function App() {
     if (!account.ready && readLocal('account')) return null
     return <><UpdateSplash /><ErrorBoundary resetKey={path}><Welcome /></ErrorBoundary></>
   }
+  // website: pages other than live tournaments and log in need an account (a saved login is still being checked first)
+  const locked = guestLocked({ native: isNative, user: account.user, path })
+  const checking = locked && !account.ready && readLocal('account')
   return (
     <>
       <UpdateSplash />
@@ -201,9 +227,10 @@ export default function App() {
       <main className="page" key={path}>
         <ErrorBoundary resetKey={path}>
         <Suspense fallback={<PageState />}>
-        {path === '/control' ? <Control query={query} />
+        {checking ? <PageState /> : locked ? <GuestGate home={path === '/'} />
+          : path === '/control' ? <Control query={query} />
           : path === '/confirm' ? <Confirm /> : path === '/live' ? <Live />
-          : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
+          : path === '/account' ? <Account key={query.tab} initialTab={query.tab === 'register' ? 'register' : 'login'} /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
           : path === '/changelog' ? <Changelog /> : path === '/about' ? <About /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
           : path === '/premium' ? <Premium />
           : path === '/me' ? <MyLevel /> : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />

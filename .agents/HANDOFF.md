@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — Web: tamu tanpa akun hanya Live + login
+- Sedang dikerjakan: branch `claude/project-thread-7ye7zr`
+- Selesai: di website (bukan app native) tamu tanpa akun terverifikasi hanya bisa buka `#/live`, `#/live/:id`, `#/view/...`,
+  `#/account` (+ `?tab=register`), `#/welcome`, link organiser, dan layar penuh (TV/overlay/display/wall). Halaman lain
+  menampilkan `GuestGate` (Log in / Create account). Menu tamu: Home, Live, Log in. Logika: `src/lib/guest.js` + tes.
+- Versi: 2.31.0 (vc 45, iOS 37; PR #41 memakai 2.30.1 vc 44)
+- File yang disentuh: src/App.jsx, src/lib/guest.js, tests/guest.test.js, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: halaman baru yang boleh dibuka tamu di web harus ditambahkan ke `guestAllowed()`.
+
 ### 2026-12-07 — Claude — PR-7: performa + ESLint
 - Sedang dikerjakan: branch `claude/uiux-07-performance`
 - Selesai: halaman jarang dipakai di-lazy-load di `src/App.jsx` (`later()`, sekali reload bila chunk lama hilang setelah
