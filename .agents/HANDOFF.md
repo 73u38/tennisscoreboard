@@ -34,6 +34,17 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — PR-4: design tokens
+- Sedang dikerjakan: branch `claude/uiux-04-design-tokens` (tahap 2 UI, disetujui pemilik, merge setelah CI hijau)
+- Selesai: semua warna/radius UI aplikasi di `src/styles.css` memakai token CSS di `:root` (nilai sama, tampilan desktop
+  identik, dicek dengan screenshot per piksel). `.dx`/`.theme-*`/big screen tetap palet sendiri. Fokus keyboard
+  (`:focus-visible`) dan tinggi sentuh 44 px di layar sentuh (`pointer: coarse`).
+- Versi: 2.29.6 (vc 39, iOS 31). PR #41 (2.29.5) menunggu backup pemilik dan akan naik versi lagi saat di-merge.
+- File yang disentuh: src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: CSS baru pakai token (`var(--danger)`, `var(--r-md)`, `var(--s-3)`, ...), jangan kode warna langsung.
+  Yang ikut warna brand hanya `--accent`, `--lime`, `--nav`.
+
 ### 2026-12-06 — Claude — ErrorBoundary (PR-2 rencana audit UI/UX)
 - Sedang dikerjakan: rencana audit UI/UX; PR berikutnya menunggu persetujuan tahap berikut dari pemilik.
 - Selesai: `src/components/ErrorBoundary.jsx` (mode page / overlay / screen), dipasang di `App.jsx` per halaman
