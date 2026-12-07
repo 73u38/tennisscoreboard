@@ -10,6 +10,7 @@ import { cityOptions } from '../lib/cities.js'
 import { useBrands } from '../lib/brands.js'
 import { PhotoEdit, useOwnPhoto } from '../components/Social.jsx'
 import { ask } from '../lib/dialog.js'
+import { PageState, Tabs } from '../components/ui.jsx'
 
 export default function Account({ initialTab = 'login' }) {
   const a = useAccount()
@@ -38,7 +39,7 @@ export default function Account({ initialTab = 'login' }) {
   const field = (k, props) => <input {...props} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
   const notes = <>{err && <div className="error">{err}</div>}{msg && <div className="hint">{msg}</div>}</>
 
-  if (!a.ready) return <div className="panel">Connecting…{err && <div className="error">{err}</div>}</div>
+  if (!a.ready) return <PageState title="Connecting…">{err && <span className="error">{err}</span>}</PageState>
   if (a.unverified) {
     return (
       <div className="panel account">
@@ -91,8 +92,7 @@ export default function Account({ initialTab = 'login' }) {
   }
   return (
     <div className="panel account">
-      <div className="tabs"><button className={tab === 'login' ? 'active' : ''} onClick={() => setTab('login')}>Log in</button>
-        <button className={tab === 'register' ? 'active' : ''} onClick={() => setTab('register')}>Create account</button></div>
+      <Tabs label="Account" value={tab} onChange={setTab} items={[['login', 'Log in'], ['register', 'Create account']]} />
       {tab === 'login' ? (
         <form onSubmit={run(() => logIn(f.email, f.password))}>
           <label>E-mail{field('email', { type: 'email', required: true, autoComplete: 'email' })}</label>

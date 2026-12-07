@@ -11,6 +11,7 @@ import { readLocal, useShared, writeLocal } from '../lib/store.js'
 import { useFollow } from './Display.jsx'
 import { LiveScorer, SetInputs, resultText, rulesSummary } from './Tournament.jsx'
 import { ask } from '../lib/dialog.js'
+import { Tabs } from '../components/ui.jsx'
 
 export const mapsLink = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 export const dateText = (d) => (d ? new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '')
@@ -106,11 +107,7 @@ export default function Cup({ id }) {
       {info && edit && <InfoForm t={t} onSave={(c) => { save(() => editCup(t, c)); setInfo(false) }} onClose={() => setInfo(false)} />}
       {plan && edit && <PlanForm t={t} onSave={(o) => { save(() => schedule(t, o)); setPlan(false) }} onClose={() => setPlan(false)} />}
       <div className="progress-line"><span style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /><b>{done} / {tl.length} matches played</b></div>
-      <div className="tabs">
-        <button className={tab === 'schedule' ? 'active' : ''} onClick={() => setTab('schedule')}>Schedule</button>
-        {hasGroups && <button className={tab === 'groups' ? 'active' : ''} onClick={() => setTab('groups')}>Groups</button>}
-        {hasKo && <button className={tab === 'bracket' ? 'active' : ''} onClick={() => setTab('bracket')}>Bracket</button>}
-      </div>
+      <Tabs label="Tournament" value={tab} onChange={setTab} items={[['schedule', 'Schedule'], hasGroups && ['groups', 'Groups'], hasKo && ['bracket', 'Bracket']]} />
       {tab === 'schedule' && (
         <>
           <label className="check"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />Only matches without a score</label>
@@ -209,11 +206,7 @@ export function CupView({ t }) {
       <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.teams.length} pairs · {rulesSummary(t)}</div><VenueLine t={t} /></div></div>
       {t.finished && <div className="hint finished">🏁 Final results</div>}
       {top.length > 0 && <div className="podium-line">{top.map((x) => <span key={`${x.rank}${x.team}`} className={`medal r${x.rank}`}>{['🥇', '🥈', '🥉'][x.rank - 1]} {x.name}</span>)}</div>}
-      <div className="tabs">
-        <button className={tab === 'schedule' ? 'active' : ''} onClick={() => setTab('schedule')}>Schedule</button>
-        {t.groups.length > 0 && <button className={tab === 'groups' ? 'active' : ''} onClick={() => setTab('groups')}>Groups</button>}
-        <button className={tab === 'bracket' ? 'active' : ''} onClick={() => setTab('bracket')}>Bracket</button>
-      </div>
+      <Tabs label="Tournament" value={tab} onChange={setTab} items={[['schedule', 'Schedule'], t.groups.length > 0 && ['groups', 'Groups'], ['bracket', 'Bracket']]} />
       {tab === 'schedule' && (
         <div className="schedule">
           {tl.map(({ m, round }, i) => {

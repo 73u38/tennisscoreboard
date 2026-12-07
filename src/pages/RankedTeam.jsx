@@ -13,6 +13,7 @@ import { readLocal, removeLocal, useShared } from '../lib/store.js'
 import { ReportDialog } from '../components/Social.jsx'
 import { blockedTeams } from '../lib/social.js'
 import { ask } from '../lib/dialog.js'
+import { DataTable } from '../components/ui.jsx'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
@@ -114,7 +115,7 @@ export default function RankedTeam() {
         </div>
         {!table.length && <p className="muted">No teams yet.</p>}
         {table.length > 0 && (
-          <table className="standings">
+          <DataTable label="Team ratings"><table className="standings">
             <thead><tr><th>#</th><th>Team</th><th>{formats.sizeLabel(fmt)} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th>{me.user && <th aria-label="Report" />}</tr></thead>
             <tbody>
               {table.map(({ t, f }, i) => (
@@ -125,7 +126,7 @@ export default function RankedTeam() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></DataTable>
         )}
         {reporting && <ReportDialog kind="team" target={reporting.id} name={reporting.name} onClose={() => setReporting(null)} />}
         <p className="muted">Every format has its own team rating. It starts at the average level of the roster when the team is created
@@ -168,13 +169,13 @@ function League({ brand, history, teams }) {
       {list.length > 1 && <div className="row">{list.slice(0, 12).map((x) => (
         <button key={x.key} className={x.key === season.key ? 'primary small' : 'small'} onClick={() => setKey(x.key)}>{x.label}</button>))}</div>}
       {!season.rows.length ? <p className="muted">No league matches yet this season. Every team match at a {brand.name} venue counts once all sets are confirmed.</p> : (
-        <table className="standings">
+        <DataTable label="League table"><table className="standings">
           <thead><tr><th>#</th><th>Team</th><th>Points</th><th>Played</th><th>W</th><th>L</th><th>Games</th></tr></thead>
           <tbody>{season.rows.map((r, i) => (
             <tr key={r.team}><td>{i + 1}</td><td>{r.name}</td><td><b>{r.points}</b></td><td>{r.played}</td><td>{r.won}</td><td>{r.lost}</td>
               <td>{r.gamesFor}-{r.gamesAgainst}</td></tr>
           ))}</tbody>
-        </table>
+        </table></DataTable>
       )}
       <p className="muted">{brand.league.pointsWin} point{brand.league.pointsWin === 1 ? '' : 's'} for a win, {brand.league.pointsLoss} for a loss;
         equal points: game difference, then wins. Seasons: {brand.league.season}. Team ratings above stay across seasons.</p>

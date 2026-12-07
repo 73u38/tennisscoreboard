@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.29.9', date: '2026-12-07', title: 'Tidier tables and tabs', changes: [
+    ['better', 'Wide tables (ratings, standings, league, venue recap and courts) now scroll sideways on a phone instead of making the whole page wider'],
+    ['better', 'Tabs work with the arrow keys and screen readers, and loading screens look the same everywhere'],
+    ['better', 'Short confirmations such as "Photo saved" pop up at the bottom of the screen'],
+  ] },
   { version: '2.29.8', date: '2026-12-07', title: 'Your photo, easier', changes: [
     ['better', 'Add or change your profile photo by tapping your picture on Account or on My level (the camera button)'],
     ['better', 'Your photo now also shows in the menu next to your name'],

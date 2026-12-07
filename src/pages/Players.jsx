@@ -7,6 +7,7 @@ import { PlanBadge } from './Premium.jsx'
 import { searchPlayers } from '../lib/social.js'
 import { playerCities } from '../lib/cities.js'
 import { Avatar } from './Profile.jsx'
+import { DataTable } from '../components/ui.jsx'
 
 const signed = (v) => (v > 0 ? `▲ +${v.toFixed(2)}` : v < 0 ? `▼ ${v.toFixed(2)}` : '0.00')
 const tone = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : '')
@@ -45,7 +46,7 @@ export default function Players() {
         <h2>Ratings (0.5 – 7.0)</h2>
         {!ranked.length && <p className="muted">No players yet. Every player creates their own account; then play a ranked match.</p>}
         {ranked.length > 0 && (
-          <div className="scroll">
+          <DataTable label="Ratings">
             <table className="standings">
               <thead><tr><th>#</th><th>Player</th><th>Rating</th><th>Last</th><th>P</th><th>W</th><th>D</th><th>L</th></tr></thead>
               <tbody>
@@ -60,7 +61,7 @@ export default function Players() {
                 })}
               </tbody>
             </table>
-          </div>
+          </DataTable>
         )}
       </div>
     </div>

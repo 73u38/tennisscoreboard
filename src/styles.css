@@ -759,3 +759,20 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0; }
 .nav nav a .nav-photo { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; vertical-align: -6px; margin-right: 6px; }
 .menu-grid a .menu-photo { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+
+/* Base components (components/ui.jsx, 2.29.9) */
+.table-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.page-state { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); text-align: center; padding: var(--s-5) var(--s-4); }
+.page-state.error b { color: var(--danger); }
+.spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.page-header { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
+.page-header h1 { flex: 1 1 auto; }
+.page-back { flex-basis: 100%; text-decoration: none; }
+.page-header-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--sab, 0px) + var(--ad-h, 0px)); z-index: 80;
+  display: flex; flex-direction: column; gap: var(--s-2); align-items: center; pointer-events: none; width: min(92vw, 420px); }
+.toast { background: var(--navy); color: var(--on-dark); border-radius: var(--r-md); padding: 10px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+  animation: rise .25s var(--ease) both; max-width: 100%; }
+.toast.ok { background: var(--teal); } .toast.error { background: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }

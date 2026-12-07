@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — PR-6: komponen dasar
+- Sedang dikerjakan: branch `claude/uiux-06-components`
+- Selesai: `src/components/ui.jsx`: `DataTable` (tabel geser sendiri di HP), `Tabs` (role tablist, panah kiri/kanan),
+  `PageState` (loading/kosong/error), `PageHeader`, `ToastHost` + `toast()` di `src/lib/toast.js`. Dipakai di tabel
+  Players/Standings/Metrics/Admin/RankedTeam/Partner, tab Cup/Tournament/Account/Admin/Partner, layar "Connecting…".
+- Versi: 2.29.9 (vc 42, iOS 34)
+- File yang disentuh: src/components/ui.jsx, src/lib/toast.js, beberapa halaman (hanya tabel/tab/loading), src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: halaman baru pakai komponen ini, bukan markup `.tabs`/`<table>` sendiri.
+
 ### 2026-12-07 — Claude — PR-8: foto profil
 - Sedang dikerjakan: branch `claude/uiux-08-profile-photo`
 - Selesai: `PhotoEdit` + `useOwnPhoto` di `src/components/Social.jsx`: ketuk avatar sendiri (Account, My level / profil
