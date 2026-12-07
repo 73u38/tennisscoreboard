@@ -102,7 +102,7 @@ export default function RankedTeam() {
       {me.user && mine.map((t) => <MyTeam key={t.id} team={t} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />)}
       {me.user && (!mine.length || adding ? <NewTeam uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(false)} first={!mine.length} />
         : <button className="link" onClick={() => setAdding(true)}>+ Create another team</button>)}
-      {me.user && captainOf.length > 0 && <BookCourt mineList={captainOf} teams={live} venues={venues} />}
+      {me.user && (captainOf.length > 0 ? <BookCourt mineList={captainOf} teams={live} venues={venues} /> : <BookingHowTo venues={venues} />)}
       {me.user && mine.length > 0 && <TeamBookings bookings={bookings} mine={mine} teams={teams} venues={venues} uid={uid} />}
       {me.user && mine.length > 0 && <Challenges challenges={challenges} teams={live} uid={uid} byId={byId} ratings={ratings} rate={rate} bookings={bookings} venues={venues} />}
       {me.user && captainOf.length > 0 && <NewChallenge captainOf={captainOf} teams={open} rate={rate} byId={byId} challenges={challenges} venues={venues}
@@ -437,6 +437,21 @@ function BookCourt({ mineList, teams, venues }) {
           Booked <b>{bookingCode(done.id)}</b>: {done.date} {hourLabel(done.hour)}-{hourLabel(done.hour + done.hours)}. Now send the code to the venue to pay.
           {' '}<a className="btn" href={whatsappLink(venues.find((v) => v.id === done.venue) || venue, done, teams.find((t) => t.id === done.team)?.name || '')} target="_blank" rel="noreferrer">Pay via WhatsApp</a>
         </div>
+      )}
+    </div>
+  )
+}
+
+/** Without an own team: where the partner courts are and that the captain books, so the booking is never just missing. */
+function BookingHowTo({ venues }) {
+  const formats = useFormats()
+  const list = brandVenues(bookableVenues(venues), formats.brand)
+  return (
+    <div className="panel">
+      <h2>Book a partner court</h2>
+      <p className="muted">Only a team captain can book. Create your team above: you become its captain, and this form appears here.</p>
+      {!list.length ? <p className="muted">There are no partner courts{formats.brand ? ` for ${formats.brand.name}` : ''} yet.</p> : (
+        <ul className="plain">{list.map((v) => <li key={v.id}><b>{v.name}</b>{v.city && <span className="muted"> · {v.city}</span>}{v.address && <span className="muted"> · {v.address}</span>}</li>)}</ul>
       )}
     </div>
   )
