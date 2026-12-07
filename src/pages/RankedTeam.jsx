@@ -5,13 +5,15 @@ import { useVenues } from '../lib/venues.js'
 import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
 import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
 import { WIN_BY, formatInfo, venueBrand, venueFormats, visibleBrands } from '../lib/brandRules.js'
-import { ROSTER_MAX, computeRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
+import { ROSTER_MAX, cachedRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { teamStatus } from '../lib/team.js'
 import { leagueSeasons, seasonOf } from '../lib/league.js'
 import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
 import { ReportDialog } from '../components/Social.jsx'
 import { blockedTeams } from '../lib/social.js'
+import { ask } from '../lib/dialog.js'
+import { DataTable } from '../components/ui.jsx'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
@@ -45,7 +47,7 @@ export default function RankedTeam() {
   // blocked players are not offered for a roster
   const pool = accounts.filter((a) => !a.deleted && a.online && !blocked.includes(a.id))
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
-  const ratings = computeRatings(accounts, history)
+  const ratings = cachedRatings(accounts, history)
   const teamRatings = computeTeamRatings(teams, history)
   const live = teams.filter((t) => !t.deleted)
   // teams whose captain this player blocked: no challenges with them, no invitations from them
@@ -75,8 +77,8 @@ export default function RankedTeam() {
     }
     return () => { alive = false; offs.forEach((u) => u()) }
   }, [myIds])
-  const remove = (id) => {
-    if (!window.confirm('Delete this team match?')) return
+  const remove = async (id) => {
+    if (!(await ask('Delete this team match?', { danger: true, ok: 'Delete' }))) return
     const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)
@@ -113,7 +115,7 @@ export default function RankedTeam() {
         </div>
         {!table.length && <p className="muted">No teams yet.</p>}
         {table.length > 0 && (
-          <table className="standings">
+          <DataTable label="Team ratings"><table className="standings">
             <thead><tr><th>#</th><th>Team</th><th>{formats.sizeLabel(fmt)} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th>{me.user && <th aria-label="Report" />}</tr></thead>
             <tbody>
               {table.map(({ t, f }, i) => (
@@ -124,7 +126,7 @@ export default function RankedTeam() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></DataTable>
         )}
         {reporting && <ReportDialog kind="team" target={reporting.id} name={reporting.name} onClose={() => setReporting(null)} />}
         <p className="muted">Every format has its own team rating. It starts at the average level of the roster when the team is created
@@ -167,13 +169,13 @@ function League({ brand, history, teams }) {
       {list.length > 1 && <div className="row">{list.slice(0, 12).map((x) => (
         <button key={x.key} className={x.key === season.key ? 'primary small' : 'small'} onClick={() => setKey(x.key)}>{x.label}</button>))}</div>}
       {!season.rows.length ? <p className="muted">No league matches yet this season. Every team match at a {brand.name} venue counts once all sets are confirmed.</p> : (
-        <table className="standings">
+        <DataTable label="League table"><table className="standings">
           <thead><tr><th>#</th><th>Team</th><th>Points</th><th>Played</th><th>W</th><th>L</th><th>Games</th></tr></thead>
           <tbody>{season.rows.map((r, i) => (
             <tr key={r.team}><td>{i + 1}</td><td>{r.name}</td><td><b>{r.points}</b></td><td>{r.played}</td><td>{r.won}</td><td>{r.lost}</td>
               <td>{r.gamesFor}-{r.gamesAgainst}</td></tr>
           ))}</tbody>
-        </table>
+        </table></DataTable>
       )}
       <p className="muted">{brand.league.pointsWin} point{brand.league.pointsWin === 1 ? '' : 's'} for a win, {brand.league.pointsLoss} for a loss;
         equal points: game difference, then wins. Seasons: {brand.league.season}. Team ratings above stay across seasons.</p>
@@ -319,7 +321,7 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
     try { await saveTeam({ id: team.id, name, members: r.resolve(), max }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const leave = async () => {
-    if (!window.confirm(captain ? `Delete the team ${team.name}? Its matches and ratings stay.` : `Leave ${team.name}?`)) return
+    if (!(await ask(captain ? `Delete the team ${team.name}? Its matches and ratings stay.` : `Leave ${team.name}?`, { danger: true, ok: captain ? 'Delete team' : 'Leave' }))) return
     setErr(''); setBusy(true)
     try { await leaveTeam(team) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
@@ -449,7 +451,7 @@ function TeamBookings({ bookings, mine, teams, venues, uid }) {
   const now = Date.now()
   const team = (id) => teams.find((t) => t.id === id)?.name || 'team'
   const cancel = (b) => async () => {
-    if (!window.confirm(`Cancel booking ${bookingCode(b.id)}?`)) return
+    if (!(await ask(`Cancel booking ${bookingCode(b.id)}?`, { danger: true, ok: 'Yes, cancel', cancel: 'No' }))) return
     setErr('')
     try { await setBookingStatus(b, 'cancelled') } catch (e) { setErr(e.message) }
   }

@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
 import { usePremiumVisible } from '../lib/premium.js'
-import { PRIVACY_URL, TERMS_URL, photoFromFile, savePhoto, saveProfile, checkVerified, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, sendVerification, startCloud, sync, useAccount, wantedProfile } from '../lib/cloud.js'
+import { PRIVACY_URL, TERMS_URL, saveProfile, checkVerified, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, sendVerification, startCloud, sync, useAccount, wantedProfile } from '../lib/cloud.js'
 import { useVenues } from '../lib/venues.js'
 import { LevelSelect } from './Players.jsx'
-import { readLocal, useShared } from '../lib/store.js'
+import { readLocal } from '../lib/store.js'
 import { BIO_MAX, CITY_MAX, SOCIAL } from '../lib/social.js'
 import { Avatar } from './Profile.jsx'
 import { cityOptions } from '../lib/cities.js'
 import { useBrands } from '../lib/brands.js'
-import { usePhoto } from '../components/Social.jsx'
+import { PhotoEdit, useOwnPhoto } from '../components/Social.jsx'
+import { ask } from '../lib/dialog.js'
+import { PageState, Tabs } from '../components/ui.jsx'
 
 export default function Account({ initialTab = 'login' }) {
   const a = useAccount()
   const premium = usePremiumVisible()
+  const ownPhoto = useOwnPhoto()
   const [tab, setTab] = useState(initialTab)
   const [f, setF] = useState(() => ({ email: '', password: '', name: wantedProfile()?.name || '', start: wantedProfile()?.start || 2.5 }))
   const [msg, setMsg] = useState('')
@@ -36,7 +39,7 @@ export default function Account({ initialTab = 'login' }) {
   const field = (k, props) => <input {...props} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
   const notes = <>{err && <div className="error">{err}</div>}{msg && <div className="hint">{msg}</div>}</>
 
-  if (!a.ready) return <div className="panel">Connecting…{err && <div className="error">{err}</div>}</div>
+  if (!a.ready) return <PageState title="Connecting…">{err && <span className="error">{err}</span>}</PageState>
   if (a.unverified) {
     return (
       <div className="panel account">
@@ -67,7 +70,10 @@ export default function Account({ initialTab = 'login' }) {
   if (a.user) {
     return (
       <div className="panel account">
-        <h2>{a.profile.name}</h2>
+        <div className="account-head">
+          {SOCIAL.photos ? <PhotoEdit has={!!a.profile.photo}><Avatar name={a.profile.name} size="mid" photo={ownPhoto} /></PhotoEdit> : null}
+          <h2>{a.profile.name}</h2>
+        </div>
         {readLocal('organise.pending') && <div className="hint">You opened an invitation to run a tournament. <a href={`#${readLocal('organise.pending')}`}>Continue</a></div>}
         <p className="muted">{a.user.email} · {a.syncing ? 'syncing…' : a.error ? `not synced: ${a.error}` : 'synced'}</p>
         <div className="row"><a className="btn" href="#/me">My level</a><a className="btn" href="#/confirm">Confirm results</a>{premium && <a className="btn" href="#/premium">💎 Premium</a>}
@@ -79,15 +85,14 @@ export default function Account({ initialTab = 'login' }) {
           <p className="muted">Your e-mail, login and player name are removed. Results of matches you played stay, without your name, so that the
             ratings of the other players stay correct.{premium && ' A Premium subscription is not cancelled with the account: cancel it in Google Play first.'}</p>
           {a.user.password && <label>Password<input type="password" autoComplete="current-password" value={del || ''} onChange={(e) => setDel(e.target.value)} /></label>}
-          <button className="danger" disabled={busy} onClick={(e) => window.confirm('Delete your account permanently?') && run(() => deleteAccount(del))(e)}>Delete my account</button>
+          <button className="danger" disabled={busy} onClick={async (e) => { e.preventDefault(); if (await ask('Delete your account permanently?', { danger: true, ok: 'Delete my account' })) run(() => deleteAccount(del))() }}>Delete my account</button>
         </details>
       </div>
     )
   }
   return (
     <div className="panel account">
-      <div className="tabs"><button className={tab === 'login' ? 'active' : ''} onClick={() => setTab('login')}>Log in</button>
-        <button className={tab === 'register' ? 'active' : ''} onClick={() => setTab('register')}>Create account</button></div>
+      <Tabs label="Account" value={tab} onChange={setTab} items={[['login', 'Log in'], ['register', 'Create account']]} />
       {tab === 'login' ? (
         <form onSubmit={run(() => logIn(f.email, f.password))}>
           <label>E-mail{field('email', { type: 'email', required: true, autoComplete: 'email' })}</label>
@@ -150,9 +155,6 @@ function CityField({ value, onChange }) {
 
 /** The public part of the own profile: photo, city, short bio and private / public. */
 function PublicProfile({ a }) {
-  const [players] = useShared('players', [])
-  const self = players.find((p) => p.id === a.user.uid) || { id: a.user.uid, photo: a.profile.photo }
-  const photo = usePhoto({ ...self, photo: a.profile.photo })
   const [f, setF] = useState(() => ({ city: a.profile.city || '', bio: a.profile.bio || '', visibility: a.profile.visibility || 'public' }))
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
@@ -161,23 +163,11 @@ function PublicProfile({ a }) {
     setBusy(true); setErr(''); setMsg('')
     try { await fn(); setMsg(done) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
-  const pick = (e) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (file) run(async () => savePhoto(await photoFromFile(file)), 'Photo saved.')
-  }
   const changed = f.city !== (a.profile.city || '') || f.bio !== (a.profile.bio || '') || f.visibility !== (a.profile.visibility || 'public')
   return (
     <details className="public-profile">
       <summary>Public profile</summary>
       <p className="muted">What other players see on <a href={`#/players/${a.user.uid}`}>your profile</a>. Never your e-mail address.</p>
-      {SOCIAL.photos && (
-        <div className="row pp-photo">
-          <Avatar name={a.profile.name} size="mid" photo={photo} />
-          <label className="btn file">{a.profile.photo ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" disabled={busy} onChange={pick} /></label>
-          {a.profile.photo && <button disabled={busy} onClick={() => run(() => savePhoto(null), 'Photo removed.')}>Remove photo</button>}
-        </div>
-      )}
       <CityField value={f.city} onChange={(city) => setF({ ...f, city })} />
       <label>About you ({f.bio.length}/{BIO_MAX})<textarea rows={2} maxLength={BIO_MAX} value={f.bio} placeholder="Left or right side, favourite club, when you play"
         onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>

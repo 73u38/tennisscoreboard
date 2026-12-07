@@ -12,6 +12,8 @@ import { Bookings } from './Partner.jsx'
 import { Dashboard } from './Metrics.jsx'
 import { PlanBadge } from './Premium.jsx'
 import { VERSION } from '../lib/changelog.js'
+import { ask, askText } from '../lib/dialog.js'
+import { DataTable, PageState, Tabs } from '../components/ui.jsx'
 
 export const ADMIN_TABS = [['overview', 'Overview'], ['venues', 'Venues'], ['brands', 'Brands'], ['bookings', 'Bookings'], ['teams', 'Teams'],
   ['players', 'Players'], ['tournaments', 'Tournaments'], ['reports', 'Reports'], ['metrics', 'Metrics'], ['system', 'System']]
@@ -22,7 +24,7 @@ const match = (text, q) => !q || String(text || '').toLowerCase().includes(q.tri
 export default function Admin({ query = {} }) {
   const me = useAccount()
   const tab = ADMIN_TABS.some(([k]) => k === query.tab) ? query.tab : 'overview'
-  if (!me.ready) return <div className="panel">Connecting…</div>
+  if (!me.ready) return <PageState title="Connecting…" />
   if (!me.user) return <div className="panel"><a href="#/account"><b>Log in</b></a> with a Viborix administrator account.</div>
   if (!me.admin) return <div className="panel"><h2>Admin panel</h2><p className="muted">Only for Viborix administrators. Venue admins: <a href="#/partner">Venue panel</a>.</p></div>
   const open = (k) => () => { window.location.hash = `/admin?tab=${k}` }
@@ -32,7 +34,7 @@ export default function Admin({ query = {} }) {
         <h1>Admin panel</h1>
         <p>Everything Viborix runs: partner venues, city brands and exclusive cities, Ranked Team bookings, teams, players, reports, pilot metrics and test tools.</p>
       </section>
-      <div className="tabs wrap-tabs">{ADMIN_TABS.map(([k, label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={open(k)}>{label}</button>)}</div>
+      <Tabs label="Admin panel" wrap value={tab} onChange={(k) => open(k)()} items={ADMIN_TABS} />
       {tab === 'overview' && <Overview open={open} />}
       {tab === 'venues' && <VenueAdmin />}
       {tab === 'brands' && <BrandAdmin />}
@@ -119,12 +121,12 @@ function Overview({ open }) {
       <div className="panel">
         <h2>Ranked Team cities</h2>
         <p className="muted">Ranked team matches only run at partner venues. In an exclusive city only the exclusive venue takes bookings.</p>
-        <table className="standings"><thead><tr><th>City</th><th>Venues</th><th>Rule</th></tr></thead>
+        <DataTable label="Ranked Team cities"><table className="standings"><thead><tr><th>City</th><th>Venues</th><th>Rule</th></tr></thead>
           <tbody>{[...new Set(venues.filter((v) => v.active).map((v) => v.city || '–'))].sort().map((c) => (
             <tr key={c}><td>{c}</td><td>{venues.filter((v) => v.active && (v.city || '–') === c).map((v) => v.name).join(', ')}</td>
               <td>{exclusive.some((x) => cityKey(x) === cityKey(c)) ? 'Exclusive' : 'Open to every partner venue'}</td></tr>
           ))}</tbody>
-        </table>
+        </table></DataTable>
       </div>
       <div className="panel">
         <h2>Premium</h2>
@@ -147,7 +149,7 @@ function Teams() {
   const list = teams.filter((t) => (gone || !t.deleted) && (match(t.name, q) || t.members.some((m) => match(name(m), q))))
     .sort((a, b) => a.name.localeCompare(b.name))
   const remove = (t) => async () => {
-    if (!window.confirm(`Remove team ${t.name} for good? Its played matches and ratings stay. The captain is not told by the app.`)) return
+    if (!(await ask(`Remove team ${t.name} for good? Its played matches and ratings stay. The captain is not told by the app.`, { danger: true, ok: 'Remove' }))) return
     setBusy(t.id); setErr('')
     try { await deleteTeam(t.id) } catch (e) { setErr(e.message) } finally { setBusy('') }
   }
@@ -180,7 +182,7 @@ function OnlineTournaments() {
   const load = () => publicTournaments().then(setList, (e) => setMsg(e.message))
   useEffect(() => { load() }, [])
   const cancel = (t) => async () => {
-    if (!window.confirm(`Cancel "${t.name}"? It disappears for everybody, also from the organisers' devices. Confirmed rated matches stay.`)) return
+    if (!(await ask(`Cancel "${t.name}"? It disappears for everybody, also from the organisers' devices. Confirmed rated matches stay.`, { danger: true, ok: 'Yes, cancel', cancel: 'No' }))) return
     setBusy(t.id); setMsg('')
     try { await cancelTournament(t.id); setList((l) => l.filter((x) => x.id !== t.id)); setMsg(`${t.name} cancelled.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
   }
@@ -215,13 +217,13 @@ function Players() {
   const [bans, setBans] = useState({})
   useEffect(() => { loadBans().then(setBans, (e) => setMsg(e.message)) }, [])
   const ban = (p) => async () => {
-    const reason = window.prompt(`Ban ${p.name}? The account can no longer play, chat or change anything online. Reason (shown to the player):`, 'Breaking the rules of Viborix')
+    const reason = await askText(`Ban ${p.name}? The account can no longer play, chat or change anything online.`, { label: 'Reason (shown to the player)', value: 'Breaking the rules of Viborix', danger: true, ok: 'Ban', required: true, maxLength: 200 })
     if (reason === null) return
     setBusy(p.id); setMsg('')
     try { await banAccount(p.id, reason); setBans({ ...bans, [p.id]: { reason } }); setMsg(`${p.name} is banned.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
   }
   const unban = (p) => async () => {
-    if (!window.confirm(`Lift the ban of ${p.name}?`)) return
+    if (!(await ask(`Lift the ban of ${p.name}?`))) return
     setBusy(p.id); setMsg('')
     try { await unbanAccount(p.id); const b = { ...bans }; delete b[p.id]; setBans(b); setMsg(`${p.name} can play again.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
   }
@@ -229,7 +231,7 @@ function Players() {
   const all = players.filter((p) => p.online && !p.deleted)
   const list = all.filter((p) => match(p.name, q) || match(p.city, q) || p.id === q.trim()).sort((a, b) => a.name.localeCompare(b.name))
   const clear = (p) => async () => {
-    if (!window.confirm(`Remove the photo, city and text of ${p.name}?`)) return
+    if (!(await ask(`Remove the photo, city and text of ${p.name}?`, { danger: true, ok: 'Remove' }))) return
     setBusy(p.id); setMsg('')
     try { await clearPublicProfile(p.id); setMsg(`Profile of ${p.name} cleared.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
   }

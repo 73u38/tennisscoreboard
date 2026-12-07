@@ -12,7 +12,7 @@ export function TvCode() {
   const [code, setCode] = useState('')
   return (
     <div className="dx tv-pair">
-      <img src="./logo-light.png" alt="Viborix" />
+      <img src="./logo-light.webp" alt="Viborix" />
       <form onSubmit={(e) => { e.preventDefault(); if (code.length === 6) window.location.hash = `/tv/${code}` }}>
         <label>Screen code<input autoFocus value={code} onChange={(e) => setCode(clean(e.target.value))} placeholder="ABC123" autoComplete="off" /></label>
         <button className="primary" disabled={code.length !== 6}>Show</button>
@@ -50,7 +50,7 @@ export default function Tv({ code }) {
   if (tid && ready) return <Display key={tid} id={tid} code={code} />
   return (
     <div className="dx tv-pair">
-      <img src="./logo-light.png" alt="Viborix" />
+      <img src="./logo-light.webp" alt="Viborix" />
       <div className="remote-code">{code}</div>
       <p>{screen === undefined || tid ? 'Connecting…' : 'Waiting for the organiser: in the Viborix app open the tournament → 🎮 Remote screen.'}</p>
       <a href="#/tv">Other code</a>

@@ -1,8 +1,30 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.29.5', date: '2026-12-07', title: 'Private brand fees', changes: [
+  { version: '2.30.1', date: '2026-12-07', title: 'Private brand fees', changes: [
     ['fixed', 'The fees venues of a city brand pay are now stored privately: only Viborix administrators can read them, the public brand information no longer contains them'],
     ['better', 'Admin panel → Brands: a button moves the fees of older brands to the private place'],
+  ] },
+  { version: '2.30.0', date: '2026-12-07', title: 'Faster start', changes: [
+    ['better', 'Viborix opens faster: pages most players rarely use (Admin, Venue panel, Ranked Team, TV, Live, About, What\'s new) load only when you open them'],
+    ['better', 'The Viborix logo is a smaller file, and ratings are worked out once instead of on every tap'],
+  ] },
+  { version: '2.29.9', date: '2026-12-07', title: 'Tidier tables and tabs', changes: [
+    ['better', 'Wide tables (ratings, standings, league, venue recap and courts) now scroll sideways on a phone instead of making the whole page wider'],
+    ['better', 'Tabs work with the arrow keys and screen readers, and loading screens look the same everywhere'],
+    ['better', 'Short confirmations such as "Photo saved" pop up at the bottom of the screen'],
+  ] },
+  { version: '2.29.8', date: '2026-12-07', title: 'Your photo, easier', changes: [
+    ['better', 'Add or change your profile photo by tapping your picture on Account or on My level (the camera button)'],
+    ['better', 'Your photo now also shows in the menu next to your name'],
+    ['better', 'A new photo shows everywhere in the app right away'],
+  ] },
+  { version: '2.29.7', date: '2026-12-07', title: 'Clearer questions before deleting', changes: [
+    ['better', 'Questions like "Delete this match?" now open in a Viborix window with clear buttons (a red one for deleting) instead of the plain browser box; on phones it slides up from the bottom'],
+    ['better', 'Escape, the back button or a tap outside answers No, so nothing is deleted by accident'],
+  ] },
+  { version: '2.29.6', date: '2026-12-07', title: 'Easier to tap and to use with a keyboard', changes: [
+    ['better', 'On phones and tablets every button and field is at least 44 px high, so it is easier to hit with a finger'],
+    ['better', 'With a keyboard you now always see a clear ring around the button or link you are on'],
   ] },
   { version: '2.29.4', date: '2026-12-06', title: 'No more blank screens', changes: [
     ['fixed', 'When a page fails to load, Viborix now shows a message with Try again and Home instead of a blank screen; the menu stays usable and your data on the device is kept'],

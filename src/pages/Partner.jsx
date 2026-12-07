@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { closedSlots, setBookingStatus, setClosed, useAccount, watchVenueBookings } from '../lib/cloud.js'
-import { FORMATS, FORMAT_IDS, STATUS, bookingCode, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
+import { FORMATS, STATUS, bookingCode, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { Dashboard } from './Metrics.jsx'
 import VenueRequest from '../components/VenueRequest.jsx'
+import { ask } from '../lib/dialog.js'
+import { DataTable, Tabs } from '../components/ui.jsx'
 
 const statusText = (s) => (s === 'expired' ? 'Expired (not confirmed in time)' : STATUS[s])
 const TZ = { 7: 'WIB', 8: 'WITA', 9: 'WIT' }
@@ -54,7 +56,7 @@ export default function Partner({ query = {} }) {
       {venues.length > 1 && (
         <div className="chips">{venues.map((v) => <button key={v.id} className={v.id === venue.id ? 'active' : ''} onClick={open({ venue: v.id })}>{v.name}</button>)}</div>
       )}
-      <div className="tabs wrap-tabs">{VENUE_TABS.map(([k, label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={open({ tab: k })}>{label}</button>)}</div>
+      <Tabs label="Venue panel" wrap value={tab} onChange={(k) => open({ tab: k })()} items={VENUE_TABS} />
       {tab === 'bookings' && <Bookings key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'schedule' && <Closed key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'metrics' && <Dashboard key={venue.id} venue={venue} />}
@@ -104,7 +106,7 @@ export function Bookings({ venue, canAct = true }) {
   const team = (id) => teams.find((t) => t.id === id)?.name || 'team'
   const person = (id) => accounts.find((a) => a.id === id)?.name || '?'
   const act = (b, status, reason = '') => async () => {
-    if (status === 'cancelled' && !window.confirm('Cancel this confirmed booking? Settle any refund with the captain yourself.')) return
+    if (status === 'cancelled' && !(await ask('Cancel this confirmed booking? Settle any refund with the captain yourself.', { danger: true, ok: 'Yes, cancel', cancel: 'No' }))) return
     setErr(''); setBusy(b.id)
     try { await setBookingStatus(b, status, reason); setReject(null) } catch (e) { setErr(e.message) } finally { setBusy('') }
   }
@@ -156,13 +158,13 @@ export function Bookings({ venue, canAct = true }) {
       </div>
       <div className="panel">
         <h2>Monthly recap {month}</h2>
-        <table className="standings">
+        <DataTable label="Monthly recap"><table className="standings">
           <thead><tr><th>Format</th><th>Matches played</th><th>Players</th><th>Court hours</th></tr></thead>
           <tbody>
             {Object.keys(recap.rows).map((k) => <tr key={k}><td>{FORMATS[k].label}</td><td>{recap.rows[k].matches}</td><td>{recap.rows[k].players}</td><td>{recap.rows[k].courtHours}</td></tr>)}
             <tr><td><b>Total</b></td><td><b>{recap.total.matches}</b></td><td><b>{recap.total.players}</b></td><td><b>{recap.total.courtHours}</b></td></tr>
           </tbody>
-        </table>
+        </table></DataTable>
         <p className="muted">Only bookings marked as played count. Weeks, unique players, the fee and CSV export: <a href={`#/partner?venue=${venue.id}&tab=metrics`}>Metrics &amp; invoice</a>.</p>
       </div>
     </>
@@ -186,14 +188,14 @@ export function Closed({ venue, canAct = true }) {
       <p className="muted">Tap an hour to close it (event, maintenance, own customers): a closed hour cannot be booked. Booked hours cannot be closed here.</p>
       <label className="narrow">Date<input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
       {closed && (
-        <table className="standings slots">
+        <DataTable label="Courts and hours"><table className="standings slots">
           <thead><tr><th>Hour</th>{Array.from({ length: venue.courts }, (_, c) => <th key={c}>Court {c + 1}</th>)}</tr></thead>
           <tbody>{hours.map((h) => (
             <tr key={h}><td>{hourLabel(h)}</td>{Array.from({ length: venue.courts }, (_, c) => (
               <td key={c}><button className={`link ${closed.has(`${h}_${c + 1}`) ? 'danger' : ''}`} disabled={!canAct} onClick={toggle(h, c + 1)}>{closed.has(`${h}_${c + 1}`) ? 'closed' : 'open'}</button></td>
             ))}</tr>
           ))}</tbody>
-        </table>
+        </table></DataTable>
       )}
       {err && <div className="error">{err}</div>}
     </div>

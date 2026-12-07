@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
-import { CALIBRATION, computeRatings, counts, levelName } from '../lib/rating.js'
+import { CALIBRATION, cachedRatings, counts, levelName } from '../lib/rating.js'
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { canSeeDetails, teamsOf } from '../lib/social.js'
-import { ReportDialog, usePhoto } from '../components/Social.jsx'
+import { PhotoEdit, ReportDialog, usePhoto } from '../components/Social.jsx'
 import { LevelSelect, Status } from './Players.jsx'
 import { planOf, useCan, usePremiumVisible } from '../lib/premium.js'
 import { advancedStats } from '../lib/stats.js'
 import { Locked, PlanBadge } from './Premium.jsx'
+import { ask } from '../lib/dialog.js'
+import { SOCIAL } from '../lib/social.js'
+import { PageState } from '../components/ui.jsx'
 
 const date = (iso) => new Date(iso).toLocaleDateString()
 const short = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -34,7 +37,7 @@ export function Avatar({ name, level, size = '', photo = null }) {
 /** #/me: the logged-in player's own level page. */
 export function MyLevel() {
   const me = useAccount()
-  if (!me.ready) return <div className="panel">Connecting…</div>
+  if (!me.ready) return <PageState title="Connecting…" />
   if (!me.user) {
     return (
       <div className="panel mylevel-empty">
@@ -64,7 +67,7 @@ export function Player({ id, mine }) {
   const viewer = me.user?.uid
   const account = players.find((p) => p.id === id)
   const photo = usePhoto(account)
-  const all = computeRatings(players, matches)
+  const all = cachedRatings(players, matches)
   const r = all[id]
   if (!r) {
     return (
@@ -79,7 +82,7 @@ export function Player({ id, mine }) {
   const isBlocked = social && blocked.includes(id)
   const details = own || (!isBlocked && canSeeDetails(account, viewer))
   const block = async (on) => {
-    if (on && !window.confirm(`Block ${r.name}? They disappear from your search and ratings list, you no longer see their profile, and your teams and theirs cannot challenge each other. They are not told.`)) return
+    if (on && !(await ask(`Block ${r.name}? They disappear from your search and ratings list, you no longer see their profile, and your teams and theirs cannot challenge each other. They are not told.`, { danger: true, ok: 'Block' }))) return
     try { await setBlocked(id, on); setErr('') } catch (e) { setErr(e.message) }
   }
   const myTeams = details ? teamsOf(teams, id) : []
@@ -108,8 +111,8 @@ export function Player({ id, mine }) {
     setEdit(null)
     return setErr('')
   }
-  const remove = () => {
-    if (!window.confirm(`Delete ${r.name}?`)) return
+  const remove = async () => {
+    if (!(await ask(`Delete ${r.name}?`, { danger: true, ok: 'Delete' }))) return
     setPlayers((list) => list.filter((p) => p.id !== id))
     window.location.hash = '/players'
   }
@@ -117,7 +120,9 @@ export function Player({ id, mine }) {
     <div className="profile">
       {!mine && <a href="#/players">‹ Ratings</a>}
       <section className="pf-head">
-        <Avatar name={r.name} size="big" photo={details && !isBlocked ? photo : null} />
+        {own && online && SOCIAL.photos
+          ? <PhotoEdit has={!!account.photo} compact><Avatar name={r.name} size="big" photo={photo} /></PhotoEdit>
+          : <Avatar name={r.name} size="big" photo={details && !isBlocked ? photo : null} />}
         <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted">{levelName(r.rating)} <Status r={r} />
           {!details && <> · Level {r.rating.toFixed(2)}</>}{details && account.city ? <> · 📍 {account.city}</> : null}</div>
           {details && account.bio && <p className="pf-bio">{account.bio}</p>}</div>

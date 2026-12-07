@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { dropVenueRequest, requestVenue } from '../lib/cloud.js'
 import { ALL_FORMATS, FORMATS, STANDARD_FORMATS } from '../lib/booking.js'
 import { cityOptions } from '../lib/cities.js'
+import { ask } from '../lib/dialog.js'
 
 const EMPTY = { id: null, name: '', city: '', address: '', maps: '', whatsapp: '', courts: 2, open: 7, close: 23, tz: 7,
   formats: [...STANDARD_FORMATS], priceNote: '' }
@@ -21,7 +22,7 @@ export default function VenueRequest({ venue = null, onDone = () => {} }) {
     try { const id = await requestVenue(f); onDone(id) } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   const withdraw = async () => {
-    if (!window.confirm(`Withdraw the registration of ${venue.name}?`)) return
+    if (!(await ask(`Withdraw the registration of ${venue.name}?`, { danger: true, ok: 'Withdraw' }))) return
     setErr(''); setBusy(true)
     try { await dropVenueRequest(venue.id); onDone('') } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }

@@ -1,5 +1,6 @@
 import { num } from '../lib/padel.js'
 import { useFlip } from '../lib/motion.js'
+import { DataTable } from './ui.jsx'
 
 const sign = (x) => (x > 0 ? `+${x}` : `${x}`)
 
@@ -12,7 +13,7 @@ export default function Standings({ t, rows, full = true }) {
   const name = (s) => (t.rated && t.profiles?.[s.player] && full ? <a href={`#/players/${t.profiles[s.player]}`}>{s.player}</a> : s.player)
   return (
     <>
-      <div className="scroll"><table className="standings">
+      <DataTable label="Standings"><table className="standings">
         <thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th>
           <th>{games ? 'Games' : 'Points'}</th><th>+/-</th>{!games && full && <th>Avg</th>}{full && <th>Sat out</th>}
           {anyComp && <th title="Added for matches not played: own average per match">Comp.</th>}</tr></thead>
@@ -24,7 +25,7 @@ export default function Standings({ t, rows, full = true }) {
               {anyComp && <td className="comp">{s.missing ? (games ? [s.compWon > 0 && `+${num(s.compWon)} W`, `+${num(s.comp)} g`].filter(Boolean).join(' · ') : `+${num(s.comp)} → ${num(s.total)}`) : ''}</td>}</tr>
           ))}
         </tbody>
-      </table></div>
+      </table></DataTable>
       <p className="muted">{games ? 'Ranked by matches won, then draws, game difference and games won.' : 'Ranked by total points, then point difference and wins.'}
         {comp ? ' Players with fewer matches get their own average for every missing match (Comp.).' : ''}</p>
     </>

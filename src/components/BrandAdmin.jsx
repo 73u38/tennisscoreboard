@@ -5,6 +5,7 @@ import { BILLING, BRAND_STATUS, EMPTY_BRAND, SEASONS, WIN_BY, brandInvoice, bran
 import { FORMAT_NAMES } from '../lib/brand.js'
 import { setBrandPreview, useBrandPreview, useBrands } from '../lib/brands.js'
 import { useVenues } from '../lib/venues.js'
+import { ask } from '../lib/dialog.js'
 
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`
 const LATER = <span className="tag">saved, used in a later version</span>
@@ -79,7 +80,7 @@ export default function BrandAdmin() {
     catch (e) { setMsg(''); setErr(e.message) } finally { setBusy(false) }
   }
   const remove = async () => {
-    if (!window.confirm(`Delete the brand ${f.name}? Players of its cities see Viborix again. Venues stay as they are.`)) return
+    if (!(await ask(`Delete the brand ${f.name}? Players of its cities see Viborix again. Venues stay as they are.`, { danger: true, ok: 'Delete' }))) return
     setBusy(true)
     try { await deleteBrand(f.id); if (preview === f.id) setBrandPreview(''); setF(null) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }

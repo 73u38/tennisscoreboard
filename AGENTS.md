@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-06: versi **2.29.5** (versionCode 38, iOS build 30; PR terbuka, lihat HANDOFF).
+Status per 2026-12-06: versi **2.30.1** (versionCode 44, iOS build 36; PR terbuka, lihat HANDOFF).
 
 ## Proyek dalam satu paragraf
 
@@ -68,6 +68,7 @@ Agen tidak bisa saling chat; jembatannya adalah repo ini.
 npm ci
 npm run dev            # http://localhost:5173
 npm test               # vitest: tests/*.test.js
+npm run lint           # ESLint: bugs only (undefined names, hooks rules, unused code), must stay at 0 errors
 npm run test:rules     # aturan Firestore di emulator (JDK 21)
 npm run build
 npm run demo           # emulator Auth+Firestore + data demo (akun <nama>@demo.test / demo1234), lihat docs/DEMO.md

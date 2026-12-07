@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <div className="home">
       <section className="hero">
-        <img className="hero-logo" src="./logo.png" alt="Viborix — padel app" />
+        <img className="hero-logo" src="./logo.webp" alt="Viborix — padel app" />
         <p className="tagline">Tennis & padel scoreboard and tournaments</p>
       </section>
       <div className="tiles">

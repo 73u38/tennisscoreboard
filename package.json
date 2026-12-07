@@ -2,7 +2,7 @@
   "name": "viborix",
   "private": true,
   "author": "Kakatoa Network",
-  "version": "2.29.5",
+  "version": "2.30.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,7 +20,8 @@
     "backup": "node scripts/backup/backup.mjs",
     "backup:verify": "node scripts/backup/verify.mjs",
     "backup:restore": "node scripts/backup/restore.mjs",
-    "backup:keygen": "node scripts/backup/keygen.mjs"
+    "backup:keygen": "node scripts/backup/keygen.mjs",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.5.1",
@@ -41,10 +42,15 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.3",
     "@capacitor/ios": "^8.6.3",
+    "@eslint/js": "^9.39.5",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
     "firebase-admin": "^14.5.1",
     "firebase-tools": "^15.37.0",
+    "globals": "^17.15.0",
     "vite": "^5.4.11",
     "vitest": "^2.1.8"
   }

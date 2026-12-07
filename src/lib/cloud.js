@@ -24,6 +24,7 @@ import { FORMATS, cityKey, cleanCity, cleanVenueRequest, hourLabel, slotId, slot
 import { PHOTO_MAX, leaksPrivate, publicFields, reportBody, splitProfile, toggleBlock } from './social.js'
 import { rosterChange } from './team.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
+import { ask } from './dialog.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
 const CONFIG = {
@@ -209,6 +210,7 @@ export async function register({ email, password, name, start }) {
 export async function sendVerification() {
   const { A, auth } = await sdk()
   if (!auth.currentUser) throw new Error('Log in first')
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- a Firebase function, not a React hook
   A.useDeviceLanguage(auth)
   try { await A.sendEmailVerification(auth.currentUser, { url: WEB }) } catch (e) { throw fail(e) }
 }
@@ -264,7 +266,7 @@ function clearOnline() {
 export async function logOut() {
   await flush()
   if (Object.keys(readLocal('cloud.pending', {})).length
-    && !window.confirm('Some results are not uploaded yet and will be lost. Log out anyway?')) return
+    && !(await ask('Some results are not uploaded yet and will be lost. Log out anyway?'))) return
   const { A, auth } = await sdk()
   await A.signOut(auth)
   clearOnline()
@@ -675,7 +677,9 @@ export async function savePhoto(data) {
   else b.delete(F.doc(db, 'photos', uid))
   b.update(F.doc(db, 'users', uid), { photo: !!data, updatedAt: F.serverTimestamp() })
   try { await b.commit() } catch (e) { throw fail(e) }
-  photos.delete(uid)
+  // this device knows the new photo already: every avatar of the account shows it at once (no extra read)
+  photos.set(uid, { at: Date.now(), data: data || null })
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('viborix:photo', { detail: uid }))
   await loadProfile()
   await sync()
 }
@@ -782,7 +786,6 @@ export async function movePrivateProfiles(progress = () => {}) {
 }
 
 // ---------------------------------------------------------------- Startomic matchmaking
-const H = 3600000
 // refused by the rules: also when one captain blocked the other (which side is not told)
 const notPossible = (e) => (/permission/i.test(e?.code || e?.message || '') ? new Error('This match is not possible with this team. Choose another team.') : fail(e))
 const chDoc = (F, db, id, ...rest) => F.doc(db, 'challenges', id, ...rest)

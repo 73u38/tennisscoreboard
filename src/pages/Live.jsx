@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { publicTournaments } from '../lib/cloud.js'
 import { roundComplete } from '../lib/padel.js'
+import { PageState } from '../components/ui.jsx'
 
 /** Online tournaments of everybody, readable without an account. */
 export default function Live() {
@@ -15,7 +16,7 @@ export default function Live() {
     <div>
       <div className="t-head"><h1>Online tournaments</h1><div className="row"><input placeholder="Search name or player" value={q} onChange={(e) => setQ(e.target.value)} /><button onClick={load}>Refresh</button></div></div>
       {err && <div className="error">{err}</div>}
-      {!list && !err && <div className="panel">Loading…</div>}
+      {!list && !err && <PageState />}
       {list && !shown.length && <div className="panel">No tournaments found.</div>}
       <div className="courts">
         {shown.map((t) => {

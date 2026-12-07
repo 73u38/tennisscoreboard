@@ -35,15 +35,66 @@ _(kosong)_
 ## Log
 
 ### 2026-12-07 — Claude — PR-3a: biaya brand privat
-- Sedang dikerjakan: branch `claude/uiux-03a-brand-billing-private` (merge MENUNGGU pemilik: backup Firestore dulu)
+- Sedang dikerjakan: PR #41, branch `claude/uiux-03a-brand-billing-private` (merge MENUNGGU pemilik: backup Firestore dulu)
 - Selesai: biaya venue brand (perPlayer, exclusiveFee) pindah ke `brands/{id}/private/billing` (hanya admin baca/tulis);
   dokumen publik `brands/{id}` hanya menyimpan `billing.{type, freeRankedPerMonth, captainPremium}`. Admin → Brands
   punya tombol "Make the fees private" untuk brand lama (migrasi dijalankan pemilik setelah merge).
-- Versi: 2.29.5 (vc 38, iOS 30) — naik lagi bila PR tahap 2 di-merge lebih dulu
+- Versi: 2.30.1 (vc 44, iOS 36)
 - File yang disentuh: firestore.rules, rules/rules.test.js, src/lib/brandRules.js, src/lib/cloud.js, src/components/BrandAdmin.jsx
 - Pertanyaan untuk agen lain: -
 - Catatan: rules masih MENERIMA biaya di dokumen publik (kompatibel dengan app lama). PR-3b nanti menolaknya, setelah
   migrasi selesai.
+
+### 2026-12-07 — Claude — PR-7: performa + ESLint
+- Sedang dikerjakan: branch `claude/uiux-07-performance`
+- Selesai: halaman jarang dipakai di-lazy-load di `src/App.jsx` (`later()`, sekali reload bila chunk lama hilang setelah
+  update); bundle utama 539 → ~430 kB. Logo `public/logo.webp` / `logo-light.webp` (480 px) menggantikan PNG di app
+  (PNG tetap ada). `cachedRatings()` di `src/lib/rating.js` (rumus tidak berubah, hanya cache per array).
+  ESLint 9: `npm run lint` (0 error; belum di CI karena perubahan workflow butuh izin pemilik).
+- Versi: 2.30.0 (vc 43, iOS 35)
+- File yang disentuh: src/App.jsx, src/lib/rating.js, eslint.config.js, package.json, beberapa baris lint kecil
+- Pertanyaan untuk agen lain: -
+- Catatan: jalankan `npm run lint` sebelum PR.
+
+### 2026-12-07 — Claude — PR-6: komponen dasar
+- Sedang dikerjakan: branch `claude/uiux-06-components`
+- Selesai: `src/components/ui.jsx`: `DataTable` (tabel geser sendiri di HP), `Tabs` (role tablist, panah kiri/kanan),
+  `PageState` (loading/kosong/error), `PageHeader`, `ToastHost` + `toast()` di `src/lib/toast.js`. Dipakai di tabel
+  Players/Standings/Metrics/Admin/RankedTeam/Partner, tab Cup/Tournament/Account/Admin/Partner, layar "Connecting…".
+- Versi: 2.29.9 (vc 42, iOS 34)
+- File yang disentuh: src/components/ui.jsx, src/lib/toast.js, beberapa halaman (hanya tabel/tab/loading), src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: halaman baru pakai komponen ini, bukan markup `.tabs`/`<table>` sendiri.
+
+### 2026-12-07 — Claude — PR-8: foto profil
+- Sedang dikerjakan: branch `claude/uiux-08-profile-photo`
+- Selesai: `PhotoEdit` + `useOwnPhoto` di `src/components/Social.jsx`: ketuk avatar sendiri (Account, My level / profil
+  sendiri) untuk pasang/ganti foto, hapus via dialog. Foto sendiri tampil di menu. `savePhoto` memberi tahu semua avatar
+  (event `viborix:photo`). Data tetap `photos/{uid}` (tidak ada perubahan Rules/data).
+- Versi: 2.29.8 (vc 41, iOS 33)
+- File yang disentuh: src/components/Social.jsx, src/pages/Account.jsx, src/pages/Profile.jsx, src/App.jsx, src/lib/cloud.js, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: rencana pemilik berikutnya: username unik (@handle) per pengguna, belum dibangun.
+
+### 2026-12-07 — Claude — PR-5: dialog konfirmasi
+- Sedang dikerjakan: branch `claude/uiux-05-dialogs`
+- Selesai: `src/lib/dialog.js` (`ask()`, `askText()` → Promise) + `src/components/Dialog.jsx` (DialogHost di main.jsx).
+  Semua 32 `window.confirm` + 1 `window.prompt` diganti; tes `tests/dialog.test.js` menolak `window.confirm/prompt/alert` baru.
+- Versi: 2.29.7 (vc 40, iOS 32)
+- File yang disentuh: banyak halaman (hanya baris konfirmasi), src/lib/dialog.js, src/components/Dialog.jsx, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: pakai `await ask('Delete …?', { danger: true, ok: 'Delete' })`, jangan `window.confirm`.
+
+### 2026-12-07 — Claude — PR-4: design tokens
+- Sedang dikerjakan: branch `claude/uiux-04-design-tokens` (tahap 2 UI, disetujui pemilik, merge setelah CI hijau)
+- Selesai: semua warna/radius UI aplikasi di `src/styles.css` memakai token CSS di `:root` (nilai sama, tampilan desktop
+  identik, dicek dengan screenshot per piksel). `.dx`/`.theme-*`/big screen tetap palet sendiri. Fokus keyboard
+  (`:focus-visible`) dan tinggi sentuh 44 px di layar sentuh (`pointer: coarse`).
+- Versi: 2.29.6 (vc 39, iOS 31). PR #41 (2.29.5) menunggu backup pemilik dan akan naik versi lagi saat di-merge.
+- File yang disentuh: src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: CSS baru pakai token (`var(--danger)`, `var(--r-md)`, `var(--s-3)`, ...), jangan kode warna langsung.
+  Yang ikut warna brand hanya `--accent`, `--lime`, `--nav`.
 
 ### 2026-12-06 — Claude — ErrorBoundary (PR-2 rencana audit UI/UX)
 - Sedang dikerjakan: rencana audit UI/UX; PR berikutnya menunggu persetujuan tahap berikut dari pemilik.

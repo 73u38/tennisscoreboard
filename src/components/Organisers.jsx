@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createInvite, listOrganisers, organiseLink, removeOrganiser, withdrawInvite } from '../lib/cloud.js'
 import { shareText, useBackButton } from '../lib/native.js'
 import { readLocal } from '../lib/store.js'
+import { ask } from '../lib/dialog.js'
 
 /** Owner: invitation link for co-organisers and the list of people who run the tournament. */
 export default function Organisers({ t, onClose }) {
@@ -41,7 +42,7 @@ export default function Organisers({ t, onClose }) {
           <ul className="plain">
             {people.map((p) => (
               <li key={p.uid}>{p.name} <button className="link danger" disabled={busy}
-                onClick={() => window.confirm(`Remove ${p.name} as organiser?`) && run(async () => { await removeOrganiser(t.id, p.uid); await load() })}>Remove</button></li>
+                onClick={async () => (await ask(`Remove ${p.name} as organiser?`, { danger: true, ok: 'Remove' })) && run(async () => { await removeOrganiser(t.id, p.uid); await load() })}>Remove</button></li>
             ))}
           </ul>
         )}

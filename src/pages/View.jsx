@@ -51,7 +51,6 @@ export function ViewTournament({ id, r, c }) {
   }
   const cur = t.rounds.findIndex((x) => !roundComplete(x))
   const i = Math.min(sel ?? (cur === -1 ? t.rounds.length - 1 : cur), t.rounds.length - 1)
-  const games = t.scoring === 'games'
   return (
     <div>
       <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.finished ? '🏁 Finished · ' : ''}{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {rulesSummary(t)}</div></div>

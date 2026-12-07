@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { go } from '../App.jsx'
 import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
 import { newTournament } from '../lib/padel.js'
-import { computeRatings } from '../lib/rating.js'
+import { cachedRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { resultText } from './Tournament.jsx'
 import { useVenues } from '../lib/venues.js'
 import { cityKey } from '../lib/booking.js'
+import { ask } from '../lib/dialog.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -31,7 +32,7 @@ export default function Ranked() {
   // blocked players are not offered as opponents or partners
   const pool = accounts.filter((a) => !a.deleted && a.online && !blocked.includes(a.id))
   const account = (name) => pool.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
-  const ratings = computeRatings(accounts, history)
+  const ratings = cachedRatings(accounts, history)
   const missing = [...new Set(f.names.map((x) => x.trim()).filter((x) => x && !account(x)))]
   const setName = (i, v) => { const names = [...f.names]; names[i] = v; setF({ ...f, names }) }
   const create = () => {
@@ -53,8 +54,8 @@ export default function Ranked() {
       go(`/padel/${t.id}`)
     } catch (e) { setErr(e.message) }
   }
-  const remove = (id) => {
-    if (!window.confirm('Delete this match?')) return
+  const remove = async (id) => {
+    if (!(await ask('Delete this match?', { danger: true, ok: 'Delete' }))) return
     const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)

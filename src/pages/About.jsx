@@ -6,7 +6,7 @@ export default function About() {
   const adChoices = usePrivacyOptions()
   return (
     <div className="panel about">
-      <img className="hero-logo" src="./logo.png" alt="Viborix — padel app" />
+      <img className="hero-logo" src="./logo.webp" alt="Viborix — padel app" />
       <h1>About Viborix</h1>
       <p>Keep score from a phone or laptop, show a live score bug in OBS, play ranked matches, casual Americano / Mexicano
         sessions and real tournaments with groups and a knockout bracket. No account needed to keep score — everything runs

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { loadVenueBookings, useAccount } from '../lib/cloud.js'
-import { FORMATS, FORMAT_IDS, bookingCode, venueToday } from '../lib/booking.js'
+import { FORMATS, bookingCode, venueToday } from '../lib/booking.js'
 import { FEE_PER_PLAYER, matchesCsv, monthlyCsv, monthsBetween, pilotMetrics } from '../lib/metrics.js'
 import { shareImage } from '../lib/native.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
+import { DataTable } from '../components/ui.jsx'
 
 /** The pilot at the first partner venue; the contract exit clause looks at months under this many played matches. */
 export const PILOT = { from: '2027-02', to: '2027-03' }
@@ -99,7 +100,7 @@ export function Dashboard({ venue }) {
 
       <div className="panel">
         <h2>Per month</h2>
-        <div className="table-scroll">
+        <DataTable label="Per month">
           <table className="standings">
             <thead><tr><th>Month</th><th>Matches</th>{m.formats.map((k) => <th key={k}>{FORMATS[k].label.replace(/^\S+ /, '')}</th>)}
               <th>Players billed</th><th>Fee</th><th>Unique players</th><th>2+ matches</th></tr></thead>
@@ -116,7 +117,7 @@ export function Dashboard({ venue }) {
                 <td><b>{m.total.players}</b></td><td><b>{rp(m.total.fee)}</b></td><td><b>{m.total.uniquePlayers}</b></td><td></td></tr>
             </tbody>
           </table>
-        </div>
+        </DataTable>
         <p className="muted">Fee = players of both teams × {rp(FEE_PER_PLAYER)} for every played booking; invoice the venue once a month.
           Target: at least {MONTH_TARGET} matches a month (a finished month below it is marked). Unique players and players with 2+
           matches come from team matches recorded at “{venue.name}” ({m.total.teamMatches} in this period).</p>

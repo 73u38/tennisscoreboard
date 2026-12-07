@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { castVote, startCloud, sync, useAccount } from '../lib/cloud.js'
 import { matchStatus, myVote } from '../lib/rating.js'
 import { useShared } from '../lib/store.js'
+import { PageState } from '../components/ui.jsx'
 
 /** Results of my matches: every player has to confirm before the rating changes. */
 export function waitingFor(matches, uid) {
@@ -15,7 +16,7 @@ export default function Confirm() {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
   useEffect(() => { startCloud(true).then(() => sync()).catch((e) => setErr(e.message)) }, [])
-  if (!me.ready) return <div className="panel">Loading…{err && <div className="error">{err}</div>}</div>
+  if (!me.ready) return <PageState>{err && <span className="error">{err}</span>}</PageState>
   if (!me.user) return <div className="panel"><a href="#/account"><b>Log in</b></a> to confirm the results of your matches.</div>
   const uid = me.user.uid
   const names = Object.fromEntries(players.map((p) => [p.id, p.name]))
