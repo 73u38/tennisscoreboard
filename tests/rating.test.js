@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
-import { CALIBRATION, computeRatings, expected, levelName, matchStatus, newPlayer, recordTournament, signature } from '../src/lib/rating.js'
+import { CALIBRATION, computeRatings, expected, expectedShare, levelName, matchStatus, newPlayer, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
 const M = (i, result, score = [6, 3], a = ['a', 'b'], b = ['c', 'd']) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a, b, score, result })
@@ -23,6 +23,26 @@ describe('rating', () => {
     const big = computeRatings(P(3, 3, 3, 3), [M(0, 0, [6, 0])]).a.rating
     const close = computeRatings(P(3, 3, 3, 3), [M(0, 0, [6, 5])]).a.rating
     expect(big).toBeGreaterThan(close)
+  })
+  it('hybrid: half the win, half the share of games won', () => {
+    // settled players (K 0.15): equal teams, 6-3 → ½ × 1 + ½ × 6/9 − 0.5 = 0.333 → +0.05
+    const warm = Array.from({ length: CALIBRATION }, (_, i) => M(i, 'draw', [6, 6]))
+    const after = (m) => computeRatings(P(3, 3, 3, 3), [...warm, { ...m, id: 'z', date: '2026-02-01' }]).a.history.at(-1).change
+    expect(after(M(9, 0, [6, 3]))).toBeCloseTo(0.05, 2)
+    expect(after(M(9, 0, [6, 0]))).toBeGreaterThan(after(M(9, 0, [6, 3])))
+    expect(after(M(9, 0, [6, 3]))).toBeGreaterThan(after(M(9, 0, [7, 6])))
+    expect(expectedShare(3, 3)).toBe(0.5)
+    expect(expectedShare(4, 3)).toBeCloseTo(0.66, 2)
+    expect(expected(4, 3)).toBeCloseTo(0.86, 2)
+  })
+  it('a win never lowers a rating; a close loss to a much stronger pair can raise it', () => {
+    const fav = computeRatings(P(5, 5, 2.5, 2.5), [M(0, 0, [7, 6])])
+    expect(fav.a.history[0].change).toBeGreaterThan(0)
+    const brave = computeRatings(P(2.5, 2.5, 4.5, 4.5), [M(0, 1, [6, 7])])
+    expect(brave.a.history[0].change).toBeGreaterThan(0)
+    expect(brave.a.lost).toBe(1)
+    const thrashed = computeRatings(P(2.5, 2.5, 4.5, 4.5), [M(0, 1, [0, 6])])
+    expect(thrashed.a.history[0].change).toBeLessThan(0)
   })
   it(`the first ${CALIBRATION} matches are calibration and move faster`, () => {
     const r = computeRatings(P(3, 3, 3, 3), Array.from({ length: 12 }, (_, i) => M(i, i % 2)))

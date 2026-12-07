@@ -89,8 +89,8 @@ describe('ratings from a team match', () => {
     expect(r.a1.played).toBe(4)
     expect(r.a1.history.every((h) => h.expected === 0.5)).toBe(true)      // levels frozen at the start: equal players
     expect(r.a1.steps).toBe(1)                                             // one calibration step
-    // equal players, one win 6-4: K 0.6 × weight 1 × margin 0.88 × 0.5 × 0.5
-    expect(r.a1.history[0].change).toBeCloseTo(Math.round(0.6 * 0.88 * TEAM_FACTOR * 0.5 * 100) / 100, 2)
+    // equal players, one win 6-4: K 0.6 × weight 1 × factor 0.5 × (½ × 1 + ½ × 0.6 − 0.5)
+    expect(r.a1.history[0].change).toBeCloseTo(Math.round(0.6 * TEAM_FACTOR * 0.3 * 100) / 100, 2)
   })
   it('team ratings follow the team result, only when every set is confirmed', () => {
     const t = scoreAll({ ...make(4), owner: 'zz' }, [[6, 2], [6, 3], [4, 6]])

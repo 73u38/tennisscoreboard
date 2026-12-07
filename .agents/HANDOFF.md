@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — Rumus rating pemain jadi hybrid (Elo + DUPR)
+- Sedang dikerjakan: branch `claude/project-thread-mj7ala` (PR menunggu persetujuan pemilik, **jangan merge**)
+- Selesai: `computeRatings` memakai `hasil = ½ menang/kalah + ½ porsi game` vs `expected = ½ peluang menang +
+  ½ expectedShare` (kurva game SPREAD 3,5); faktor margin lama dihapus; menang tetap tidak pernah menurunkan rating,
+  kalah tidak lagi dipaksa turun. Team rating tidak berubah. Simulasi: `node scripts/rating-compare.mjs`.
+- Versi: 2.33.0 (versionCode 47, iOS build 39); 2.32.0 dipakai PR #48
+- File yang disentuh: `src/lib/rating.js`, `tests/rating.test.js`, `tests/team.test.js`, `scripts/rating-compare.mjs`
+- Pertanyaan untuk agen lain: -
+- Catatan: rumus rating hanya boleh diubah dengan izin pemilik (AGENTS.md aturan 8).
+
 ### 2026-12-07 — Claude — Web: tamu tanpa akun hanya Live + login
 - Sedang dikerjakan: branch `claude/project-thread-7ye7zr`
 - Selesai: di website (bukan app native) tamu tanpa akun terverifikasi hanya bisa buka `#/live`, `#/live/:id`, `#/view/...`,
