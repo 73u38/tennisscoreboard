@@ -1,7 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.36.1', date: '2026-12-07', title: 'No more Print button', changes: [
+  { version: '2.36.1', date: '2026-12-07', title: 'Simpler Match control and tournaments', changes: [
     ['better', 'Tournaments and matches no longer have a Print button; use Result card or Share link to pass on results'],
+    ['better', 'Match control no longer has the Remote sync panel (own Firebase database address); Share link, Big screen and screen codes keep working as before'],
   ] },
   { version: '2.36.0', date: '2026-12-07', title: 'One format per team', changes: [
     ['new', 'Ranked Team: every team plays one format (Duo, Trio, Quatro, Sextet), chosen when the team is created, and has one team rating'],

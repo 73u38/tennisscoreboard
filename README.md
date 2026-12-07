@@ -72,9 +72,6 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 ### OBS
 1. Add `…/#/overlay?board=main` as a **Browser Source** (it has a transparent background).
 2. Control from the same PC: add `…/#/control` as a **Custom Browser Dock** (shares storage with the source).
-3. Control from a phone: in *Match control → Remote sync* enter a Firebase Realtime Database URL on the phone, then add the
-   overlay URL shown there to OBS (it carries the database as `&remote=…`, so the OBS source needs no setup).
-   Lock the database down with rules — anyone who knows an open URL can change the score.
 
 ## Player ratings (`src/lib/rating.js`)
 - Skill rating from **0.5 (first steps) to 7.0 (professional)**; players register with a self-assessed level.

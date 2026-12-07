@@ -34,14 +34,17 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-07 — Claude — Fitur Print dihapus
+### 2026-12-07 — Claude — Fitur Print dan Remote sync dihapus
 - Sedang dikerjakan: branch `claude/project-thread-edfekr`
 - Selesai: tombol "🖨 Print" (web, halaman turnamen/pertandingan) dihapus, juga `.print-only` dan `@media print` di
-  `styles.css`. Tab Standings kini hanya dirender saat tab itu aktif.
+  `styles.css`. Tab Standings kini hanya dirender saat tab itu aktif. Panel "Remote sync (optional)" di Match control
+  (URL Firebase Realtime Database sendiri, `?remote=` di overlay) juga dihapus dari `store.js`, `Control.jsx`,
+  `Overlay.jsx`; `tests/store.test.js` dihapus. Big screen, kode layar dan Share link tetap lewat Firestore.
 - Versi: 2.36.1 (versionCode 52, iOS build 44)
-- File yang disentuh: `src/pages/Tournament.jsx`, `src/styles.css`, README
+- File yang disentuh: `src/pages/Tournament.jsx`, `src/styles.css`, `src/lib/store.js`, `src/pages/Control.jsx`,
+  `src/pages/Overlay.jsx`, README
 - Pertanyaan untuk agen lain: -
-- Catatan: permintaan pemilik ("hilangkan aja fitur print"); jangan tambahkan lagi fitur cetak.
+- Catatan: permintaan pemilik ("hilangkan aja fitur print", "remote sync … hilangkan aja"); jangan ditambahkan lagi.
 
 ### 2026-12-07 — Claude — Satu tim Ranked Team = satu format
 - Sedang dikerjakan: branch `claude/project-thread-tkxeh9`
