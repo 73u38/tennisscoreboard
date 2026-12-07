@@ -52,7 +52,7 @@ Team, partner-court booking) use Firebase Authentication and Firestore.
   Mexicano) and **Tournament** (group stage + knockout bracket: round of 32 / 16, quarter-finals, semi-finals, final, 3rd place;
   fixed pairs or pairs drawn from single players; venue, address, automatic schedule with editable times and courts).
 - Live **leaderboard**, **big-screen view** for the club TV (live courts, moving standings, group tables and bracket, champions
-  podium), smooth animations and bottom sheets on phones, printable schedule.
+  podium), smooth animations and bottom sheets on phones.
 - Everything is stored in the browser (`localStorage`) — works offline at the court.
 
 **Use it online:** https://viborix.kakatoa.my.id/ (Firebase Hosting; https://viborix.kakatoa.my.id/ also works)
