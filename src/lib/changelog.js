@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.29.8', date: '2026-12-07', title: 'Your photo, easier', changes: [
+    ['better', 'Add or change your profile photo by tapping your picture on Account or on My level (the camera button)'],
+    ['better', 'Your photo now also shows in the menu next to your name'],
+    ['better', 'A new photo shows everywhere in the app right away'],
+  ] },
   { version: '2.29.7', date: '2026-12-07', title: 'Clearer questions before deleting', changes: [
     ['better', 'Questions like "Delete this match?" now open in a Viborix window with clear buttons (a red one for deleting) instead of the plain browser box; on phones it slides up from the bottom'],
     ['better', 'Escape, the back button or a tap outside answers No, so nothing is deleted by accident'],

@@ -676,7 +676,9 @@ export async function savePhoto(data) {
   else b.delete(F.doc(db, 'photos', uid))
   b.update(F.doc(db, 'users', uid), { photo: !!data, updatedAt: F.serverTimestamp() })
   try { await b.commit() } catch (e) { throw fail(e) }
-  photos.delete(uid)
+  // this device knows the new photo already: every avatar of the account shows it at once (no extra read)
+  photos.set(uid, { at: Date.now(), data: data || null })
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('viborix:photo', { detail: uid }))
   await loadProfile()
   await sync()
 }
