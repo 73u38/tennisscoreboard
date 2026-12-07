@@ -6,11 +6,11 @@ const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i
 const M = (i, result, score = [6, 3], a = ['a', 'b'], b = ['c', 'd']) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a, b, score, result })
 
 describe('rating', () => {
-  it('equal teams: winners go up, losers go down by the same amount', () => {
+  it('equal teams: winners go up, losers go down by about the same amount (gains 3% larger)', () => {
     const r = computeRatings(P(3, 3, 3, 3), [M(0, 0)])
     expect(r.a.rating).toBeGreaterThan(3)
     expect(r.a.rating).toBe(r.b.rating)
-    expect(r.a.rating - 3).toBeCloseTo(3 - r.c.rating, 5)
+    expect(r.a.rating - 3).toBeCloseTo((3 - r.c.rating) * 1.03, 2)
     expect(expected(3, 3)).toBe(0.5)
   })
   it('beating a stronger pair gives more than beating a weaker pair', () => {
@@ -25,10 +25,10 @@ describe('rating', () => {
     expect(big).toBeGreaterThan(close)
   })
   it('hybrid: half the win, half the share of games won', () => {
-    // settled players (K 0.15): equal teams, 6-3 → ½ × 1 + ½ × 6/9 − 0.5 = 0.333 → +0.05
+    // settled players (K 0.2): equal teams, 6-3 → 0.2 × (½ × 1 + ½ × 6/9 − 0.5) × 1.03 = +0.07
     const warm = Array.from({ length: CALIBRATION }, (_, i) => M(i, 'draw', [6, 6]))
     const after = (m) => computeRatings(P(3, 3, 3, 3), [...warm, { ...m, id: 'z', date: '2026-02-01' }]).a.history.at(-1).change
-    expect(after(M(9, 0, [6, 3]))).toBeCloseTo(0.05, 2)
+    expect(after(M(9, 0, [6, 3]))).toBeCloseTo(0.07, 2)
     expect(after(M(9, 0, [6, 0]))).toBeGreaterThan(after(M(9, 0, [6, 3])))
     expect(after(M(9, 0, [6, 3]))).toBeGreaterThan(after(M(9, 0, [7, 6])))
     expect(expectedShare(3, 3)).toBe(0.5)
@@ -43,6 +43,14 @@ describe('rating', () => {
     expect(brave.a.lost).toBe(1)
     const thrashed = computeRatings(P(2.5, 2.5, 4.5, 4.5), [M(0, 1, [0, 6])])
     expect(thrashed.a.history[0].change).toBeLessThan(0)
+  })
+  it('no match leaves a rating stuck: every win or loss moves it by at least 0.01', () => {
+    const ms = Array.from({ length: 60 }, (_, i) => M(i, i % 3 ? 0 : 1, [[6, 4], [7, 6], [5, 7], [6, 7], [6, 0]][i % 5]))
+      .map((m, i) => ({ ...m, date: '2026-01-01', order: i }))
+    for (const start of [[3, 3, 3, 3], [2, 2, 5, 5], [5, 5, 2, 2]]) {
+      const r = computeRatings(P(...start), ms)
+      for (const p of Object.values(r)) expect(p.history.every((h) => Math.abs(h.change) >= 0.01)).toBe(true)
+    }
   })
   it(`the first ${CALIBRATION} matches are calibration and move faster`, () => {
     const r = computeRatings(P(3, 3, 3, 3), Array.from({ length: 12 }, (_, i) => M(i, i % 2)))

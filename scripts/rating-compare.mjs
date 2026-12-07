@@ -1,11 +1,13 @@
 // Compares the hybrid rating (src/lib/rating.js) with the previous formula (win/loss × score margin) on a simulated club:
 // players with a hidden true level play one-set doubles matches, point by point (golden point, tie-break at 6-6).
-// Usage: node scripts/rating-compare.mjs [players=40] [matches=1500] [runs=20]
+// With "drift", 30% of the players improve by one level over the run and 10% drop 0.7 (does the rating keep up?).
+// Usage: node scripts/rating-compare.mjs [players=40] [matches=1500] [runs=20] [drift]
 import { computeRatings, expected } from '../src/lib/rating.js'
 
-const [PLAYERS = 40, MATCHES = 1500, RUNS = 20] = process.argv.slice(2).map(Number)
+const [PLAYERS = 40, MATCHES = 1500, RUNS = 20] = process.argv.slice(2, 5).map(Number)
+const DRIFT = process.argv.includes('drift')
 
-// ---------------------------------------------------------------- previous formula (until 2.32), for comparison only
+// ---------------------------------------------------------------- previous formula (until 2.32.0), for comparison only
 const K_CAL = [0.6, 0.5, 0.4, 0.35, 0.3]
 const clamp = (v) => Math.max(0.5, Math.min(7, v))
 const r2 = (v) => Math.round(v * 100) / 100
@@ -48,25 +50,28 @@ function set(p) {
 
 function run(s) {
   seed = s * 7919 + 13
-  const truth = Array.from({ length: PLAYERS }, () => 1.5 + rnd() * 4)
-  const players = truth.map((t, i) => ({ id: `p${i}`, name: `P${i}`, start: Math.round(clamp(t + gauss() * 0.75) * 2) / 2 }))
+  const base = Array.from({ length: PLAYERS }, () => 1.5 + rnd() * 4)
+  const change = base.map((_, i) => (!DRIFT ? 0 : i % 10 < 3 ? 1 : i % 10 === 3 ? -0.7 : 0))
+  const level = (p, i) => base[p] + change[p] * i / MATCHES
+  const truth = base.map((_, p) => level(p, MATCHES))
+  const players = base.map((t, i) => ({ id: `p${i}`, name: `P${i}`, start: Math.round(clamp(t + gauss() * 0.75) * 2) / 2 }))
   const matches = []
   for (let i = 0; i < MATCHES; i++) {
     // players meet others of a similar true level most of the time (clubs, matchmaking), sometimes anyone
     const centre = Math.floor(rnd() * PLAYERS)
-    const pool = [...truth.keys()].sort((x, y) => Math.abs(truth[x] - truth[centre]) - Math.abs(truth[y] - truth[centre])).slice(0, rnd() < 0.7 ? 8 : PLAYERS)
+    const pool = [...base.keys()].sort((x, y) => Math.abs(level(x, i) - level(centre, i)) - Math.abs(level(y, i) - level(centre, i))).slice(0, rnd() < 0.7 ? 8 : PLAYERS)
     const four = []
     while (four.length < 4) { const p = pool[Math.floor(rnd() * pool.length)]; if (!four.includes(p)) four.push(p) }
-    const form = four.map((p) => truth[p] + gauss() * 0.3)
+    const form = four.map((p) => level(p, i) + gauss() * 0.3)
     const [a, b] = set(pointProb((form[0] + form[1] - form[2] - form[3]) / 2))
     matches.push({ id: `m${String(i).padStart(5, '0')}`, date: '2026-01-01', order: i, a: [`p${four[0]}`, `p${four[1]}`], b: [`p${four[2]}`, `p${four[3]}`],
       score: [a, b], sets: [[a, b]], result: a > b ? 0 : 1 })
   }
-  return { truth, players, matches }
+  return { truth, players, matches, change }
 }
 
 // winner prediction on the last quarter of matches, with ratings from all matches before it
-function evaluate(fn, { truth, players, matches }) {
+function evaluate(fn, { truth, players, matches, change }) {
   const cut = Math.floor(matches.length * 0.75)
   const before = fn(players, matches.slice(0, cut))
   let right = 0
@@ -77,12 +82,14 @@ function evaluate(fn, { truth, players, matches }) {
   const all = fn(players, matches)
   const err = players.map((p, i) => Math.abs(all[p.id].rating - truth[i]))
   const early = players.map((p, i) => Math.abs(fn(players, matches.slice(0, Math.floor(matches.length * 0.1)))[p.id].rating - truth[i]))
+  const up = players.map((p, i) => i).filter((i) => change[i] > 0)
+  const lag = up.length ? up.reduce((s, i) => s + truth[i] - all[players[i].id].rating, 0) / up.length : 0
   const settled = Object.values(all).flatMap((p) => p.history.slice(10).map((h) => Math.abs(h.change)))
   return { mae: err.reduce((s, x) => s + x, 0) / err.length, early: early.reduce((s, x) => s + x, 0) / early.length,
-    acc: right / (matches.length - cut), move: settled.reduce((s, x) => s + x, 0) / settled.length }
+    acc: right / (matches.length - cut), lag, move: settled.reduce((s, x) => s + x, 0) / settled.length }
 }
 
-const sum = { classic: { mae: 0, early: 0, acc: 0, move: 0 }, hybrid: { mae: 0, early: 0, acc: 0, move: 0 } }
+const sum = { classic: { mae: 0, early: 0, acc: 0, lag: 0, move: 0 }, hybrid: { mae: 0, early: 0, acc: 0, lag: 0, move: 0 } }
 for (let s = 1; s <= RUNS; s++) {
   const club = run(s)
   for (const [name, fn] of [['classic', classic], ['hybrid', computeRatings]]) {
@@ -91,6 +98,6 @@ for (let s = 1; s <= RUNS; s++) {
   }
 }
 const f = (x, d = 3) => x.toFixed(d)
-console.log(`${PLAYERS} players, ${MATCHES} one-set matches, ${RUNS} runs`)
-console.log('formula   error after 10%  error at end  winner predicted  avg move (settled)')
-for (const [name, v] of Object.entries(sum)) console.log(`${name.padEnd(9)} ${f(v.early).padStart(15)} ${f(v.mae).padStart(13)} ${f(v.acc * 100, 1).padStart(16)}% ${f(v.move).padStart(19)}`)
+console.log(`${PLAYERS} players, ${MATCHES} one-set matches, ${RUNS} runs${DRIFT ? ', 30% of the players improve one level' : ''}`)
+console.log('formula   error after 10%  error at end  winner predicted  improvers behind  avg move (settled)')
+for (const [name, v] of Object.entries(sum)) console.log(`${name.padEnd(9)} ${f(v.early).padStart(15)} ${f(v.mae).padStart(13)} ${f(v.acc * 100, 1).padStart(16)}% ${f(v.lag).padStart(17)} ${f(v.move).padStart(19)}`)

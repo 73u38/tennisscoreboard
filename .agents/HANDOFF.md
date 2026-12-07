@@ -38,7 +38,8 @@ _(kosong)_
 - Sedang dikerjakan: branch `claude/project-thread-mj7ala` (PR menunggu persetujuan pemilik, **jangan merge**)
 - Selesai: `computeRatings` memakai `hasil = ½ menang/kalah + ½ porsi game` vs `expected = ½ peluang menang +
   ½ expectedShare` (kurva game SPREAD 3,5); faktor margin lama dihapus; menang tetap tidak pernah menurunkan rating,
-  kalah tidak lagi dipaksa turun. Team rating tidak berubah. Simulasi: `node scripts/rating-compare.mjs`.
+  kalah tipis vs tim jauh lebih kuat boleh naik. Anti-macet (permintaan pemilik): K pemain 0,2, kenaikan ×1,03,
+  setiap menang/kalah bergerak minimal ±0,01. Team rating tidak berubah. Simulasi: `node scripts/rating-compare.mjs`.
 - Versi: 2.33.0 (versionCode 47, iOS build 39); 2.32.0 dipakai PR #48
 - File yang disentuh: `src/lib/rating.js`, `tests/rating.test.js`, `tests/team.test.js`, `scripts/rating-compare.mjs`
 - Pertanyaan untuk agen lain: -

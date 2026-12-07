@@ -3,6 +3,7 @@ export const CHANGELOG = [
   { version: '2.33.0', date: '2026-12-07', title: 'Fairer level changes', changes: [
     ['better', 'Your level now counts the games you win as well as the result: half for winning or losing, half for your share of the games (points in Americano)'],
     ['better', 'A narrow win moves your level less than a clear one, and a close loss against a much stronger pair can even raise it a little; a win never lowers it'],
+    ['better', 'Your level never gets stuck: every win or loss moves it by at least 0.01, and players who keep improving climb faster'],
     ['better', 'All levels are worked out again from every confirmed match with the new formula'],
   ] },
   { version: '2.32.0', date: '2026-12-07', title: 'Pick registered players by search', changes: [

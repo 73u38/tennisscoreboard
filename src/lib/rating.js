@@ -7,8 +7,10 @@
 //      expected    = ½ × chance to win + ½ × expected share of the games
 //    Chance to win and expected share are logistic curves of the difference between the two team averages
 //    (equal teams 50%; one level stronger: wins about 86% of the matches and about 66% of the games).
-//  - change = K × weight × (performance − expected). A win never lowers a rating. A close loss against a much
-//    stronger pair can raise it a little; beating a stronger pair gives more, losing to a weaker pair costs more.
+//  - change = K × weight × (performance − expected); a gain is 3% larger (WIN_BONUS) so that a club whose players
+//    improve does not slowly sink (plain Elo only moves points around). Every match moves the rating: a win at least
+//    +0.01, a loss at least −0.01, unless the loser played clearly better than expected (a close loss against a much
+//    stronger pair), which then gains at least +0.01. Beating a stronger pair gives more, losing to a weaker pair costs more.
 
 export const MIN = 0.5
 export const MAX = 7
@@ -18,6 +20,8 @@ const GAME_SPREAD = 3.5
 const MIX = 0.5
 const K_CALIBRATION = [0.6, 0.5, 0.4, 0.35, 0.3]
 const K_SETTLED = 0.15
+const K_PLAYER = 0.2
+const WIN_BONUS = 1.03
 
 export const LEVELS = [
   [0.5, 'First steps', 'Never or hardly played'],
@@ -86,7 +90,7 @@ export function computeRatings(players, matches) {
   }
   for (const unit of units) {
     const changes = []
-    const k = Object.fromEntries([...new Set(unit.flatMap((m) => [...m.a, ...m.b]))].map((id) => [id, K_CALIBRATION[out[id].steps] ?? K_SETTLED]))
+    const k = Object.fromEntries([...new Set(unit.flatMap((m) => [...m.a, ...m.b]))].map((id) => [id, K_CALIBRATION[out[id].steps] ?? K_PLAYER]))
     for (const m of unit) {
       const avg = (ids) => ids.reduce((s, id) => s + out[id].rating, 0) / ids.length
       const win = expected(avg(m.a), avg(m.b))
@@ -100,8 +104,11 @@ export function computeRatings(players, matches) {
         const perf = MIX * result + (1 - MIX) * share
         const target = MIX * exp + (1 - MIX) * (side === 0 ? games : 1 - games)
         for (const id of ids) {
+          const step = 0.01 * (m.factor ?? 1)
           let d = k[id] * weight * (perf - target)
-          if (result === 1) d = Math.max(0.01 * (m.factor ?? 1), d)
+          if (d > 0) d *= WIN_BONUS
+          if (result === 1) d = Math.max(step, d)
+          if (result === 0) d = d >= step / 2 ? Math.max(step, d) : Math.min(-step, d)
           changes.push([m, id, side, result, exp, d])
         }
       }
