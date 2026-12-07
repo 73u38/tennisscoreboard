@@ -83,6 +83,26 @@ export function searchPlayers(players, ratings, { query = '', min = 0.5, max = 7
   return out.sort((a, b) => b.score - a.score || gap(a) - gap(b) || b.level - a.level || a.name.localeCompare(b.name))
 }
 
+/**
+ * Registered accounts whose name matches what was typed in a player field (Ranked, Ranked Team, rated tournaments):
+ * "adi" finds "Adi", "Adinda Putri" and "Rahadi". pool: accounts that may be picked (online, not deleted, not blocked),
+ * taken: names already chosen in the other fields. Best match first, then by name; at most limit results.
+ */
+export function pickPlayers(pool, query, { taken = [], limit = 8 } = {}) {
+  if (!fold(query)) return []
+  const used = new Set(taken.map(fold).filter(Boolean))
+  return pool
+    .filter((p) => !used.has(fold(p.name)))
+    .map((p) => ({ p, score: nameScore(p.name, query) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.p.name.localeCompare(b.p.name))
+    .slice(0, limit)
+    .map((x) => x.p)
+}
+
+/** The registered account with exactly this name (names are unique per account), or undefined. */
+export const accountNamed = (pool, name) => { const n = fold(name); return n ? pool.find((p) => fold(p.name) === n) : undefined }
+
 /** The teams a player is in (Startomic), newest first. */
 export const teamsOf = (teams, id) => teams.filter((t) => !t.deleted && t.members.includes(id)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
 

@@ -34,6 +34,17 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — Pemain terdaftar via pencarian (Ranked, Ranked Team, turnamen rated)
+- Sedang dikerjakan: branch `claude/project-thread-5usw10`
+- Selesai: `src/components/PlayerPicker.jsx` menggantikan `<datalist>` nama bebas di Ranked, roster Ranked Team, turnamen
+  rated (buat + edit). Ketik sebagian nama → daftar akun yang mengandungnya (`pickPlayers()` di `src/lib/social.js`), pilih
+  dari daftar mengisi nama akun persis (`accountNamed()`). Akun diblokir/dihapus tetap tidak muncul.
+- Versi: 2.32.0 (vc 46, iOS 38)
+- File yang disentuh: src/components/PlayerPicker.jsx, src/lib/social.js, src/pages/Ranked.jsx, src/pages/RankedTeam.jsx,
+  src/pages/Tournaments.jsx, src/components/TournamentSettings.jsx, src/styles.css, tests/social.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: isian pemain baru yang harus akun terdaftar → pakai `PlayerPicker`, bukan `<input list>`.
+
 ### 2026-12-07 — Claude — Web: tamu tanpa akun hanya Live + login
 - Sedang dikerjakan: branch `claude/project-thread-7ye7zr`
 - Selesai: di website (bukan app native) tamu tanpa akun terverifikasi hanya bisa buka `#/live`, `#/live/:id`, `#/view/...`,

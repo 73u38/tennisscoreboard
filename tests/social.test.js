@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blockedTeams, canSeeDetails, fold, leaksPrivate, nameScore, publicFields, reportBody, searchPlayers, splitProfile, teamsOf, toggleBlock } from '../src/lib/social.js'
+import { accountNamed, blockedTeams, canSeeDetails, fold, leaksPrivate, nameScore, pickPlayers, publicFields, reportBody, searchPlayers, splitProfile, teamsOf, toggleBlock } from '../src/lib/social.js'
 
 const acc = (id, name, extra = {}) => ({ id, name, start: 3, online: true, deleted: false, city: '', visibility: 'public', ...extra })
 const players = [
@@ -81,5 +81,25 @@ describe('block and teams', () => {
     const teams = [{ id: 't1', owner: 'a' }, { id: 't2', owner: 'b' }, { id: 't3', owner: 'c' }]
     expect([...blockedTeams(teams, ['b', 'z'])]).toEqual(['t2'])
     expect(blockedTeams(teams, []).size).toBe(0)
+  })
+})
+
+describe('pickPlayers (registered players only, 2.32.0)', () => {
+  const pool = [{ id: 'a', name: 'Adi' }, { id: 'b', name: 'Adinda Putri' }, { id: 'c', name: 'Rahadi' }, { id: 'd', name: 'Budi' }, { id: 'e', name: 'Ádi Santoso' }]
+  it('finds every account whose name contains the text, best match first', () => {
+    expect(pickPlayers(pool, 'adi').map((p) => p.id)).toEqual(['a', 'e', 'b', 'c'])
+  })
+  it('finds nothing for an empty text and leaves out names already chosen', () => {
+    expect(pickPlayers(pool, '  ')).toEqual([])
+    expect(pickPlayers(pool, 'adi', { taken: ['adi', 'Rahadi'] }).map((p) => p.id)).toEqual(['e', 'b'])
+  })
+  it('stops at the limit', () => {
+    expect(pickPlayers(pool, 'a', { limit: 2 })).toHaveLength(2)
+  })
+  it('accountNamed only accepts an exact registered name (case and accents ignored)', () => {
+    expect(accountNamed(pool, ' adi ')?.id).toBe('a')
+    expect(accountNamed(pool, 'Adi Santoso')?.id).toBe('e')
+    expect(accountNamed(pool, 'ad')).toBeUndefined()
+    expect(accountNamed(pool, '')).toBeUndefined()
   })
 })
