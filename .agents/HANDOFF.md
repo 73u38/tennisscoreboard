@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — PR-8: foto profil
+- Sedang dikerjakan: branch `claude/uiux-08-profile-photo`
+- Selesai: `PhotoEdit` + `useOwnPhoto` di `src/components/Social.jsx`: ketuk avatar sendiri (Account, My level / profil
+  sendiri) untuk pasang/ganti foto, hapus via dialog. Foto sendiri tampil di menu. `savePhoto` memberi tahu semua avatar
+  (event `viborix:photo`). Data tetap `photos/{uid}` (tidak ada perubahan Rules/data).
+- Versi: 2.29.8 (vc 41, iOS 33)
+- File yang disentuh: src/components/Social.jsx, src/pages/Account.jsx, src/pages/Profile.jsx, src/App.jsx, src/lib/cloud.js, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: rencana pemilik berikutnya: username unik (@handle) per pengguna, belum dibangun.
+
 ### 2026-12-07 — Claude — PR-5: dialog konfirmasi
 - Sedang dikerjakan: branch `claude/uiux-05-dialogs`
 - Selesai: `src/lib/dialog.js` (`ask()`, `askText()` → Promise) + `src/components/Dialog.jsx` (DialogHost di main.jsx).

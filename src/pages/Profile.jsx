@@ -4,12 +4,13 @@ import { CALIBRATION, computeRatings, counts, levelName } from '../lib/rating.js
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { canSeeDetails, teamsOf } from '../lib/social.js'
-import { ReportDialog, usePhoto } from '../components/Social.jsx'
+import { PhotoEdit, ReportDialog, usePhoto } from '../components/Social.jsx'
 import { LevelSelect, Status } from './Players.jsx'
 import { planOf, useCan, usePremiumVisible } from '../lib/premium.js'
 import { advancedStats } from '../lib/stats.js'
 import { Locked, PlanBadge } from './Premium.jsx'
 import { ask } from '../lib/dialog.js'
+import { SOCIAL } from '../lib/social.js'
 
 const date = (iso) => new Date(iso).toLocaleDateString()
 const short = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -118,7 +119,9 @@ export function Player({ id, mine }) {
     <div className="profile">
       {!mine && <a href="#/players">‹ Ratings</a>}
       <section className="pf-head">
-        <Avatar name={r.name} size="big" photo={details && !isBlocked ? photo : null} />
+        {own && online && SOCIAL.photos
+          ? <PhotoEdit has={!!account.photo} compact><Avatar name={r.name} size="big" photo={photo} /></PhotoEdit>
+          : <Avatar name={r.name} size="big" photo={details && !isBlocked ? photo : null} />}
         <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted">{levelName(r.rating)} <Status r={r} />
           {!details && <> · Level {r.rating.toFixed(2)}</>}{details && account.city ? <> · 📍 {account.city}</> : null}</div>
           {details && account.bio && <p className="pf-bio">{account.bio}</p>}</div>

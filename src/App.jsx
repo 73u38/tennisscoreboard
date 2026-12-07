@@ -36,6 +36,7 @@ import Premium from './pages/Premium.jsx'
 import Wall from './pages/Wall.jsx'
 import { usePlan, usePremiumVisible } from './lib/premium.js'
 import { useBanner } from './lib/ads.js'
+import { useOwnPhoto } from './components/Social.jsx'
 
 // Minimal hash router: #/path?query
 export function useRoute() {
@@ -83,6 +84,7 @@ export function Nav() {
   const active = (to) => path === to || section === to || (!section && to !== '/' && path.startsWith(to))
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [path])
+  const ownPhoto = useOwnPhoto()
   // keeps the plan of the account up to date (ads, badges) while the app is open
   const { plan } = usePlan()
   const premium = usePremiumVisible()
@@ -91,7 +93,7 @@ export function Nav() {
     ...(admin ? [['/admin', '🛠️', 'Admin']] : []),
     ['/cup', '🏆', 'Tournament'], ['/live', '📡', 'Live'], ['/me', '⭐', 'My level'], ['/players', '📈', 'Ratings'],
     ...(premium ? [['/premium', '💎', plan === 'free' ? 'Premium' : plan === 'club' ? 'Club' : 'Plus']] : []), ['/about', 'ℹ️', 'About'],
-    ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', '👤', profile ? profile.name : user ? 'Account' : unverified ? 'Confirm e-mail' : 'Log in']]
+    ...(open > 0 ? [['/confirm', '✅', `Confirm (${open})`]] : []), ['/account', ownPhoto ? <img className="menu-icon menu-photo" src={ownPhoto} alt="" /> : '👤', profile ? profile.name : user ? 'Account' : unverified ? 'Confirm e-mail' : 'Log in']]
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
   return (
     <header className="nav">
@@ -99,7 +101,8 @@ export function Nav() {
         ? <a href="#/" className="logo brand-logo" title={brandTitle(brand)}>{brand.logo ? <img src={brand.logo} alt="" /> : <img src="./icon-light-192.png" alt="" />}
           <span>{brand.name}{brand.poweredBy && <small>powered by Viborix</small>}</span>{brand.status === 'beta' && <i className="beta-tag">beta</i>}</a>
         : <a href="#/" className="logo"><img src="./icon-light-192.png" alt="" /> Viborix</a>}
-      <nav>{items.map(([to, , label]) => <a key={to} href={`#${to}`} className={`${active(to) ? 'active' : ''} ${to === '/confirm' ? 'todo' : ''}`}>{label}</a>)}</nav>
+      <nav>{items.map(([to, icon, label]) => <a key={to} href={`#${to}`} className={`${active(to) ? 'active' : ''} ${to === '/confirm' ? 'todo' : ''}`}>
+        {to === '/account' && ownPhoto && <img className="nav-photo" src={ownPhoto} alt="" />}{label}</a>)}</nav>
       <button className="menu-btn" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>
         <span className="menu-now">{current[2]}</span>{open > 0 && <i className="menu-dot" />}<span className="burger"><b /><b /><b /></span>
       </button>
