@@ -52,7 +52,7 @@ Team, partner-court booking) use Firebase Authentication and Firestore.
   Mexicano) and **Tournament** (group stage + knockout bracket: round of 32 / 16, quarter-finals, semi-finals, final, 3rd place;
   fixed pairs or pairs drawn from single players; venue, address, automatic schedule with editable times and courts).
 - Live **leaderboard**, **big-screen view** for the club TV (live courts, moving standings, group tables and bracket, champions
-  podium), smooth animations and bottom sheets on phones, printable schedule.
+  podium), smooth animations and bottom sheets on phones.
 - Everything is stored in the browser (`localStorage`) — works offline at the court.
 
 **Use it online:** https://viborix.kakatoa.my.id/ (Firebase Hosting; https://viborix.kakatoa.my.id/ also works)
@@ -72,9 +72,6 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 ### OBS
 1. Add `…/#/overlay?board=main` as a **Browser Source** (it has a transparent background).
 2. Control from the same PC: add `…/#/control` as a **Custom Browser Dock** (shares storage with the source).
-3. Control from a phone: in *Match control → Remote sync* enter a Firebase Realtime Database URL on the phone, then add the
-   overlay URL shown there to OBS (it carries the database as `&remote=…`, so the OBS source needs no setup).
-   Lock the database down with rules — anyone who knows an open URL can change the score.
 
 ## Player ratings (`src/lib/rating.js`)
 - Skill rating from **0.5 (first steps) to 7.0 (professional)**; players register with a self-assessed level.

@@ -211,7 +211,6 @@ ${open} match(es) without a score stay without a score.` : ''}`, { ok: 'Finish' 
           <button onClick={() => openLink(t.name, tournamentLink(t.id))}>🔗 Share link</button>
           <button onClick={() => setCard({ data: tournamentCard(t, st), url: t.owner ? tournamentLink(t.id) : null })}>🖼 Result card</button>
           {!ranked && !teamMode && <button onClick={share}>{note || '↗ Share standings'}</button>}
-          {!isNative && <button onClick={() => window.print()}>🖨 Print</button>}
         </div>
       </div>
       {t.finished && <div className="hint finished">🏁 Finished on {new Date(t.finished).toLocaleString()} — scores are locked.
@@ -262,8 +261,8 @@ ${open} match(es) without a score stay without a score.` : ''}`, { ok: 'Finish' 
           {round.byes.length > 0 && <p className="muted">Sitting out this round: {round.byes.join(', ')}</p>}
         </>
       )}
-      {/* always drawn: hidden on screen outside the tab, printed with the rounds */ (
-        <div className={`t-standings ${tab === 'standings' ? '' : 'print-only'}`}>
+      {tab === 'standings' && (
+        <div className="t-standings">
           <h2>Standings</h2>
           <Standings t={t} rows={st} />
         </div>
