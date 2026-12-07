@@ -34,6 +34,15 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — PR-5: dialog konfirmasi
+- Sedang dikerjakan: branch `claude/uiux-05-dialogs`
+- Selesai: `src/lib/dialog.js` (`ask()`, `askText()` → Promise) + `src/components/Dialog.jsx` (DialogHost di main.jsx).
+  Semua 32 `window.confirm` + 1 `window.prompt` diganti; tes `tests/dialog.test.js` menolak `window.confirm/prompt/alert` baru.
+- Versi: 2.29.7 (vc 40, iOS 32)
+- File yang disentuh: banyak halaman (hanya baris konfirmasi), src/lib/dialog.js, src/components/Dialog.jsx, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: pakai `await ask('Delete …?', { danger: true, ok: 'Delete' })`, jangan `window.confirm`.
+
 ### 2026-12-07 — Claude — PR-4: design tokens
 - Sedang dikerjakan: branch `claude/uiux-04-design-tokens` (tahap 2 UI, disetujui pemilik, merge setelah CI hijau)
 - Selesai: semua warna/radius UI aplikasi di `src/styles.css` memakai token CSS di `:root` (nilai sama, tampilan desktop

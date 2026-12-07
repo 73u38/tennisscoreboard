@@ -9,6 +9,7 @@ import { formatName, sizeName } from '../lib/brand.js'
 import { newTeamMatch, teamPlan } from '../lib/team.js'
 import { ANSWER_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, ratingGap, searchTeams, sideOf } from '../lib/challenge.js'
 import { readLocal, writeLocal } from '../lib/store.js'
+import { ask } from '../lib/dialog.js'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 const when = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -269,7 +270,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
       {c.status === 'revealed' && !hasMatch && c.host !== uid && <p className="muted">The team match appears here after the next sync.</p>}
 
       {['open', 'sent', 'accepted'].includes(st.phase) && capSide && (
-        <button className="link danger" disabled={busy} onClick={() => window.confirm('Cancel this match?') && run(() => updateChallenge(c, 'cancelled'))}>Cancel match</button>
+        <button className="link danger" disabled={busy} onClick={async () => (await ask('Cancel this match?', { danger: true, ok: 'Yes, cancel', cancel: 'No' })) && run(() => updateChallenge(c, 'cancelled'))}>Cancel match</button>
       )}
       {err && <div className="error">{err}</div>}
     </div>

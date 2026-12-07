@@ -6,6 +6,7 @@ import { defaultRounds, idealCourts, maxCourts, newTournament } from '../lib/pad
 import { computeRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
+import { ask } from '../lib/dialog.js'
 
 const SAMPLE = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi', 'Indra', 'Joko', 'Karin', 'Lina', 'Maya',
   'Nina', 'Oscar', 'Putri', 'Rina', 'Sari', 'Tono', 'Umar', 'Vina', 'Wati', 'Yogi', 'Zaki']
@@ -54,8 +55,8 @@ export default function Tournaments() {
       go(`/padel/${t.id}`)
     } catch (e) { setErr(e.message) }
   }
-  const remove = (id) => {
-    if (!window.confirm('Delete this tournament?')) return
+  const remove = async (id) => {
+    if (!(await ask('Delete this tournament?', { danger: true, ok: 'Delete' }))) return
     const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)

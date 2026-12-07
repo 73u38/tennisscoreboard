@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { backupOnline, clearPublicProfile, closeReport, openReports, resetOnline } from '../lib/cloud.js'
 import { REPORT_REASONS } from '../lib/social.js'
+import { ask } from '../lib/dialog.js'
 
 const REASON = Object.fromEntries(REPORT_REASONS)
 
@@ -17,7 +18,7 @@ export function Reports() {
   useEffect(() => { load() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   const close = (r, status) => run(async () => { await closeReport(r.id, status); setList((l) => l.filter((x) => x.id !== r.id)) })
   const clear = (r) => run(async () => {
-    if (!window.confirm(`Remove the photo, city and text of ${r.name}?`)) return
+    if (!(await ask(`Remove the photo, city and text of ${r.name}?`, { danger: true, ok: 'Remove' }))) return
     await clearPublicProfile(r.target)
     await closeReport(r.id, 'done')
     setList((l) => l.filter((x) => x.id !== r.id))
@@ -68,7 +69,7 @@ export default function AdminPanel() {
     setMsg(`Backup: ${data.users.length} players, ${data.tournaments.length} tournaments, ${data.matches.length} matches`)
   })
   const reset = run(async () => {
-    if (!window.confirm(`Delete all online tournaments and results${players ? ' AND all player profiles' : ''} for everybody? This cannot be undone.`)) return
+    if (!(await ask(`Delete all online tournaments and results${players ? ' AND all player profiles' : ''} for everybody? This cannot be undone.`, { danger: true, ok: 'Delete' }))) return
     await resetOnline(players, setMsg)
     setWord('')
     setBackup(null)

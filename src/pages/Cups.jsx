@@ -5,6 +5,7 @@ import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
 import { drawPairs, newCup, suggestGroups } from '../lib/cup.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
+import { ask } from '../lib/dialog.js'
 
 const SAMPLE = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi', 'Indra', 'Joko', 'Karin', 'Lina', 'Maya', 'Nina', 'Oscar', 'Putri',
   'Rina', 'Sari', 'Tono', 'Umar', 'Vina', 'Wati', 'Yogi', 'Zaki', 'Agus', 'Bayu', 'Cahya', 'Dimas', 'Elsa', 'Fani', 'Galih', 'Hana']
@@ -49,8 +50,8 @@ export default function Cups() {
       go(`/padel/${t.id}`)
     } catch (e) { setErr(e.message) }
   }
-  const remove = (id) => {
-    if (!window.confirm('Delete this tournament?')) return
+  const remove = async (id) => {
+    if (!(await ask('Delete this tournament?', { danger: true, ok: 'Delete' }))) return
     const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)

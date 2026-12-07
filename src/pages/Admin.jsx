@@ -12,6 +12,7 @@ import { Bookings } from './Partner.jsx'
 import { Dashboard } from './Metrics.jsx'
 import { PlanBadge } from './Premium.jsx'
 import { VERSION } from '../lib/changelog.js'
+import { ask, askText } from '../lib/dialog.js'
 
 export const ADMIN_TABS = [['overview', 'Overview'], ['venues', 'Venues'], ['brands', 'Brands'], ['bookings', 'Bookings'], ['teams', 'Teams'],
   ['players', 'Players'], ['tournaments', 'Tournaments'], ['reports', 'Reports'], ['metrics', 'Metrics'], ['system', 'System']]
@@ -147,7 +148,7 @@ function Teams() {
   const list = teams.filter((t) => (gone || !t.deleted) && (match(t.name, q) || t.members.some((m) => match(name(m), q))))
     .sort((a, b) => a.name.localeCompare(b.name))
   const remove = (t) => async () => {
-    if (!window.confirm(`Remove team ${t.name} for good? Its played matches and ratings stay. The captain is not told by the app.`)) return
+    if (!(await ask(`Remove team ${t.name} for good? Its played matches and ratings stay. The captain is not told by the app.`, { danger: true, ok: 'Remove' }))) return
     setBusy(t.id); setErr('')
     try { await deleteTeam(t.id) } catch (e) { setErr(e.message) } finally { setBusy('') }
   }
@@ -180,7 +181,7 @@ function OnlineTournaments() {
   const load = () => publicTournaments().then(setList, (e) => setMsg(e.message))
   useEffect(() => { load() }, [])
   const cancel = (t) => async () => {
-    if (!window.confirm(`Cancel "${t.name}"? It disappears for everybody, also from the organisers' devices. Confirmed rated matches stay.`)) return
+    if (!(await ask(`Cancel "${t.name}"? It disappears for everybody, also from the organisers' devices. Confirmed rated matches stay.`, { danger: true, ok: 'Yes, cancel', cancel: 'No' }))) return
     setBusy(t.id); setMsg('')
     try { await cancelTournament(t.id); setList((l) => l.filter((x) => x.id !== t.id)); setMsg(`${t.name} cancelled.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
   }
@@ -215,13 +216,13 @@ function Players() {
   const [bans, setBans] = useState({})
   useEffect(() => { loadBans().then(setBans, (e) => setMsg(e.message)) }, [])
   const ban = (p) => async () => {
-    const reason = window.prompt(`Ban ${p.name}? The account can no longer play, chat or change anything online. Reason (shown to the player):`, 'Breaking the rules of Viborix')
+    const reason = await askText(`Ban ${p.name}? The account can no longer play, chat or change anything online.`, { label: 'Reason (shown to the player)', value: 'Breaking the rules of Viborix', danger: true, ok: 'Ban', required: true, maxLength: 200 })
     if (reason === null) return
     setBusy(p.id); setMsg('')
     try { await banAccount(p.id, reason); setBans({ ...bans, [p.id]: { reason } }); setMsg(`${p.name} is banned.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
   }
   const unban = (p) => async () => {
-    if (!window.confirm(`Lift the ban of ${p.name}?`)) return
+    if (!(await ask(`Lift the ban of ${p.name}?`))) return
     setBusy(p.id); setMsg('')
     try { await unbanAccount(p.id); const b = { ...bans }; delete b[p.id]; setBans(b); setMsg(`${p.name} can play again.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
   }
@@ -229,7 +230,7 @@ function Players() {
   const all = players.filter((p) => p.online && !p.deleted)
   const list = all.filter((p) => match(p.name, q) || match(p.city, q) || p.id === q.trim()).sort((a, b) => a.name.localeCompare(b.name))
   const clear = (p) => async () => {
-    if (!window.confirm(`Remove the photo, city and text of ${p.name}?`)) return
+    if (!(await ask(`Remove the photo, city and text of ${p.name}?`, { danger: true, ok: 'Remove' }))) return
     setBusy(p.id); setMsg('')
     try { await clearPublicProfile(p.id); setMsg(`Profile of ${p.name} cleared.`) } catch (e) { setMsg(e.message) } finally { setBusy('') }
   }

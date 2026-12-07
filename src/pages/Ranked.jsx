@@ -8,6 +8,7 @@ import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { resultText } from './Tournament.jsx'
 import { useVenues } from '../lib/venues.js'
 import { cityKey } from '../lib/booking.js'
+import { ask } from '../lib/dialog.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -53,8 +54,8 @@ export default function Ranked() {
       go(`/padel/${t.id}`)
     } catch (e) { setErr(e.message) }
   }
-  const remove = (id) => {
-    if (!window.confirm('Delete this match?')) return
+  const remove = async (id) => {
+    if (!(await ask('Delete this match?', { danger: true, ok: 'Delete' }))) return
     const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)
