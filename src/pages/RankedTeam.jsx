@@ -4,7 +4,7 @@ import { ALL_FORMATS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel
 import { useVenues } from '../lib/venues.js'
 import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
 import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
-import { WIN_BY, formatInfo, venueBrand, venueFormats, visibleBrands } from '../lib/brandRules.js'
+import { WIN_BY, brandVenues, formatInfo, venueBrand, venueFormats, visibleBrands } from '../lib/brandRules.js'
 import { ROSTER_MAX, cachedRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { teamStatus } from '../lib/team.js'
 import { leagueSeasons, seasonOf } from '../lib/league.js'
@@ -363,8 +363,9 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
 
 /** The home captain books a partner court: the format decides courts and hours; payment goes to the venue outside the app. */
 function BookCourt({ mineList, teams, venues }) {
-  const active = bookableVenues(venues)
   const formats = useFormats()
+  // with a city brand (Startomic) only the partner courts of that city
+  const active = brandVenues(bookableVenues(venues), formats.brand)
   const [f, setF] = useState({ team: '', format: '', venue: '', date: '', opp: '' })
   const format = formats.list.some((x) => x.id === f.format) ? f.format : (formats.list.find((x) => x.size === 3) || formats.list[0])?.id
   const mine = mineList.find((t) => t.id === f.team) || mineList[0]
@@ -400,7 +401,7 @@ function BookCourt({ mineList, teams, venues }) {
       setAgain((x) => x + 1)
     } catch (e) { setErr(e.message); setAgain((x) => x + 1) } finally { setBusy(false) }
   }
-  if (!active.length) return <div className="panel"><h2>Book a partner court</h2><p className="muted">There are no partner courts yet.</p></div>
+  if (!active.length) return <div className="panel"><h2>Book a partner court</h2><p className="muted">There are no partner courts{formats.brand ? ` for ${formats.brand.name}` : ''} yet.</p></div>
   return (
     <div className="panel">
       <h2>Book a partner court</h2>

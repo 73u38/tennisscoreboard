@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.35.0', date: '2026-12-07', title: 'Startomic courts in Surabaya', changes: [
+    ['better', 'Startomic (players with Surabaya as their city): Book a partner court only lists the partner courts in Surabaya, no longer courts in other cities'],
+  ] },
   { version: '2.34.0', date: '2026-12-07', title: 'Quatro pairs', changes: [
     ['better', 'Quatro (4 vs 4, ABCD vs EFGH): rounds 1 and 3 are AB vs EF and CD vs GH, rounds 2 and 4 are now AC vs EH and BD vs FG'],
   ] },
