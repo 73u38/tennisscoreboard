@@ -78,3 +78,21 @@ export function rosterChange(wanted, team = null, owner = wanted[0]) {
   const invites = list.filter((x) => x !== owner && !now.has(x))
   return { members, invites }
 }
+
+/**
+ * The one format (players a side) a team plays: fixed when the team is created (2.36.0). Teams from before that have
+ * none; they count as the format they played most (tr: the team's entry of computeTeamRatings), else 0 = not chosen yet.
+ */
+export function teamSize(team, tr = null) {
+  if (Number.isInteger(team?.n) && team.n >= 2 && team.n <= 10) return team.n
+  const played = Object.values(tr?.formats || {}).filter((f) => f.played > 0).sort((a, b) => b.played - a.played || a.n - b.n)
+  return played[0]?.n || 0
+}
+
+/** Teams grouped by format, in the order of `sizes`; teams without a format come last under 0. */
+export function teamsBySize(teams, sizes, sizeOf = teamSize) {
+  const out = sizes.map((n) => ({ n, teams: [] }))
+  const none = { n: 0, teams: [] }
+  for (const t of teams) (out.find((g) => g.n === sizeOf(t)) || none).teams.push(t)
+  return none.teams.length ? [...out, none] : out
+}

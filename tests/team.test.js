@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { setSets } from '../src/lib/padel.js'
 import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
-import { addDecider, newTeamMatch, rosterChange, teamPlan, teamStatus } from '../src/lib/team.js'
+import { addDecider, newTeamMatch, rosterChange, teamPlan, teamSize, teamStatus, teamsBySize } from '../src/lib/team.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
 const make = (n, extra = {}) => {
@@ -167,5 +167,20 @@ describe('roster changes need the player\'s yes', () => {
   })
   it('the captain always stays a member, duplicates count once', () => {
     expect(rosterChange(['a', 'b', 'b'], { members: ['a'] }, 'a')).toEqual({ members: ['a'], invites: ['b'] })
+  })
+})
+
+describe('one format per team (2.36.0)', () => {
+  it('a team plays the format it was created with; older teams the one they played most', () => {
+    expect(teamSize({ n: 3 })).toBe(3)
+    expect(teamSize({ n: 3 }, { formats: { 2: { n: 2, played: 5 } } })).toBe(3)
+    expect(teamSize({}, { formats: { 2: { n: 2, played: 1 }, 4: { n: 4, played: 3 } } })).toBe(4)
+    expect(teamSize({}, { formats: { 2: { n: 2, played: 0 } } })).toBe(0)
+    expect(teamSize({ n: 1 })).toBe(0)
+  })
+  it('groups teams by format, teams without one last', () => {
+    const g = teamsBySize([{ id: 'a', n: 3 }, { id: 'b', n: 2 }, { id: 'c' }, { id: 'd', n: 3 }], [2, 3, 4])
+    expect(g.map((x) => [x.n, x.teams.map((t) => t.id)])).toEqual([[2, ['b']], [3, ['a', 'd']], [4, []], [0, ['c']]])
+    expect(teamsBySize([{ id: 'a', n: 2 }], [2]).length).toBe(1)
   })
 })

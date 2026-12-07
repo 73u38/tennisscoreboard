@@ -580,14 +580,16 @@ export function parseTeam(id, d) {
     && Number.isFinite(d.start) && d.start >= 0.5 && d.start <= 7
   if (!ok) return null
   const invites = Array.isArray(d.invites) ? d.invites.filter((x) => typeof x === 'string') : []
-  return { id, name: d.name, owner: d.owner, members: [...d.members], invites, start: d.start, deleted: !!d.deleted,
+  const n = Number.isInteger(d.n) && d.n >= 2 && d.n <= TEAM_MAX ? d.n : 0
+  return { id, name: d.name, owner: d.owner, members: [...d.members], invites, start: d.start, n, deleted: !!d.deleted,
     createdAt: d.createdAt?.toMillis?.() ?? null }
 }
 
 const teamText = (name) => String(name || '').trim().replace(/\s+/g, ' ')
 
-/** The captain creates a team. members: account ids (the captain included), start: average level of the roster now. */
-export async function saveTeam({ id = null, name, members, start, max = ROSTER_MAX }) {
+/** The captain creates a team. members: account ids (the captain included), start: average level of the roster now,
+ *  n: the one format (players a side) the team plays, fixed for good (a team from before 2.36.0 gets it once). */
+export async function saveTeam({ id = null, name, members, start, n = 0, max = ROSTER_MAX }) {
   const { F, db } = await sdk()
   const uid = state.user?.uid
   if (!uid) throw new Error('Log in first')
@@ -604,8 +606,10 @@ export async function saveTeam({ id = null, name, members, start, max = ROSTER_M
     try { const snap = await F.getDoc(ref); now = snap.exists() ? snap.data() : null } catch (e) { throw fail(e) }
     if (!now) throw new Error('This team no longer exists')
   }
+  if (!id && !(Number.isInteger(n) && n >= 2 && n <= TEAM_MAX)) throw new Error('Choose the format of the team')
   const roster = rosterChange(list, now, uid)
-  const body = { owner: uid, name: clean, members: roster.members, invites: roster.invites, deleted: false, updatedAt: F.serverTimestamp() }
+  const body = { owner: uid, name: clean, members: roster.members, invites: roster.invites, deleted: false, updatedAt: F.serverTimestamp(),
+    ...(!id || (!now.n && n >= 2) ? { n } : {}) }
   try {
     if (id) await F.updateDoc(ref, body)
     else await F.setDoc(ref, { ...body, start: Math.round(Number(start) * 100) / 100, createdAt: F.serverTimestamp() })

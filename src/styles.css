@@ -793,3 +793,8 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 .picker-list button.on, .picker-list button:hover { background: var(--surface-2); }
 .picker-none { display: block; font-size: 13px; margin-top: 4px; }
 .name-edit .picker { flex: 1; min-width: 0; }
+/* Ranked Team: my teams grouped by format (2.36.0) */
+.section-title { margin: 18px 0 8px; }
+.team-group > summary { font-size: 1.05rem; }
+.team-group .team-card { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.team-group .team-card h3 { margin: 0 0 6px; }

@@ -6,7 +6,7 @@ import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
 import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
 import { WIN_BY, brandVenues, formatInfo, venueBrand, venueFormats, visibleBrands } from '../lib/brandRules.js'
 import { ROSTER_MAX, cachedRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
-import { teamStatus } from '../lib/team.js'
+import { teamSize, teamStatus, teamsBySize } from '../lib/team.js'
 import { leagueSeasons, seasonOf } from '../lib/league.js'
 import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
@@ -29,7 +29,8 @@ function useFormats() {
 }
 
 /** Startomic: teams of up to 10 accounts (an account may be in several teams) play Duo, Trio, Quatro or Sextet with the
- *  official FIP rules; a team rating per format plus the players' own levels. */
+ *  official FIP rules. Every team plays one format, chosen when it is created, and has one team rating; the players keep
+ *  their own levels. */
 export default function RankedTeam() {
   const MODE_NAME = useModeName()
   const [list, setList] = useShared('tournaments', [])
@@ -39,7 +40,7 @@ export default function RankedTeam() {
   const [challenges] = useShared('challenges', [])
   const me = useAccount()
   const uid = me.user?.uid
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState(null)      // format (players a side) of the team being created
   const [reporting, setReporting] = useState(null)
   const formats = useFormats()
   const [pickedSize, setFmt] = useState(null)
@@ -50,6 +51,7 @@ export default function RankedTeam() {
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
   const ratings = cachedRatings(accounts, history)
   const teamRatings = computeTeamRatings(teams, history)
+  const sizeOf = (t) => teamSize(t, teamRatings[t.id])
   const live = teams.filter((t) => !t.deleted)
   // teams whose captain this player blocked: no challenges with them, no invitations from them
   const hidden = blockedTeams(live, blocked)
@@ -58,7 +60,7 @@ export default function RankedTeam() {
   const rate = (id, n) => teamRatings[id]?.formats[n]?.rating ?? teams.find((t) => t.id === id)?.start ?? 3
   const mine = live.filter((t) => t.members.includes(uid))
   const captainOf = mine.filter((t) => t.owner === uid)
-  const table = live.map((t) => ({ t, f: teamRatings[t.id]?.formats[fmt] }))
+  const table = live.filter((t) => sizeOf(t) === fmt).map((t) => ({ t, f: teamRatings[t.id]?.formats[fmt] }))
     .sort((x, y) => (y.f?.played ? 1 : 0) - (x.f?.played ? 1 : 0) || (y.f?.rating ?? y.t.start) - (x.f?.rating ?? x.t.start) || x.t.name.localeCompare(y.t.name))
   const matches = list.filter((x) => x.kind === 'team')
   const venues = useVenues(!!uid)
@@ -99,22 +101,20 @@ export default function RankedTeam() {
       </section>
       {!me.user && <div className="hint"><a href="#/account"><b>Log in</b></a> to create a team and play team matches. Every player needs their own Viborix account.</div>}
       {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
-      {me.user && mine.map((t) => <MyTeam key={t.id} team={t} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />)}
-      {me.user && (!mine.length || adding ? <NewTeam uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(false)} first={!mine.length} />
-        : <button className="link" onClick={() => setAdding(true)}>+ Create another team</button>)}
-      {me.user && (captainOf.length > 0 ? <BookCourt mineList={captainOf} teams={live} venues={venues} /> : <BookingHowTo venues={venues} />)}
+      {me.user && <MyTeams mine={mine} formats={formats} sizeOf={sizeOf} adding={adding} setAdding={setAdding} uid={uid} pool={pool} byId={byId} ratings={ratings} teamRatings={teamRatings} />}
+      {me.user && (captainOf.length > 0 ? <BookCourt mineList={captainOf} teams={live} venues={venues} sizeOf={sizeOf} /> : <BookingHowTo venues={venues} />)}
       {me.user && mine.length > 0 && <TeamBookings bookings={bookings} mine={mine} teams={teams} venues={venues} uid={uid} />}
       {me.user && mine.length > 0 && <Challenges challenges={challenges} teams={live} uid={uid} byId={byId} ratings={ratings} rate={rate} bookings={bookings} venues={venues} />}
-      {me.user && captainOf.length > 0 && <NewChallenge captainOf={captainOf} teams={open} rate={rate} byId={byId} challenges={challenges} venues={venues}
+      {me.user && captainOf.length > 0 && <NewChallenge captainOf={captainOf} teams={open} rate={rate} sizeOf={sizeOf} byId={byId} challenges={challenges} venues={venues}
         bookings={bookings.filter((b) => ['pending', 'confirmed'].includes(liveStatus(b)) && captainOf.some((t) => t.id === b.team))} />}
-      {me.user && <Board challenges={challenges.filter((c) => !hidden.has(c.a))} captainOf={captainOf} rate={rate} />}
+      {me.user && <Board challenges={challenges.filter((c) => !hidden.has(c.a))} captainOf={captainOf} rate={rate} sizeOf={sizeOf} />}
       <div className="panel">
         <h2>Team ranking</h2>
         <div className="row">
           <label className="narrow">Format<select value={fmt} onChange={(e) => setFmt(Number(e.target.value))}>
             {formats.sizes.map((n) => <option key={n} value={n}>{formats.sizeLabel(n)}</option>)}</select></label>
         </div>
-        {!table.length && <p className="muted">No teams yet.</p>}
+        {!table.length && <p className="muted">No {formats.sizeLabel(fmt)} teams yet.</p>}
         {table.length > 0 && (
           <DataTable label="Team ratings"><table className="standings">
             <thead><tr><th>#</th><th>Team</th><th>{formats.sizeLabel(fmt)} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th>{me.user && <th aria-label="Report" />}</tr></thead>
@@ -130,9 +130,9 @@ export default function RankedTeam() {
           </table></DataTable>
         )}
         {reporting && <ReportDialog kind="team" target={reporting.id} name={reporting.name} onClose={() => setReporting(null)} />}
-        <p className="muted">Every format has its own team rating. It starts at the average level of the roster when the team is created
-          and then only moves with team results in that format: K × (result − chance to win), K 0.40 in the first team match down to
-          0.15 after five.</p>
+        <p className="muted">Every team plays one format and has one team rating. It starts at the average level of the roster when the
+          team is created and then only moves with its team results: K × (result − chance to win), K 0.40 in the first team match down to
+          0.15 after five. Want to play another format? Create another team for it.</p>
       </div>
       {formats.brand && <League brand={formats.brand} history={history} teams={teams} />}
       <Usage history={history} teams={teams} byId={byId} />
@@ -216,6 +216,25 @@ function Usage({ history, teams, byId }) {
   )
 }
 
+/** My teams, one section per format (open/close), each with its own "create team" button: a new team keeps that format. */
+function MyTeams({ mine, formats, sizeOf, adding, setAdding, uid, pool, byId, ratings, teamRatings }) {
+  const groups = teamsBySize(mine, formats.sizes, sizeOf)
+  return (
+    <>
+      <h2 className="section-title">Your teams</h2>
+      {!mine.length && <p className="muted">Every team plays one format. Open a format below and create your team: you become its captain.</p>}
+      {groups.map(({ n, teams: list }) => (
+        <details key={n} className="panel team-group" open={list.length > 0 || adding === n}>
+          <summary>{n ? formats.sizeLabel(n) : 'Format not chosen yet'} <span className="muted">· {list.length} team{list.length === 1 ? '' : 's'}</span></summary>
+          {list.map((t) => <MyTeam key={t.id} team={t} n={n} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />)}
+          {n > 0 && (adding === n ? <NewTeam n={n} uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(null)} />
+            : <button className="link" onClick={() => setAdding(n)}>+ Create a {formats.sizeLabel(n)} team</button>)}
+        </details>
+      ))}
+    </>
+  )
+}
+
 /** Teams that invited this player: join (becomes a member) or decline. Nobody is put in a roster without saying yes. */
 function Invitations({ teams, byId }) {
   const [err, setErr] = useState('')
@@ -229,7 +248,7 @@ function Invitations({ teams, byId }) {
       <h2>Team invitations</h2>
       {teams.map((t) => (
         <div key={t.id} className="t-item">
-          <b>{t.name}</b><span className="muted"> · captain {byId[t.owner]?.name || '?'} · {t.members.length} player{t.members.length > 1 ? 's' : ''}</span>
+          <b>{t.name}</b><span className="muted">{t.n ? ` · ${sizeName(t.n)}` : ''} · captain {byId[t.owner]?.name || '?'} · {t.members.length} player{t.members.length > 1 ? 's' : ''}</span>
           <button className="primary small" disabled={busy} onClick={() => answer(t, true)}>Join</button>
           <button className="small" disabled={busy} onClick={() => answer(t, false)}>Decline</button>
         </div>
@@ -272,7 +291,8 @@ function useRoster(pool, uid, initial) {
 /** Most players in one team: the city brand's limit (Startomic 8), else 10. */
 const useRosterMax = () => Math.min(ROSTER_MAX, useBrand()?.rosterMax || ROSTER_MAX)
 
-function NewTeam({ uid, pool, ratings, onDone, first }) {
+function NewTeam({ n, uid, pool, ratings, onDone }) {
+  const formats = useFormats()
   const max = useRosterMax()
   const [name, setName] = useState('')
   const [err, setErr] = useState('')
@@ -284,27 +304,28 @@ function NewTeam({ uid, pool, ratings, onDone, first }) {
     try {
       const members = r.resolve()
       const start = members.reduce((s, id) => s + (ratings[id]?.rating ?? 3), 0) / members.length
-      await saveTeam({ name, members, start, max })
+      await saveTeam({ name, members, start, n, max })
       onDone()
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   return (
-    <div className="panel">
-      <h2>{first ? 'Create your team' : 'Create another team'}</h2>
-      <p className="muted">You are the captain. Invite up to {max - 1} more players with their own Viborix account: they join once they
-        accept in their own app. A player may be in several teams, and the captain can change the roster at any time.</p>
+    <div className="team-card">
+      <h3>New {formats.sizeLabel(n)} team</h3>
+      <p className="muted">You are the captain. The team plays only {formats.sizeLabel(n)} ({n} vs {n}); this cannot be changed later. Invite up
+        to {max - 1} more players with their own Viborix account: they join once they accept in their own app. A player may be in
+        several teams, and the captain can change the roster at any time.</p>
       <label>Team name<input value={name} maxLength={30} placeholder="e.g. Startomic" onChange={(e) => setName(e.target.value)} /></label>
       <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={me?.name || 'You'} max={max} />
       {err && <div className="error">{err}</div>}
       <div className="row">
         <button className="primary" disabled={busy} onClick={create}>Create team</button>
-        {!first && <button className="link" onClick={onDone}>Cancel</button>}
+        <button className="link" onClick={onDone}>Cancel</button>
       </div>
     </div>
   )
 }
 
-function MyTeam({ team, uid, pool, byId, ratings, tr }) {
+function MyTeam({ team, n, uid, pool, byId, ratings, tr }) {
   const formats = useFormats()
   const max = useRosterMax()
   const captain = team.owner === uid
@@ -312,11 +333,12 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState(team.name)
+  const [size, setSize] = useState(n || formats.sizes[0])
   const invited = team.invites || []
   const r = useRoster(pool, uid, [...team.members, ...invited].filter((x) => x !== uid).map((x) => byId[x]?.name || ''))
   const save = async () => {
     setErr(''); setBusy(true)
-    try { await saveTeam({ id: team.id, name, members: r.resolve(), max }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+    try { await saveTeam({ id: team.id, name, members: r.resolve(), max, ...(team.n ? {} : { n: size }) }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const leave = async () => {
     if (!(await ask(captain ? `Delete the team ${team.name}? Its matches and ratings stay.` : `Leave ${team.name}?`, { danger: true, ok: captain ? 'Delete team' : 'Leave' }))) return
@@ -324,15 +346,13 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
     try { await leaveTeam(team) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   return (
-    <div className="panel">
-      <h2>{team.name}</h2>
+    <div className="team-card">
+      <h3>{team.name}</h3>
       <div className="row team-stats">
-        {formats.sizes.map((n) => {
-          const f = tr?.formats[n]
-          return <div key={n}><b>{(f?.rating ?? team.start).toFixed(2)}</b><span>{formats.sizeLabel(n)}{f?.played ? ` · ${f.won}-${f.lost}` : ''}</span></div>
-        })}
+        {n > 0 && <div><b>{(tr?.formats[n]?.rating ?? team.start).toFixed(2)}</b><span>{formats.sizeLabel(n)} rating{tr?.formats[n]?.played ? ` · ${tr.formats[n].won}-${tr.formats[n].lost}` : ''}</span></div>}
         <div><b>{team.members.length}/{max}</b><span>Players</span></div>
       </div>
+      {!team.n && captain && <div className="hint">Every team now plays one format. Choose it under ✎ Edit team{n ? ` (it played ${formats.sizeLabel(n)} so far)` : ''}.</div>}
       {team.members.length > max && <div className="hint">A team here has at most {max} players.{captain ? ' Remove players before you change the team.' : ''}</div>}
       {!edit && (
         <ul className="plain">
@@ -347,6 +367,8 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
       {edit && (
         <>
           <label>Team name<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>
+          {!team.n && <label className="narrow">Format (fixed once saved)<select value={size} onChange={(e) => setSize(Number(e.target.value))}>
+            {formats.sizes.map((x) => <option key={x} value={x}>{formats.sizeLabel(x)}</option>)}</select></label>}
           <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={byId[uid]?.name || 'You'} max={max} />
         </>
       )}
@@ -362,13 +384,16 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
 }
 
 /** The home captain books a partner court: the format decides courts and hours; payment goes to the venue outside the app. */
-function BookCourt({ mineList, teams, venues }) {
+function BookCourt({ mineList, teams, venues, sizeOf }) {
   const formats = useFormats()
   // with a city brand (Startomic) only the partner courts of that city
   const active = brandVenues(bookableVenues(venues), formats.brand)
   const [f, setF] = useState({ team: '', format: '', venue: '', date: '', opp: '' })
-  const format = formats.list.some((x) => x.id === f.format) ? f.format : (formats.list.find((x) => x.size === 3) || formats.list[0])?.id
-  const mine = mineList.find((t) => t.id === f.team) || mineList[0]
+  // only teams with a format book, and only formats of the team's size
+  const ready = mineList.filter((t) => sizeOf(t) > 0)
+  const mine = ready.find((t) => t.id === f.team) || ready[0]
+  const own = formats.list.filter((x) => x.size === sizeOf(mine))
+  const format = own.some((x) => x.id === f.format) ? f.format : own[0]?.id
   const [free, setFree] = useState(null)
   const [hour, setHour] = useState(null)
   const [err, setErr] = useState('')
@@ -402,21 +427,24 @@ function BookCourt({ mineList, teams, venues }) {
     } catch (e) { setErr(e.message); setAgain((x) => x + 1) } finally { setBusy(false) }
   }
   if (!active.length) return <div className="panel"><h2>Book a partner court</h2><p className="muted">There are no partner courts{formats.brand ? ` for ${formats.brand.name}` : ''} yet.</p></div>
+  if (!mine || !own.length) return <div className="panel"><h2>Book a partner court</h2><p className="muted">{!mine ? 'Choose the format of your team first (✎ Edit team).' : `${formats.sizeLabel(sizeOf(mine))} is not played here.`}</p></div>
   return (
     <div className="panel">
       <h2>Book a partner court</h2>
       <div className="row">
-        <label>Format<select value={format} onChange={(e) => setF({ ...f, format: e.target.value })}>
-          {formats.list.map((x) => <option key={x.id} value={x.id}>{x.label}{x.label.includes(`${x.size}vs${x.size}`) ? '' : ` · ${x.size}vs${x.size}`}</option>)}</select></label>
+        {ready.length > 1 && (
+          <label>Your team<select value={mine.id} onChange={(e) => setF({ ...f, team: e.target.value, format: '' })}>
+            {ready.map((t) => <option key={t.id} value={t.id}>{t.name} · {formats.sizeLabel(sizeOf(t))}</option>)}</select></label>
+        )}
+        {own.length > 1 && (
+          <label>Format<select value={format} onChange={(e) => setF({ ...f, format: e.target.value })}>
+            {own.map((x) => <option key={x.id} value={x.id}>{x.label}{x.label.includes(`${x.size}vs${x.size}`) ? '' : ` · ${x.size}vs${x.size}`}</option>)}</select></label>
+        )}
       </div>
       <p className="muted">{fmt.label}: <b>{fmt.courts} court{fmt.courts > 1 ? 's' : ''} for {fmt.hours} hours</b>, {fmt.legs === 1 ? '1 round' : '2 rounds'}, {WIN_BY.find(([k]) => k === fmt.winBy)[1].toLowerCase()} wins.</p>
       {!offered.length ? <div className="hint">No partner court offers {fmt.label} yet.</div> : (
         <>
           <div className="row">
-            {mineList.length > 1 && (
-              <label>Your team<select value={mine.id} onChange={(e) => setF({ ...f, team: e.target.value })}>
-                {mineList.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-            )}
             <label>Court<select value={venue.id} onChange={(e) => setF({ ...f, venue: e.target.value })}>
               {offered.map((v) => <option key={v.id} value={v.id}>{v.name}{v.city ? ` · ${v.city}` : ''}</option>)}</select></label>
             <label className="narrow">Date<input type="date" value={date} min={venueToday(venue.tz)} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>

@@ -23,7 +23,7 @@ function Warning({ gap, ra, rb, na, nb }) {
 }
 
 /** A captain challenges another team, found by its name, or posts an open slot on the board, for a court his team booked. */
-export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenges, venues }) {
+export function NewChallenge({ captainOf, teams, rate, sizeOf = () => 0, byId, bookings, challenges, venues }) {
   const [f, setF] = useState({ booking: '', q: '', opp: '', board: false })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -39,7 +39,9 @@ export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenge
   const n = fi ? fi.size : 0
   const venueName = (b) => venues.find((v) => v.id === b.venue)?.name || ''
   const opp = !f.board && mine && teams.find((t) => t.id === f.opp && t.id !== mine.id)
-  const found = mine && f.q.trim() ? searchTeams(teams, f.q, [mine.id]).slice(0, 8) : []
+  // a team only meets teams of its own format (teams from before 2.36.0 without one: any)
+  const sameFormat = teams.filter((t) => [0, n].includes(sizeOf(t)))
+  const found = mine && f.q.trim() ? searchTeams(sameFormat, f.q, [mine.id]).slice(0, 8) : []
   const gap = opp ? ratingGap(rate(mine.id, n), rate(opp.id, n)) : null
   const plan = n ? teamPlan(n, 30, bookingLegs(bk)) : null
   const send = async () => {
@@ -70,7 +72,7 @@ export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenge
           {!f.board && !opp && (
             <>
               <label>Search team name<input value={f.q} placeholder="Type a team name" onChange={(e) => set({ q: e.target.value })} /></label>
-              {f.q.trim() && !found.length && <p className="muted">No team with that name.</p>}
+              {f.q.trim() && !found.length && <p className="muted">No {sizeName(n)} team with that name.</p>}
               {found.length > 0 && (
                 <ul className="plain pick-list">
                   {found.map((t) => {
@@ -109,12 +111,14 @@ export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenge
 }
 
 /** Open slots of other teams; a captain takes one with his team. */
-export function Board({ challenges, captainOf, rate }) {
+export function Board({ challenges, captainOf, rate, sizeOf = () => 0 }) {
   const [team, setTeam] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const mine = captainOf.find((t) => t.id === team) || captainOf[0]
-  const slots = boardSlots(challenges, captainOf.map((t) => t.id), rate, (n) => (mine ? rate(mine.id, n) : NaN))
+  // only open matches of the format of the team you play with
+  const size = mine ? sizeOf(mine) : 0
+  const slots = boardSlots(challenges, captainOf.map((t) => t.id), rate, (n) => (mine ? rate(mine.id, n) : NaN)).filter(({ c }) => !size || c.n === size)
   const take = async (c) => {
     setErr(''); setBusy(true)
     try {
@@ -127,9 +131,9 @@ export function Board({ challenges, captainOf, rate }) {
       <h2>Find an opponent</h2>
       {captainOf.length > 1 && (
         <label className="narrow">Play with<select value={mine.id} onChange={(e) => setTeam(e.target.value)}>
-          {captainOf.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          {captainOf.map((t) => <option key={t.id} value={t.id}>{t.name}{sizeOf(t) ? ` · ${sizeName(sizeOf(t))}` : ''}</option>)}</select></label>
       )}
-      {!slots.length && <p className="muted">No open matches right now. Post one yourself under Challenge a team.</p>}
+      {!slots.length && <p className="muted">No open {size ? `${sizeName(size)} ` : ''}matches right now. Post one yourself under Challenge a team.</p>}
       {slots.map(({ c, gap, warn }) => (
         <div key={c.id} className="t-item">
           <b>{c.names[0]}</b>
