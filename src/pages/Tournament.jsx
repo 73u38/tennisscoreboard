@@ -17,6 +17,7 @@ import { matchStatus, recordTournament } from '../lib/rating.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
 import { addDecider, roundLabel, teamStatus } from '../lib/team.js'
 import { formatName } from '../lib/brand.js'
+import { ask } from '../lib/dialog.js'
 
 export function rulesSummary(t) {
   if (t.scoring === 'points') return `${t.pointsPerMatch} points per match`
@@ -58,7 +59,7 @@ export function LiveScorer({ t, r, c, onSave, onClose, title }) {
         </div>
         <div className="row">
           <button onClick={undo} disabled={!hist.length}>↶ Undo</button>
-          <button className="link danger" onClick={() => { if (window.confirm('Clear this match score?')) { onSave(setSets(t, r, c, [])); setHist([]) } }}>Reset</button>
+          <button className="link danger" onClick={async () => { if (await ask('Clear this match score?', { danger: true, ok: 'Clear' })) { onSave(setSets(t, r, c, [])); setHist([]) } }}>Reset</button>
           {live.winner !== null && <button className="primary" onClick={onClose}>Done</button>}
         </div>
       </div>
@@ -162,13 +163,13 @@ export default function Tournament({ id }) {
   const teamMode = t.kind === 'team' && !!t.team
   // a finished tournament is locked: nobody enters scores any more (the owner can open it again)
   const edit = mine && !t.finished
-  const finish = () => {
+  const finish = async () => {
     const open = t.rounds.flatMap((x) => x.matches).filter((m) => !m.score).length
-    if (!window.confirm(`Finish “${t.name}”? Scores, rounds and settings are locked afterwards.${open ? `
-${open} match(es) without a score stay without a score.` : ''}`)) return
+    if (!(await ask(`Finish “${t.name}”? Scores, rounds and settings are locked afterwards.${open ? `
+${open} match(es) without a score stay without a score.` : ''}`, { ok: 'Finish' }))) return
     setT(finishTournament(t)); setLiveOpen(null); setTab('standings')
   }
-  const reopen = () => { if (window.confirm('Open the tournament again? Scores can be changed again.')) setT(reopenTournament(t)) }
+  const reopen = async () => { if (await ask('Open the tournament again? Scores can be changed again.')) setT(reopenTournament(t)) }
   const names = Object.fromEntries(accounts.map((a) => [a.id, a.name]))
   // a link needs an online tournament
   const openLink = async (title, url) => {
@@ -176,7 +177,7 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
       if (!me.user) { setErr('Log in to share a link'); return }
       if (!t.owner) {
         if (t.rated) { setErr('This rated tournament uses players of this device only and cannot go online'); return }
-        if (!window.confirm('Put this tournament online? Everybody can see the player names and scores.')) return
+        if (!(await ask('Put this tournament online? Everybody can see the player names and scores.'))) return
         setT({ ...t, owner: me.user.uid })
         writeLocal('tournaments', readLocal('tournaments', []).map((x) => (x.id === t.id ? { ...x, owner: me.user.uid } : x)))
       }
@@ -216,7 +217,7 @@ ${open} match(es) without a score stay without a score.` : ''}`)) return
         {mine && isOwner(t) && <> <button className="link" onClick={reopen}>Open again</button></>}</div>}
       {!mine && !t.finished && <div className="hint">Read only: another player organises this tournament.</div>}
       {mine && !isOwner(t) && <div className="hint">You are co-organiser of this tournament. <button className="link danger"
-        onClick={() => window.confirm('Stop organising this tournament?') && removeOrganiser(t.id, me.user.uid).then(() => setNote(''), (e) => setErr(e.message))}>Stop organising</button></div>}
+        onClick={async () => (await ask('Stop organising this tournament?', { danger: true, ok: 'Stop' })) && removeOrganiser(t.id, me.user.uid).then(() => setNote(''), (e) => setErr(e.message))}>Stop organising</button></div>}
       {err && <div className="error">{err}</div>}
       <div className="tabs">
         <button className={tab === 'rounds' ? 'active' : ''} onClick={() => setTab('rounds')}>Rounds</button>

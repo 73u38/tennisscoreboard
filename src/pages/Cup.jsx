@@ -10,6 +10,7 @@ import { finishTournament, reopenTournament } from '../lib/padel.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
 import { useFollow } from './Display.jsx'
 import { LiveScorer, SetInputs, resultText, rulesSummary } from './Tournament.jsx'
+import { ask } from '../lib/dialog.js'
 
 export const mapsLink = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 export const dateText = (d) => (d ? new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '')
@@ -59,7 +60,7 @@ export default function Cup({ id }) {
     if (mine) {
       if (!me.user) { setErr('Log in to share a link'); return }
       if (!t.owner) {
-        if (!window.confirm('Put this tournament online? Everybody can see the names, schedule and scores.')) return
+        if (!(await ask('Put this tournament online? Everybody can see the names, schedule and scores.'))) return
         setT({ ...t, owner: me.user.uid })
         writeLocal('tournaments', readLocal('tournaments', []).map((x) => (x.id === t.id ? { ...x, owner: me.user.uid } : x)))
       }
@@ -67,9 +68,9 @@ export default function Cup({ id }) {
     }
     setLink({ title: t.name, url: tournamentLink(t.id) })
   }
-  const finish = () => {
+  const finish = async () => {
     const open = tl.filter((x) => !x.m.score).length
-    if (window.confirm(`Finish “${t.name}”? Scores, schedule and settings are locked afterwards.${open ? `\n${open} match(es) without a score stay without a score.` : ''}`)) save(() => finishTournament(t))
+    if (await ask(`Finish “${t.name}”? Scores, schedule and settings are locked afterwards.${open ? `\n${open} match(es) without a score stay without a score.` : ''}`, { ok: 'Finish' })) save(() => finishTournament(t))
   }
   const openScore = (ri, ci) => { if (edit && playable(rt.rounds[ri].matches[ci])) setLive([ri, ci]) }
   const rows = onlyOpen ? tl.filter((x) => !x.m.score) : tl
@@ -92,10 +93,10 @@ export default function Cup({ id }) {
         </div>
       </div>
       {t.finished && <div className="hint finished">🏁 Finished on {new Date(t.finished).toLocaleString()} — scores are locked.
-        {mine && isOwner(t) && <> <button className="link" onClick={() => window.confirm('Open the tournament again?') && save(() => reopenTournament(t))}>Open again</button></>}</div>}
+        {mine && isOwner(t) && <> <button className="link" onClick={async () => (await ask('Open the tournament again?', { ok: 'Open again' })) && save(() => reopenTournament(t))}>Open again</button></>}</div>}
       {!mine && !t.finished && <div className="hint">Read only: another player organises this tournament.</div>}
       {mine && !isOwner(t) && <div className="hint">You are co-organiser of this tournament. <button className="link danger"
-        onClick={() => window.confirm('Stop organising this tournament?') && removeOrganiser(t.id, me.user.uid).catch((e) => setErr(e.message))}>Stop organising</button></div>}
+        onClick={async () => (await ask('Stop organising this tournament?', { danger: true, ok: 'Stop' })) && removeOrganiser(t.id, me.user.uid).catch((e) => setErr(e.message))}>Stop organising</button></div>}
       {err && <div className="error">{err}</div>}
       {top.length > 0 && (
         <div className="podium-line">

@@ -9,6 +9,7 @@ import { LevelSelect, Status } from './Players.jsx'
 import { planOf, useCan, usePremiumVisible } from '../lib/premium.js'
 import { advancedStats } from '../lib/stats.js'
 import { Locked, PlanBadge } from './Premium.jsx'
+import { ask } from '../lib/dialog.js'
 
 const date = (iso) => new Date(iso).toLocaleDateString()
 const short = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -79,7 +80,7 @@ export function Player({ id, mine }) {
   const isBlocked = social && blocked.includes(id)
   const details = own || (!isBlocked && canSeeDetails(account, viewer))
   const block = async (on) => {
-    if (on && !window.confirm(`Block ${r.name}? They disappear from your search and ratings list, you no longer see their profile, and your teams and theirs cannot challenge each other. They are not told.`)) return
+    if (on && !(await ask(`Block ${r.name}? They disappear from your search and ratings list, you no longer see their profile, and your teams and theirs cannot challenge each other. They are not told.`, { danger: true, ok: 'Block' }))) return
     try { await setBlocked(id, on); setErr('') } catch (e) { setErr(e.message) }
   }
   const myTeams = details ? teamsOf(teams, id) : []
@@ -108,8 +109,8 @@ export function Player({ id, mine }) {
     setEdit(null)
     return setErr('')
   }
-  const remove = () => {
-    if (!window.confirm(`Delete ${r.name}?`)) return
+  const remove = async () => {
+    if (!(await ask(`Delete ${r.name}?`, { danger: true, ok: 'Delete' }))) return
     setPlayers((list) => list.filter((p) => p.id !== id))
     window.location.hash = '/players'
   }

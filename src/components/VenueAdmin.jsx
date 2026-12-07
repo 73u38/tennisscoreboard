@@ -3,6 +3,7 @@ import { approveVenue, dropVenueRequest, saveVenue } from '../lib/cloud.js'
 import { FORMATS, FORMAT_IDS } from '../lib/booking.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
+import { ask } from '../lib/dialog.js'
 
 const EMPTY = { id: null, name: '', city: '', address: '', maps: '', whatsapp: '', courts: 2, open: 7, close: 23, tz: 7,
   formats: [...FORMAT_IDS], priceNote: '', admins: [], active: true, exclusive: false }
@@ -18,7 +19,7 @@ export default function VenueAdmin() {
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
   const requests = venues.filter((v) => v.pending)
   const decide = (v, ok) => async () => {
-    if (!ok && !window.confirm(`Reject and delete the registration of ${v.name}?`)) return
+    if (!ok && !(await ask(`Reject and delete the registration of ${v.name}?`, { danger: true, ok: 'Reject' }))) return
     setErr(''); setBusy(true)
     try { await (ok ? approveVenue(v) : dropVenueRequest(v.id)) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }

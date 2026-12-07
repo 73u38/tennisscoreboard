@@ -9,6 +9,7 @@ import ScoreBug, { THEMES } from '../components/ScoreBug.jsx'
 import { PRESETS, decisivePoint, newMatch, point, setsWon } from '../lib/scoring.js'
 import { isNative, tap, useKeepAwake } from '../lib/native.js'
 import { remoteUrl, saveRemoteUrl, useShared } from '../lib/store.js'
+import { ask } from '../lib/dialog.js'
 
 export default function Control({ query }) {
   const board = query.board || 'main'
@@ -36,7 +37,7 @@ export default function Control({ query }) {
   const share = async () => {
     if (!me.user) { setShareErr('Log in to share a link'); return }
     const id = shareId || newId('b')
-    if (!shareId && !window.confirm('Create a public link? Anyone with the link can see the names and the score.')) return
+    if (!shareId && !(await ask('Create a public link? Anyone with the link can see the names and the score.'))) return
     try { await saveBoard(id, state); patch({ shareId: id }); setLink(boardLink(id)); setShareErr('') } catch (e) { setShareErr(e.message) }
   }
   const start = () => {
@@ -52,8 +53,8 @@ export default function Control({ query }) {
   const undo = () => setState((s) => (s && s.history.length ? { ...s, match: s.history[s.history.length - 1], history: s.history.slice(0, -1) } : s))
   const patch = (p) => setState((s) => ({ ...s, ...p }))
   // remove the match from this board: the overlay (OBS) becomes empty and transparent again
-  const clear = () => {
-    if (match.winner === null && match.pointsPlayed > 0 && !window.confirm('Delete this match? The score is not finished.')) return
+  const clear = async () => {
+    if (match.winner === null && match.pointsPlayed > 0 && !(await ask('Delete this match? The score is not finished.', { danger: true, ok: 'Delete' }))) return
     setState((s) => ({ match: null, history: [], theme: s?.theme, title: s?.title || '' })); setCard(null); setLink(null)
   }
 
@@ -127,7 +128,7 @@ export default function Control({ query }) {
           ))}
         </div>
         <RulesForm value={setup} onChange={(v) => setSetup({ ...v, names: setup.names })} />
-        <button className="primary" onClick={() => (!match || match.winner !== null || window.confirm('Start a new match? The current score is replaced.')) && start()}>
+        <button className="primary" onClick={async () => (!match || match.winner !== null || await ask('Start a new match? The current score is replaced.', { ok: 'New match' })) && start()}>
           Start match
         </button>
       </details>

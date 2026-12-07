@@ -735,3 +735,11 @@ td.warn { color: var(--orange); font-weight: 700; }
   button.link { min-height: 0; }
   label.check input { min-height: 0; }
 }
+
+/* Confirm / prompt dialogs (lib/dialog.js, 2.29.7) */
+.dialog-ovl { z-index: 70; }
+.modal.dialog { width: 420px; gap: var(--s-3); }
+.dialog-text { margin: 0; white-space: pre-line; line-height: 1.45; color: var(--ink); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--s-2); flex-wrap: wrap; }
+.dialog-actions button { min-width: 96px; justify-content: center; }
+button.primary.danger-fill { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }

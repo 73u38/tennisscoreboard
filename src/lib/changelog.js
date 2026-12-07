@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.29.7', date: '2026-12-07', title: 'Clearer questions before deleting', changes: [
+    ['better', 'Questions like "Delete this match?" now open in a Viborix window with clear buttons (a red one for deleting) instead of the plain browser box; on phones it slides up from the bottom'],
+    ['better', 'Escape, the back button or a tap outside answers No, so nothing is deleted by accident'],
+  ] },
   { version: '2.29.6', date: '2026-12-07', title: 'Easier to tap and to use with a keyboard', changes: [
     ['better', 'On phones and tablets every button and field is at least 44 px high, so it is easier to hit with a finger'],
     ['better', 'With a keyboard you now always see a clear ring around the button or link you are on'],

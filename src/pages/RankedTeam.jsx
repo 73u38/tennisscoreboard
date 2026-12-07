@@ -12,6 +12,7 @@ import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
 import { ReportDialog } from '../components/Social.jsx'
 import { blockedTeams } from '../lib/social.js'
+import { ask } from '../lib/dialog.js'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
@@ -75,8 +76,8 @@ export default function RankedTeam() {
     }
     return () => { alive = false; offs.forEach((u) => u()) }
   }, [myIds])
-  const remove = (id) => {
-    if (!window.confirm('Delete this team match?')) return
+  const remove = async (id) => {
+    if (!(await ask('Delete this team match?', { danger: true, ok: 'Delete' }))) return
     const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)
@@ -319,7 +320,7 @@ function MyTeam({ team, uid, pool, byId, ratings, tr }) {
     try { await saveTeam({ id: team.id, name, members: r.resolve(), max }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const leave = async () => {
-    if (!window.confirm(captain ? `Delete the team ${team.name}? Its matches and ratings stay.` : `Leave ${team.name}?`)) return
+    if (!(await ask(captain ? `Delete the team ${team.name}? Its matches and ratings stay.` : `Leave ${team.name}?`, { danger: true, ok: captain ? 'Delete team' : 'Leave' }))) return
     setErr(''); setBusy(true)
     try { await leaveTeam(team) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
@@ -449,7 +450,7 @@ function TeamBookings({ bookings, mine, teams, venues, uid }) {
   const now = Date.now()
   const team = (id) => teams.find((t) => t.id === id)?.name || 'team'
   const cancel = (b) => async () => {
-    if (!window.confirm(`Cancel booking ${bookingCode(b.id)}?`)) return
+    if (!(await ask(`Cancel booking ${bookingCode(b.id)}?`, { danger: true, ok: 'Yes, cancel', cancel: 'No' }))) return
     setErr('')
     try { await setBookingStatus(b, 'cancelled') } catch (e) { setErr(e.message) }
   }

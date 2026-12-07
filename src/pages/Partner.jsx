@@ -5,6 +5,7 @@ import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { Dashboard } from './Metrics.jsx'
 import VenueRequest from '../components/VenueRequest.jsx'
+import { ask } from '../lib/dialog.js'
 
 const statusText = (s) => (s === 'expired' ? 'Expired (not confirmed in time)' : STATUS[s])
 const TZ = { 7: 'WIB', 8: 'WITA', 9: 'WIT' }
@@ -104,7 +105,7 @@ export function Bookings({ venue, canAct = true }) {
   const team = (id) => teams.find((t) => t.id === id)?.name || 'team'
   const person = (id) => accounts.find((a) => a.id === id)?.name || '?'
   const act = (b, status, reason = '') => async () => {
-    if (status === 'cancelled' && !window.confirm('Cancel this confirmed booking? Settle any refund with the captain yourself.')) return
+    if (status === 'cancelled' && !(await ask('Cancel this confirmed booking? Settle any refund with the captain yourself.', { danger: true, ok: 'Yes, cancel', cancel: 'No' }))) return
     setErr(''); setBusy(b.id)
     try { await setBookingStatus(b, status, reason); setReject(null) } catch (e) { setErr(e.message) } finally { setBusy('') }
   }

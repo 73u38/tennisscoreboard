@@ -24,6 +24,7 @@ import { FORMATS, cityKey, cleanCity, cleanVenueRequest, hourLabel, slotId, slot
 import { PHOTO_MAX, leaksPrivate, publicFields, reportBody, splitProfile, toggleBlock } from './social.js'
 import { rosterChange } from './team.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
+import { ask } from './dialog.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
 const CONFIG = {
@@ -264,7 +265,7 @@ function clearOnline() {
 export async function logOut() {
   await flush()
   if (Object.keys(readLocal('cloud.pending', {})).length
-    && !window.confirm('Some results are not uploaded yet and will be lost. Log out anyway?')) return
+    && !(await ask('Some results are not uploaded yet and will be lost. Log out anyway?'))) return
   const { A, auth } = await sdk()
   await A.signOut(auth)
   clearOnline()

@@ -9,6 +9,7 @@ import { Avatar } from './Profile.jsx'
 import { cityOptions } from '../lib/cities.js'
 import { useBrands } from '../lib/brands.js'
 import { usePhoto } from '../components/Social.jsx'
+import { ask } from '../lib/dialog.js'
 
 export default function Account({ initialTab = 'login' }) {
   const a = useAccount()
@@ -79,7 +80,7 @@ export default function Account({ initialTab = 'login' }) {
           <p className="muted">Your e-mail, login and player name are removed. Results of matches you played stay, without your name, so that the
             ratings of the other players stay correct.{premium && ' A Premium subscription is not cancelled with the account: cancel it in Google Play first.'}</p>
           {a.user.password && <label>Password<input type="password" autoComplete="current-password" value={del || ''} onChange={(e) => setDel(e.target.value)} /></label>}
-          <button className="danger" disabled={busy} onClick={(e) => window.confirm('Delete your account permanently?') && run(() => deleteAccount(del))(e)}>Delete my account</button>
+          <button className="danger" disabled={busy} onClick={async (e) => { e.preventDefault(); if (await ask('Delete your account permanently?', { danger: true, ok: 'Delete my account' })) run(() => deleteAccount(del))() }}>Delete my account</button>
         </details>
       </div>
     )
