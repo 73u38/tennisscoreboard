@@ -7,6 +7,8 @@ import { cachedRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
+import PlayerPicker from '../components/PlayerPicker.jsx'
+import { accountNamed } from '../lib/social.js'
 
 const SAMPLE = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi', 'Indra', 'Joko', 'Karin', 'Lina', 'Maya',
   'Nina', 'Oscar', 'Putri', 'Rina', 'Sari', 'Tono', 'Umar', 'Vina', 'Wati', 'Yogi', 'Zaki']
@@ -25,7 +27,7 @@ export default function Tournaments() {
   const me = useAccount()
   // logged in: rated tournaments are played by players with their own online account
   const pool = accounts.filter((a) => !a.deleted && a.online)
-  const account = (name) => pool.find((a) => a.name.toLowerCase() === name.toLowerCase())
+  const account = (name) => accountNamed(pool, name)
   const missing = f.rated ? [...new Set(f.names.slice(0, n).map((x) => x.trim()).filter((x) => x && !account(x)))] : []
   const ratings = cachedRatings(accounts, history)
   const ideal = idealCourts(n)
@@ -118,14 +120,14 @@ export default function Tournaments() {
           </div>
         )}
         <div className="names">
-          {Array.from({ length: n }, (_, i) => (
-            <input key={i} list="accounts" value={f.names[i] || ''} placeholder={`Player ${i + 1}`}
-                   onChange={(e) => { const names = [...f.names]; names[i] = e.target.value; setF({ ...f, names }) }} />
-          ))}
+          {Array.from({ length: n }, (_, i) => {
+            const set = (v) => { const names = [...f.names]; names[i] = v; setF({ ...f, names }) }
+            return f.rated
+              ? <PlayerPicker key={i} value={f.names[i] || ''} label={`Player ${i + 1}`} placeholder={`Player ${i + 1}: search a registered player`}
+                  pool={pool} ratings={ratings} taken={f.names.slice(0, n).filter((_, j) => j !== i)} onChange={set} />
+              : <input key={i} value={f.names[i] || ''} placeholder={`Player ${i + 1}`} onChange={(e) => set(e.target.value)} />
+          })}
         </div>
-        <datalist id="accounts">
-          {pool.filter((a) => !f.names.includes(a.name)).map((a) => <option key={a.id} value={a.name}>{`rating ${ratings[a.id].rating.toFixed(2)}`}</option>)}
-        </datalist>
         {missing.length > 0 && <div className="hint">No account with this name: {missing.join(', ')}. Ask them to create an account in Viborix (Log in → Create account), then press Sync now on your account page.</div>}
         <div className="row">
           <label>Match scoring

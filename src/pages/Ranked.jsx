@@ -9,6 +9,8 @@ import { resultText } from './Tournament.jsx'
 import { useVenues } from '../lib/venues.js'
 import { cityKey } from '../lib/booking.js'
 import { ask } from '../lib/dialog.js'
+import PlayerPicker from '../components/PlayerPicker.jsx'
+import { accountNamed } from '../lib/social.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -31,7 +33,7 @@ export default function Ranked() {
   const [blocked] = useShared('blocks', [])
   // blocked players are not offered as opponents or partners
   const pool = accounts.filter((a) => !a.deleted && a.online && !blocked.includes(a.id))
-  const account = (name) => pool.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
+  const account = (name) => accountNamed(pool, name)
   const ratings = cachedRatings(accounts, history)
   const missing = [...new Set(f.names.map((x) => x.trim()).filter((x) => x && !account(x)))]
   const setName = (i, v) => { const names = [...f.names]; names[i] = v; setF({ ...f, names }) }
@@ -62,7 +64,6 @@ export default function Ranked() {
     setList(list.filter((x) => x.id !== id))
   }
   const mine = list.filter((x) => x.kind === 'ranked')
-  const level = (name) => { const a = account(name); return a && ratings[a.id] ? ratings[a.id].rating.toFixed(2) : '' }
   return (
     <div className="ranked">
       <section className="mode-hero ranked-hero">
@@ -79,19 +80,16 @@ export default function Ranked() {
               {[0, 1].map((k) => {
                 const i = side * 2 + k
                 return (
-                  <label key={i}>Player {i + 1}{level(f.names[i]) && <span className="muted"> · level {level(f.names[i])}</span>}
-                    <input list="ranked-accounts" value={f.names[i]} placeholder="Registered player" onChange={(e) => setName(i, e.target.value)} />
-                  </label>
+                  <div key={i} className="field">Player {i + 1}
+                    <PlayerPicker value={f.names[i]} label={`Player ${i + 1}`} pool={pool} ratings={ratings} disabled={!me.user}
+                      taken={f.names.filter((_, j) => j !== i)} onChange={(v) => setName(i, v)} />
+                  </div>
                 )
               })}
             </div>
           ))}
           <div className="versus-vs">VS</div>
         </div>
-        <datalist id="ranked-accounts">
-          {pool.filter((a) => !f.names.includes(a.name)).map((a) => <option key={a.id} value={a.name}>{`level ${ratings[a.id]?.rating.toFixed(2)}`}</option>)}
-        </datalist>
-        {me.user && missing.length > 0 && <div className="hint">No account with this name: {missing.join(', ')}. Every player of a ranked match needs their own Viborix account (Log in → Create account).</div>}
         <div className="row">
           <label>Venue<select value={f.venueId} onChange={(e) => setF({ ...f, venueId: e.target.value })}>
             <option value="">Choose a venue</option>

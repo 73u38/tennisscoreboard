@@ -1,0 +1,52 @@
+// A player field that only accepts registered Viborix accounts (Ranked, Ranked Team, rated tournaments).
+// Typing part of a name lists every account that contains it ("adi" → Adi, Adinda, Rahadi); picking one fills in the
+// exact account name. A typed name that is not an account stays marked until a player is picked from the list.
+import { useId, useState } from 'react'
+import { accountNamed, pickPlayers } from '../lib/social.js'
+
+export default function PlayerPicker({ value, onChange, pool, taken = [], ratings = {}, placeholder = 'Search a registered player', label, disabled = false }) {
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const id = useId()
+  const chosen = accountNamed(pool, value)
+  const list = open && !chosen ? pickPlayers(pool, value, { taken }) : []
+  const pick = (p) => { onChange(p.name); setOpen(false); setActive(0) }
+  const key = (e) => {
+    if (e.key === 'ArrowDown' && list.length) { e.preventDefault(); setOpen(true); setActive((active + 1) % list.length) }
+    else if (e.key === 'ArrowUp' && list.length) { e.preventDefault(); setActive((active - 1 + list.length) % list.length) }
+    else if (e.key === 'Enter' && list[active]) { e.preventDefault(); pick(list[active]) }
+    else if (e.key === 'Escape') setOpen(false)
+  }
+  const level = (p) => (ratings[p.id] ? ratings[p.id].rating.toFixed(2) : null)
+  const where = (p) => (p.visibility !== 'private' && p.city ? p.city : '')
+  if (chosen) {
+    return (
+      <span className="picker picked">
+        <span><b>{chosen.name}</b>{level(chosen) && <span className="muted"> · level {level(chosen)}</span>}{where(chosen) && <span className="muted"> · {where(chosen)}</span>}</span>
+        {!disabled && <button type="button" className="link" aria-label={`Change ${chosen.name}`} onClick={() => { onChange(''); setOpen(true) }}>Change</button>}
+      </span>
+    )
+  }
+  const typed = value.trim()
+  return (
+    <span className="picker">
+      <input type="search" value={value} placeholder={placeholder} aria-label={label} autoComplete="off" disabled={disabled}
+        role="combobox" aria-expanded={list.length > 0} aria-controls={`${id}-list`} aria-autocomplete="list"
+        aria-invalid={typed ? 'true' : undefined}
+        onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(0) }}
+        onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} onKeyDown={key} />
+      {list.length > 0 && (
+        <span className="picker-list" role="listbox" id={`${id}-list`}>
+          {list.map((p, i) => (
+            <button type="button" key={p.id} role="option" aria-selected={i === active} className={i === active ? 'on' : ''}
+              onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}>
+              <b>{p.name}</b><span className="muted">{[level(p) && `level ${level(p)}`, where(p)].filter(Boolean).join(' · ')}</span>
+            </button>
+          ))}
+        </span>
+      )}
+      {open && typed && !list.length && <span className="picker-none muted">No registered player with “{typed}”. They need their own Viborix account first.</span>}
+      {!open && typed && <span className="picker-none muted">Pick a player from the list.</span>}
+    </span>
+  )
+}
