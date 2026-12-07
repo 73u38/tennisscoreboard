@@ -135,10 +135,17 @@ export function teamWaves(n) {
   if (n === 2) return [[[0, 1]], [[0, 1]]]
   const pairs = Array.from({ length: n }, (_, i) => [i, (i + 1) % n])
   if (n === 3) return pairs.map((p) => [p])                          // one court: AB, BC, CA
+  if (n === 4) return [[[0, 1], [2, 3]], [[0, 2], [1, 3]]]           // Quatro: AB, CD, then AC, BD
   const odd = pairs.filter((_, i) => i % 2 === 0 && !(n % 2 && i === n - 1))
   const even = pairs.filter((_, i) => i % 2 === 1)
   return n % 2 ? [odd, even, [pairs[n - 1]]] : [odd, even]
 }
+
+/** Quatro (owner's rule, 2026-12-07): wave 2 is AC x EH and BD x FG, so the second team's pairs are 1-4 and 2-3. */
+const QUATRO_B = [[[0, 1], [2, 3]], [[0, 3], [1, 2]]]
+
+/** Who meets whom: waves of { a, b } (places of each team's pair). The other team's pair has the same numbers, except in Quatro. */
+export const teamMatchups = (n) => teamWaves(n).map((wave, w) => wave.map((a, c) => ({ a, b: n === 4 ? QUATRO_B[w][c] : a })))
 
 /** Sets of a complete team match (two rounds), and the courts it needs at the same time. */
 export const teamSets = (n, legs = 2) => (n === 2 ? 4 : 2 * n) * (legs === 1 ? 1 : 2) / 2

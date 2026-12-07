@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — Pasangan Startomic Quatro (4v4) sesuai aturan pemilik
+- Sedang dikerjakan: branch `claude/project-thread-4r28lq`
+- Selesai: Quatro ABCD x EFGH = R1/R3 AB-EF, CD-GH; R2/R4 AC-EH, BD-FG (keputusan pemilik). `teamMatchups(n)` di
+  `src/lib/rating.js` memberi pasangan tiap tim (tim B bisa beda nomor; hanya Quatro). Format lain tidak berubah.
+- Versi: 2.34.0 (vc 48, iOS 40); 2.33.0 dipakai PR #49 yang masih menunggu.
+- File yang disentuh: src/lib/rating.js, src/lib/team.js, src/pages/RankedTeam.jsx, src/pages/Matchmaking.jsx, tests/team.test.js
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-07 — Claude — Pemain terdaftar via pencarian (Ranked, Ranked Team, turnamen rated)
 - Sedang dikerjakan: branch `claude/project-thread-5usw10`
 - Selesai: `src/components/PlayerPicker.jsx` menggantikan `<datalist>` nama bebas di Ranked, roster Ranked Team, turnamen
