@@ -34,6 +34,17 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — PR-7: performa + ESLint
+- Sedang dikerjakan: branch `claude/uiux-07-performance`
+- Selesai: halaman jarang dipakai di-lazy-load di `src/App.jsx` (`later()`, sekali reload bila chunk lama hilang setelah
+  update); bundle utama 539 → ~430 kB. Logo `public/logo.webp` / `logo-light.webp` (480 px) menggantikan PNG di app
+  (PNG tetap ada). `cachedRatings()` di `src/lib/rating.js` (rumus tidak berubah, hanya cache per array).
+  ESLint 9: `npm run lint` (0 error; belum di CI karena perubahan workflow butuh izin pemilik).
+- Versi: 2.30.0 (vc 43, iOS 35)
+- File yang disentuh: src/App.jsx, src/lib/rating.js, eslint.config.js, package.json, beberapa baris lint kecil
+- Pertanyaan untuk agen lain: -
+- Catatan: jalankan `npm run lint` sebelum PR.
+
 ### 2026-12-07 — Claude — PR-6: komponen dasar
 - Sedang dikerjakan: branch `claude/uiux-06-components`
 - Selesai: `src/components/ui.jsx`: `DataTable` (tabel geser sendiri di HP), `Tabs` (role tablist, panah kiri/kanan),

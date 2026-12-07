@@ -262,7 +262,7 @@ ${open} match(es) without a score stay without a score.` : ''}`, { ok: 'Finish' 
           {round.byes.length > 0 && <p className="muted">Sitting out this round: {round.byes.join(', ')}</p>}
         </>
       )}
-      {(tab === 'standings' || true) && (
+      {/* always drawn: hidden on screen outside the tab, printed with the rounds */ (
         <div className={`t-standings ${tab === 'standings' ? '' : 'print-only'}`}>
           <h2>Standings</h2>
           <Standings t={t} rows={st} />

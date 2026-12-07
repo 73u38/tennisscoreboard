@@ -1,4 +1,4 @@
-import { CALIBRATION, LEVELS, computeRatings, levelName } from '../lib/rating.js'
+import { CALIBRATION, LEVELS, cachedRatings, levelName } from '../lib/rating.js'
 import { useState } from 'react'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
@@ -30,7 +30,7 @@ export default function Players() {
   const [blocked] = useShared('blocks', [])
   const me = useAccount()
   const viewer = me.user?.uid
-  const ratings = computeRatings(players, matches)
+  const ratings = cachedRatings(players, matches)
   const premium = usePremiumVisible()
   const byId = new Map(players.map((p) => [p.id, p]))
   // a rating belongs to one Viborix account: only account profiles are listed (no players registered on a device);

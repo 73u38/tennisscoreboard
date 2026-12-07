@@ -210,6 +210,7 @@ export async function register({ email, password, name, start }) {
 export async function sendVerification() {
   const { A, auth } = await sdk()
   if (!auth.currentUser) throw new Error('Log in first')
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- a Firebase function, not a React hook
   A.useDeviceLanguage(auth)
   try { await A.sendEmailVerification(auth.currentUser, { url: WEB }) } catch (e) { throw fail(e) }
 }
@@ -785,7 +786,6 @@ export async function movePrivateProfiles(progress = () => {}) {
 }
 
 // ---------------------------------------------------------------- Startomic matchmaking
-const H = 3600000
 // refused by the rules: also when one captain blocked the other (which side is not told)
 const notPossible = (e) => (/permission/i.test(e?.code || e?.message || '') ? new Error('This match is not possible with this team. Choose another team.') : fail(e))
 const chDoc = (F, db, id, ...rest) => F.doc(db, 'challenges', id, ...rest)

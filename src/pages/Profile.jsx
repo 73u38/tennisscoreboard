@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
-import { CALIBRATION, computeRatings, counts, levelName } from '../lib/rating.js'
+import { CALIBRATION, cachedRatings, counts, levelName } from '../lib/rating.js'
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { canSeeDetails, teamsOf } from '../lib/social.js'
@@ -67,7 +67,7 @@ export function Player({ id, mine }) {
   const viewer = me.user?.uid
   const account = players.find((p) => p.id === id)
   const photo = usePhoto(account)
-  const all = computeRatings(players, matches)
+  const all = cachedRatings(players, matches)
   const r = all[id]
   if (!r) {
     return (

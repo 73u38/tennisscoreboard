@@ -106,7 +106,7 @@ const cell = (v) => {
   return /[",;\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s
 }
 /** CSV text (comma separated, UTF-8 with BOM so Excel shows names correctly). */
-export const toCsv = (rows) => `﻿${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`
+export const toCsv = (rows) => `\uFEFF${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`
 
 /** One row per month: the invoice summary. */
 export function monthlyCsv(m, venueName) {
