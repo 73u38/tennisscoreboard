@@ -109,6 +109,9 @@ export const brandInvoice = (b, players) => (b && b.billing.type === 'venue' ? b
 /** The brand whose rules apply at a venue: the brand of its city (shown brands only), or null. */
 export const venueBrand = (v, brands) => (v ? brands.find((x) => x.cities.includes(cityKey(v.city))) || null : null)
 
+/** Courts a player can book: with a city brand (Startomic in Surabaya) only the venues in the brand's cities. */
+export const brandVenues = (venues, brand) => (brand ? venues.filter((v) => brand.cities.includes(cityKey(v.city))) : venues)
+
 /** Formats a venue offers: its own, narrowed to the formats of the brand of its city; without a brand any of 2vs2 … 10vs10. */
 export function venueFormats(v, brands) {
   const b = venueBrand(v, brands)
