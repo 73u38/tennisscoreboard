@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.35.1', date: '2026-12-07', title: 'Real buttons everywhere', changes: [
+    ['better', 'Actions that looked like plain text (Delete team, Cancel, edit, Close, Sample names, …) are now framed buttons, so they are easier to see and harder to miss; deleting stays red'],
+    ['better', 'Ranked Team: "Create another team" is now a big button across the page'],
+  ] },
   { version: '2.35.0', date: '2026-12-07', title: 'Startomic courts in Surabaya', changes: [
     ['better', 'Startomic (players with Surabaya as their city): Book a partner court only lists the partner courts in Surabaya, no longer courts in other cities'],
     ['better', 'Book a partner court is always on the team page: without a team of your own it lists the partner courts and explains that the captain of a team books'],

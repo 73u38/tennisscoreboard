@@ -101,7 +101,7 @@ export default function RankedTeam() {
       {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
       {me.user && mine.map((t) => <MyTeam key={t.id} team={t} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />)}
       {me.user && (!mine.length || adding ? <NewTeam uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(false)} first={!mine.length} />
-        : <button className="link" onClick={() => setAdding(true)}>+ Create another team</button>)}
+        : <button className="btn-wide" onClick={() => setAdding(true)}>+ Create another team</button>)}
       {me.user && (captainOf.length > 0 ? <BookCourt mineList={captainOf} teams={live} venues={venues} /> : <BookingHowTo venues={venues} />)}
       {me.user && mine.length > 0 && <TeamBookings bookings={bookings} mine={mine} teams={teams} venues={venues} uid={uid} />}
       {me.user && mine.length > 0 && <Challenges challenges={challenges} teams={live} uid={uid} byId={byId} ratings={ratings} rate={rate} bookings={bookings} venues={venues} />}

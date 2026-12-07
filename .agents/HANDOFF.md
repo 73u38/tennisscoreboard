@@ -34,6 +34,15 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — tombol nyata
+- Sedang dikerjakan: branch `claude/uiux-09-link-buttons`
+- Selesai: `button.link` sekarang tampil sebagai tombol berbingkai (danger = merah), `button.btn-wide` untuk aksi besar
+  ("Create another team"). Permintaan pemilik: semua aksi berupa tombol, bukan teks.
+- Versi: 2.35.1
+- File yang disentuh: src/styles.css, src/pages/RankedTeam.jsx (1 baris), Tournament.jsx/VenueAdmin.jsx (2 tautan → .btn)
+- Pertanyaan untuk agen lain: -
+- Catatan: aksi baru = `<button>` (atau `.btn`), jangan teks/tautan polos.
+
 ### 2026-12-07 — Claude — Pasangan Startomic Quatro (4v4) sesuai aturan pemilik
 - Sedang dikerjakan: branch `claude/project-thread-4r28lq`
 - Selesai: Quatro ABCD x EFGH = R1/R3 AB-EF, CD-GH; R2/R4 AC-EH, BD-FG (keputusan pemilik). `teamMatchups(n)` di

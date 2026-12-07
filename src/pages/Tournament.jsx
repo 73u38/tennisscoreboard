@@ -107,7 +107,7 @@ function ConfirmState({ rec, names }) {
   const ask = `Please confirm the result ${rec.event}, round ${rec.round}: ${(rec.sets || [rec.score]).map((x) => x.join('-')).join(', ')}\n${SITE}#/confirm`
   return (
     <div className="votes"><Votes s={s} names={names} />
-      {s.state !== 'confirmed' && <a className="link" href={`https://wa.me/?text=${encodeURIComponent(ask)}`} target="_blank" rel="noreferrer">💬 Ask to confirm</a>}</div>
+      {s.state !== 'confirmed' && <a className="btn small" href={`https://wa.me/?text=${encodeURIComponent(ask)}`} target="_blank" rel="noreferrer">💬 Ask to confirm</a>}</div>
   )
 }
 

@@ -35,7 +35,16 @@ button, .btn { border: 1px solid var(--line); background: var(--surface); border
   text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 button.small { min-height: 34px; padding: 6px 10px; font-size: 13px; }
-button.link { border: 0; background: none; color: var(--accent); padding: 4px; min-height: 0; }
+/* Every action is a real button (2.35.1): "link" buttons get a frame so they are easy to see and to hit. */
+button.link { border: 1px solid var(--line); background: var(--surface); color: var(--accent); padding: 6px 12px; min-height: 36px;
+  border-radius: var(--r); font-weight: 600; justify-content: center; }
+button.link:hover:not(:disabled) { border-color: var(--accent); }
+button.link.danger { color: var(--danger); border-color: #f0b4ad; }
+button.link.danger:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); }
+.tag button.link { border: 0; background: none; padding: 0 2px; min-height: 0; font-weight: 700; }
+button.btn-wide { width: 100%; justify-content: center; min-height: 52px; font-size: 16px; font-weight: 700; color: var(--accent);
+  border: 2px dashed var(--accent); border-radius: var(--r-lg); background: var(--surface); margin-bottom: 14px; }
+button.btn-wide:hover { background: var(--teal-soft); }
 button.danger, .danger { color: var(--danger); }
 button:disabled { opacity: .5; cursor: default; }
 .muted { color: var(--muted); font-size: 13px; }
@@ -514,7 +523,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .welcome-actions button { padding: 14px; font-size: 16px; border-radius: var(--r-lg); }
 .welcome-actions button:not(.primary):not(.link) { background: transparent; color: var(--on-dark); border: 1px solid rgba(255, 255, 255, .35); }
 .welcome-actions .primary { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
-.welcome-actions .link { color: var(--on-dark-muted); }
+.welcome-actions .link { color: var(--on-dark-muted); background: transparent; border-color: rgba(255, 255, 255, .25); }
 .welcome-form { padding-top: calc(18px + var(--sat)); }
 .welcome-actions button { justify-content: center; text-align: center; }
 .hero { text-align: center; } .hero .hero-logo { margin: 0 auto 6px; }
@@ -733,7 +742,8 @@ td.warn { color: var(--orange); font-weight: 700; }
 .nav :where(a, button):focus-visible, .welcome :where(a, button):focus-visible { outline-color: var(--on-dark); }
 @media (pointer: coarse) {
   button, .btn, select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]) { min-height: var(--touch); }
-  button.link { min-height: 0; }
+  button.link { min-height: var(--touch); }
+  .tag button.link { min-height: 0; }
   label.check input { min-height: 0; }
 }
 
