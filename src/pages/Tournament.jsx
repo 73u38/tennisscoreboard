@@ -18,6 +18,7 @@ import { readLocal, useShared, writeLocal } from '../lib/store.js'
 import { addDecider, roundLabel, teamStatus } from '../lib/team.js'
 import { formatName } from '../lib/brand.js'
 import { ask } from '../lib/dialog.js'
+import { Tabs } from '../components/ui.jsx'
 
 export function rulesSummary(t) {
   if (t.scoring === 'points') return `${t.pointsPerMatch} points per match`
@@ -219,10 +220,7 @@ ${open} match(es) without a score stay without a score.` : ''}`, { ok: 'Finish' 
       {mine && !isOwner(t) && <div className="hint">You are co-organiser of this tournament. <button className="link danger"
         onClick={async () => (await ask('Stop organising this tournament?', { danger: true, ok: 'Stop' })) && removeOrganiser(t.id, me.user.uid).then(() => setNote(''), (e) => setErr(e.message))}>Stop organising</button></div>}
       {err && <div className="error">{err}</div>}
-      <div className="tabs">
-        <button className={tab === 'rounds' ? 'active' : ''} onClick={() => setTab('rounds')}>Rounds</button>
-        <button className={tab === 'standings' ? 'active' : ''} onClick={() => setTab('standings')}>Standings</button>
-      </div>
+      <Tabs label="Tournament" value={tab} onChange={setTab} items={[['rounds', 'Rounds'], ['standings', 'Standings']]} />
       {teamMode && <TeamPanel t={t} edit={edit} onSave={(n) => { setT(n); setSel(n.rounds.length - 1) }} />}
       {tab === 'rounds' && (
         <>

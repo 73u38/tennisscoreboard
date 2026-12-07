@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { go } from '../App.jsx'
 import { joinTournament, startCloud, useAccount } from '../lib/cloud.js'
 import { removeLocal, writeLocal } from '../lib/store.js'
+import { PageState } from '../components/ui.jsx'
 
 /** Opened from an invitation link: the user becomes co-organiser of the tournament. */
 export default function Organise({ id, token }) {
@@ -18,7 +19,7 @@ export default function Organise({ id, token }) {
       go(`/padel/${id}`)
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
-  if (!a.ready) return <div className="panel">Connecting…{err && <div className="error">{err}</div>}</div>
+  if (!a.ready) return <PageState title="Connecting…">{err && <span className="error">{err}</span>}</PageState>
   return (
     <div className="panel account">
       <h2>Run a tournament together</h2>

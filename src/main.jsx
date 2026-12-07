@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import ErrorBoundary, { watchUnhandled } from './components/ErrorBoundary.jsx'
 import DialogHost from './components/Dialog.jsx'
+import { ToastHost } from './components/ui.jsx'
 import { autoSync, startCloud } from './lib/cloud.js'
 import { initNative } from './lib/native.js'
 import './styles.css'
@@ -19,7 +20,7 @@ watchUnhandled()
 initNative().finally(() => {
   const cloud = startCloud().catch(() => {})
   autoSync()
-  createRoot(document.getElementById('root')).render(<React.StrictMode><ErrorBoundary><App /><DialogHost /></ErrorBoundary></React.StrictMode>)
+  createRoot(document.getElementById('root')).render(<React.StrictMode><ErrorBoundary><App /><DialogHost /><ToastHost /></ErrorBoundary></React.StrictMode>)
   // wait (briefly) for a saved login, so a logged-in player never sees the welcome page flash
   Promise.race([cloud, new Promise((ok) => setTimeout(ok, 2500))]).then(hideBoot)
 })

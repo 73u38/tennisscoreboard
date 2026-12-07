@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { loadPhoto, photoFromFile, report, savePhoto, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
+import { toast } from '../lib/toast.js'
 import { NOTE_MAX, REPORT_REASONS, SOCIAL } from '../lib/social.js'
 import { useBackButton } from '../lib/native.js'
 
@@ -40,10 +41,9 @@ export function useOwnPhoto() {
 export function PhotoEdit({ has, children, compact = false }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [msg, setMsg] = useState('')
   const run = async (fn, done) => {
-    setBusy(true); setErr(''); setMsg('')
-    try { await fn(); setMsg(done) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+    setBusy(true); setErr('')
+    try { await fn(); toast(done, { kind: 'ok' }) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const pick = (e) => {
     const file = e.target.files?.[0]
@@ -66,7 +66,7 @@ export function PhotoEdit({ has, children, compact = false }) {
           {has && <button className="link danger" disabled={busy} onClick={remove}>Remove</button>}
         </div>
       )}
-      {err && <div className="error">{err}</div>}{msg && !compact && <div className="muted">{msg}</div>}
+      {err && <div className="error">{err}</div>}
     </div>
   )
 }

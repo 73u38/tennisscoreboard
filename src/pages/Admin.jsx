@@ -13,6 +13,7 @@ import { Dashboard } from './Metrics.jsx'
 import { PlanBadge } from './Premium.jsx'
 import { VERSION } from '../lib/changelog.js'
 import { ask, askText } from '../lib/dialog.js'
+import { DataTable, PageState, Tabs } from '../components/ui.jsx'
 
 export const ADMIN_TABS = [['overview', 'Overview'], ['venues', 'Venues'], ['brands', 'Brands'], ['bookings', 'Bookings'], ['teams', 'Teams'],
   ['players', 'Players'], ['tournaments', 'Tournaments'], ['reports', 'Reports'], ['metrics', 'Metrics'], ['system', 'System']]
@@ -23,7 +24,7 @@ const match = (text, q) => !q || String(text || '').toLowerCase().includes(q.tri
 export default function Admin({ query = {} }) {
   const me = useAccount()
   const tab = ADMIN_TABS.some(([k]) => k === query.tab) ? query.tab : 'overview'
-  if (!me.ready) return <div className="panel">Connecting…</div>
+  if (!me.ready) return <PageState title="Connecting…" />
   if (!me.user) return <div className="panel"><a href="#/account"><b>Log in</b></a> with a Viborix administrator account.</div>
   if (!me.admin) return <div className="panel"><h2>Admin panel</h2><p className="muted">Only for Viborix administrators. Venue admins: <a href="#/partner">Venue panel</a>.</p></div>
   const open = (k) => () => { window.location.hash = `/admin?tab=${k}` }
@@ -33,7 +34,7 @@ export default function Admin({ query = {} }) {
         <h1>Admin panel</h1>
         <p>Everything Viborix runs: partner venues, city brands and exclusive cities, Ranked Team bookings, teams, players, reports, pilot metrics and test tools.</p>
       </section>
-      <div className="tabs wrap-tabs">{ADMIN_TABS.map(([k, label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={open(k)}>{label}</button>)}</div>
+      <Tabs label="Admin panel" wrap value={tab} onChange={(k) => open(k)()} items={ADMIN_TABS} />
       {tab === 'overview' && <Overview open={open} />}
       {tab === 'venues' && <VenueAdmin />}
       {tab === 'brands' && <BrandAdmin />}
@@ -120,12 +121,12 @@ function Overview({ open }) {
       <div className="panel">
         <h2>Ranked Team cities</h2>
         <p className="muted">Ranked team matches only run at partner venues. In an exclusive city only the exclusive venue takes bookings.</p>
-        <table className="standings"><thead><tr><th>City</th><th>Venues</th><th>Rule</th></tr></thead>
+        <DataTable label="Ranked Team cities"><table className="standings"><thead><tr><th>City</th><th>Venues</th><th>Rule</th></tr></thead>
           <tbody>{[...new Set(venues.filter((v) => v.active).map((v) => v.city || '–'))].sort().map((c) => (
             <tr key={c}><td>{c}</td><td>{venues.filter((v) => v.active && (v.city || '–') === c).map((v) => v.name).join(', ')}</td>
               <td>{exclusive.some((x) => cityKey(x) === cityKey(c)) ? 'Exclusive' : 'Open to every partner venue'}</td></tr>
           ))}</tbody>
-        </table>
+        </table></DataTable>
       </div>
       <div className="panel">
         <h2>Premium</h2>

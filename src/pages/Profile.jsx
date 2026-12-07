@@ -11,6 +11,7 @@ import { advancedStats } from '../lib/stats.js'
 import { Locked, PlanBadge } from './Premium.jsx'
 import { ask } from '../lib/dialog.js'
 import { SOCIAL } from '../lib/social.js'
+import { PageState } from '../components/ui.jsx'
 
 const date = (iso) => new Date(iso).toLocaleDateString()
 const short = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -36,7 +37,7 @@ export function Avatar({ name, level, size = '', photo = null }) {
 /** #/me: the logged-in player's own level page. */
 export function MyLevel() {
   const me = useAccount()
-  if (!me.ready) return <div className="panel">Connecting…</div>
+  if (!me.ready) return <PageState title="Connecting…" />
   if (!me.user) {
     return (
       <div className="panel mylevel-empty">
