@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import Home from './pages/Home.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
-import Changelog from './pages/Changelog.jsx'
 import UpdateSplash from './components/UpdateSplash.jsx'
 import Account from './pages/Account.jsx'
 import Confirm, { waitingFor } from './pages/Confirm.jsx'
-import Live from './pages/Live.jsx'
 import { useShared } from './lib/store.js'
 import Control from './pages/Control.jsx'
 import Overlay from './pages/Overlay.jsx'
@@ -16,27 +14,37 @@ import { useAccount } from './lib/cloud.js'
 import Display from './pages/Display.jsx'
 import Players from './pages/Players.jsx'
 import { MyLevel, Player } from './pages/Profile.jsx'
-import Organise from './pages/Organise.jsx'
 import Ranked from './pages/Ranked.jsx'
-import RankedTeam from './pages/RankedTeam.jsx'
-import Partner from './pages/Partner.jsx'
-import Metrics from './pages/Metrics.jsx'
-import Admin from './pages/Admin.jsx'
 import { useVenues } from './lib/venues.js'
 import { useBrand } from './lib/brands.js'
 import { MODE_NAME as DEFAULT_MODE } from './lib/brand.js'
 import { brandTitle } from './lib/brandRules.js'
-import Cups from './pages/Cups.jsx'
 import Cup from './pages/Cup.jsx'
-import About from './pages/About.jsx'
-import Tv, { TvCode } from './pages/Tv.jsx'
 import { readLocal, writeLocal } from './lib/store.js'
 import { isNative, useBackButton } from './lib/native.js'
 import Premium from './pages/Premium.jsx'
-import Wall from './pages/Wall.jsx'
 import { usePlan, usePremiumVisible } from './lib/premium.js'
 import { useBanner } from './lib/ads.js'
 import { useOwnPhoto } from './components/Social.jsx'
+import { PageState } from './components/ui.jsx'
+
+// pages most players rarely open load on demand, so the app starts faster (a failed download after an update reloads once)
+const later = (load) => lazy(() => load().catch((e) => {
+  if (!sessionStorage.getItem('tsb:chunk-reload')) { sessionStorage.setItem('tsb:chunk-reload', '1'); window.location.reload() }
+  throw e
+}))
+const Admin = later(() => import('./pages/Admin.jsx'))
+const Partner = later(() => import('./pages/Partner.jsx'))
+const Metrics = later(() => import('./pages/Metrics.jsx'))
+const Wall = later(() => import('./pages/Wall.jsx'))
+const Cups = later(() => import('./pages/Cups.jsx'))
+const RankedTeam = later(() => import('./pages/RankedTeam.jsx'))
+const Live = later(() => import('./pages/Live.jsx'))
+const Changelog = later(() => import('./pages/Changelog.jsx'))
+const About = later(() => import('./pages/About.jsx'))
+const Organise = later(() => import('./pages/Organise.jsx'))
+const Tv = later(() => import('./pages/Tv.jsx'))
+const TvCode = later(() => import('./pages/Tv.jsx').then((m) => ({ default: m.TvCode })))
 
 // Minimal hash router: #/path?query
 export function useRoute() {
@@ -117,7 +125,7 @@ function MenuSheet({ items, active, onClose }) {
   return (
     <div className="ovl menu-ovl" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal menu-sheet" role="dialog" aria-label="Menu">
-        <div className="modal-head"><img className="menu-logo" src="./logo.png" alt="Viborix" /><button className="link" onClick={onClose}>Close</button></div>
+        <div className="modal-head"><img className="menu-logo" src="./logo.webp" alt="Viborix" /><button className="link" onClick={onClose}>Close</button></div>
         <div className="menu-grid">
           {items.map(([to, icon, label], i) => (
             <a key={to} href={`#${to}`} className={active(to) ? 'active' : ''} style={{ animationDelay: `${i * 30}ms` }} onClick={onClose}>
@@ -146,7 +154,7 @@ function Welcome() {
   }
   return (
     <main className="welcome">
-      <img className="welcome-logo" src="./logo-light.png" alt="Viborix — padel app" />
+      <img className="welcome-logo" src="./logo-light.webp" alt="Viborix — padel app" />
       <p>Live scores, ranked matches, Americano and real tournaments — all in your pocket.</p>
       <div className="welcome-actions">
         <button className="primary" onClick={() => setTab('login')}>Log in</button>
@@ -170,11 +178,11 @@ export default function App() {
   if (path === '/overlay') return <ErrorBoundary mode="overlay" resetKey={path}><Overlay query={query} /></ErrorBoundary>
   const m = path.match(/^\/padel\/([^/]+)(\/display)?$/)
   if (m && m[2]) return <ErrorBoundary mode="screen" resetKey={path}><Display id={m[1]} code={query.remote} /></ErrorBoundary>
-  if (path === '/tv') return <ErrorBoundary mode="screen" resetKey={path}><TvCode /></ErrorBoundary>
+  if (path === '/tv') return <ErrorBoundary mode="screen" resetKey={path}><Suspense fallback={<div className="dx" />}><TvCode /></Suspense></ErrorBoundary>
   const wall = path.match(/^\/wall\/([a-f0-9]{16,})$/)
-  if (wall) return <ErrorBoundary mode="screen" resetKey={path}><Wall key={wall[1]} id={wall[1]} /></ErrorBoundary>
+  if (wall) return <ErrorBoundary mode="screen" resetKey={path}><Suspense fallback={<div className="dx" />}><Wall key={wall[1]} id={wall[1]} /></Suspense></ErrorBoundary>
   const tv = path.match(/^\/tv\/([A-Z0-9]{6})$/)
-  if (tv) return <ErrorBoundary mode="screen" resetKey={path}><Tv key={tv[1]} code={tv[1]} /></ErrorBoundary>
+  if (tv) return <ErrorBoundary mode="screen" resetKey={path}><Suspense fallback={<div className="dx" />}><Tv key={tv[1]} code={tv[1]} /></Suspense></ErrorBoundary>
   const v = path.match(/^\/view\/([A-Za-z0-9]+)(?:\/(\d+)\/(\d+))?$/)
   const lv = path.match(/^\/live\/([A-Za-z0-9]+)$/)
   const pl = path.match(/^\/players\/([^/]+)$/)
@@ -192,6 +200,7 @@ export default function App() {
       {account.banned && <div className="hint warn banned">⛔ This account is banned by Viborix: {account.banned}. Questions: viborix@kakatoa.my.id</div>}
       <main className="page" key={path}>
         <ErrorBoundary resetKey={path}>
+        <Suspense fallback={<PageState />}>
         {path === '/control' ? <Control query={query} />
           : path === '/confirm' ? <Confirm /> : path === '/live' ? <Live />
           : path === '/account' ? <Account /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
@@ -201,6 +210,7 @@ export default function App() {
           : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : path === '/team' ? <RankedTeam /> : path === '/partner' ? <Partner query={query} /> : path === '/admin' ? <Admin query={query} /> : path === '/metrics' ? <Metrics /> : path === '/cup' ? <Cups />
             : m ? (readLocal(`tournament:${m[1]}`)?.kind === 'cup' ? <Cup key={m[1]} id={m[1]} /> : <Tournament key={m[1]} id={m[1]} />)
               : <Home />}
+        </Suspense>
         </ErrorBoundary>
       </main>
     </>

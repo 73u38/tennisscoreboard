@@ -7,7 +7,7 @@ import { STATUS, bookingCode, bookingLegs, hourLabel, liveStatus } from '../lib/
 import { useBookingFormat } from '../lib/brands.js'
 import { formatName, sizeName } from '../lib/brand.js'
 import { newTeamMatch, teamPlan } from '../lib/team.js'
-import { ANSWER_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, ratingGap, searchTeams, sideOf } from '../lib/challenge.js'
+import { ANSWER_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, ratingGap, searchTeams } from '../lib/challenge.js'
 import { readLocal, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
 

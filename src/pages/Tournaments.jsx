@@ -3,7 +3,7 @@ import { go } from '../App.jsx'
 import RulesForm from '../components/RulesForm.jsx'
 import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
 import { defaultRounds, idealCourts, maxCourts, newTournament } from '../lib/padel.js'
-import { computeRatings } from '../lib/rating.js'
+import { cachedRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
@@ -27,7 +27,7 @@ export default function Tournaments() {
   const pool = accounts.filter((a) => !a.deleted && a.online)
   const account = (name) => pool.find((a) => a.name.toLowerCase() === name.toLowerCase())
   const missing = f.rated ? [...new Set(f.names.slice(0, n).map((x) => x.trim()).filter((x) => x && !account(x)))] : []
-  const ratings = computeRatings(accounts, history)
+  const ratings = cachedRatings(accounts, history)
   const ideal = idealCourts(n)
   const courts = Math.max(1, Math.min(Number(f.courts) || 1, maxCourts(n) || 1))
   const setCount = (v) => {

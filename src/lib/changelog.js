@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.30.0', date: '2026-12-07', title: 'Faster start', changes: [
+    ['better', 'Viborix opens faster: pages most players rarely use (Admin, Venue panel, Ranked Team, TV, Live, About, What\'s new) load only when you open them'],
+    ['better', 'The Viborix logo is a smaller file, and ratings are worked out once instead of on every tap'],
+  ] },
   { version: '2.29.9', date: '2026-12-07', title: 'Tidier tables and tabs', changes: [
     ['better', 'Wide tables (ratings, standings, league, venue recap and courts) now scroll sideways on a phone instead of making the whole page wider'],
     ['better', 'Tabs work with the arrow keys and screen readers, and loading screens look the same everywhere'],

@@ -262,3 +262,15 @@ export function recordTournament(matches, t, now = new Date().toISOString()) {
   }))
   return [...rest, ...mine]
 }
+
+// Pages call computeRatings on every render (typing in a form re-draws the page). The same players and matches lists
+// (useShared keeps them until they change) give the same result, so it is computed once per pair of lists.
+const ratingCache = new WeakMap()
+/** computeRatings, remembered for the same players and matches arrays. Treat the result as read-only. */
+export function cachedRatings(players, matches) {
+  let byMatches = ratingCache.get(players)
+  if (!byMatches) { byMatches = new WeakMap(); ratingCache.set(players, byMatches) }
+  let out = byMatches.get(matches)
+  if (!out) { out = computeRatings(players, matches); byMatches.set(matches, out) }
+  return out
+}
