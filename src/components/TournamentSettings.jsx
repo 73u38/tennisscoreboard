@@ -7,6 +7,8 @@ import RulesForm from './RulesForm.jsx'
 import { useCan, usePremiumVisible } from '../lib/premium.js'
 import { useAccount } from '../lib/cloud.js'
 import { useBrands } from '../lib/brands.js'
+import PlayerPicker from './PlayerPicker.jsx'
+import { accountNamed } from '../lib/social.js'
 
 /** Edit a tournament, before or while it is played. */
 export default function TournamentSettings({ t, onSave, onClose }) {
@@ -27,7 +29,7 @@ export default function TournamentSettings({ t, onSave, onClose }) {
   const premium = usePremiumVisible()
   const [accounts] = useShared('players', [])
   const pool = accounts.filter((a) => !a.deleted && (t.owner ? a.online : !a.online))
-  const account = (name) => pool.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
+  const account = (name) => accountNamed(pool, name)
   // renamed players keep their profile; only newly added names must be registered
   const missing = t.rated ? f.players.filter((p) => !p.old && p.name.trim() && !account(p.name)).map((p) => p.name.trim()) : []
   const n = f.players.filter((p) => p.active).length
@@ -86,13 +88,15 @@ export default function TournamentSettings({ t, onSave, onClose }) {
         <div className="names">
           {f.players.map((p) => (
             <span key={p.id} className={`name-edit ${p.active ? '' : 'left'}`}>
-              <input value={p.name} placeholder="Name" aria-label="Player name" list={t.rated && !p.old ? 'accounts-edit' : undefined} onChange={(e) => setPlayer(p.id, { name: e.target.value })} />
+              {t.rated && !p.old
+                ? <PlayerPicker value={p.name} label="Player name" pool={pool.filter((a) => !Object.values(t.profiles).includes(a.id))}
+                    taken={f.players.filter((x) => x.id !== p.id).map((x) => x.name)} onChange={(v) => setPlayer(p.id, { name: v })} />
+                : <input value={p.name} placeholder="Name" aria-label="Player name" onChange={(e) => setPlayer(p.id, { name: e.target.value })} />}
               {p.active ? <button className="link danger" title="Remove" aria-label={`Remove ${p.name}`} onClick={() => remove(p)}>✕</button>
                 : <button className="link" onClick={() => setPlayer(p.id, { active: true })}>Return</button>}
             </span>
           ))}
         </div>
-        {t.rated && <datalist id="accounts-edit">{pool.filter((a) => !Object.values(t.profiles).includes(a.id)).map((a) => <option key={a.id} value={a.name} />)}</datalist>}
         {missing.length > 0 && <div className="hint">No account with this name: {missing.join(', ')}</div>}
         <div className="row">
           <label>Match scoring{started ? ' (fixed after the first score)' : ''}

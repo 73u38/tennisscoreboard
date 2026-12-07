@@ -27,7 +27,8 @@ h1 { margin: 0; font-size: 24px; } h2 { margin: 0 0 12px; font-size: 18px; } h3 
 input, select, textarea, button { font: inherit; color: inherit; }
 input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--r); padding: 9px 10px; background: var(--surface); }
 textarea { resize: vertical; }
-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); flex: 1 1 160px; margin-bottom: 10px; }
+label, .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); flex: 1 1 160px; margin-bottom: 10px; }
+.field > .picker { color: var(--ink); font-size: 15px; }
 label.check { flex-direction: row; align-items: center; color: var(--ink); }
 label.check input { width: auto; }
 button, .btn { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 9px 14px; cursor: pointer;
@@ -781,3 +782,14 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 .guest-gate > .panel { margin-bottom: 18px; }
 .guest-gate > .panel p { max-width: 640px; }
 .guest-gate .row { flex-wrap: wrap; gap: 10px; }
+
+/* Player picker: only registered accounts (2.32.0) */
+.picker { position: relative; display: block; }
+.picker.picked { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; background: var(--surface); min-height: 40px; }
+.picker input[aria-invalid="true"] { border-color: var(--warn, #c77700); }
+.picker-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 2px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 18px rgba(0, 0, 0, .14); max-height: 280px; overflow-y: auto; }
+.picker-list button { display: flex; justify-content: space-between; gap: 8px; border: 0; border-radius: 0; text-align: left; padding: 10px 12px; min-height: 44px; align-items: center; }
+.picker-list button + button { border-top: 1px solid var(--line); }
+.picker-list button.on, .picker-list button:hover { background: var(--surface-2); }
+.picker-none { display: block; font-size: 13px; margin-top: 4px; }
+.name-edit .picker { flex: 1; min-width: 0; }

@@ -5,6 +5,10 @@ export const CHANGELOG = [
     ['better', 'A narrow win moves your level less than a clear one, and a close loss against a much stronger pair can even raise it a little; a win never lowers it'],
     ['better', 'All levels are worked out again from every confirmed match with the new formula'],
   ] },
+  { version: '2.32.0', date: '2026-12-07', title: 'Pick registered players by search', changes: [
+    ['new', 'Ranked play, Ranked Team rosters and rated tournaments: type part of a name and pick the player from the list (e.g. "adi" finds Adi, Adinda and Rahadi)'],
+    ['better', 'Only players with their own Viborix account can be picked; a name that is not an account is marked until you choose someone from the list'],
+  ] },
   { version: '2.31.0', date: '2026-12-07', title: 'Website: log in to play', changes: [
     ['new', 'On the website, visitors without an account can watch live tournaments and log in or create an account; Match control, Ranked, Ranked Team, Casual, Tournament, My level and Ratings ask them to log in first'],
     ['better', 'A locked page explains why and has Log in and Create account buttons; the Android and iOS app are not changed'],

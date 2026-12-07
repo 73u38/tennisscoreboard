@@ -11,9 +11,10 @@ import { leagueSeasons, seasonOf } from '../lib/league.js'
 import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
 import { ReportDialog } from '../components/Social.jsx'
-import { blockedTeams } from '../lib/social.js'
+import { accountNamed, blockedTeams } from '../lib/social.js'
 import { ask } from '../lib/dialog.js'
 import { DataTable } from '../components/ui.jsx'
+import PlayerPicker from '../components/PlayerPicker.jsx'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
@@ -243,16 +244,13 @@ function Roster({ names, setNames, options, ratings, captain, max = ROSTER_MAX }
   return (
     <div className="roster">
       <label>Captain<input value={captain} disabled /></label>
-      {names.map((n, i) => {
-        const a = options.find((o) => o.name.toLowerCase() === n.trim().toLowerCase())
-        return (
-          <label key={i}>Player {i + 2}{a && <span className="muted"> · level {lvl(ratings[a.id])}</span>}
-            <input list="team-accounts" value={n} placeholder="Viborix account" onChange={(e) => set(i, e.target.value)} />
-          </label>
-        )
-      })}
+      {names.map((n, i) => (
+        <div key={i} className="field">Player {i + 2}
+          <PlayerPicker value={n} label={`Player ${i + 2}`} pool={options} ratings={ratings}
+            taken={[captain, ...names.filter((_, j) => j !== i)]} onChange={(v) => set(i, v)} />
+        </div>
+      ))}
       {names.length < max - 1 && <button className="link" onClick={() => setNames([...names, ''])}>+ player</button>}
-      <datalist id="team-accounts">{options.filter((o) => !names.includes(o.name)).map((o) => <option key={o.id} value={o.name} />)}</datalist>
     </div>
   )
 }
@@ -262,9 +260,9 @@ function useRoster(pool, uid, initial) {
   const [names, setNames] = useState(initial)
   const resolve = () => {
     const filled = names.map((x) => x.trim()).filter(Boolean)
-    const missing = filled.filter((x) => !options.some((o) => o.name.toLowerCase() === x.toLowerCase()))
+    const missing = filled.filter((x) => !accountNamed(options, x))
     if (missing.length) throw new Error(`Not available: ${missing.join(', ')} (no Viborix account, or blocked)`)
-    const ids = filled.map((x) => options.find((o) => o.name.toLowerCase() === x.toLowerCase()).id)
+    const ids = filled.map((x) => accountNamed(options, x).id)
     if (new Set(ids).size !== ids.length) throw new Error('Every player only once')
     return [uid, ...ids]
   }
