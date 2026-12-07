@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.29.5', date: '2026-12-07', title: 'Private brand fees', changes: [
+    ['fixed', 'The fees venues of a city brand pay are now stored privately: only Viborix administrators can read them, the public brand information no longer contains them'],
+    ['better', 'Admin panel → Brands: a button moves the fees of older brands to the private place'],
+  ] },
   { version: '2.29.4', date: '2026-12-06', title: 'No more blank screens', changes: [
     ['fixed', 'When a page fails to load, Viborix now shows a message with Try again and Home instead of a blank screen; the menu stays usable and your data on the device is kept'],
     ['fixed', 'The OBS overlay stays transparent and the big screen / TV quietly tries again after 30 seconds if something goes wrong'],

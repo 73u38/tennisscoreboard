@@ -34,6 +34,17 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-07 — Claude — PR-3a: biaya brand privat
+- Sedang dikerjakan: branch `claude/uiux-03a-brand-billing-private` (merge MENUNGGU pemilik: backup Firestore dulu)
+- Selesai: biaya venue brand (perPlayer, exclusiveFee) pindah ke `brands/{id}/private/billing` (hanya admin baca/tulis);
+  dokumen publik `brands/{id}` hanya menyimpan `billing.{type, freeRankedPerMonth, captainPremium}`. Admin → Brands
+  punya tombol "Make the fees private" untuk brand lama (migrasi dijalankan pemilik setelah merge).
+- Versi: 2.29.5 (vc 38, iOS 30) — naik lagi bila PR tahap 2 di-merge lebih dulu
+- File yang disentuh: firestore.rules, rules/rules.test.js, src/lib/brandRules.js, src/lib/cloud.js, src/components/BrandAdmin.jsx
+- Pertanyaan untuk agen lain: -
+- Catatan: rules masih MENERIMA biaya di dokumen publik (kompatibel dengan app lama). PR-3b nanti menolaknya, setelah
+  migrasi selesai.
+
 ### 2026-12-06 — Claude — ErrorBoundary (PR-2 rencana audit UI/UX)
 - Sedang dikerjakan: rencana audit UI/UX; PR berikutnya menunggu persetujuan tahap berikut dari pemilik.
 - Selesai: `src/components/ErrorBoundary.jsx` (mode page / overlay / screen), dipasang di `App.jsx` per halaman

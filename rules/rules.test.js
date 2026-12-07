@@ -604,6 +604,29 @@ describe('city brands', () => {
     await assertFails(put({ logo: 'x'.repeat(150001) }))
     await assertFails(put({ extra: 1 }))
   })
+  it('a brand can be saved without fees in its public document', async () => {
+    const { perPlayer, exclusiveFee, ...rules } = BRAND.billing
+    await assertSucceeds(setDoc(doc(db('boss'), 'brands', 'mpl'), { ...BRAND, billing: rules, updatedAt: serverTimestamp() }))
+    const { billing, ...noBilling } = BRAND
+    await assertSucceeds(setDoc(doc(db('boss'), 'brands', 'mpl2'), { ...noBilling, updatedAt: serverTimestamp() }))
+  })
+  it('only Viborix administrators read and write the private fees of a brand', async () => {
+    const fees = (extra = {}) => ({ perPlayer: 2500, exclusiveFee: 1000000, updatedAt: serverTimestamp(), ...extra })
+    const path = ['brands', 'mpl', 'private', 'billing']
+    await assertSucceeds(setDoc(doc(db('boss'), 'brands', 'mpl'), { ...BRAND, updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('a'), ...path), fees()))
+    await assertSucceeds(setDoc(doc(db('boss'), ...path), fees()))
+    await assertFails(getDoc(doc(db(null), ...path)))
+    await assertFails(getDoc(doc(db('a'), ...path)))
+    await assertSucceeds(getDoc(doc(db('boss'), ...path)))
+    await assertFails(getDocs(collection(db('a'), 'brands', 'mpl', 'private')))
+    await assertFails(setDoc(doc(db('boss'), 'brands', 'mpl', 'private', 'other'), fees()))
+    await assertFails(setDoc(doc(db('boss'), ...path), fees({ perPlayer: -1 })))
+    await assertFails(setDoc(doc(db('boss'), ...path), fees({ exclusiveFee: '1000000' })))
+    await assertFails(setDoc(doc(db('boss'), ...path), fees({ note: 'x' })))
+    await assertFails(deleteDoc(doc(db('a'), ...path)))
+    await assertSucceeds(deleteDoc(doc(db('boss'), ...path)))
+  })
 })
 
 describe('premium', () => {
