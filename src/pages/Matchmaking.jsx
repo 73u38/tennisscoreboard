@@ -99,7 +99,7 @@ export function NewChallenge({ captainOf, teams, rate, sizeOf = () => 0, byId, b
             teams with a similar rating see it first.</p>}
           {gap?.warn && <Warning gap={gap.gap} ra={rate(mine.id, n)} rb={rate(opp.id, n)} na={mine.name} nb={opp.name} />}
           {plan && <p className="muted">{fi.label}: {plan.sets} sets on {plan.courts} court{plan.courts > 1 ? 's' : ''}.
-            Each captain picks his own lineup; the other team only sees it once both are locked ({LOCK_HOURS} hours before the start at the
+            Each captain picks his own lineup; the other team only sees it once both are locked ({LOCK_HOURS ? `${LOCK_HOURS} hours before the start` : 'before the start'} at the
             latest) and the venue confirmed the booking.</p>}
           {err && <div className="error">{err}</div>}
           <button className="primary" disabled={busy} onClick={send}>{f.board ? 'Post the match' : 'Send challenge'}</button>
@@ -222,7 +222,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
         {st.phase === 'sent' && ` · ${c.names[1]} answers by ${when(st.answerBy)}`}
         {st.phase === 'accepted' && ` · lock by ${when(st.lockBy)}`}
         {st.phase === 'walkover' && (st.walkover === 'none' ? ' · no lineup was locked in time, the match does not count'
-          : ` · ${c.names[st.walkover === 'a' ? 0 : 1]} wins, the other lineup was not locked ${LOCK_HOURS} hours before. Ratings do not change.`)}
+          : ` · ${c.names[st.walkover === 'a' ? 0 : 1]} wins, the other lineup was not locked ${LOCK_HOURS ? `${LOCK_HOURS} hours before the start` : 'before the start'}. Ratings do not change.`)}
       </div>
       {court && <div className="muted">Court booking {bookingCode(c.booking)}: <b>{court === 'expired' ? 'expired, the venue did not confirm in time' : STATUS[court]}</b>
         {court === 'pending' && ' · the lineups are revealed once the venue confirmed'}</div>}

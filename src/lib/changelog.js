@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.37.0', date: '2026-12-08', title: 'Lock lineups until the start', changes: [
+    ['better', 'Ranked Team / Startomic: captains can now lock their lineup until the match starts (before: at the latest 2 hours before). Only a lineup that is still not locked at the start time loses by walkover'],
+  ] },
   { version: '2.36.1', date: '2026-12-07', title: 'Simpler Match control and tournaments', changes: [
     ['better', 'Tournaments and matches no longer have a Print button; use Result card or Share link to pass on results'],
     ['better', 'Match control no longer has the Remote sync panel (own Firebase database address); Share link, Big screen and screen codes keep working as before'],

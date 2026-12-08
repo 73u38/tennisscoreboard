@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-08 — Claude — Lineup Startomic bisa dikunci sampai jam mulai
+- Sedang dikerjakan: input hasil manual setelah main (branch berikutnya)
+- Selesai: `LOCK_HOURS` 2 → 0 (keputusan pemilik): walkover baru terjadi bila lineup belum dikunci saat jam mulai
+- Versi: 2.37.0 (versionCode 53, iOS build 45)
+- File yang disentuh: `src/lib/challenge.js`, `src/pages/Matchmaking.jsx`, `tests/challenge.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: PR terbuka 2.35.1 / 2.33.0 / 2.30.1 harus menaikkan versi di atas 2.37.0 saat di-merge
+
 ### 2026-12-07 — Claude — Fitur Print dan Remote sync dihapus
 - Sedang dikerjakan: branch `claude/project-thread-edfekr`
 - Selesai: tombol "🖨 Print" (web, halaman turnamen/pertandingan) dihapus, juga `.print-only` dan `@media print` di

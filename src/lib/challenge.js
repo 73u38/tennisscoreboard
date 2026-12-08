@@ -5,7 +5,7 @@
 // sub-collections lineups/{a|b} and picks/{uid} (see firestore.rules).
 
 export const ANSWER_HOURS = 48      // to answer a challenge or a proposed time
-export const LOCK_HOURS = 2         // lineups are locked at the latest this long before the start
+export const LOCK_HOURS = 0         // lineups are locked at the latest this long before the start (owner 2026-12-08: until the start)
 export const WARN_GAP = 0.5         // a bigger difference in team rating shows a warning (the match is still allowed)
 
 const H = 3600000
