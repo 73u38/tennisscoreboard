@@ -5,7 +5,8 @@
 // sub-collections lineups/{a|b} and picks/{uid} (see firestore.rules).
 
 export const ANSWER_HOURS = 48      // to answer a challenge or a proposed time
-export const LOCK_HOURS = 2         // lineups are locked at the latest this long before the start
+export const LATE_HOURS = 48        // after a walkover the captains may still enter a played match this long after the start
+export const LOCK_HOURS = 0         // lineups are locked at the latest this long before the start (owner 2026-12-08: until the start)
 export const WARN_GAP = 0.5         // a bigger difference in team rating shows a warning (the match is still allowed)
 
 const H = 3600000
@@ -27,7 +28,10 @@ export function challengeState(c, locked = {}, now = Date.now()) {
     phase = 'walkover'
     walkover = locked.a ? 'a' : locked.b ? 'b' : 'none'      // the side that did lock wins; none = nobody locked
   }
-  return { phase, start, answerBy, lockBy, walkover, waitingFor: c.status === 'sent' ? 'b' : c.status === 'countered' ? 'a' : null }
+  // played anyway: both captains can still lock their lineups afterwards and enter the scores (every player confirms them)
+  const lateUntil = start + LATE_HOURS * H
+  const late = phase === 'walkover' && now < lateUntil
+  return { phase, start, answerBy, lockBy, walkover, late, lateUntil, waitingFor: c.status === 'sent' ? 'b' : c.status === 'countered' ? 'a' : null }
 }
 
 /** Difference in team rating of the format; above WARN_GAP the captains see a warning. */
