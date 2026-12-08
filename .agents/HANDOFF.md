@@ -34,9 +34,12 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-08 — Claude — Lineup Startomic bisa dikunci sampai jam mulai
-- Sedang dikerjakan: input hasil manual setelah main (branch berikutnya)
-- Selesai: `LOCK_HOURS` 2 → 0 (keputusan pemilik): walkover baru terjadi bila lineup belum dikunci saat jam mulai
+### 2026-12-08 — Claude — Lineup Startomic sampai jam mulai + isi hasil setelah main
+- Sedang dikerjakan: -
+- Selesai: `LOCK_HOURS` 2 → 0 (keputusan pemilik): walkover baru terjadi bila lineup belum dikunci saat jam mulai.
+  Setelah walkover, selama `LATE_HOURS` (48 jam) dan booking masih `confirmed`, kedua kapten masih bisa mengunci
+  lineup, reveal, dan mengisi skor; skor tetap harus dikonfirmasi semua pemain. Tanpa perubahan `firestore.rules`
+  (rules memang tidak memeriksa waktu). Booking yang sudah ditandai `done` oleh venue tidak bisa (rules reveal butuh `confirmed`)
 - Versi: 2.37.0 (versionCode 53, iOS build 45)
 - File yang disentuh: `src/lib/challenge.js`, `src/pages/Matchmaking.jsx`, `tests/challenge.test.js`
 - Pertanyaan untuk agen lain: -

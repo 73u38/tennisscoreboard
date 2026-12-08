@@ -1,7 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.37.0', date: '2026-12-08', title: 'Lock lineups until the start', changes: [
+  { version: '2.37.0', date: '2026-12-08', title: 'Lock lineups until the start, or enter a played match afterwards', changes: [
     ['better', 'Ranked Team / Startomic: captains can now lock their lineup until the match starts (before: at the latest 2 hours before). Only a lineup that is still not locked at the start time loses by walkover'],
+    ['new', 'Ranked Team / Startomic: played on the confirmed court but forgot to lock the lineups? Up to 48 hours after the start both captains can still lock them, reveal and enter the scores; every player confirms the scores as usual before ratings change'],
   ] },
   { version: '2.36.1', date: '2026-12-07', title: 'Simpler Match control and tournaments', changes: [
     ['better', 'Tournaments and matches no longer have a Print button; use Result card or Share link to pass on results'],

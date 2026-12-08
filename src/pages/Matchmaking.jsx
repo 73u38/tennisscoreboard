@@ -159,7 +159,7 @@ export function Challenges({ challenges, teams, uid, byId, ratings, rate, bookin
   const mineIds = teams.filter((t) => !t.deleted && t.members.includes(uid)).map((t) => t.id)
   const list = challenges.filter((c) => mineIds.includes(c.a) || mineIds.includes(c.b))
   const now = Date.now()
-  const active = (c) => ['open', 'sent', 'accepted'].includes(challengeState(c, { a: c.locks[0], b: c.locks[1] }, now).phase)
+  const active = (c) => { const st = challengeState(c, { a: c.locks[0], b: c.locks[1] }, now); return ['open', 'sent', 'accepted'].includes(st.phase) || st.late }
   const sorted = [...list].sort((x, y) => (active(y) ? 1 : 0) - (active(x) ? 1 : 0) || `${y.date}${y.time}`.localeCompare(`${x.date}${x.time}`))
   const [all, setAll] = useState(false)
   const shown = all ? sorted : sorted.filter((c, i) => active(c) || i < 3)
@@ -206,6 +206,9 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
   const gap = c.b ? ratingGap(rate(c.a, c.n), rate(c.b, c.n)) : null
   const court = booking ? liveStatus(booking) : null
   const confirmed = court === 'confirmed' || court === 'done'
+  // lineups can be picked and locked before the start, or afterwards when the match was played on the confirmed court
+  const late = st.late && court === 'confirmed'   // the rules reveal only on a confirmed (not yet 'played') booking
+  const lineupsOpen = st.phase === 'accepted' || late
   // the home captain names the opponent on his booking once the challenge is accepted
   useEffect(() => {
     if (capSide === 'a' && booking && ['accepted', 'revealed'].includes(c.status) && c.b && booking.opponent !== c.b
@@ -218,10 +221,11 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
         <b>{c.names[0]} vs {c.names[1] || '…'}</b>
         <span className="muted">{fi?.label || formatName(c.n)} · {where(c)}</span>
       </div>
-      <div className="muted">{PHASE[st.phase] || st.phase}
+      <div className="muted">{late ? 'Not entered yet' : PHASE[st.phase] || st.phase}
         {st.phase === 'sent' && ` · ${c.names[1]} answers by ${when(st.answerBy)}`}
         {st.phase === 'accepted' && ` · lock by ${when(st.lockBy)}`}
-        {st.phase === 'walkover' && (st.walkover === 'none' ? ' · no lineup was locked in time, the match does not count'
+        {late && ` · played anyway? Both captains can still lock their lineups and enter the scores until ${when(st.lateUntil)}`}
+        {st.phase === 'walkover' && !late && (st.walkover === 'none' ? ' · no lineup was locked in time, the match does not count'
           : ` · ${c.names[st.walkover === 'a' ? 0 : 1]} wins, the other lineup was not locked ${LOCK_HOURS ? `${LOCK_HOURS} hours before the start` : 'before the start'}. Ratings do not change.`)}
       </div>
       {court && <div className="muted">Court booking {bookingCode(c.booking)}: <b>{court === 'expired' ? 'expired, the venue did not confirm in time' : STATUS[court]}</b>
@@ -236,7 +240,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
           <button className="small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'declined'))}>Decline</button>
         </div>
       )}
-      {st.phase === 'accepted' && info && (
+      {lineupsOpen && info && (
         <div className="versus">
           {['a', 'b'].map((side, i) => (
             <div key={side} className="versus-team">
@@ -252,12 +256,12 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
           )).flatMap((x, i) => (i ? [<div key="vs" className="versus-vs">VS</div>, x] : [x]))}
         </div>
       )}
-      {st.phase === 'accepted' && info && <MyPick c={c} capSide={capSide} info={info} uid={uid} all={all} busy={busy} run={run} />}
+      {lineupsOpen && info && <MyPick c={c} capSide={capSide} info={info} uid={uid} all={all} busy={busy} run={run} />}
       {st.phase === 'accepted' && c.locks[0] && c.locks[1] && capSide && !confirmed && booking && (
         <p className="muted">Both lineups are locked. They are revealed once the venue confirmed the court booking.</p>)}
-      {st.phase === 'accepted' && c.locks[0] && c.locks[1] && capSide && (confirmed || !booking) && (
+      {lineupsOpen && c.locks[0] && c.locks[1] && capSide && (confirmed || !booking) && (
         <button className="primary" disabled={busy} onClick={() => run(async () => { const t = await revealChallenge(c, make); if (t) go(`/padel/${t.id}`) })}>
-          Reveal lineups and start the team match</button>
+          {late ? 'Reveal lineups and enter the scores' : 'Reveal lineups and start the team match'}</button>
       )}
 
       {c.status === 'revealed' && info?.lineups.a && info?.lineups.b && (

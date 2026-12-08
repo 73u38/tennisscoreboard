@@ -20,6 +20,12 @@ describe('challenge state', () => {
     expect(challengeState(c, {}, start + 0.25 * H).walkover).toBe('none')
     expect(challengeState(c, { a: true, b: true }, start + 0.25 * H).phase).toBe('accepted')
   })
+  it('after a walkover the captains can still enter a played match for 48 hours', () => {
+    const c = { ...base, status: 'accepted', updatedAt: start - 10 * H }
+    expect(challengeState(c, {}, start + 1 * H)).toMatchObject({ phase: 'walkover', late: true, lateUntil: start + 48 * H })
+    expect(challengeState(c, {}, start + 49 * H).late).toBe(false)
+    expect(challengeState(c, {}, start - 1 * H).late).toBe(false)
+  })
   it('an open slot disappears from the board once lineups could no longer be locked', () => {
     const c = { ...base, status: 'open', b: '', updatedAt: start - 10 * H }
     expect(challengeState(c, {}, start - 0.25 * H).phase).toBe('open')
