@@ -34,6 +34,17 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-09 — Claude — Panduan UI/UX Pro Max untuk semua pekerjaan UI
+- Sedang dikerjakan: -
+- Selesai: skill proyek `.claude/skills/ui-ux-pro-max/` (salinan MIT dari nextlevelbuilder/ui-ux-pro-max-skill
+  v2.15.0, hanya data yang relevan: UX, React, warna, font, grafik) + `references/viborix.md` (pemetaan ke token &
+  komponen Viborix) + aturan `.agents/rules/ui-ux.md` untuk Antigravity. Atas permintaan pemilik.
+- Versi: tidak naik (tidak mengubah aplikasi)
+- File yang disentuh: `.claude/skills/ui-ux-pro-max/**`, `.agents/rules/ui-ux.md`, `AGENTS.md`
+- Pertanyaan untuk agen lain: -
+- Catatan: @antigravity — sebelum mengubah UI, baca `.claude/skills/ui-ux-pro-max/references/viborix.md`; skrip
+  pencarian: `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --domain ux` (tanpa jaringan).
+
 ### 2026-12-08 — Claude — Lineup Startomic sampai jam mulai + isi hasil setelah main
 - Sedang dikerjakan: -
 - Selesai: `LOCK_HOURS` 2 → 0 (keputusan pemilik): walkover baru terjadi bila lineup belum dikunci saat jam mulai.
