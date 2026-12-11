@@ -14,6 +14,7 @@
 //   slots/{v_d_h_c}    one lock per court and hour, so two bookings never take the same court
 //   entitlements/{uid} Premium plan of the account, written only by the Cloud Functions after Google Play confirmed it
 //   walls/{id}         score wall (Club): several shared scores on one TV
+//   meta/announcements announcements (splash) from Viborix administrators, read once when a signed-in app starts
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
@@ -24,6 +25,7 @@ import { FORMATS, cityKey, cleanCity, cleanVenueRequest, hourLabel, slotId, slot
 import { PHOTO_MAX, leaksPrivate, publicFields, reportBody, splitProfile, toggleBlock } from './social.js'
 import { rosterChange } from './team.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
+import { IMAGE_MAX, cleanAnnouncements } from './announcements.js'
 import { ask } from './dialog.js'
 import { _t } from './i18n.js'
 
@@ -1021,6 +1023,62 @@ export async function watchAppConfig(cb) {
 export async function announceUpdate(latest, notes = '') {
   const { F, db } = await sdk()
   try { await F.setDoc(F.doc(db, 'config', 'app'), { latest, notes: String(notes).trim().slice(0, 300), updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+
+/** Announcements (meta/announcements): the saved list, refreshed once per start of a signed-in app. */
+export function useAnnouncements() {
+  const { user } = useAccount()
+  const [items, setItems] = useState(() => readLocal('announcements', []))
+  useEffect(() => {
+    if (!user) return
+    let live = true
+    ;(async () => {
+      try {
+        const { F, db } = await sdk()
+        const s = await F.getDoc(F.doc(db, 'meta', 'announcements'))
+        const list = cleanAnnouncements(s.exists() ? s.data().items : [])
+        writeLocal('announcements', list)
+        if (live) setItems(list)
+      } catch { /* offline: keep the saved list */ }
+    })()
+    return () => { live = false }
+  }, [user])
+  return items
+}
+
+/** Viborix administrator: the announcements as stored now (fresh from the server). */
+export async function loadAnnouncements() {
+  const { F, db } = await sdk()
+  try { const s = await F.getDoc(F.doc(db, 'meta', 'announcements')); return cleanAnnouncements(s.exists() ? s.data().items : []) } catch (e) { throw fail(e) }
+}
+
+/** Viborix administrator: save the whole list of announcements. */
+export async function saveAnnouncements(list) {
+  const { F, db } = await sdk()
+  const items = cleanAnnouncements(list)
+  if (JSON.stringify(items).length > 900_000) throw new Error(_t('Too many pictures: remove one or use smaller pictures'))
+  try { await F.setDoc(F.doc(db, 'meta', 'announcements'), { items, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  writeLocal('announcements', items)
+  return items
+}
+
+/** A picture for an announcement: wide, at most 900 px, JPEG or WebP small enough for the announcement document. */
+export async function posterFromFile(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error(_t('Choose an image'))
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(_t('This image cannot be opened'))); i.src = url })
+    for (const size of [900, 720, 560, 420]) {
+      const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight))
+      const c = document.createElement('canvas')
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k))
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      for (const q of [0.82, 0.7, 0.6]) {
+        for (const data of [c.toDataURL('image/webp', q), c.toDataURL('image/jpeg', q)]) if (data.length <= IMAGE_MAX && /^data:image\/(webp|jpeg)/.test(data)) return data
+      }
+    }
+    throw new Error(_t('This picture is too big'))
+  } finally { URL.revokeObjectURL(url) }
 }
 
 /** Live list of city brands ("<name> powered by Viborix"); public, no account needed. cb(brands) */

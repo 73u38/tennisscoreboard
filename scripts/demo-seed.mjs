@@ -144,6 +144,19 @@ async function seed() {
       await put(`names/${n.toLowerCase()}`, { uid: uid(k) })
     }
     await put(`admins/${uid('kamu')}`, { demo: true })
+    // announcements (Admin → Announcements): two posters and a small card
+    const soon = Date.now() + 3 * 86400000 + 5 * 3600000
+    await put('meta/announcements', { updatedAt: serverTimestamp(), items: [
+      { id: 'demo-cup', variant: 'big', active: true, once: false, theme: 'court', image: '', start: 0, end: 0, countdown: soon,
+        title: 'Startomic Cup Musim 2 dibuka!', body: 'Daftarkan timmu sebelum pendaftaran ditutup. 16 tim, hadiah total Rp10 juta, final di Kenjeran.',
+        cta: 'Daftar sekarang', link: '#/team', titleEn: 'Startomic Cup season 2 is open!', bodyEn: 'Register your team before entries close. 16 teams, Rp10 million in prizes, final in Kenjeran.', ctaEn: 'Register now' },
+      { id: 'demo-ranking', variant: 'big', active: true, once: false, theme: 'trophy', image: '', start: 0, end: 0, countdown: 0,
+        title: 'Ranking bulanan sudah keluar', body: 'Lihat siapa juara November dan di mana posisimu sekarang.', cta: 'Lihat ranking', link: '#/players',
+        titleEn: 'Monthly ranking is out', bodyEn: 'See who won November and where you stand now.', ctaEn: 'See the ranking' },
+      { id: 'demo-lang', variant: 'small', active: true, once: false, theme: 'spark', image: '', start: 0, end: 0, countdown: 0,
+        title: 'Viborix kini berbahasa Indonesia', body: 'Ganti ke English kapan saja di menu.', cta: 'Buka menu bahasa', link: '#/about',
+        titleEn: 'Viborix now speaks Indonesian', bodyEn: 'Switch to Bahasa Indonesia any time in the menu.', ctaEn: 'Language settings' },
+    ] })
     const created = Timestamp.fromMillis(Date.parse('2026-11-01T00:00:00Z'))
     for (const t of teams) {
       await put(`teams/${t.id}`, { owner: t.owner, name: t.name, n: t.n, members: t.members, start: avg(t.members), deleted: false, createdAt: created, updatedAt: serverTimestamp(),
