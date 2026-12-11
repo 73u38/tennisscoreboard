@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.41.1', date: '2026-12-11', title: 'Real buttons everywhere', changes: [
+    ['better', 'Actions that looked like plain text (Delete team, Cancel, edit, Close, Sample names, …) are now framed buttons, so they are easier to see and harder to miss; deleting stays red'],
+    ['better', 'Ask to confirm (WhatsApp) and the venue panel link in Admin → Venues look like buttons too'],
+  ] },
   { version: '2.41.0', date: '2026-12-11', title: 'A shorter Startomic page', changes: [
     ['better', 'Ranked Team / Startomic is less than half as long: each match is one line that opens on a tap (the one that waits for you is already open), your teams are one row each, and booking a court, the monthly numbers and past matches fold away'],
     ['better', 'Quick links at the top jump to Teams, Challenges, Booking, Ranking, League and Matches; the rules of team matches and of the team rating open on a tap'],

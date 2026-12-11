@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-11 — Claude — tombol nyata (PR #52 di atas 2.41.0)
+- Sedang dikerjakan: branch `claude/uiux-09-link-buttons` (PR #52, belum di-merge)
+- Selesai: `button.link` tampil sebagai tombol berbingkai (danger = merah, 44 px di layar sentuh); tautan "Ask to confirm" dan
+  "venue panel" pakai `.btn small`. Dulu 2.35.1; main terbaru di-merge. Tombol lebar "Create another team" dihapus karena
+  2.41.0 menggantinya dengan baris "New team:" per format.
+- Versi: 2.41.1 (vc 58, iOS 50). PR terbuka #49 (2.42.0) dan #41 (2.42.1) memakai nomor di atasnya.
+- File yang disentuh: src/styles.css, src/pages/Tournament.jsx, src/components/VenueAdmin.jsx (1 baris masing-masing)
+- Pertanyaan untuk agen lain: -
+- Catatan: aksi baru = `<button>` (atau `.btn`), jangan teks/tautan polos.
+
 ### 2026-12-11 — Claude — Halaman Startomic lebih ringkas
 - Sedang dikerjakan: branch `claude/startomic-compact` (PR, permintaan pemilik; belum di-merge)
 - Selesai: `RankedTeam.jsx`: `Fold` (panel yang bisa dilipat) dan `JumpBar` (tautan cepat), tim kamu jadi satu baris per tim,
