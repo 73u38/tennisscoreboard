@@ -1,3 +1,4 @@
+import { _t } from './i18n.js'
 // Social basics: public player profile (city, bio, private or public, photo), player search, report and block.
 // Pure helpers only; the Firestore calls live in cloud.js.
 
@@ -11,12 +12,12 @@ export const PHOTO_SIZE = 256
 export const PHOTO_MAX = 100000
 
 export const REPORT_REASONS = [
-  ['spam', 'Spam or advertising'],
-  ['abuse', 'Harassment or hate'],
-  ['impersonation', 'Pretends to be somebody else'],
-  ['inappropriate', 'Inappropriate name, photo or text'],
-  ['cheating', 'Fake results or cheating'],
-  ['other', 'Something else'],
+  ['spam', _t('Spam or advertising')],
+  ['abuse', _t('Harassment or hate')],
+  ['impersonation', _t('Pretends to be somebody else')],
+  ['inappropriate', _t('Inappropriate name, photo or text')],
+  ['cheating', _t('Fake results or cheating')],
+  ['other', _t('Something else')],
 ]
 
 /** Lower case, without accents and extra spaces: "  Ánna  Putri " → "anna putri". */
@@ -83,14 +84,34 @@ export function searchPlayers(players, ratings, { query = '', min = 0.5, max = 7
   return out.sort((a, b) => b.score - a.score || gap(a) - gap(b) || b.level - a.level || a.name.localeCompare(b.name))
 }
 
+/**
+ * Registered accounts whose name matches what was typed in a player field (Ranked, Ranked Team, rated tournaments):
+ * "adi" finds "Adi", "Adinda Putri" and "Rahadi". pool: accounts that may be picked (online, not deleted, not blocked),
+ * taken: names already chosen in the other fields. Best match first, then by name; at most limit results.
+ */
+export function pickPlayers(pool, query, { taken = [], limit = 8 } = {}) {
+  if (!fold(query)) return []
+  const used = new Set(taken.map(fold).filter(Boolean))
+  return pool
+    .filter((p) => !used.has(fold(p.name)))
+    .map((p) => ({ p, score: nameScore(p.name, query) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.p.name.localeCompare(b.p.name))
+    .slice(0, limit)
+    .map((x) => x.p)
+}
+
+/** The registered account with exactly this name (names are unique per account), or undefined. */
+export const accountNamed = (pool, name) => { const n = fold(name); return n ? pool.find((p) => fold(p.name) === n) : undefined }
+
 /** The teams a player is in (Startomic), newest first. */
 export const teamsOf = (teams, id) => teams.filter((t) => !t.deleted && t.members.includes(id)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
 
 /** Checks a report before it is sent; returns the document body (without by / createdAt). */
 export function reportBody({ kind, target, name = '', reason, note = '' }, viewer) {
-  if (!['player', 'team'].includes(kind)) throw new Error('Unknown report')
-  if (!target || target === viewer) throw new Error('You cannot report yourself')
-  if (!REPORT_REASONS.some(([k]) => k === reason)) throw new Error('Choose a reason')
+  if (!['player', 'team'].includes(kind)) throw new Error(_t('Unknown report'))
+  if (!target || target === viewer) throw new Error(_t('You cannot report yourself'))
+  if (!REPORT_REASONS.some(([k]) => k === reason)) throw new Error(_t('Choose a reason'))
   return { kind, target: String(target).slice(0, 64), name: clean(name, 60), reason, note: String(note || '').trim().slice(0, NOTE_MAX), status: 'open' }
 }
 

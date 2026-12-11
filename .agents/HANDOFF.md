@@ -34,16 +34,145 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-07 — Claude — PR-3a: biaya brand privat
-- Sedang dikerjakan: PR #41, branch `claude/uiux-03a-brand-billing-private` (merge MENUNGGU pemilik: backup Firestore dulu)
-- Selesai: biaya venue brand (perPlayer, exclusiveFee) pindah ke `brands/{id}/private/billing` (hanya admin baca/tulis);
-  dokumen publik `brands/{id}` hanya menyimpan `billing.{type, freeRankedPerMonth, captainPremium}`. Admin → Brands
-  punya tombol "Make the fees private" untuk brand lama (migrasi dijalankan pemilik setelah merge).
-- Versi: 2.30.1 (vc 44, iOS 36)
-- File yang disentuh: firestore.rules, rules/rules.test.js, src/lib/brandRules.js, src/lib/cloud.js, src/components/BrandAdmin.jsx
+### 2026-12-11 — Claude — Biaya brand privat (PR #41 di atas 2.41.0)
+- Sedang dikerjakan: branch `claude/uiux-03a-brand-billing-private` (PR #41; **jangan merge** sebelum pemilik memastikan
+  backup Firestore yang sudah diverifikasi: perubahan `firestore.rules` + migrasi data produksi)
+- Selesai: main terbaru di-merge. Biaya brand (`perPlayer`, `exclusiveFee`) di `brands/{id}/private/billing` (hanya admin);
+  Admin → Brands memuat biaya privat dan punya tombol "Make the fees private" untuk brand lama. Teks baru dibungkus `_t()`
+  dan diterjemahkan di `src/lib/i18n/id.js`.
+- Versi: 2.42.1 (vc 60, iOS 52); dulu 2.30.1. PR #52 = 2.41.1, PR #49 = 2.42.0.
+- File yang disentuh: firestore.rules, rules/rules.test.js, src/lib/cloud.js, src/lib/brandRules.js, src/components/BrandAdmin.jsx,
+  src/lib/i18n/id.js, tests/brands.test.js
 - Pertanyaan untuk agen lain: -
-- Catatan: rules masih MENERIMA biaya di dokumen publik (kompatibel dengan app lama). PR-3b nanti menolaknya, setelah
-  migrasi selesai.
+- Catatan: rules masih menerima biaya di dokumen publik agar versi lama tetap jalan; PR lanjutan (3b) menolaknya setelah migrasi.
+
+### 2026-12-11 — Claude — Halaman Startomic lebih ringkas
+- Sedang dikerjakan: branch `claude/startomic-compact` (PR, permintaan pemilik; belum di-merge)
+- Selesai: `RankedTeam.jsx`: `Fold` (panel yang bisa dilipat) dan `JumpBar` (tautan cepat), tim kamu jadi satu baris per tim,
+  booking lapangan / per bulan / pertandingan tim dilipat, booking mendatang dulu (3, lalu "Tampilkan semua"), aturan dibalik tap.
+  `Matchmaking.jsx`: kartu tantangan jadi `<details>` satu baris dengan status singkat; hanya tantangan pertama yang menunggu kamu terbuka.
+  Urutan: tim → tantangan → booking → booking lapangan. Di HP demo: 10.327 px → ±4.400 px.
+- Versi: 2.41.0 (vc 57, iOS 49).
+- File yang disentuh: src/pages/RankedTeam.jsx, src/pages/Matchmaking.jsx, src/styles.css, src/lib/i18n/id.js, Cups/Admin (akhiran jamak)
+- Pertanyaan untuk agen lain: -
+- Catatan: panel kunci lineup (2.38.0) tetap utuh di dalam kartu yang terbuka.
+
+### 2026-12-11 — Claude — Pengumuman (splash besar + kartu kecil)
+- Sedang dikerjakan: branch `claude/announcement-splash` (PR, permintaan pemilik), di atas `claude/i18n-id-en`
+- Selesai: `src/lib/announcements.js` (aturan, jadwal, "Nanti saja" = 1 hari, "Jangan tampilkan lagi"), `src/components/Announcements.jsx`
+  (poster layar penuh dengan gambar/ilustrasi SVG, hitung mundur, titik untuk beberapa poster; kartu kecil di bawah),
+  `src/components/AnnouncementAdmin.jsx` (Admin → Pengumuman: buat, ubah, urutkan, jadwal, pratinjau di bingkai HP).
+- Versi: 2.40.0 (vc 56, iOS 48).
+- File yang disentuh: src/App.jsx, src/pages/Admin.jsx, src/lib/cloud.js, src/styles.css, scripts/demo-seed.mjs, tests/announcements.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: disimpan di `meta/announcements` { items } tanpa mengubah `firestore.rules` (meta: tulis admin, baca semua akun yang login),
+  jadi tamu tanpa akun tidak melihat pengumuman. Dibaca sekali per buka aplikasi (+ cache lokal). Gambar = data URL ≤170 KB, maks 6 item.
+  Tidak tampil di halaman Admin, overlay, big screen, TV, dan saat layar update / "What's new" tampil.
+
+### 2026-12-11 — Claude — Bahasa Indonesia + English (i18n)
+- Sedang dikerjakan: branch `claude/i18n-id-en` (PR, permintaan pemilik), dibangun di atas `claude/uiux-10-lock-notifications`
+- Selesai: `src/lib/i18n.js` (`_t(teksInggris, args)`, `lang()`, `locale()`, `setLang()`), kamus `src/lib/i18n/id.js`
+  (~1460 kalimat), `src/components/LangSwitch.jsx` di menu, nav desktop (ID/EN), layar selamat datang, About.
+  Bahasa Indonesia default; pilihan disimpan di localStorage `viborix-lang`. Tanggal/jam pakai `locale()`.
+- Versi: 2.39.0 (vc 55, iOS 47).
+- File yang disentuh: hampir semua `src/pages/*`, `src/components/*`, banyak `src/lib/*`, `src/styles.css`, tests/i18n.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: **teks UI baru wajib dibungkus `_t('English text')`** dan terjemahannya ditambah di `src/lib/i18n/id.js`
+  (kunci = teks Inggris; tanpa terjemahan = tampil Inggris). Nilai dinamis pakai `{0}`: `_t('{0} pts', [n])`.
+  Sengaja tidak diterjemahkan: changelog, nama contoh di Cups, pesan WhatsApp booking (sudah Indonesia). Di tes bahasa = Inggris.
+
+### 2026-12-11 — Claude — Lineup lock jelas, notifikasi, ikon SVG (UI/UX Pro Max)
+- Sedang dikerjakan: branch `claude/uiux-10-lock-notifications` (PR, permintaan pemilik)
+- Selesai: `LockPanel` di `Matchmaking.jsx` (tenggat + sisa waktu, status kunci kedua tim, 4 langkah pick → "I play" → lock →
+  reveal, penjelasan "How does the lineup lock work?"), kotak "Lineup locked" + Unlock lewat `ask()`. `lockSteps()`,
+  `timeLeft()`, `urgency()` di `src/lib/challenge.js`. Notifikasi: `src/lib/notifications.js` (hasil untuk dikonfirmasi,
+  undangan tim, tantangan, lineup untuk dikunci) + `src/pages/Notifications.jsx` (`#/notifications`, lonceng di menu,
+  *Needs you* di Home); item menu "Confirm (n)" diganti "Notifications (n)". Ikon SVG `src/components/Icon.jsx` di menu & Home.
+  Data demo: tantangan Trio (lineup belum bisa dikunci), Sextet (siap reveal), tantangan Darmo Drop, undangan Kenjeran Kings.
+- Versi: 2.38.0 (vc 54, iOS 46). PR terbuka #52 (2.35.1), #49 (2.33.0), #41 (2.30.1) harus naik di atas 2.38.0.
+- File yang disentuh: src/App.jsx, src/pages/Home.jsx, src/pages/Matchmaking.jsx, src/pages/Notifications.jsx, src/components/Icon.jsx,
+  src/lib/challenge.js, src/lib/notifications.js, src/styles.css, scripts/demo-seed.mjs, tests/notifications.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: tanpa perubahan `firestore.rules` dan tanpa bacaan Firestore tambahan (notifikasi dihitung dari data yang sudah
+  di-sync). Belum ada push notification (butuh Cloud Functions/Blaze). PR #52 juga mengubah `styles.css` (konflik kecil mungkin).
+- Audit Impeccable (npx impeccable detect src/, 2026-12-11, atas permintaan pemilik; skill-nya TIDAK dipasang di repo):
+  17 temuan → 7. Diperbaiki: easing pantul `--spring` diganti `--ease-pop` (ease-out tanpa overshoot), garis tab aktif
+  pakai inset box-shadow. Sengaja dibiarkan: font Inter/system (aturan repo: tanpa font baru), garis tepi 3px di big
+  screen `.dx-*` dan zona tabel grup `.gtable` (penanda peringkat/lolos, bermakna).
+
+### 2026-12-09 — Claude — Panduan UI/UX Pro Max untuk semua pekerjaan UI
+- Sedang dikerjakan: -
+- Selesai: skill proyek `.claude/skills/ui-ux-pro-max/` (salinan MIT dari nextlevelbuilder/ui-ux-pro-max-skill
+  v2.15.0, hanya data yang relevan: UX, React, warna, font, grafik) + `references/viborix.md` (pemetaan ke token &
+  komponen Viborix) + aturan `.agents/rules/ui-ux.md` untuk Antigravity. Atas permintaan pemilik.
+- Versi: tidak naik (tidak mengubah aplikasi)
+- File yang disentuh: `.claude/skills/ui-ux-pro-max/**`, `.agents/rules/ui-ux.md`, `AGENTS.md`
+- Pertanyaan untuk agen lain: -
+- Catatan: @antigravity — sebelum mengubah UI, baca `.claude/skills/ui-ux-pro-max/references/viborix.md`; skrip
+  pencarian: `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --domain ux` (tanpa jaringan).
+
+### 2026-12-08 — Claude — Lineup Startomic sampai jam mulai + isi hasil setelah main
+- Sedang dikerjakan: -
+- Selesai: `LOCK_HOURS` 2 → 0 (keputusan pemilik): walkover baru terjadi bila lineup belum dikunci saat jam mulai.
+  Setelah walkover, selama `LATE_HOURS` (48 jam) dan booking masih `confirmed`, kedua kapten masih bisa mengunci
+  lineup, reveal, dan mengisi skor; skor tetap harus dikonfirmasi semua pemain. Tanpa perubahan `firestore.rules`
+  (rules memang tidak memeriksa waktu). Booking yang sudah ditandai `done` oleh venue tidak bisa (rules reveal butuh `confirmed`)
+- Versi: 2.37.0 (versionCode 53, iOS build 45)
+- File yang disentuh: `src/lib/challenge.js`, `src/pages/Matchmaking.jsx`, `tests/challenge.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: PR terbuka 2.35.1 / 2.33.0 / 2.30.1 harus menaikkan versi di atas 2.37.0 saat di-merge
+
+### 2026-12-07 — Claude — Fitur Print dan Remote sync dihapus
+- Sedang dikerjakan: branch `claude/project-thread-edfekr`
+- Selesai: tombol "🖨 Print" (web, halaman turnamen/pertandingan) dihapus, juga `.print-only` dan `@media print` di
+  `styles.css`. Tab Standings kini hanya dirender saat tab itu aktif. Panel "Remote sync (optional)" di Match control
+  (URL Firebase Realtime Database sendiri, `?remote=` di overlay) juga dihapus dari `store.js`, `Control.jsx`,
+  `Overlay.jsx`; `tests/store.test.js` dihapus. Big screen, kode layar dan Share link tetap lewat Firestore.
+- Versi: 2.36.1 (versionCode 52, iOS build 44)
+- File yang disentuh: `src/pages/Tournament.jsx`, `src/styles.css`, `src/lib/store.js`, `src/pages/Control.jsx`,
+  `src/pages/Overlay.jsx`, README
+- Pertanyaan untuk agen lain: -
+- Catatan: permintaan pemilik ("hilangkan aja fitur print", "remote sync … hilangkan aja"); jangan ditambahkan lagi.
+
+### 2026-12-07 — Claude — Satu tim Ranked Team = satu format
+- Sedang dikerjakan: branch `claude/project-thread-tkxeh9`
+- Selesai: field `n` di `teams` (wajib saat buat, tetap; tim lama diisi sekali oleh kapten). Tantangan/papan/booking hanya
+  format yang sama (UI + `firestore.rules` `playsFormat()`). "Tim saya" per format dalam `<details>` dengan tombol buat tim.
+  Ranking tim per format hanya memuat tim format itu. Data demo: kamu@demo.test punya satu tim per format.
+- Versi: 2.36.0 (vc 51, iOS 43); 2.35.1/vc50 dipakai PR #52, 2.33.0 PR #49.
+- File yang disentuh: firestore.rules, rules/rules.test.js, src/lib/team.js, src/lib/cloud.js, src/pages/RankedTeam.jsx,
+  src/pages/Matchmaking.jsx, scripts/demo-seed.mjs, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: tombol "+ Create another team" global diganti tombol per format (PR #52 mengubah tombol itu: konflik kecil).
+
+### 2026-12-07 — Claude — Pasangan Startomic Quatro (4v4) sesuai aturan pemilik
+- Sedang dikerjakan: branch `claude/project-thread-4r28lq`
+- Selesai: Quatro ABCD x EFGH = R1/R3 AB-EF, CD-GH; R2/R4 AC-EH, BD-FG (keputusan pemilik). `teamMatchups(n)` di
+  `src/lib/rating.js` memberi pasangan tiap tim (tim B bisa beda nomor; hanya Quatro). Format lain tidak berubah.
+- Versi: 2.34.0 (vc 48, iOS 40); 2.33.0 dipakai PR #49 yang masih menunggu.
+- File yang disentuh: src/lib/rating.js, src/lib/team.js, src/pages/RankedTeam.jsx, src/pages/Matchmaking.jsx, tests/team.test.js
+- Pertanyaan untuk agen lain: -
+
+### 2026-12-07 — Claude — Pemain terdaftar via pencarian (Ranked, Ranked Team, turnamen rated)
+- Sedang dikerjakan: branch `claude/project-thread-5usw10`
+- Selesai: `src/components/PlayerPicker.jsx` menggantikan `<datalist>` nama bebas di Ranked, roster Ranked Team, turnamen
+  rated (buat + edit). Ketik sebagian nama → daftar akun yang mengandungnya (`pickPlayers()` di `src/lib/social.js`), pilih
+  dari daftar mengisi nama akun persis (`accountNamed()`). Akun diblokir/dihapus tetap tidak muncul.
+- Versi: 2.32.0 (vc 46, iOS 38)
+- File yang disentuh: src/components/PlayerPicker.jsx, src/lib/social.js, src/pages/Ranked.jsx, src/pages/RankedTeam.jsx,
+  src/pages/Tournaments.jsx, src/components/TournamentSettings.jsx, src/styles.css, tests/social.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: isian pemain baru yang harus akun terdaftar → pakai `PlayerPicker`, bukan `<input list>`.
+
+### 2026-12-07 — Claude — Web: tamu tanpa akun hanya Live + login
+- Sedang dikerjakan: branch `claude/project-thread-7ye7zr`
+- Selesai: di website (bukan app native) tamu tanpa akun terverifikasi hanya bisa buka `#/live`, `#/live/:id`, `#/view/...`,
+  `#/account` (+ `?tab=register`), `#/welcome`, link organiser, dan layar penuh (TV/overlay/display/wall). Halaman lain
+  menampilkan `GuestGate` (Log in / Create account). Menu tamu: Home, Live, Log in. Logika: `src/lib/guest.js` + tes.
+- Versi: 2.31.0 (vc 45, iOS 37; PR #41 memakai 2.30.1 vc 44)
+- File yang disentuh: src/App.jsx, src/lib/guest.js, tests/guest.test.js, src/styles.css
+- Pertanyaan untuk agen lain: -
+- Catatan: halaman baru yang boleh dibuka tamu di web harus ditambahkan ke `guestAllowed()`.
 
 ### 2026-12-07 — Claude — PR-7: performa + ESLint
 - Sedang dikerjakan: branch `claude/uiux-07-performance`

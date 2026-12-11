@@ -21,7 +21,7 @@ npm run demo
 
 | Account | What it is |
 |---|---|
-| kamu@demo.test | You: captain of **Surabaya Smash** (7 players), Viborix admin, confirmed bookings for Duo, Trio, Quatro (2×) and Sextet |
+| kamu@demo.test | You: captain of one team per format: **Surabaya Smash** (Sextet, 7 players), **Smash Quatro**, **Smash Trio**, **Smash Duo**, Viborix admin, confirmed bookings for Duo, Trio, Quatro (2×) and Sextet. To try the lineup lock and the notifications (bell): Smash Trio vs Rungkut Rally waits for Eko’s “I play” before Kamu can lock (log in as eko@demo.test to tap it), Surabaya Smash vs Bot Tigers is locked and ready to reveal, Darmo Drop challenged Smash Quatro, and Kenjeran Kings invited Kamu |
 | lapangan@demo.test | Admin of **Demo Padel Surabaya** and **Demo Padel Jakarta**; one booking waits for confirmation |
 | gilang@demo.test | Captain of Kenjeran Kings (6) |
 | maya@demo.test | Captain of Darmo Drop (4) |

@@ -7,6 +7,7 @@ import { KeepAwake } from '@capacitor-community/keep-awake'
 import { Preferences } from '@capacitor/preferences'
 import { Share } from '@capacitor/share'
 import { useEffect } from 'react'
+import { _t } from './i18n.js'
 
 export const isNative = Capacitor.isNativePlatform()
 const PREFIX = 'tsb:'
@@ -95,7 +96,7 @@ export async function shareImage(blob, name, title, how) {
     const data = await new Promise((ok, bad) => {
       const r = new FileReader()
       r.onload = () => ok(String(r.result).split(',')[1])
-      r.onerror = () => bad(new Error('Cannot read the picture'))
+      r.onerror = () => bad(new Error(_t('Cannot read the picture')))
       r.readAsDataURL(blob)
     })
     const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache })

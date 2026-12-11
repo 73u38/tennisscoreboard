@@ -1,3 +1,4 @@
+import { _t } from './i18n.js'
 // Tennis & padel scoring engine — pure functions, no UI.
 //
 // config.bestOf         1, 2, 3 or 5 sets. With 2 sets a 1-1 result is a DRAW, unless finalSet is 'super'
@@ -35,7 +36,7 @@ export const PRESETS = {
   race6: { ...base, sport: 'padel', bestOf: 1, setGames: 6, twoClear: false, tiebreakAt: 5, starPointAfter: 3, finalSet: 'tiebreak' },
 }
 
-export function newMatch(config = {}, names = ['Player 1', 'Player 2'], server = 0) {
+export function newMatch(config = {}, names = [_t('Player 1'), _t('Player 2')], server = 0) {
   const cfg = { ...DEFAULT_CONFIG, ...config }
   if (config.goldenPoint && !config.starPointAfter) cfg.starPointAfter = 1   // older option name
   delete cfg.goldenPoint
@@ -201,15 +202,15 @@ export function pointLabels(s) {
 }
 
 export function statusText(s) {
-  if (s.winner === 'draw') return 'Draw'
+  if (s.winner === 'draw') return _t('Draw')
   if (s.winner !== null) return `${s.names[s.winner]} wins`
-  const ends = s.changeEnds ? 'Change ends' : ''
-  if (s.superTb) return ends ? `Super tiebreak · ${ends}` : 'Super tiebreak'
-  if (s.tiebreak) return ends ? `Tiebreak · ${ends}` : 'Tiebreak'
+  const ends = s.changeEnds ? _t('Change ends') : ''
+  if (s.superTb) return ends ? _t('Super tiebreak · {0}', [ends]) : _t('Super tiebreak')
+  if (s.tiebreak) return ends ? _t('Tiebreak · {0}', [ends]) : _t('Tiebreak')
   const [a, b] = s.points
   if (a === 3 && b === 3) {
-    if (starActive(s)) return s.config.starPointAfter === 3 ? 'Star point' : 'Golden point'
-    return s.deuces > 1 ? `Deuce ${s.deuces}` : 'Deuce'
+    if (starActive(s)) return s.config.starPointAfter === 3 ? _t('Star point') : _t('Golden point')
+    return s.deuces > 1 ? _t('Deuce {0}', [s.deuces]) : _t('Deuce')
   }
   return ends
 }

@@ -4,6 +4,7 @@
 // for the monthly recap.
 
 import { formatName } from './brand.js'
+import { _t } from './i18n.js'
 
 /** Courts and hours per format (two rounds; a brand may play one round in about half the time). Keep in step with formats()
  *  in firestore.rules. Duo … Sextet are the standard formats; 5 and 7 to 10 a side are for city brands with their own formats. */
@@ -37,12 +38,12 @@ export const CONFIRM_BEFORE_START = 3
 export const MIN_NOTICE_MIN = 30
 
 export const STATUS = {
-  pending: 'Waiting for the court',
-  confirmed: 'Confirmed',
-  rejected: 'Rejected',
-  cancelled: 'Cancelled',
-  done: 'Played',
-  noshow: 'No-show',
+  pending: _t('Waiting for the court'),
+  confirmed: _t('Confirmed'),
+  rejected: _t('Rejected'),
+  cancelled: _t('Cancelled'),
+  done: _t('Played'),
+  noshow: _t('No-show'),
 }
 /** Statuses that keep the court taken. */
 export const HOLDS = ['pending', 'confirmed', 'done', 'noshow']
@@ -68,7 +69,7 @@ export function liveStatus(b, now = Date.now()) {
 export const holds = (b, now = Date.now()) => HOLDS.includes(liveStatus(b, now))
 
 export const slotId = (venue, date, hour, court) => `${venue}_${date}_${pad(hour)}_${court}`
-export const bookingCode = (id) => `VBX-${id.slice(0, 5).toUpperCase()}`
+export const bookingCode = (id) => _t('VBX-{0}', [id.slice(0, 5).toUpperCase()])
 export const hourLabel = (h) => `${pad(h)}:00`
 
 /** Every court-hour lock a booking needs. */
@@ -104,15 +105,15 @@ export function freeStarts(venue, format, date, taken, now = Date.now(), legs = 
 /** A new booking (without its id). */
 export function newBooking({ venue, format, date, hour, courts, team, captain, opponent = '', now = Date.now(), legs = 2, label = '' }) {
   const f0 = FORMATS[format]
-  if (!f0) throw new Error('Choose a format')
+  if (!f0) throw new Error(_t('Choose a format'))
   const f = { ...f0, label: label || f0.label, hours: formatHours(format, legs) }
-  if (!venue.active) throw new Error('This court is no longer a partner')
-  if (!venue.formats.includes(format)) throw new Error(`${venue.name} does not offer ${f.label}`)
-  if (courts.length !== f.courts) throw new Error(`${f.label} needs ${f.courts} court(s)`)
-  if (hour < venue.open || hour + f.hours > venue.close) throw new Error('Outside the opening hours')
+  if (!venue.active) throw new Error(_t('This court is no longer a partner'))
+  if (!venue.formats.includes(format)) throw new Error(_t('{0} does not offer {1}', [venue.name, f.label]))
+  if (courts.length !== f.courts) throw new Error(_t('{0} needs {1} court(s)', [f.label, f.courts]))
+  if (hour < venue.open || hour + f.hours > venue.close) throw new Error(_t('Outside the opening hours'))
   const start = startAt(date, hour, venue.tz)
-  if (start - now < MIN_NOTICE_MIN * 60000) throw new Error('Book at least 30 minutes before the start')
-  if (opponent && opponent === team) throw new Error('Choose another team as opponent')
+  if (start - now < MIN_NOTICE_MIN * 60000) throw new Error(_t('Book at least 30 minutes before the start'))
+  if (opponent && opponent === team) throw new Error(_t('Choose another team as opponent'))
   return { venue: venue.id, format, date, month: date.slice(0, 7), hour, hours: f.hours, courts: [...courts], start,
     team, captain, opponent, status: 'pending', expiresAt: expiresAt(start, now), reason: '' }
 }
@@ -128,21 +129,21 @@ export const cityKey = (c) => cleanCity(c).toLowerCase()
  */
 export function cleanVenueRequest(f, uid) {
   const name = String(f.name || '').trim().replace(/\s+/g, ' ')
-  if (name.length < 2 || name.length > 60) throw new Error('Name of the venue: 2 to 60 characters')
+  if (name.length < 2 || name.length > 60) throw new Error(_t('Name of the venue: 2 to 60 characters'))
   const city = cleanCity(f.city)
-  if (city.length < 2 || city.length > 40) throw new Error('City of the venue')
+  if (city.length < 2 || city.length > 40) throw new Error(_t('City of the venue'))
   const whatsapp = String(f.whatsapp || '').replace(/[^\d+]/g, '')
-  if (whatsapp.length < 8 || whatsapp.length > 20) throw new Error('WhatsApp number of the venue, e.g. 0812…')
+  if (whatsapp.length < 8 || whatsapp.length > 20) throw new Error(_t('WhatsApp number of the venue, e.g. 0812…'))
   const int = (x) => Math.round(Number(x))
   const courts = int(f.courts)
-  if (!(courts >= 1 && courts <= 20)) throw new Error('Courts: 1 to 20')
+  if (!(courts >= 1 && courts <= 20)) throw new Error(_t('Courts: 1 to 20'))
   const open = int(f.open), close = int(f.close)
-  if (!(open >= 0 && close <= 24 && open < close)) throw new Error('Opening hours: open before close (0 to 24)')
+  if (!(open >= 0 && close <= 24 && open < close)) throw new Error(_t('Opening hours: open before close (0 to 24)'))
   const tz = [7, 8, 9].includes(int(f.tz)) ? int(f.tz) : 7
   const formats = FORMAT_IDS.filter((k) => (f.formats || []).includes(k))
-  if (!formats.length) throw new Error('Choose at least one format')
+  if (!formats.length) throw new Error(_t('Choose at least one format'))
   const maps = String(f.maps || '').trim().slice(0, 300)
-  if (maps && !/^https:\/\//.test(maps)) throw new Error('Google Maps link: starts with https://')
+  if (maps && !/^https:\/\//.test(maps)) throw new Error(_t('Google Maps link: starts with https://'))
   return { name, city, address: String(f.address || '').trim().slice(0, 200), maps, whatsapp, courts, open, close, tz, formats,
     priceNote: String(f.priceNote || '').trim().slice(0, 300), admins: [uid], active: false, exclusive: false, pending: true, requestedBy: uid }
 }
@@ -177,7 +178,7 @@ export function monthRecap(bookings) {
 export function whatsappLink(venue, b, teamName) {
   const f = FORMATS[b.format]
   const num = String(venue.whatsapp || '').replace(/\D/g, '').replace(/^0/, '62')
-  const text = `Halo ${venue.name}, saya mau bayar booking ${bookingCode(b.id)}: ${f.label}, ${f.courts} lapangan, `
-    + `${b.date} jam ${hourLabel(b.hour)}-${hourLabel(b.hour + b.hours)}, tim ${teamName}.`
+  const text = _t('Halo {0}, saya mau bayar booking {1}: {2}, {3} lapangan, ', [venue.name, bookingCode(b.id), f.label, f.courts])
+    + _t('{0} jam {1}-{2}, tim {3}.', [b.date, hourLabel(b.hour), hourLabel(b.hour + b.hours), teamName])
   return `https://wa.me/${num}?text=${encodeURIComponent(text)}`
 }

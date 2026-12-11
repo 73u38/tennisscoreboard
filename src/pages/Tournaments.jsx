@@ -7,25 +7,28 @@ import { cachedRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
+import PlayerPicker from '../components/PlayerPicker.jsx'
+import { accountNamed } from '../lib/social.js'
+import { _t, locale } from '../lib/i18n.js'
 
-const SAMPLE = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi', 'Indra', 'Joko', 'Karin', 'Lina', 'Maya',
-  'Nina', 'Oscar', 'Putri', 'Rina', 'Sari', 'Tono', 'Umar', 'Vina', 'Wati', 'Yogi', 'Zaki']
+const SAMPLE = [_t('Andi'), _t('Budi'), _t('Citra'), _t('Dewi'), _t('Eka'), _t('Fajar'), _t('Gita'), _t('Hadi'), _t('Indra'), _t('Joko'), _t('Karin'), _t('Lina'), _t('Maya'),
+  _t('Nina'), _t('Oscar'), _t('Putri'), _t('Rina'), _t('Sari'), _t('Tono'), _t('Umar'), _t('Vina'), _t('Wati'), _t('Yogi'), _t('Zaki')]
 
 export default function Tournaments() {
   const [list, setList] = useShared('tournaments', [])
   const [accounts] = useShared('players', [])
   const [history] = useShared('matches', [])
-  const [f, setF] = useState({ name: 'Weekly Americano', format: 'americano', count: 8, names: Array(8).fill(''),
+  const [f, setF] = useState({ name: _t('Weekly Americano'), format: 'americano', count: 8, names: Array(8).fill(''),
     courts: idealCourts(8), courtsAuto: true, rounds: '', scoring: 'games', rules: { ...PRESETS.race6, superTo: 10 },
     pointsPerMatch: 24, rated: false, online: true, compensation: 'average' })
   const [paste, setPaste] = useState(null)
   const [err, setErr] = useState('')
   const n = f.count
-  const players = f.names.slice(0, n).map((x, i) => x.trim() || `Player ${i + 1}`)
+  const players = f.names.slice(0, n).map((x, i) => x.trim() || _t('Player {0}', [i + 1]))
   const me = useAccount()
   // logged in: rated tournaments are played by players with their own online account
   const pool = accounts.filter((a) => !a.deleted && a.online)
-  const account = (name) => pool.find((a) => a.name.toLowerCase() === name.toLowerCase())
+  const account = (name) => accountNamed(pool, name)
   const missing = f.rated ? [...new Set(f.names.slice(0, n).map((x) => x.trim()).filter((x) => x && !account(x)))] : []
   const ratings = cachedRatings(accounts, history)
   const ideal = idealCourts(n)
@@ -43,8 +46,8 @@ export default function Tournaments() {
   }
   const create = () => {
     try {
-      if (f.rated && f.names.slice(0, n).some((x) => !x.trim())) throw new Error('A rated tournament needs the name of every player')
-      if (missing.length) throw new Error(`Register first: ${missing.join(', ')}`)
+      if (f.rated && f.names.slice(0, n).some((x) => !x.trim())) throw new Error(_t('A rated tournament needs the name of every player'))
+      if (missing.length) throw new Error(_t('Register first: {0}', [missing.join(', ')]))
       const entry = f.rated ? players.map((x) => account(x).name) : players
       const t = newTournament({ ...f, players: entry, courts, rounds: f.rounds || null,
         profiles: f.rated ? Object.fromEntries(entry.map((x) => [x, account(x).id])) : null })
@@ -56,7 +59,7 @@ export default function Tournaments() {
     } catch (e) { setErr(e.message) }
   }
   const remove = async (id) => {
-    if (!(await ask('Delete this tournament?', { danger: true, ok: 'Delete' }))) return
+    if (!(await ask(_t('Delete this tournament?'), { danger: true, ok: _t('Delete') }))) return
     const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)
@@ -65,91 +68,91 @@ export default function Tournaments() {
   return (
     <div className="tournaments">
       <div className="panel">
-        <h2>New casual tournament</h2>
-        <p className="muted">Americano / Mexicano for any number of players: rotating partners, fair sit-outs, live leaderboard. Casual play does not change ratings — use <a href="#/ranked">Ranked play</a> for that.</p>
+        <h2>{_t('New casual tournament')}</h2>
+        <p className="muted">{_t('Americano / Mexicano for any number of players: rotating partners, fair sit-outs, live leaderboard. Casual play does not change ratings — use')} <a href="#/ranked">{_t('Ranked play')}</a> {_t('for that.')}</p>
         <div className="row">
-          <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-          <label>Format
+          <label>{_t('Name')}<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+          <label>{_t('Format')}
             <select value={f.format} onChange={(e) => setF({ ...f, format: e.target.value })}>
-              <option value="americano">Americano — rotating partners</option>
-              <option value="mexicano">Mexicano — pairs by ranking each round</option>
+              <option value="americano">{_t('Americano — rotating partners')}</option>
+              <option value="mexicano">{_t('Mexicano — pairs by ranking each round')}</option>
             </select>
           </label>
-          <label>Number of players<input type="number" min={4} max={64} value={n || ''} onChange={(e) => setCount(e.target.value)} /></label>
+          <label>{_t('Number of players')}<input type="number" min={4} max={64} value={n || ''} onChange={(e) => setCount(e.target.value)} /></label>
         </div>
         {n >= 4 ? (
           <div className="court-advice">
-            <b>Book {ideal} court{ideal > 1 ? 's' : ''}</b> for {n} players — {ideal * 4} play each round
-            {n - ideal * 4 > 0 ? `, ${n - ideal * 4} rest and rotate in` : ', nobody rests'}.
-            {maxCourts(n) > ideal && <span className="muted"> With {maxCourts(n)} courts everyone plays every round
-              {n - maxCourts(n) * 4 > 0 ? ` (${n - maxCourts(n) * 4} rest)` : ''}.</span>}
+            <b>{_t('Book')} {ideal} {_t('court')}{ideal > 1 ? _t('s') : ''}</b> {_t('for')} {n} {_t('players —')} {ideal * 4} {_t('play each round')}
+            {n - ideal * 4 > 0 ? _t(', {0} rest and rotate in', [n - ideal * 4]) : _t(', nobody rests')}.
+            {maxCourts(n) > ideal && <span className="muted"> {_t('With')} {maxCourts(n)} {_t('courts everyone plays every round')}
+              {n - maxCourts(n) * 4 > 0 ? _t(' ({0} rest)', [n - maxCourts(n) * 4]) : ''}.</span>}
           </div>
-        ) : <div className="error">At least 4 players are needed (one court).</div>}
+        ) : <div className="error">{_t('At least 4 players are needed (one court).')}</div>}
         <div className="row">
-          <label>Courts
+          <label>{_t('Courts')}
             <select value={courts} onChange={(e) => setF({ ...f, courts: Number(e.target.value), courtsAuto: false })}>
               {Array.from({ length: Math.max(1, maxCourts(n)) }, (_, i) => i + 1).map((c) => (
-                <option key={c} value={c}>{c} court{c > 1 ? 's' : ''}{c === ideal ? ' (ideal)' : ''} — {Math.max(0, n - c * 4)} rest per round</option>
+                <option key={c} value={c}>{c} {_t('court')}{c > 1 ? _t('s') : ''}{c === ideal ? _t(' (ideal)') : ''} — {Math.max(0, n - c * 4)} {_t('rest per round')}</option>
               ))}
             </select>
           </label>
-          <label>Rounds<input type="number" min={1} placeholder={n >= 4 ? `auto: ${defaultRounds(n, courts, f.format, f.scoring)}` : 'auto'}
+          <label>{_t('Rounds')}<input type="number" min={1} placeholder={n >= 4 ? _t('auto: {0}', [defaultRounds(n, courts, f.format, f.scoring)]) : 'auto'}
                               value={f.rounds} onChange={(e) => setF({ ...f, rounds: e.target.value })} /></label>
-          <label>Fewer matches
+          <label>{_t('Fewer matches')}
             <select value={f.compensation} onChange={(e) => setF({ ...f, compensation: e.target.value })}>
-              <option value="average">Compensate: own average per missing match</option>
-              <option value="none">No compensation</option>
+              <option value="average">{_t('Compensate: own average per missing match')}</option>
+              <option value="none">{_t('No compensation')}</option>
             </select>
           </label>
         </div>
         {me.user && <label className="check"><input type="checkbox" checked={f.rated || f.online} disabled={f.rated} onChange={(e) => setF({ ...f, online: e.target.checked })} />
-          Online — everybody can watch names and scores in the app, also without an account{f.rated ? ' (rated tournaments are always online)' : ''}</label>}
+          {_t('Online — everybody can watch names and scores in the app, also without an account')}{f.rated ? _t(' (rated tournaments are always online)') : ''}</label>}
         <div className="names-head">
-          <span>Player names <span className="muted">{f.rated ? '(choose registered players)' : '(empty = “Player 1”, “Player 2”, …)'}</span></span>
+          <span>{_t('Player names')} <span className="muted">{f.rated ? _t('(choose registered players)') : _t('(empty = “Player 1”, “Player 2”, …)')}</span></span>
           <span>
-            <button className="link" onClick={() => setF({ ...f, names: f.names.map((x, i) => x || SAMPLE[i] || '') })}>Sample names</button>
-            <button className="link" onClick={() => setPaste(f.names.slice(0, n).filter(Boolean).join('\n'))}>Paste a list</button>
+            <button className="link" onClick={() => setF({ ...f, names: f.names.map((x, i) => x || SAMPLE[i] || '') })}>{_t('Sample names')}</button>
+            <button className="link" onClick={() => setPaste(f.names.slice(0, n).filter(Boolean).join('\n'))}>{_t('Paste a list')}</button>
           </span>
         </div>
         {paste !== null && (
           <div className="paste">
-            <textarea rows={6} value={paste} autoFocus placeholder="One name per line (or separated by commas)" onChange={(e) => setPaste(e.target.value)} />
-            <div className="row"><button className="primary small" onClick={applyPaste}>Use these names</button><button className="small" onClick={() => setPaste(null)}>Cancel</button></div>
+            <textarea rows={6} value={paste} autoFocus placeholder={_t('One name per line (or separated by commas)')} onChange={(e) => setPaste(e.target.value)} />
+            <div className="row"><button className="primary small" onClick={applyPaste}>{_t('Use these names')}</button><button className="small" onClick={() => setPaste(null)}>{_t('Cancel')}</button></div>
           </div>
         )}
         <div className="names">
-          {Array.from({ length: n }, (_, i) => (
-            <input key={i} list="accounts" value={f.names[i] || ''} placeholder={`Player ${i + 1}`}
-                   onChange={(e) => { const names = [...f.names]; names[i] = e.target.value; setF({ ...f, names }) }} />
-          ))}
+          {Array.from({ length: n }, (_, i) => {
+            const set = (v) => { const names = [...f.names]; names[i] = v; setF({ ...f, names }) }
+            return f.rated
+              ? <PlayerPicker key={i} value={f.names[i] || ''} label={_t('Player {0}', [i + 1])} placeholder={_t('Player {0}: search a registered player', [i + 1])}
+                  pool={pool} ratings={ratings} taken={f.names.slice(0, n).filter((_, j) => j !== i)} onChange={set} />
+              : <input key={i} value={f.names[i] || ''} placeholder={_t('Player {0}', [i + 1])} onChange={(e) => set(e.target.value)} />
+          })}
         </div>
-        <datalist id="accounts">
-          {pool.filter((a) => !f.names.includes(a.name)).map((a) => <option key={a.id} value={a.name}>{`rating ${ratings[a.id].rating.toFixed(2)}`}</option>)}
-        </datalist>
-        {missing.length > 0 && <div className="hint">No account with this name: {missing.join(', ')}. Ask them to create an account in Viborix (Log in → Create account), then press Sync now on your account page.</div>}
+        {missing.length > 0 && <div className="hint">{_t('No account with this name:')} {missing.join(', ')}{_t('. Ask them to create an account in Viborix (Log in → Create account), then press Sync now on your account page.')}</div>}
         <div className="row">
-          <label>Match scoring
+          <label>{_t('Match scoring')}
             <select value={f.scoring} onChange={(e) => setF({ ...f, scoring: e.target.value })}>
-              <option value="games">Games & sets (scoreboard rules)</option>
-              <option value="points">Total points per match (classic Americano)</option>
+              <option value="games">{_t('Games & sets (scoreboard rules)')}</option>
+              <option value="points">{_t('Total points per match (classic Americano)')}</option>
             </select>
           </label>
-          {f.scoring === 'points' && <label>Points per match<input type="number" value={f.pointsPerMatch} onChange={(e) => setF({ ...f, pointsPerMatch: e.target.value })} /></label>}
+          {f.scoring === 'points' && <label>{_t('Points per match')}<input type="number" value={f.pointsPerMatch} onChange={(e) => setF({ ...f, pointsPerMatch: e.target.value })} /></label>}
         </div>
         {f.scoring === 'games' && <RulesForm value={f.rules} onChange={(rules) => setF({ ...f, rules })} />}
         {err && <div className="error">{err}</div>}
-        <button className="primary" onClick={create}>Create tournament</button>
+        <button className="primary" onClick={create}>{_t('Create tournament')}</button>
       </div>
       <div className="panel">
-        <h2>Casual tournaments</h2>
-        {!list.some((t) => !t.kind || t.kind === 'casual') && <p className="muted">None yet.</p>}
+        <h2>{_t('Casual tournaments')}</h2>
+        {!list.some((t) => !t.kind || t.kind === 'casual') && <p className="muted">{_t('None yet.')}</p>}
         {list.filter((t) => !t.kind || t.kind === 'casual').map((t) => {
           const full = readLocal(`tournament:${t.id}`)
           return (
             <div key={t.id} className="t-item">
               <a href={`#/padel/${t.id}`}><b>{t.name}</b></a>
-              <span className="muted">{t.format} · {t.players} players · {full ? `${full.rounds.length} rounds` : ''}{full?.finished ? ' · 🏁 finished' : ''} · {new Date(t.createdAt).toLocaleDateString()}{t.owner ? (isMine(t) ? ' · online' : ' · organised by another player') : ''}</span>
-              {isMine(t) && <button className="link danger" onClick={() => remove(t.id)}>delete</button>}
+              <span className="muted">{t.format} · {t.players} {_t('players ·')} {full ? _t('{0} rounds', [full.rounds.length]) : ''}{full?.finished ? _t(' · 🏁 finished') : ''} · {new Date(t.createdAt).toLocaleDateString(locale())}{t.owner ? (isMine(t) ? _t(' · online') : _t(' · organised by another player')) : ''}</span>
+              {isMine(t) && <button className="link danger" onClick={() => remove(t.id)}>{_t('delete')}</button>}
             </div>
           )
         })}

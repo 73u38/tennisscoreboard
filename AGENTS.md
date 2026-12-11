@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-06: versi **2.30.1** (versionCode 44, iOS build 36; PR terbuka, lihat HANDOFF).
+Status per 2026-12-11: versi **2.42.1** (versionCode 60, iOS build 52; PR terbuka, lihat HANDOFF).
 
 ## Proyek dalam satu paragraf
 
@@ -113,4 +113,6 @@ Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
 - `.agents/rules/fitur-produk.md` — Ranked/Ranked Team, Startomic, booking, brand kota, panel admin/venue, sosial.
 - `.agents/rules/rilis-play-ci.md` — Play Console, signing, CI, iklan & Advertising ID, premium.
 - `.agents/rules/firestore.md` — cara mengubah aturan & data Firestore dengan aman.
+- `.agents/rules/ui-ux.md` — **setiap pekerjaan UI**: ikuti skill `.claude/skills/ui-ux-pro-max/` (UI/UX Pro Max, MIT),
+  baca dulu `references/viborix.md` (design system Viborix menang atas saran umum).
 - `.agents/rules/*.local.md` — catatan pribadi pemilik (tidak di-commit, ada di `.gitignore`).

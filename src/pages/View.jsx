@@ -7,6 +7,7 @@ import { tournamentLink, watchBoard, watchTournament } from '../lib/cloud.js'
 import { activePlayers, roundComplete, standings } from '../lib/padel.js'
 import { resultText, rulesSummary } from './Tournament.jsx'
 import { CupView } from './Cup.jsx'
+import { _t } from '../lib/i18n.js'
 
 function useWatch(watch, id) {
   const [value, setValue] = useState(undefined)
@@ -19,16 +20,16 @@ function useWatch(watch, id) {
   return value
 }
 
-const Missing = ({ value }) => <div className="panel">{value === undefined ? 'Loading…' : 'This link is not available. Ask the organiser to share it again.'}</div>
+const Missing = ({ value }) => <div className="panel">{value === undefined ? _t('Loading…') : _t('This link is not available. Ask the organiser to share it again.')}</div>
 const team = (x) => x.join(' & ')
 
 function Match({ m, title }) {
   return (
     <div className={`court ${m.score ? 'scored' : ''}`}>
-      <div className="court-head">{title}{m.live && m.live.winner === null && m.live.pointsPlayed > 0 ? <span className="live">LIVE</span> : null}</div>
+      <div className="court-head">{title}{m.live && m.live.winner === null && m.live.pointsPlayed > 0 ? <span className="live">{_t('LIVE')}</span> : null}</div>
       {m.live && m.live.winner === null && m.live.pointsPlayed > 0 ? <ScoreBug match={m.live} theme="padel" /> : (
         <><div className={`team ${m.result === 0 ? 'win' : ''}`}>{team(m.a)}</div><div className="vs">{resultText(m) || 'vs'}</div>
-          <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>{m.result === 'draw' && <div className="muted">Draw</div>}</>
+          <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>{m.result === 'draw' && <div className="muted">{_t('Draw')}</div>}</>
       )}
     </div>
   )
@@ -45,21 +46,21 @@ export function ViewTournament({ id, r, c }) {
     const m = t.rounds[r]?.matches[c]
     if (!m) return <Missing value={null} />
     return (
-      <div className="viewer"><h1>{t.name}</h1><div className="muted">Round {Number(r) + 1} · {rulesSummary(t)}</div>
-        <Match m={m} title={`Court ${m.court}`} /><a className="btn" href={`#/view/${id}`}>Whole tournament</a></div>
+      <div className="viewer"><h1>{t.name}</h1><div className="muted">{_t('Round')} {Number(r) + 1} · {rulesSummary(t)}</div>
+        <Match m={m} title={_t('Court {0}', [m.court])} /><a className="btn" href={`#/view/${id}`}>{_t('Whole tournament')}</a></div>
     )
   }
   const cur = t.rounds.findIndex((x) => !roundComplete(x))
   const i = Math.min(sel ?? (cur === -1 ? t.rounds.length - 1 : cur), t.rounds.length - 1)
   return (
     <div>
-      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.finished ? '🏁 Finished · ' : ''}{t.format === 'americano' ? 'Americano' : 'Mexicano'} · {activePlayers(t).length} players · {rulesSummary(t)}</div></div>
-        <div className="row"><button onClick={() => setCard(tournamentCard(t, standings(t)))}>🖼 Result card</button></div></div>
+      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.finished ? _t('🏁 Finished · ') : ''}{t.format === 'americano' ? _t('Americano') : _t('Mexicano')} · {activePlayers(t).length} {_t('players ·')} {rulesSummary(t)}</div></div>
+        <div className="row"><button onClick={() => setCard(tournamentCard(t, standings(t)))}>{_t('🖼 Result card')}</button></div></div>
       {card && <ResultCard data={card} url={tournamentLink(id)} onClose={() => setCard(null)} />}
       <div className="chips">{t.rounds.map((x, k) => <button key={k} className={`${k === i ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(k)}>R{k + 1}</button>)}</div>
-      <div className="courts">{t.rounds[i].matches.map((m, k) => <Match key={k} m={m} title={`Court ${m.court}`} />)}</div>
-      {t.rounds[i].byes.length > 0 && <p className="muted">Sitting out: {t.rounds[i].byes.join(', ')}</p>}
-      <h2>Standings</h2>
+      <div className="courts">{t.rounds[i].matches.map((m, k) => <Match key={k} m={m} title={_t('Court {0}', [m.court])} />)}</div>
+      {t.rounds[i].byes.length > 0 && <p className="muted">{_t('Sitting out:')} {t.rounds[i].byes.join(', ')}</p>}
+      <h2>{_t('Standings')}</h2>
       <Standings t={t} rows={standings(t)} full={false} />
     </div>
   )
@@ -68,5 +69,5 @@ export function ViewTournament({ id, r, c }) {
 export function ViewBoard({ id }) {
   const b = useWatch(watchBoard, id)
   if (!b?.match) return <Missing value={b === undefined ? undefined : null} />
-  return <div className="viewer"><h1>{b.title || 'Live score'}</h1><ScoreBug match={b.match} theme={b.theme} /></div>
+  return <div className="viewer"><h1>{b.title || _t('Live score')}</h1><ScoreBug match={b.match} theme={b.theme} /></div>
 }
