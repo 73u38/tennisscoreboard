@@ -13,17 +13,23 @@ describe('challenge state', () => {
     expect(challengeState(c, {}, start - 51 * H).phase).toBe('expired')
     expect(challengeState({ ...c, status: 'countered' }, {}, start - 60 * H).waitingFor).toBe('a')
   })
-  it('lineups not locked 2 hours before the start: the side that locked wins by walkover', () => {
+  it('lineups can be locked until the start; after it the side that locked wins by walkover', () => {
     const c = { ...base, status: 'accepted', updatedAt: start - 10 * H }
-    expect(challengeState(c, { a: true }, start - 3 * H).phase).toBe('accepted')
-    expect(challengeState(c, { a: true }, start - 1 * H)).toMatchObject({ phase: 'walkover', walkover: 'a' })
-    expect(challengeState(c, {}, start - 1 * H).walkover).toBe('none')
-    expect(challengeState(c, { a: true, b: true }, start - 1 * H).phase).toBe('accepted')
+    expect(challengeState(c, { a: true }, start - 0.25 * H).phase).toBe('accepted')
+    expect(challengeState(c, { a: true }, start + 0.25 * H)).toMatchObject({ phase: 'walkover', walkover: 'a' })
+    expect(challengeState(c, {}, start + 0.25 * H).walkover).toBe('none')
+    expect(challengeState(c, { a: true, b: true }, start + 0.25 * H).phase).toBe('accepted')
+  })
+  it('after a walkover the captains can still enter a played match for 48 hours', () => {
+    const c = { ...base, status: 'accepted', updatedAt: start - 10 * H }
+    expect(challengeState(c, {}, start + 1 * H)).toMatchObject({ phase: 'walkover', late: true, lateUntil: start + 48 * H })
+    expect(challengeState(c, {}, start + 49 * H).late).toBe(false)
+    expect(challengeState(c, {}, start - 1 * H).late).toBe(false)
   })
   it('an open slot disappears from the board once lineups could no longer be locked', () => {
     const c = { ...base, status: 'open', b: '', updatedAt: start - 10 * H }
-    expect(challengeState(c, {}, start - 3 * H).phase).toBe('open')
-    expect(challengeState(c, {}, start - 1 * H).phase).toBe('expired')
+    expect(challengeState(c, {}, start - 0.25 * H).phase).toBe('open')
+    expect(challengeState(c, {}, start + 0.25 * H).phase).toBe('expired')
   })
 })
 

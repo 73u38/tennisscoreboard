@@ -13,6 +13,7 @@
 // for every missing match, his own average per match — points/games, and in games scoring also wins and difference —
 // so that the standings compare players fairly. Players who left the tournament are not compensated.
 import { PRESETS } from './scoring.js'
+import { _t } from './i18n.js'
 
 // ---------------------------------------------------------------- seeded random
 export function rng(seed) {
@@ -43,12 +44,12 @@ export function newId(prefix) {
   return prefix + Date.now().toString(36) + [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
 }
 
-export function newTournament({ name = 'Padel tournament', format = 'americano', players, courts = 2,
+export function newTournament({ name = _t('Padel tournament'), format = 'americano', players, courts = 2,
   scoring = 'games', rules = PRESETS.race6, pointsPerMatch = 24, rounds = null, rated = false, profiles = null, compensation = 'average',
   seed = Date.now() % 1e9 }) {
   const list = players.map((p) => String(p).trim()).filter(Boolean)
-  if (list.length < 4) throw new Error('At least 4 players are needed')
-  if (new Set(list.map((p) => p.toLowerCase())).size !== list.length) throw new Error('Player names must be unique')
+  if (list.length < 4) throw new Error(_t('At least 4 players are needed'))
+  if (new Set(list.map((p) => p.toLowerCase())).size !== list.length) throw new Error(_t('Player names must be unique'))
   const usable = Math.max(1, Math.min(Number(courts) || 1, Math.floor(list.length / 4)))
   const t = {
     id: newId('t'), name, format, players: list, courts: usable, scoring, compensation: compensation === 'none' ? 'none' : 'average',
@@ -101,21 +102,21 @@ export function editTournament(t, changes) {
   const anyStarted = n.rounds.some(roundStarted)
   const list = (c.players || n.players.map((p) => ({ old: p, name: p, active: activePlayers(n).includes(p) })))
     .map((p) => ({ ...p, name: String(p.name || '').trim() }))
-  if (list.some((p) => !p.name)) throw new Error('Every player needs a name')
-  if (new Set(list.map((p) => p.name.toLowerCase())).size !== list.length) throw new Error('Player names must be unique')
-  if (list.filter((p) => p.active).length < 4) throw new Error('At least 4 players are needed')
-  if (c.scoring !== n.scoring && anyStarted) throw new Error('The match scoring cannot change after the first score')
+  if (list.some((p) => !p.name)) throw new Error(_t('Every player needs a name'))
+  if (new Set(list.map((p) => p.name.toLowerCase())).size !== list.length) throw new Error(_t('Player names must be unique'))
+  if (list.filter((p) => p.active).length < 4) throw new Error(_t('At least 4 players are needed'))
+  if (c.scoring !== n.scoring && anyStarted) throw new Error(_t('The match scoring cannot change after the first score'))
 
   // keep everything up to the last round that has a score
   const kept = n.rounds.reduce((last, r, i) => (roundStarted(r) ? i + 1 : last), 0)
   const keptRounds = n.rounds.slice(0, kept)
   const appears = new Set(keptRounds.flatMap((r) => [...r.byes, ...r.matches.flatMap((m) => [...m.a, ...m.b])]))
   const listed = new Set(list.map((p) => p.old).filter(Boolean))
-  for (const p of n.players) if (!listed.has(p) && appears.has(p)) throw new Error(`${p} already played — mark as left instead`)
+  for (const p of n.players) if (!listed.has(p) && appears.has(p)) throw new Error(_t('{0} already played — mark as left instead', [p]))
   const gone = new Set(list.filter((p) => !p.active && p.old).map((p) => p.old))
   keptRounds.forEach((r, i) => r.matches.forEach((m) => {
     const left = [...m.a, ...m.b].find((p) => gone.has(p))
-    if (left && !m.score) throw new Error(`${left} has an unfinished match in round ${i + 1} — finish or reset it first`)
+    if (left && !m.score) throw new Error(_t('{0} has an unfinished match in round {1} — finish or reset it first', [left, i + 1]))
   }))
 
   const before = activePlayers(n)
@@ -141,8 +142,8 @@ export function editTournament(t, changes) {
     const linked = { ...c.profiles }
     n.profiles = Object.fromEntries(keep.map((p) => [p.name, (p.old && t.profiles[p.old]) || linked[p.name]]))
     const missing = keep.filter((p) => !n.profiles[p.name]).map((p) => p.name)
-    if (missing.length) throw new Error(`Register first: ${missing.join(', ')}`)
-    if (new Set(Object.values(n.profiles)).size !== keep.length) throw new Error('A player is entered twice')
+    if (missing.length) throw new Error(_t('Register first: {0}', [missing.join(', ')]))
+    if (new Set(Object.values(n.profiles)).size !== keep.length) throw new Error(_t('A player is entered twice'))
   }
   n.players = keep.map((p) => p.name)
   n.retired = keep.filter((p) => !p.active).map((p) => p.name)
@@ -167,7 +168,7 @@ export function editTournament(t, changes) {
 }
 
 // ---------------------------------------------------------------- finishing
-export const FINISHED = 'The tournament is finished: scores can no longer be changed'
+export const FINISHED = _t('The tournament is finished: scores can no longer be changed')
 
 /** Close the tournament: from now on no score, round or setting can change. */
 export function finishTournament(t) {
@@ -349,7 +350,7 @@ export function setSets(t, roundIdx, courtIdx, sets) {
 export function addRound(t) {
   if (t.finished) throw new Error(FINISHED)
   if (t.rounds.length && !roundComplete(t.rounds[t.rounds.length - 1])) {
-    throw new Error('Finish all scores of the current round first')
+    throw new Error(_t('Finish all scores of the current round first'))
   }
   const n = structuredClone(t)
   n.rounds.push(n.format === 'mexicano' ? mexicanoRound(n) : americanoRound(n, n.rounds.length))

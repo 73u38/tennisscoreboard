@@ -11,11 +11,12 @@ import { Bracket, GroupTables } from '../components/CupParts.jsx'
 import { useScreenView } from '../components/ScreenRemote.jsx'
 import { useBrands } from '../lib/brands.js'
 import { brandTitle } from '../lib/brandRules.js'
+import { _t, locale } from '../lib/i18n.js'
 
 /** Viborix Club: the organiser's sponsor in the footer of the big screen. */
 function Sponsor({ t }) {
   if (!t.sponsor?.name && !t.sponsor?.logo) return null
-  return <span className="dx-sponsor">Supported by {t.sponsor.logo && <img src={t.sponsor.logo} alt="" />}{t.sponsor.name && <b>{t.sponsor.name}</b>}</span>
+  return <span className="dx-sponsor">{_t('Supported by')} {t.sponsor.logo && <img src={t.sponsor.logo} alt="" />}{t.sponsor.name && <b>{t.sponsor.name}</b>}</span>
 }
 
 /** City brand of the tournament ("<name> powered by Viborix"), chosen by a Viborix administrator. */
@@ -42,10 +43,10 @@ export function side(m, p) {
 
 export function Court({ m, label: title }) {
   const state = m.live && m.live.winner === null ? 'live' : m.score ? 'done' : 'next'
-  const label = { live: 'Live', done: 'Final', next: 'Up next' }[state]
+  const label = { live: _t('Live'), done: _t('Final'), next: _t('Up next') }[state]
   return (
     <div className={`dx-court ${state}`}>
-      <div className="dx-court-head"><span>{title || `Court ${m.court}`}</span><span className="dx-state">{state === 'live' && <i />}{label}</span></div>
+      <div className="dx-court-head"><span>{title || _t('Court {0}', [m.court])}</span><span className="dx-state">{state === 'live' && <i />}{label}</span></div>
       {[0, 1].map((p) => {
         const s = side(m, p)
         const players = p === 0 ? m.a : m.b
@@ -71,7 +72,7 @@ export function Podium({ rows, sub }) {
   return (
     <div className="dx-podium">
       <div className="dx-confetti" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
-      <h2>Champions</h2>
+      <h2>{_t('Champions')}</h2>
       <div className="dx-steps">
         {order.map((s) => (
           <div key={s.player} className={`dx-step r${s.rank}`}>
@@ -91,7 +92,7 @@ function Board({ t, rows }) {
   const [ref, moved] = useFlip(rows.map((s) => s.player))
   return (
     <section className="dx-board" style={{ '--rows': Math.max(rows.length, 6) }}>
-      <div className="dx-board-head"><span>#</span><span>Player</span><span>P</span><span>W</span><span>{games ? 'Games' : 'Pts'}</span><span>+/-</span></div>
+      <div className="dx-board-head"><span>#</span><span>{_t('Player')}</span><span>P</span><span>W</span><span>{games ? _t('Games') : _t('Pts')}</span><span>+/-</span></div>
       <div className="dx-rows" ref={ref}>
         {rows.map((s) => {
           const mv = moved.get(s.player) || 0
@@ -138,7 +139,7 @@ export default function Display({ id, code }) {
   const clock = useClock()
   useKeepAwake()
   useFollow(id, t)
-  if (!t) return <div className="dx"><div className="dx-empty">Tournament not found</div></div>
+  if (!t) return <div className="dx"><div className="dx-empty">{_t('Tournament not found')}</div></div>
   if (t.kind === 'cup') return <CupDisplay t={t} id={id} clock={clock} view={view} />
   const cur = t.rounds.findIndex((r) => !roundComplete(r))
   const ri = cur === -1 ? t.rounds.length - 1 : cur
@@ -156,8 +157,8 @@ export default function Display({ id, code }) {
         <img className="dx-logo" src="./icon-light-192.png" alt="" />
         <div className="dx-title"><h1>{t.name}</h1><span>{rulesSummary(t)}</span></div>
         <div className="dx-status">
-          {t.finished ? <b className="dx-pill final">Final standings</b> : live ? <b className="dx-pill live"><i />Live</b> : null}
-          {!t.finished && <b className="dx-pill">Round {ri + 1}{total ? ` / ${total}` : ''}</b>}
+          {t.finished ? <b className="dx-pill final">{_t('Final standings')}</b> : live ? <b className="dx-pill live"><i />{_t('Live')}</b> : null}
+          {!t.finished && <b className="dx-pill">{_t('Round')} {ri + 1}{total ? ` / ${total}` : ''}</b>}
         </div>
         {clock}
       </header>
@@ -169,7 +170,7 @@ export default function Display({ id, code }) {
         })}
       </div>
       <main className={`dx-main ${view !== 'auto' ? 'solo' : ''}`} key={view}>
-        {view === 'standings' ? null : t.finished || view === 'podium' ? <Podium rows={st} sub={(s) => (games ? `${num(s.won)} W \u00B7 ${sign(s.diff)}` : `${num(s.points)} pts`)} />
+        {view === 'standings' ? null : t.finished || view === 'podium' ? <Podium rows={st} sub={(s) => (games ? `${num(s.won)} W \u00B7 ${sign(s.diff)}` : _t('{0} pts', [num(s.points)]))} />
           : (
             <section className="dx-courts" style={{ '--cols': view === 'courts' ? Math.min(n, n <= 2 ? n : 3) : cols }} key={ri}>
               {round.matches.map((m) => <Court key={m.court} m={m} />)}
@@ -178,10 +179,10 @@ export default function Display({ id, code }) {
         {(view === 'auto' || view === 'standings') && <Board t={t} rows={st} />}
       </main>
       <footer className="dx-foot">
-        <span>{!t.finished && round.byes.length > 0 ? <>Sitting out: <b>{round.byes.join(', ')}</b></> : t.finished ? 'Thanks for playing!' : ''}</span>
+        <span>{!t.finished && round.byes.length > 0 ? <>{_t('Sitting out:')} <b>{round.byes.join(', ')}</b></> : t.finished ? _t('Thanks for playing!') : ''}</span>
         <BrandMark t={t} />
         <Sponsor t={t} />
-        <span>{t.owner ? <>Follow live: <b>{tournamentLink(id).replace(/^https?:\/\//, '')}</b></> : 'Viborix'}</span>
+        <span>{t.owner ? <>{_t('Follow live:')} <b>{tournamentLink(id).replace(/^https?:\/\//, '')}</b></> : _t('Viborix')}</span>
       </footer>
     </div>
   )
@@ -213,9 +214,9 @@ function CupDisplay({ t, id, clock, view: pick = 'auto' }) {
       <header className="dx-top">
         {isNative && <a className="dx-back" href={`#/padel/${id}`}>{'\u2039'}</a>}
         <img className="dx-logo" src="./icon-light-192.png" alt="" />
-        <div className="dx-title"><h1>{t.name}</h1><span>{[t.venue, t.date && new Date(`${t.date}T00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })].filter(Boolean).join(' \u00B7 ') || rulesSummary(t)}</span></div>
+        <div className="dx-title"><h1>{t.name}</h1><span>{[t.venue, t.date && new Date(`${t.date}T00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })].filter(Boolean).join(' \u00B7 ') || rulesSummary(t)}</span></div>
         <div className="dx-status">
-          {t.finished ? <b className="dx-pill final">Final results</b> : live.length ? <b className="dx-pill live"><i />Live</b> : null}
+          {t.finished ? <b className="dx-pill final">{_t('Final results')}</b> : live.length ? <b className="dx-pill live"><i />{_t('Live')}</b> : null}
           {!t.finished && stage && <b className="dx-pill">{stage}</b>}
         </div>
         {clock}
@@ -224,24 +225,24 @@ function CupDisplay({ t, id, clock, view: pick = 'auto' }) {
       <main className={`dx-main ${pick !== 'auto' ? 'solo' : ''}`} key={pick}>
         {pick === 'schedule' ? <Schedule t={t} rows={tl.filter((x) => !x.m.score).slice(0, 14)} />
           : pick === 'groups' || pick === 'bracket' ? null
-          : pick === 'podium' && !top.length ? <div className="dx-court next"><div className="dx-court-head"><span>The podium appears when the final is played</span></div></div>
-          : t.finished || pick === 'podium' || (top.length && !courts.length) ? <Podium rows={top.map((x) => ({ player: x.name, rank: x.rank }))} sub={(s) => (s.rank === 1 ? 'Champions' : s.rank === 2 ? 'Runner-up' : 'Third place')} />
+          : pick === 'podium' && !top.length ? <div className="dx-court next"><div className="dx-court-head"><span>{_t('The podium appears when the final is played')}</span></div></div>
+          : t.finished || pick === 'podium' || (top.length && !courts.length) ? <Podium rows={top.map((x) => ({ player: x.name, rank: x.rank }))} sub={(s) => (s.rank === 1 ? _t('Champions') : s.rank === 2 ? _t('Runner-up') : _t('Third place'))} />
           : (
             <section className="dx-courts" style={{ '--cols': cols }}>
-              {courts.map(({ m }) => <Court key={m.id} m={m} label={`${matchLabel(t, m)}${m.court ? ` \u00B7 Court ${m.court}` : ''}${m.time && !(m.live && m.live.winner === null) ? ` \u00B7 ${m.time}` : ''}`} />)}
-              {!courts.length && <div className="dx-court next"><div className="dx-court-head"><span>Waiting for the next pairs</span></div></div>}
+              {courts.map(({ m }) => <Court key={m.id} m={m} label={`${matchLabel(t, m)}${m.court ? _t(' · Court {0}', [m.court]) : ''}${m.time && !(m.live && m.live.winner === null) ? ` \u00B7 ${m.time}` : ''}`} />)}
+              {!courts.length && <div className="dx-court next"><div className="dx-court-head"><span>{_t('Waiting for the next pairs')}</span></div></div>}
             </section>
           )}
         {(pick === 'auto' || pick === 'groups' || pick === 'bracket') && <section className="dx-board dx-cupboard" key={view}>
-          <div className="dx-tabs">{views.map((v) => <span key={v} className={v === view ? 'on' : ''}>{v === 'groups' ? 'Groups' : 'Bracket'}</span>)}</div>
+          <div className="dx-tabs">{views.map((v) => <span key={v} className={v === view ? 'on' : ''}>{v === 'groups' ? _t('Groups') : _t('Bracket')}</span>)}</div>
           {view === 'groups' ? <GroupTables t={rt} compact={pick === 'auto'} /> : <Bracket t={rt} />}
         </section>}
       </main>
       <footer className="dx-foot dx-ticker">
-        <span>{upcoming.length ? <>Next: {upcoming.slice(0, 4).map(({ m }) => <b key={m.id}>{m.time || ''} {matchLabel(t, m)}{m.a && m.b ? `: ${teamName(m.a)} vs ${teamName(m.b)}` : ''}</b>)}</> : t.address ? <>{'\uD83D\uDCCD'} <b>{t.venue} {t.address}</b></> : ''}</span>
+        <span>{upcoming.length ? <>{_t('Next:')} {upcoming.slice(0, 4).map(({ m }) => <b key={m.id}>{m.time || ''} {matchLabel(t, m)}{m.a && m.b ? `: ${teamName(m.a)} vs ${teamName(m.b)}` : ''}</b>)}</> : t.address ? <>{'\uD83D\uDCCD'} <b>{t.venue} {t.address}</b></> : ''}</span>
         <BrandMark t={t} />
         <Sponsor t={t} />
-        <span>{t.owner ? <>Follow live: <b>{tournamentLink(id).replace(/^https?:\/\//, '')}</b></> : 'Viborix'}</span>
+        <span>{t.owner ? <>{_t('Follow live:')} <b>{tournamentLink(id).replace(/^https?:\/\//, '')}</b></> : _t('Viborix')}</span>
       </footer>
     </div>
   )
@@ -250,13 +251,13 @@ function CupDisplay({ t, id, clock, view: pick = 'auto' }) {
 function Schedule({ t, rows }) {
   return (
     <section className="dx-board dx-schedule">
-      <div className="dx-tabs"><span className="on">Schedule</span></div>
+      <div className="dx-tabs"><span className="on">{_t('Schedule')}</span></div>
       {rows.length ? rows.map(({ m }) => (
         <div key={m.id} className={`dx-sched-row ${m.live && m.live.winner === null ? 'live' : ''}`}>
-          <b>{m.time || '–'}</b><span>{m.court ? `Court ${m.court}` : ''}</span><span>{matchLabel(t, m)}</span>
-          <span>{m.a && m.b ? `${teamName(m.a)} vs ${teamName(m.b)}` : 'to be decided'}</span>
+          <b>{m.time || '–'}</b><span>{m.court ? _t('Court {0}', [m.court]) : ''}</span><span>{matchLabel(t, m)}</span>
+          <span>{m.a && m.b ? `${teamName(m.a)} vs ${teamName(m.b)}` : _t('to be decided')}</span>
         </div>
-      )) : <div className="dx-sched-row"><span>All matches are played</span></div>}
+      )) : <div className="dx-sched-row"><span>{_t('All matches are played')}</span></div>}
     </section>
   )
 }

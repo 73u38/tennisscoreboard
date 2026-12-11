@@ -1,4 +1,5 @@
 import { groupTable, matchLabel, sourceLabel, teamName } from '../lib/cup.js'
+import { _t } from '../lib/i18n.js'
 
 const sets = (m, p) => (m.sets || (m.score ? [m.score] : [])).map((s) => s[p])
 
@@ -18,12 +19,12 @@ export function BracketMatch({ t, m, onOpen }) {
   }
   if (m.bye) {
     const ti = m.ta ?? m.tb
-    return <div className="bk-match bye"><div className="bk-team"><span className="bk-name">{ti !== null && ti !== undefined ? t.teams[ti].name : sourceLabel(t, m.src.find((s) => !s.bye))}</span><span className="bk-sets"><i>bye</i></span></div></div>
+    return <div className="bk-match bye"><div className="bk-team"><span className="bk-name">{ti !== null && ti !== undefined ? t.teams[ti].name : sourceLabel(t, m.src.find((s) => !s.bye))}</span><span className="bk-sets"><i>{_t('bye')}</i></span></div></div>
   }
   const live = m.live && m.live.winner === null
   return (
     <div className={`bk-match ${live ? 'live' : ''} ${m.score ? 'done' : ''}`} onClick={onOpen} role={onOpen ? 'button' : undefined}>
-      <div className="bk-head"><span>{m.id === '3RD' ? '3rd place' : m.id}</span><span>{live ? 'LIVE' : m.time ? `${m.time}${m.court ? ` · C${m.court}` : ''}` : ''}</span></div>
+      <div className="bk-head"><span>{m.id === '3RD' ? _t('3rd place') : m.id}</span><span>{live ? 'LIVE' : m.time ? `${m.time}${m.court ? ` · C${m.court}` : ''}` : ''}</span></div>
       {side(0)}{side(1)}
     </div>
   )
@@ -32,7 +33,7 @@ export function BracketMatch({ t, m, onOpen }) {
 /** Knockout bracket: one column per round, the final (and 3rd place) last. */
 export function Bracket({ t, onOpen }) {
   const rounds = t.rounds.map((r, ri) => ({ r, ri })).filter(({ r }) => r.stage !== 'group')
-  if (!rounds.length) return <p className="muted">No knockout stage.</p>
+  if (!rounds.length) return <p className="muted">{_t('No knockout stage.')}</p>
   return (
     <div className="bracket" style={{ '--cols': rounds.length }}>
       {rounds.map(({ r, ri }) => (
@@ -56,9 +57,9 @@ export function GroupTables({ t, compact = false }) {
         const rows = groupTable(t, gi)
         return (
           <div key={g.name} className="group">
-            <div className="group-title">Group {g.name}{rows[0]?.complete ? <span className="tag">complete</span> : null}</div>
+            <div className="group-title">{_t('Group')} {g.name}{rows[0]?.complete ? <span className="tag">{_t('complete')}</span> : null}</div>
             <table className="gtable">
-              <thead><tr><th>#</th><th>Pair</th><th>P</th><th>W</th><th>L</th><th>Sets</th><th>Games</th></tr></thead>
+              <thead><tr><th>#</th><th>{_t('Pair')}</th><th>P</th><th>W</th><th>L</th><th>{_t('Sets')}</th><th>{_t('Games')}</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.team} className={r.rank <= t.advance ? (r.through ? 'through' : 'zone') : ''}>

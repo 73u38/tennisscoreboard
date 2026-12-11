@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { setSets } from '../src/lib/padel.js'
 import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
-import { addDecider, newTeamMatch, rosterChange, teamPlan, teamStatus } from '../src/lib/team.js'
+import { addDecider, newTeamMatch, rosterChange, teamPlan, teamSize, teamStatus, teamsBySize } from '../src/lib/team.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
 const make = (n, extra = {}) => {
@@ -39,6 +39,16 @@ describe('team pairs and waves', () => {
       for (const p of t.players) expect(all.filter((m) => [...m.a, ...m.b].includes(p))).toHaveLength(4)
     })
   }
+  it('Quatro ABCD x EFGH: AB-EF, CD-GH, then AC-EH, BD-FG, and round 2 repeats round 1', () => {
+    const t = make(4)
+    const [A, B, C, D] = t.team.lineups[0]
+    const [E, F, G, H] = t.team.lineups[1]
+    const wave = (r) => r.matches.map((m) => [m.a, m.b])
+    const r1 = [[[A, B], [E, F]], [[C, D], [G, H]]]
+    const r2 = [[[A, C], [E, H]], [[B, D], [F, G]]]
+    expect(t.rounds.map(wave)).toEqual([r1, r2, r1, r2])
+    expect(t.rounds.map((r) => r.leg)).toEqual([1, 1, 2, 2])
+  })
   it('2 to 10 players a side (5 and 7 to 10 for city brands)', () => {
     for (const n of [5, 7, 8, 10]) expect(make(n).team.n).toBe(n)
     expect(() => make(11)).toThrow('2 to 10')
@@ -157,5 +167,20 @@ describe('roster changes need the player\'s yes', () => {
   })
   it('the captain always stays a member, duplicates count once', () => {
     expect(rosterChange(['a', 'b', 'b'], { members: ['a'] }, 'a')).toEqual({ members: ['a'], invites: ['b'] })
+  })
+})
+
+describe('one format per team (2.36.0)', () => {
+  it('a team plays the format it was created with; older teams the one they played most', () => {
+    expect(teamSize({ n: 3 })).toBe(3)
+    expect(teamSize({ n: 3 }, { formats: { 2: { n: 2, played: 5 } } })).toBe(3)
+    expect(teamSize({}, { formats: { 2: { n: 2, played: 1 }, 4: { n: 4, played: 3 } } })).toBe(4)
+    expect(teamSize({}, { formats: { 2: { n: 2, played: 0 } } })).toBe(0)
+    expect(teamSize({ n: 1 })).toBe(0)
+  })
+  it('groups teams by format, teams without one last', () => {
+    const g = teamsBySize([{ id: 'a', n: 3 }, { id: 'b', n: 2 }, { id: 'c' }, { id: 'd', n: 3 }], [2, 3, 4])
+    expect(g.map((x) => [x.n, x.teams.map((t) => t.id)])).toEqual([[2, ['b']], [3, ['a', 'd']], [4, []], [0, ['c']]])
+    expect(teamsBySize([{ id: 'a', n: 2 }], [2]).length).toBe(1)
   })
 })

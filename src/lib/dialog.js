@@ -1,3 +1,4 @@
+import { _t } from './i18n.js'
 // Viborix's own confirm / prompt dialogs instead of window.confirm and window.prompt (which look different on every
 // phone, cannot be styled and block the page). Pure queue without React: DialogHost (components/Dialog.jsx) shows it.
 
@@ -29,10 +30,10 @@ export function answerDialog(value) {
  * Asks a yes/no question. Resolves true (OK) or false (Cancel, Escape, back button, tap outside).
  * opts: title, ok (button text), cancel, danger (red OK button, focus starts on Cancel).
  */
-export const ask = (message, opts = {}) => open({ kind: 'confirm', message: String(message), ok: 'OK', cancel: 'Cancel', ...opts })
+export const ask = (message, opts = {}) => open({ kind: 'confirm', message: String(message), ok: 'OK', cancel: _t('Cancel'), ...opts })
 
 /** Asks for a short text. Resolves the text (trimmed) or null when cancelled. opts as ask, plus value, label, maxLength. */
-export const askText = (message, opts = {}) => open({ kind: 'prompt', message: String(message), ok: 'OK', cancel: 'Cancel', value: '', ...opts })
+export const askText = (message, opts = {}) => open({ kind: 'prompt', message: String(message), ok: 'OK', cancel: _t('Cancel'), value: '', ...opts })
 
 /** For tests: forget every open dialog. */
 export function resetDialogs() { for (const d of queue) d.resolve(d.kind === 'prompt' ? null : false); queue = []; emit() }

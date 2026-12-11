@@ -9,6 +9,7 @@ import { useAccount } from '../lib/cloud.js'
 import { useBrands } from '../lib/brands.js'
 import PlayerPicker from './PlayerPicker.jsx'
 import { accountNamed } from '../lib/social.js'
+import { _t } from '../lib/i18n.js'
 
 /** Edit a tournament, before or while it is played. */
 export default function TournamentSettings({ t, onSave, onClose }) {
@@ -46,7 +47,7 @@ export default function TournamentSettings({ t, onSave, onClose }) {
       const next = editTournament(t, { ...f, courts, profiles })
       // sponsor on the big screen (Viborix Club)
       if (club) {
-        if (sponsor.logo && !/^https:\/\//.test(sponsor.logo.trim())) throw new Error('The sponsor logo needs an https:// link')
+        if (sponsor.logo && !/^https:\/\//.test(sponsor.logo.trim())) throw new Error(_t('The sponsor logo needs an https:// link'))
         if (sponsor.name.trim() || sponsor.logo.trim()) next.sponsor = { name: sponsor.name.trim().slice(0, 40), logo: sponsor.logo.trim().slice(0, 300) }
         else delete next.sponsor
       }
@@ -58,71 +59,70 @@ export default function TournamentSettings({ t, onSave, onClose }) {
   return (
     <div className="ovl">
       <div className="modal wide">
-        <div className="modal-head"><b>Tournament settings</b><button className="link" onClick={onClose}>Close</button></div>
-        {started && <div className="hint">Rounds that already have a score stay as they are. New rules apply to matches that have not
-          started; rounds without scores are planned again if you change players, courts or format.</div>}
+        <div className="modal-head"><b>{_t('Tournament settings')}</b><button className="link" onClick={onClose}>{_t('Close')}</button></div>
+        {started && <div className="hint">{_t('Rounds that already have a score stay as they are. New rules apply to matches that have not started; rounds without scores are planned again if you change players, courts or format.')}</div>}
         <div className="row">
-          <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-          <label>Format
+          <label>{_t('Name')}<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+          <label>{_t('Format')}
             <select value={f.format} onChange={(e) => setF({ ...f, format: e.target.value })}>
-              <option value="americano">Americano — rotating partners</option>
-              <option value="mexicano">Mexicano — pairs by ranking each round</option>
+              <option value="americano">{_t('Americano — rotating partners')}</option>
+              <option value="mexicano">{_t('Mexicano — pairs by ranking each round')}</option>
             </select>
           </label>
-          <label className="narrow">Courts
+          <label className="narrow">{_t('Courts')}
             <select value={courts} onChange={(e) => setF({ ...f, courts: Number(e.target.value) })}>
               {Array.from({ length: top }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
             </select>
           </label>
-          <label className="narrow">Rounds<input type="number" min={1} max={60} value={f.rounds} onChange={(e) => setF({ ...f, rounds: e.target.value })} /></label>
-          <label>Fewer matches
+          <label className="narrow">{_t('Rounds')}<input type="number" min={1} max={60} value={f.rounds} onChange={(e) => setF({ ...f, rounds: e.target.value })} /></label>
+          <label>{_t('Fewer matches')}
             <select value={f.compensation} onChange={(e) => setF({ ...f, compensation: e.target.value })}>
-              <option value="average">Compensate: own average per missing match</option>
-              <option value="none">No compensation</option>
+              <option value="average">{_t('Compensate: own average per missing match')}</option>
+              <option value="none">{_t('No compensation')}</option>
             </select>
           </label>
         </div>
-        <div className="names-head"><span>Players ({n} active)</span>
-          <button className="link" onClick={() => setF({ ...f, players: [...f.players, { id: Math.random(), old: null, name: '', active: true }] })}>+ Add player</button>
+        <div className="names-head"><span>{_t('Players (')}{n} {_t('active)')}</span>
+          <button className="link" onClick={() => setF({ ...f, players: [...f.players, { id: Math.random(), old: null, name: '', active: true }] })}>{_t('+ Add player')}</button>
         </div>
         <div className="names">
           {f.players.map((p) => (
             <span key={p.id} className={`name-edit ${p.active ? '' : 'left'}`}>
               {t.rated && !p.old
-                ? <PlayerPicker value={p.name} label="Player name" pool={pool.filter((a) => !Object.values(t.profiles).includes(a.id))}
+                ? <PlayerPicker value={p.name} label={_t('Player name')} pool={pool.filter((a) => !Object.values(t.profiles).includes(a.id))}
                     taken={f.players.filter((x) => x.id !== p.id).map((x) => x.name)} onChange={(v) => setPlayer(p.id, { name: v })} />
-                : <input value={p.name} placeholder="Name" aria-label="Player name" onChange={(e) => setPlayer(p.id, { name: e.target.value })} />}
-              {p.active ? <button className="link danger" title="Remove" aria-label={`Remove ${p.name}`} onClick={() => remove(p)}>✕</button>
-                : <button className="link" onClick={() => setPlayer(p.id, { active: true })}>Return</button>}
+                : <input value={p.name} placeholder={_t('Name')} aria-label={_t('Player name')} onChange={(e) => setPlayer(p.id, { name: e.target.value })} />}
+              {p.active ? <button className="link danger" title={_t('Remove')} aria-label={_t('Remove {0}', [p.name])} onClick={() => remove(p)}>✕</button>
+                : <button className="link" onClick={() => setPlayer(p.id, { active: true })}>{_t('Return')}</button>}
             </span>
           ))}
         </div>
-        {missing.length > 0 && <div className="hint">No account with this name: {missing.join(', ')}</div>}
+        {missing.length > 0 && <div className="hint">{_t('No account with this name:')} {missing.join(', ')}</div>}
         <div className="row">
-          <label>Match scoring{started ? ' (fixed after the first score)' : ''}
+          <label>{_t('Match scoring')}{started ? _t(' (fixed after the first score)') : ''}
             <select value={f.scoring} disabled={started} onChange={(e) => setF({ ...f, scoring: e.target.value })}>
-              <option value="games">Games & sets (scoreboard rules)</option>
-              <option value="points">Total points per match (classic Americano)</option>
+              <option value="games">{_t('Games & sets (scoreboard rules)')}</option>
+              <option value="points">{_t('Total points per match (classic Americano)')}</option>
             </select>
           </label>
-          {f.scoring === 'points' && <label>Points per match<input type="number" value={f.pointsPerMatch} onChange={(e) => setF({ ...f, pointsPerMatch: e.target.value })} /></label>}
+          {f.scoring === 'points' && <label>{_t('Points per match')}<input type="number" value={f.pointsPerMatch} onChange={(e) => setF({ ...f, pointsPerMatch: e.target.value })} /></label>}
         </div>
         {f.scoring === 'games' && <RulesForm value={f.rules} onChange={(rules) => setF({ ...f, rules })} />}
         {club ? (
           <div className="row">
-            <label>Sponsor name<input value={sponsor.name} maxLength={40} onChange={(e) => setSponsor({ ...sponsor, name: e.target.value })} /></label>
-            <label>Sponsor logo (https link)<input value={sponsor.logo} onChange={(e) => setSponsor({ ...sponsor, logo: e.target.value })} /></label>
+            <label>{_t('Sponsor name')}<input value={sponsor.name} maxLength={40} onChange={(e) => setSponsor({ ...sponsor, name: e.target.value })} /></label>
+            <label>{_t('Sponsor logo (https link)')}<input value={sponsor.logo} onChange={(e) => setSponsor({ ...sponsor, logo: e.target.value })} /></label>
           </div>
-        ) : premium && <p className="muted">Sponsor logo on the big screen: <a href="#/premium">Viborix Club</a></p>}
+        ) : premium && <p className="muted">{_t('Sponsor logo on the big screen:')} <a href="#/premium">{_t('Viborix Club')}</a></p>}
         {me.admin && (
-          <label>City brand on the big screen (Viborix administrators)
+          <label>{_t('City brand on the big screen (Viborix administrators)')}
             <select value={brand} onChange={(e) => setBrand(e.target.value)}>
-              <option value="">None: Viborix</option>
-              {brands.map((b) => <option key={b.id} value={b.id}>{b.name}{b.status === 'beta' ? ' (beta)' : ''}</option>)}
+              <option value="">{_t('None: Viborix')}</option>
+              {brands.map((b) => <option key={b.id} value={b.id}>{b.name}{b.status === 'beta' ? _t(' (beta)') : ''}</option>)}
             </select></label>
         )}
         {err && <div className="error">{err}</div>}
-        <div className="row"><button className="primary" onClick={save}>Save settings</button><button onClick={onClose}>Cancel</button></div>
+        <div className="row"><button className="primary" onClick={save}>{_t('Save settings')}</button><button onClick={onClose}>{_t('Cancel')}</button></div>
       </div>
     </div>
   )

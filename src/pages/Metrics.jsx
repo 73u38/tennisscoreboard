@@ -6,12 +6,13 @@ import { shareImage } from '../lib/native.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { DataTable } from '../components/ui.jsx'
+import { _t } from '../lib/i18n.js'
 
 /** The pilot at the first partner venue; the contract exit clause looks at months under this many played matches. */
 export const PILOT = { from: '2027-02', to: '2027-03' }
 export const MONTH_TARGET = 20
 
-const rp = (n) => `Rp${n.toLocaleString('id-ID')}`
+const rp = (n) => _t('Rp{0}', [n.toLocaleString('id-ID')])
 const shiftMonth = (month, by) => {
   const [y, m] = month.split('-').map(Number)
   const d = new Date(Date.UTC(y, m - 1 + by, 1))
@@ -25,14 +26,13 @@ export default function Metrics() {
   const venues = useVenues().filter((v) => uid && (me.admin || v.admins.includes(uid)))
   const [pick, setPick] = useState('')
   const venue = venues.find((v) => v.id === pick) || venues[0]
-  if (!uid) return <div className="panel"><a href="#/account"><b>Log in</b></a> with a Viborix administrator or venue admin account.</div>
-  if (!venue) return <div className="panel"><h2>Pilot metrics</h2><p className="muted">Only for Viborix administrators and admins of a partner venue.</p></div>
+  if (!uid) return <div className="panel"><a href="#/account"><b>{_t('Log in')}</b></a> {_t('with a Viborix administrator or venue admin account.')}</div>
+  if (!venue) return <div className="panel"><h2>{_t('Pilot metrics')}</h2><p className="muted">{_t('Only for Viborix administrators and admins of a partner venue.')}</p></div>
   return (
     <div className="ranked">
       <section className="mode-hero team-hero">
-        <h1>Pilot metrics</h1>
-        <p>Ranked Team at <b>{venue.name}</b>: matches per week, unique players, players who come back, formats and the monthly fee
-          ({rp(FEE_PER_PLAYER)} per player, both teams count).</p>
+        <h1>{_t('Pilot metrics')}</h1>
+        <p>{_t('Ranked Team at')} <b>{venue.name}</b>{_t(': matches per week, unique players, players who come back, formats and the monthly fee (')}{rp(FEE_PER_PLAYER)} {_t('per player, both teams count).')}</p>
       </section>
       {venues.length > 1 && (
         <div className="chips">{venues.map((v) => <button key={v.id} className={v.id === venue.id ? 'active' : ''} onClick={() => setPick(v.id)}>{v.name}</button>)}</div>
@@ -70,40 +70,40 @@ export function Dashboard({ venue }) {
     <>
       <div className="panel">
         <div className="row">
-          <label className="narrow">From<input type="month" value={range.from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className="narrow">To<input type="month" value={range.to} max={shiftMonth(range.from, 23)} onChange={(e) => setTo(e.target.value)} /></label>
-          <button className="small" onClick={() => setRange(PILOT)}>Pilot {PILOT.from} – {PILOT.to}</button>
-          <button className="small" onClick={load}>Refresh</button>
+          <label className="narrow">{_t('From')}<input type="month" value={range.from} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label className="narrow">{_t('To')}<input type="month" value={range.to} max={shiftMonth(range.from, 23)} onChange={(e) => setTo(e.target.value)} /></label>
+          <button className="small" onClick={() => setRange(PILOT)}>{_t('Pilot')} {PILOT.from} – {PILOT.to}</button>
+          <button className="small" onClick={load}>{_t('Refresh')}</button>
         </div>
-        {bookings === null && <p className="muted">Loading…</p>}
+        {bookings === null && <p className="muted">{_t('Loading…')}</p>}
         {err && <div className="error">{err}</div>}
         <div className="row team-stats">
-          <div><b>{m.total.matches}</b><span>Matches played</span></div>
-          <div><b>{m.total.uniquePlayers}</b><span>Unique players</span></div>
-          <div><b>{rp(m.total.fee)}</b><span>Fee for the period</span></div>
+          <div><b>{m.total.matches}</b><span>{_t('Matches played')}</span></div>
+          <div><b>{m.total.uniquePlayers}</b><span>{_t('Unique players')}</span></div>
+          <div><b>{rp(m.total.fee)}</b><span>{_t('Fee for the period')}</span></div>
         </div>
       </div>
 
       <div className="panel">
-        <h2>Matches per week</h2>
-        <div className="week-bars" role="img" aria-label="Played matches per week">
+        <h2>{_t('Matches per week')}</h2>
+        <div className="week-bars" role="img" aria-label={_t('Played matches per week')}>
           {m.weeks.map((w) => (
-            <div key={w.week} className="week-bar" title={`Week of ${w.week}: ${w.matches} match${w.matches === 1 ? '' : 'es'}`}>
+            <div key={w.week} className="week-bar" title={_t('Week of {0}: {1} match{2}', [w.week, w.matches, w.matches === 1 ? '' : 'es'])}>
               <span className="week-val">{w.matches || ''}</span>
               <span className="week-fill" style={{ height: `${Math.round((w.matches / top) * 120)}px` }} />
               <span className="week-day">{w.week.slice(8)}/{w.week.slice(5, 7)}</span>
             </div>
           ))}
         </div>
-        <p className="muted">Weeks start on Monday. Only bookings marked <b>Played</b> in the Venue panel count.</p>
+        <p className="muted">{_t('Weeks start on Monday. Only bookings marked')} <b>{_t('Played')}</b> {_t('in the Venue panel count.')}</p>
       </div>
 
       <div className="panel">
-        <h2>Per month</h2>
-        <DataTable label="Per month">
+        <h2>{_t('Per month')}</h2>
+        <DataTable label={_t('Per month')}>
           <table className="standings">
-            <thead><tr><th>Month</th><th>Matches</th>{m.formats.map((k) => <th key={k}>{FORMATS[k].label.replace(/^\S+ /, '')}</th>)}
-              <th>Players billed</th><th>Fee</th><th>Unique players</th><th>2+ matches</th></tr></thead>
+            <thead><tr><th>{_t('Month')}</th><th>{_t('Matches')}</th>{m.formats.map((k) => <th key={k}>{FORMATS[k].label.replace(/^\S+ /, '')}</th>)}
+              <th>{_t('Players billed')}</th><th>{_t('Fee')}</th><th>{_t('Unique players')}</th><th>{_t('2+ matches')}</th></tr></thead>
             <tbody>
               {m.rows.map((r) => (
                 <tr key={r.month}>
@@ -113,17 +113,15 @@ export function Dashboard({ venue }) {
                   <td>{r.players}</td><td>{rp(r.fee)}</td><td>{r.uniquePlayers}</td><td>{r.returning}</td>
                 </tr>
               ))}
-              <tr><td><b>Total</b></td><td><b>{m.total.matches}</b></td>{m.formats.map((k) => <td key={k}><b>{m.total.byFormat[k]}</b></td>)}
+              <tr><td><b>{_t('Total')}</b></td><td><b>{m.total.matches}</b></td>{m.formats.map((k) => <td key={k}><b>{m.total.byFormat[k]}</b></td>)}
                 <td><b>{m.total.players}</b></td><td><b>{rp(m.total.fee)}</b></td><td><b>{m.total.uniquePlayers}</b></td><td></td></tr>
             </tbody>
           </table>
         </DataTable>
-        <p className="muted">Fee = players of both teams × {rp(FEE_PER_PLAYER)} for every played booking; invoice the venue once a month.
-          Target: at least {MONTH_TARGET} matches a month (a finished month below it is marked). Unique players and players with 2+
-          matches come from team matches recorded at “{venue.name}” ({m.total.teamMatches} in this period).</p>
+        <p className="muted">{_t('Fee = players of both teams ×')} {rp(FEE_PER_PLAYER)} {_t('for every played booking; invoice the venue once a month. Target: at least')} {MONTH_TARGET} {_t('matches a month (a finished month below it is marked). Unique players and players with 2+ matches come from team matches recorded at “')}{venue.name}” ({m.total.teamMatches} {_t('in this period).')}</p>
         <div className="row">
-          <button className="primary" disabled={!bookings} onClick={save(monthlyCsv(m, venue.name), `viborix-fee-${slug}.csv`)}>Export monthly CSV</button>
-          <button disabled={!bookings} onClick={save(matchesCsv(m, venue.name, team, bookingCode), `viborix-matches-${slug}.csv`)}>Export match list CSV</button>
+          <button className="primary" disabled={!bookings} onClick={save(monthlyCsv(m, venue.name), `viborix-fee-${slug}.csv`)}>{_t('Export monthly CSV')}</button>
+          <button disabled={!bookings} onClick={save(matchesCsv(m, venue.name, team, bookingCode), `viborix-matches-${slug}.csv`)}>{_t('Export match list CSV')}</button>
         </div>
         {msg && <div className="hint">{msg}</div>}
       </div>

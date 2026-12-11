@@ -8,20 +8,21 @@ import { searchPlayers } from '../lib/social.js'
 import { playerCities } from '../lib/cities.js'
 import { Avatar } from './Profile.jsx'
 import { DataTable } from '../components/ui.jsx'
+import { _t } from '../lib/i18n.js'
 
 const signed = (v) => (v > 0 ? `▲ +${v.toFixed(2)}` : v < 0 ? `▼ ${v.toFixed(2)}` : '0.00')
 const tone = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : '')
 
 export function LevelSelect({ value, onChange }) {
   return (
-    <select value={value} aria-label="Starting level" onChange={(e) => onChange(Number(e.target.value))}>
+    <select value={value} aria-label={_t('Starting level')} onChange={(e) => onChange(Number(e.target.value))}>
       {LEVELS.map(([v, name, text]) => <option key={v} value={v}>{v.toFixed(1)} {name} — {text}</option>)}
     </select>
   )
 }
 
 export function Status({ r }) {
-  return r.calibrating ? <span className="tag">calibrating {r.steps ?? r.played}/{CALIBRATION}</span> : null
+  return r.calibrating ? <span className="tag">{_t('calibrating')} {r.steps ?? r.played}/{CALIBRATION}</span> : null
 }
 
 export default function Players() {
@@ -39,16 +40,15 @@ export default function Players() {
   const ranked = Object.values(ratings).filter((r) => shown.has(r.id)).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
   return (
     <div className="players">
-      {!me.user && <div className="panel"><a href="#/account"><b>Log in or create an account</b></a> to get your own rating.
-        Every account has exactly one rating — its own — built only from the ranked matches that player confirmed.</div>}
+      {!me.user && <div className="panel"><a href="#/account"><b>{_t('Log in or create an account')}</b></a> {_t('to get your own rating. Every account has exactly one rating — its own — built only from the ranked matches that player confirmed.')}</div>}
       {me.user && <FindPlayers players={players} ratings={ratings} viewer={viewer} blocked={blocked} />}
       <div className="panel">
-        <h2>Ratings (0.5 – 7.0)</h2>
-        {!ranked.length && <p className="muted">No players yet. Every player creates their own account; then play a ranked match.</p>}
+        <h2>{_t('Ratings (0.5 – 7.0)')}</h2>
+        {!ranked.length && <p className="muted">{_t('No players yet. Every player creates their own account; then play a ranked match.')}</p>}
         {ranked.length > 0 && (
-          <DataTable label="Ratings">
+          <DataTable label={_t('Ratings')}>
             <table className="standings">
-              <thead><tr><th>#</th><th>Player</th><th>Rating</th><th>Last</th><th>P</th><th>W</th><th>D</th><th>L</th></tr></thead>
+              <thead><tr><th>#</th><th>{_t('Player')}</th><th>{_t('Rating')}</th><th>{_t('Last')}</th><th>P</th><th>W</th><th>D</th><th>L</th></tr></thead>
               <tbody>
                 {ranked.map((r, i) => {
                   const last = r.history[r.history.length - 1]
@@ -68,7 +68,7 @@ export default function Players() {
   )
 }
 
-const LEVEL_RANGES = [['all', 'Any level', 0.5, 7], ['near', 'Near my level (±0.5)', null, null], ['1', 'Up to 2.0', 0.5, 2], ['2', '2.0 – 3.5', 2, 3.5], ['3', '3.5 – 5.0', 3.5, 5], ['4', '5.0 and above', 5, 7]]
+const LEVEL_RANGES = [['all', _t('Any level'), 0.5, 7], ['near', _t('Near my level (±0.5)'), null, null], ['1', _t('Up to 2.0'), 0.5, 2], ['2', '2.0 – 3.5', 2, 3.5], ['3', '3.5 – 5.0', 3.5, 5], ['4', _t('5.0 and above'), 5, 7]]
 
 /** Find players by name, level and city (only public profiles of other accounts). */
 function FindPlayers({ players, ratings, viewer, blocked }) {
@@ -83,26 +83,26 @@ function FindPlayers({ players, ratings, viewer, blocked }) {
   const found = active ? searchPlayers(players, ratings, { query: q, city, min, max, viewer, blocked, near: mine }) : []
   return (
     <div className="panel find-players">
-      <h2>Find players</h2>
+      <h2>{_t('Find players')}</h2>
       <div className="row">
-        <label>Name<input type="search" value={q} placeholder="Search by name" autoComplete="off" onChange={(e) => setQ(e.target.value)} /></label>
-        <label>City<select value={city} onChange={(e) => setCity(e.target.value)}>
-          <option value="">Any city</option>
+        <label>{_t('Name')}<input type="search" value={q} placeholder={_t('Search by name')} autoComplete="off" onChange={(e) => setQ(e.target.value)} /></label>
+        <label>{_t('City')}<select value={city} onChange={(e) => setCity(e.target.value)}>
+          <option value="">{_t('Any city')}</option>
           {playerCities(players.filter((p) => p.id !== viewer)).map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
         </select></label>
-        <label>Level<select value={range} onChange={(e) => setRange(e.target.value)}>{LEVEL_RANGES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
+        <label>{_t('Level')}<select value={range} onChange={(e) => setRange(e.target.value)}>{LEVEL_RANGES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
       </div>
-      {active && !found.length && <p className="muted">No player found. Private profiles do not appear in the search.</p>}
+      {active && !found.length && <p className="muted">{_t('No player found. Private profiles do not appear in the search.')}</p>}
       {found.length > 0 && (
         <div className="found">
           {found.slice(0, 30).map((x) => (
             <a key={x.id} className="found-row" href={`#/players/${x.id}`}>
               <Avatar name={x.name} size="sm" />
-              <span><b>{x.name}</b><span className="muted">{levelName(x.level)}{x.city ? ` · ${x.city}` : ''} · {x.played} match{x.played === 1 ? '' : 'es'}</span></span>
+              <span><b>{x.name}</b><span className="muted">{levelName(x.level)}{x.city ? ` · ${x.city}` : ''} · {x.played} {_t('match')}{x.played === 1 ? '' : 'es'}</span></span>
               <b className="lvl">{x.level.toFixed(2)}</b>
             </a>
           ))}
-          {found.length > 30 && <p className="muted">{found.length - 30} more: type more of the name.</p>}
+          {found.length > 30 && <p className="muted">{found.length - 30} {_t('more: type more of the name.')}</p>}
         </div>
       )}
     </div>

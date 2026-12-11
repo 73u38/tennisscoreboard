@@ -1,10 +1,50 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.33.0', date: '2026-12-07', title: 'Fairer level changes', changes: [
+  { version: '2.42.0', date: '2026-12-11', title: 'Fairer level changes', changes: [
     ['better', 'Your level now counts the games you win as well as the result: half for winning or losing, half for your share of the games (points in Americano)'],
     ['better', 'A narrow win moves your level less than a clear one, and a close loss against a much stronger pair can even raise it a little; a win never lowers it'],
     ['better', 'Your level never gets stuck: every win or loss moves it by at least 0.01, and players who keep improving climb faster'],
     ['better', 'All levels are worked out again from every confirmed match with the new formula'],
+  ] },
+  { version: '2.41.0', date: '2026-12-11', title: 'A shorter Startomic page', changes: [
+    ['better', 'Ranked Team / Startomic is less than half as long: each match is one line that opens on a tap (the one that waits for you is already open), your teams are one row each, and booking a court, the monthly numbers and past matches fold away'],
+    ['better', 'Quick links at the top jump to Teams, Challenges, Booking, Ranking, League and Matches; the rules of team matches and of the team rating open on a tap'],
+    ['better', 'Coming court bookings first, three at a time; lineup places take one line each'],
+  ] },
+  { version: '2.40.0', date: '2026-12-11', title: 'Announcements', changes: [
+    ['new', 'Announcements when the app opens: a big full-screen poster (picture or drawing, countdown, one button) or a small card at the bottom. “Later” hides one for a day, “Don’t show this again” for good'],
+    ['new', 'Admin → Announcements: write, schedule, order and preview announcements in Bahasa Indonesia and English, with your own picture or one of three drawings'],
+  ] },
+  { version: '2.39.0', date: '2026-12-11', title: 'Bahasa Indonesia and English', changes: [
+    ['new', 'Viborix now speaks Bahasa Indonesia and English. Bahasa Indonesia is the default; switch in the menu, on the About page or (on a computer) at the top right'],
+  ] },
+  { version: '2.38.0', date: '2026-12-11', title: 'Clear lineup lock, notifications and new icons', changes: [
+    ['better', 'Ranked Team / Startomic: every match shows the lineup lock clearly: the deadline with the time left, which team has locked, the four steps (pick, “I play”, lock, reveal) with the step you are on, and “How does the lineup lock work?”'],
+    ['better', 'Captains see who still has to tap “I play”, why Lock lineup is not possible yet, and a clear “Lineup locked” box; unlocking asks first'],
+    ['new', 'Notifications: the bell in the menu bar (and Needs you on Home) lists results to confirm, team invitations, challenges to answer and lineups to lock, the most urgent first'],
+    ['better', 'Menu and Home use one set of clear line icons instead of emoji'],
+    ['better', 'Calmer animations (no more bounce) and a cleaner underline on tabs'],
+  ] },
+  { version: '2.37.0', date: '2026-12-08', title: 'Lock lineups until the start, or enter a played match afterwards', changes: [
+    ['better', 'Ranked Team / Startomic: captains can now lock their lineup until the match starts (before: at the latest 2 hours before). Only a lineup that is still not locked at the start time loses by walkover'],
+    ['new', 'Ranked Team / Startomic: played on the confirmed court but forgot to lock the lineups? Up to 48 hours after the start both captains can still lock them, reveal and enter the scores; every player confirms the scores as usual before ratings change'],
+  ] },
+  { version: '2.36.1', date: '2026-12-07', title: 'Simpler Match control and tournaments', changes: [
+    ['better', 'Tournaments and matches no longer have a Print button; use Result card or Share link to pass on results'],
+    ['better', 'Match control no longer has the Remote sync panel (own Firebase database address); Share link, Big screen and screen codes keep working as before'],
+  ] },
+  { version: '2.36.0', date: '2026-12-07', title: 'One format per team', changes: [
+    ['new', 'Ranked Team: every team plays one format (Duo, Trio, Quatro, Sextet), chosen when the team is created, and has one team rating'],
+    ['better', 'Your teams are grouped by format: open a format to see its teams or create a new team for it'],
+    ['better', 'Challenges, Find an opponent and court bookings only offer teams and formats that match your team; the team ranking lists each format\'s own teams'],
+    ['better', 'Teams created before this version: the captain chooses the format once under Edit team'],
+  ] },
+  { version: '2.35.0', date: '2026-12-07', title: 'Startomic courts in Surabaya', changes: [
+    ['better', 'Startomic (players with Surabaya as their city): Book a partner court only lists the partner courts in Surabaya, no longer courts in other cities'],
+    ['better', 'Book a partner court is always on the team page: without a team of your own it lists the partner courts and explains that the captain of a team books'],
+  ] },
+  { version: '2.34.0', date: '2026-12-07', title: 'Quatro pairs', changes: [
+    ['better', 'Quatro (4 vs 4, ABCD vs EFGH): rounds 1 and 3 are AB vs EF and CD vs GH, rounds 2 and 4 are now AC vs EH and BD vs FG'],
   ] },
   { version: '2.32.0', date: '2026-12-07', title: 'Pick registered players by search', changes: [
     ['new', 'Ranked play, Ranked Team rosters and rated tournaments: type part of a name and pick the player from the list (e.g. "adi" finds Adi, Adinda and Rahadi)'],

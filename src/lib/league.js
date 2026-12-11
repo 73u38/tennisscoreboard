@@ -1,6 +1,7 @@
 // League of a city brand: team matches played at the brand's venues give league points (win / loss, set in Admin → Brands)
 // per season (month, quarter or year). Only team matches that are complete and confirmed by every player count.
 import { counts, teamResult } from './rating.js'
+import { locale } from './i18n.js'
 
 /** Season of a date 'YYYY-MM-DD': { key, label }. */
 export function seasonOf(date, season = 'monthly') {
@@ -8,7 +9,7 @@ export function seasonOf(date, season = 'monthly') {
   if (!y || !m) return null
   if (season === 'yearly') return { key: `${y}`, label: `${y}` }
   if (season === 'quarterly') { const q = Math.ceil(m / 3); return { key: `${y}-Q${q}`, label: `Q${q} ${y}` } }
-  const label = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const label = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(locale() || 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   return { key: `${y}-${String(m).padStart(2, '0')}`, label }
 }
 

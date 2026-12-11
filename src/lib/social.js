@@ -1,3 +1,4 @@
+import { _t } from './i18n.js'
 // Social basics: public player profile (city, bio, private or public, photo), player search, report and block.
 // Pure helpers only; the Firestore calls live in cloud.js.
 
@@ -11,12 +12,12 @@ export const PHOTO_SIZE = 256
 export const PHOTO_MAX = 100000
 
 export const REPORT_REASONS = [
-  ['spam', 'Spam or advertising'],
-  ['abuse', 'Harassment or hate'],
-  ['impersonation', 'Pretends to be somebody else'],
-  ['inappropriate', 'Inappropriate name, photo or text'],
-  ['cheating', 'Fake results or cheating'],
-  ['other', 'Something else'],
+  ['spam', _t('Spam or advertising')],
+  ['abuse', _t('Harassment or hate')],
+  ['impersonation', _t('Pretends to be somebody else')],
+  ['inappropriate', _t('Inappropriate name, photo or text')],
+  ['cheating', _t('Fake results or cheating')],
+  ['other', _t('Something else')],
 ]
 
 /** Lower case, without accents and extra spaces: "  Ánna  Putri " → "anna putri". */
@@ -108,9 +109,9 @@ export const teamsOf = (teams, id) => teams.filter((t) => !t.deleted && t.member
 
 /** Checks a report before it is sent; returns the document body (without by / createdAt). */
 export function reportBody({ kind, target, name = '', reason, note = '' }, viewer) {
-  if (!['player', 'team'].includes(kind)) throw new Error('Unknown report')
-  if (!target || target === viewer) throw new Error('You cannot report yourself')
-  if (!REPORT_REASONS.some(([k]) => k === reason)) throw new Error('Choose a reason')
+  if (!['player', 'team'].includes(kind)) throw new Error(_t('Unknown report'))
+  if (!target || target === viewer) throw new Error(_t('You cannot report yourself'))
+  if (!REPORT_REASONS.some(([k]) => k === reason)) throw new Error(_t('Choose a reason'))
   return { kind, target: String(target).slice(0, 64), name: clean(name, 60), reason, note: String(note || '').trim().slice(0, NOTE_MAX), status: 'open' }
 }
 

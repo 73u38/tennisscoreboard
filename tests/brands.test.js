@@ -111,3 +111,12 @@ describe('brand league limit', () => {
     expect(leagueSeasons(matches, brand)[0].rows[0]).toMatchObject({ team: 'x', played: 2, points: 6 })
   })
 })
+
+describe('brandVenues', () => {
+  it('a city brand only offers the venues of its cities', async () => {
+    const { brandVenues } = await import('../src/lib/brandRules.js')
+    const venues = [{ id: 'sby', city: 'Surabaya' }, { id: 'jkt', city: 'Jakarta' }]
+    expect(brandVenues(venues, { cities: ['surabaya'] }).map((v) => v.id)).toEqual(['sby'])
+    expect(brandVenues(venues, null).map((v) => v.id)).toEqual(['sby', 'jkt'])
+  })
+})
