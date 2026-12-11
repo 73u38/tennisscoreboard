@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.41.0', date: '2026-12-11', title: 'A shorter Startomic page', changes: [
+    ['better', 'Ranked Team / Startomic is less than half as long: each match is one line that opens on a tap (the one that waits for you is already open), your teams are one row each, and booking a court, the monthly numbers and past matches fold away'],
+    ['better', 'Quick links at the top jump to Teams, Challenges, Booking, Ranking, League and Matches; the rules of team matches and of the team rating open on a tap'],
+    ['better', 'Coming court bookings first, three at a time; lineup places take one line each'],
+  ] },
   { version: '2.40.0', date: '2026-12-11', title: 'Announcements', changes: [
     ['new', 'Announcements when the app opens: a big full-screen poster (picture or drawing, countdown, one button) or a small card at the bottom. “Later” hides one for a day, “Don’t show this again” for good'],
     ['new', 'Admin → Announcements: write, schedule, order and preview announcements in Bahasa Indonesia and English, with your own picture or one of three drawings'],

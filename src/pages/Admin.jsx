@@ -113,7 +113,7 @@ function Overview({ open }) {
       </div>
       <div className="panel">
         <h2>{_t('Needs attention')}</h2>
-        {reports > 0 && <p>⚠️ {reports} {_t('open report')}{reports === 1 ? '' : 's'}{_t(': look at them within 24 hours.')} <button className="link" onClick={open('reports')}>{_t('Reports')}</button></p>}
+        {reports > 0 && <p>⚠️ {reports} {_t('open report')}{reports === 1 ? '' : _t('s')}{_t(': look at them within 24 hours.')} <button className="link" onClick={open('reports')}>{_t('Reports')}</button></p>}
         {requests.map((v) => <p key={v.id}>🏟️ {v.name} ({v.city}{_t(') registered as partner venue and waits for approval.')} <button className="link" onClick={open('venues')}>{_t('Venues')}</button></p>)}
         {loose.map((v) => <p key={v.id}>⚠️ {v.name} {_t('has no venue admin: nobody can confirm its bookings.')} <button className="link" onClick={open('venues')}>{_t('Venues')}</button></p>)}
         {pending.slice(0, 8).map((b) => (
