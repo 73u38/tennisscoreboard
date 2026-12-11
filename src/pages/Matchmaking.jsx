@@ -157,20 +157,51 @@ export function Challenges({ challenges, teams, uid, byId, ratings, rate, bookin
   const list = challenges.filter((c) => mineIds.includes(c.a) || mineIds.includes(c.b))
   const now = Date.now()
   const active = (c) => { const st = challengeState(c, { a: c.locks[0], b: c.locks[1] }, now); return ['open', 'sent', 'accepted'].includes(st.phase) || st.late }
-  const sorted = [...list].sort((x, y) => (active(y) ? 1 : 0) - (active(x) ? 1 : 0) || `${y.date}${y.time}`.localeCompare(`${x.date}${x.time}`))
+  // running matches first, the soonest on top; finished ones after, the newest first
+  const at = (c) => `${c.date}${c.time}`
+  const sorted = [...list].sort((x, y) => (active(y) ? 1 : 0) - (active(x) ? 1 : 0) || (active(x) ? at(x).localeCompare(at(y)) : at(y).localeCompare(at(x))))
   const [all, setAll] = useState(false)
   const shown = all ? sorted : sorted.filter((c, i) => active(c) || i < 3)
+  // only the first match that waits for this player is open; the others show one line each and open on a tap
+  const first = shown.find((c) => needsMe(c, teams, uid, now))?.id
+  const waiting = shown.filter((c) => needsMe(c, teams, uid, now)).length
   return (
-    <div className="panel">
-      <h2>{_t('Your challenges')}</h2>
+    <div className="panel" id="rt-challenges">
+      <h2>{_t('Your challenges')}{waiting > 0 && <span className="count-badge">{waiting}</span>}</h2>
       {!list.length && <p className="muted">{_t('None yet.')}</p>}
-      {shown.map((c) => <ChallengeCard key={c.id} c={c} teams={teams} uid={uid} byId={byId} ratings={ratings} rate={rate} all={challenges} booking={bookings.find((b) => b.id === c.booking)} venues={venues} />)}
+      {shown.map((c) => <ChallengeCard key={c.id} c={c} teams={teams} uid={uid} byId={byId} ratings={ratings} rate={rate} all={challenges}
+        booking={bookings.find((b) => b.id === c.booking)} venues={venues} startOpen={c.id === first} />)}
       {shown.length < sorted.length && <button className="link" onClick={() => setAll(true)}>{_t('Show all')} {sorted.length}</button>}
     </div>
   )
 }
 
-function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venues = [] }) {
+/** Does this match wait for something from this player: an answer, "I play", a lock or the reveal? */
+function needsMe(c, teams, uid, now = Date.now()) {
+  const t = (id) => teams.find((x) => x.id === id)
+  const capSide = t(c.a)?.owner === uid ? 'a' : t(c.b)?.owner === uid ? 'b' : null
+  const st = challengeState(c, { a: c.locks[0], b: c.locks[1] }, now)
+  if (st.phase === 'sent') return capSide === 'b'
+  if (st.phase === 'accepted' || st.late) {
+    if (capSide) return !c.locks[capSide === 'a' ? 0 : 1] || (c.locks[0] && c.locks[1])
+    return true   // a player: maybe "I play"
+  }
+  return false
+}
+
+/** The one line of a closed match card: what state it is in, in a few words. */
+function summaryState(c, st, late, capSide) {
+  if (st.phase === 'sent') return capSide === 'b' ? [_t('Your answer'), 'now'] : [_t('Waiting for an answer'), 'wait']
+  if (st.phase === 'accepted' || late) {
+    const k = (c.locks[0] ? 1 : 0) + (c.locks[1] ? 1 : 0)
+    if (k === 2) return [_t('Both locked'), 'ok']
+    const until = late ? st.lateUntil : st.lockBy
+    return [_t('{0}/2 locked · {1}', [k, timeLeft(until)]), urgency(until) === 'ok' ? 'wait' : 'now']
+  }
+  return [PHASE[st.phase] || st.phase, 'done']
+}
+
+function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venues = [], startOpen = false }) {
   const fi = useBookingFormat(venues)(booking)
   const teamOf = (side) => teams.find((t) => t.id === (side === 'a' ? c.a : c.b))
   const [ta, tb] = [teamOf('a'), teamOf('b')]
@@ -212,12 +243,16 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
       && ['pending', 'confirmed'].includes(booking.status)) setBookingOpponent(booking.id, c.b).catch(() => {})
   }, [c.status, c.b, booking?.opponent, booking?.status])   // eslint-disable-line react-hooks/exhaustive-deps
   const hasMatch = !!readLocal(`tournament:${c.match}`)
+  const [open, setOpen] = useState(startOpen)
+  const [label, tone] = summaryState(c, st, late, capSide)
   return (
-    <div className="challenge">
-      <div className="t-item">
-        <b>{c.names[0]} {_t('vs')} {c.names[1] || '…'}</b>
-        <span className="muted">{fi?.label || formatName(c.n)} · {where(c)}</span>
-      </div>
+    <details className="challenge" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <span className="ch-title"><b>{c.names[0]} {_t('vs')} {c.names[1] || '…'}</b>
+          <span className="muted">{fi?.label || formatName(c.n)} · {where(c)}</span></span>
+        <span className={`ch-state tone-${tone}`}>{label}</span>
+      </summary>
+      {open && <>
       <div className="muted">{late ? _t('Not entered yet') : PHASE[st.phase] || st.phase}
         {st.phase === 'sent' && _t(' · {0} answers by {1}', [c.names[1], when(st.answerBy)])}
         {st.phase === 'walkover' && !late && (st.walkover === 'none' ? _t(' · no lineup was locked in time, the match does not count')
@@ -278,7 +313,8 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
         <button className="link danger" disabled={busy} onClick={async () => (await ask(_t('Cancel this match?'), { danger: true, ok: _t('Yes, cancel'), cancel: _t('No') })) && run(() => updateChallenge(c, 'cancelled'))}>{_t('Cancel match')}</button>
       )}
       {err && <div className="error">{err}</div>}
-    </div>
+      </>}
+    </details>
   )
 }
 

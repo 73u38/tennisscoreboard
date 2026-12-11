@@ -91,7 +91,7 @@ export default function Cups() {
           </label>
         </div>
         <div className="names-head">
-          <span>{f.entry === 'pairs' ? _t('Pairs — one per line, e.g. “Andi & Budi”') : _t('Players — one per line')} <span className="muted">({teams.length} {_t('pair')}{teams.length === 1 ? '' : 's'})</span></span>
+          <span>{f.entry === 'pairs' ? _t('Pairs — one per line, e.g. “Andi & Budi”') : _t('Players — one per line')} <span className="muted">({teams.length} {_t('pair')}{teams.length === 1 ? '' : _t('s')})</span></span>
           <button className="link" onClick={sample}>{_t('Sample names')}</button>
         </div>
         <textarea rows={8} value={f.text} placeholder={f.entry === 'pairs' ? _t('Andi & Budi\nCitra & Dewi\n…') : _t('Andi\nBudi\nCitra\n…')} onChange={set('text')} />
@@ -99,7 +99,7 @@ export default function Cups() {
         <div className="row">
           <label>{_t('Group stage')}
             <select value={f.groups} onChange={set('groups')}>
-              <option value="auto">{_t('Automatic (')}{suggestGroups(teams.length) || 'no'} {_t('group')}{suggestGroups(teams.length) === 1 ? '' : 's'})</option>
+              <option value="auto">{_t('Automatic (')}{suggestGroups(teams.length) || 'no'} {_t('group')}{suggestGroups(teams.length) === 1 ? '' : _t('s')})</option>
               <option value="0">{_t('No groups — knockout only')}</option>
               {Array.from({ length: maxGroups }, (_, i) => i + 1).map((g) => <option key={g} value={g}>{g} {_t('group')}{g > 1 ? _t('s') : ''} (~{Math.ceil(teams.length / g)} {_t('pairs each)')}</option>)}
             </select>

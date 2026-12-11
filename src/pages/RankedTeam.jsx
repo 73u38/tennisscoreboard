@@ -6,7 +6,7 @@ import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
 import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
 import { WIN_BY, brandVenues, formatInfo, venueBrand, venueFormats, visibleBrands } from '../lib/brandRules.js'
 import { ROSTER_MAX, cachedRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
-import { teamSize, teamStatus, teamsBySize } from '../lib/team.js'
+import { teamSize, teamStatus } from '../lib/team.js'
 import { leagueSeasons, seasonOf } from '../lib/league.js'
 import { Board, Challenges, NewChallenge } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
@@ -20,6 +20,31 @@ import { _t } from '../lib/i18n.js'
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
 /** The formats of this device's brand (or 2vs2 … 10vs10 without one), the sizes they use and a short name per size. */
+/** A section that opens and closes on its title, so the page stays short. */
+function Fold({ id, title, note, open = false, children }) {
+  return (
+    <details className="panel fold" id={id} open={open}>
+      <summary><span className="fold-title"><h2>{title}</h2>{note && <span className="muted">{note}</span>}</span></summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  )
+}
+
+/** Quick links to the sections of the page (the page is long for captains with several teams). */
+function JumpBar({ items }) {
+  const jump = (id) => () => {
+    const el = document.getElementById(id)
+    if (!el) return
+    if (el.tagName === 'DETAILS') el.open = true
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  return (
+    <nav className="jump-bar" aria-label={_t('Sections')}>
+      {items.filter(Boolean).map(([id, label, n]) => <button key={id} onClick={jump(id)}>{label}{n > 0 && <span className="count-badge">{n}</span>}</button>)}
+    </nav>
+  )
+}
+
 function useFormats() {
   const brand = useBrand()
   const ids = brand ? brand.formats : ALL_FORMATS
@@ -43,6 +68,7 @@ export default function RankedTeam() {
   const uid = me.user?.uid
   const [adding, setAdding] = useState(null)      // format (players a side) of the team being created
   const [reporting, setReporting] = useState(null)
+  const [moreMatches, setMoreMatches] = useState(false)
   const formats = useFormats()
   const [pickedSize, setFmt] = useState(null)
   const fmt = formats.sizes.includes(pickedSize) ? pickedSize : formats.sizes[1] ?? formats.sizes[0]
@@ -92,19 +118,26 @@ export default function RankedTeam() {
     <div className="ranked">
       <section className="mode-hero team-hero">
         <h1>{formats.brand?.logo && <img className="page-logo" src={formats.brand.logo} alt="" />}{MODE_NAME}</h1>
-        <p>{_t('Formats:')} {formats.list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<b>{x.label} {x.size} {_t('vs')} {x.size}</b>{x.legs === 1 ? _t(' (1 round)') : ''}{x.winBy === 'sets' ? _t(' (most sets wins)') : ''}</span>)}{_t('. The pairs (1-2, 2-3 … last-1) play one official FIP set against the pair with the same numbers (Quatro ABCD vs EFGH: AB–EF and CD–GH, then AC–EH and BD–FG):')} <b>{_t('race to 6, 7-5, tiebreak at 6-6, Star Point')}</b>{_t(', and a second round repeats it (every player plays 4 sets).')} <b>{_t('The team with the most games wins')}</b> {_t('(then the most sets, then a super tie-break to 10), unless the format says otherwise. Every set changes the players’ levels by half a ranked match; the result changes the team rating of that format.')}</p>
-        <p><b>{_t('Played only at partner courts:')}</b> {_t('the home captain books a court here, pays the venue directly, and the match can start once the venue has confirmed the booking.')}</p>
+        <p className="hero-formats">{formats.list.map((x) => <span key={x.id}>{x.label} {x.size}{_t('vs')}{x.size}</span>)}</p>
+        <details className="hero-more">
+          <summary>{_t('How team matches work')}</summary>
+          <p>{_t('Formats:')} {formats.list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<b>{x.label} {x.size} {_t('vs')} {x.size}</b>{x.legs === 1 ? _t(' (1 round)') : ''}{x.winBy === 'sets' ? _t(' (most sets wins)') : ''}</span>)}{_t('. The pairs (1-2, 2-3 … last-1) play one official FIP set against the pair with the same numbers (Quatro ABCD vs EFGH: AB–EF and CD–GH, then AC–EH and BD–FG):')} <b>{_t('race to 6, 7-5, tiebreak at 6-6, Star Point')}</b>{_t(', and a second round repeats it (every player plays 4 sets).')} <b>{_t('The team with the most games wins')}</b> {_t('(then the most sets, then a super tie-break to 10), unless the format says otherwise. Every set changes the players’ levels by half a ranked match; the result changes the team rating of that format.')}</p>
+          <p><b>{_t('Played only at partner courts:')}</b> {_t('the home captain books a court here, pays the venue directly, and the match can start once the venue has confirmed the booking.')}</p>
+        </details>
       </section>
       {!me.user && <div className="hint"><a href="#/account"><b>{_t('Log in')}</b></a> {_t('to create a team and play team matches. Every player needs their own Viborix account.')}</div>}
+      {me.user && mine.length > 0 && <JumpBar items={[['rt-teams', _t('Teams'), 0], ['rt-challenges', _t('Challenges'), 0],
+        ['rt-booking', _t('Booking'), 0], ['rt-ranking', _t('Ranking'), 0], formats.brand && ['rt-league', _t('League'), 0], ['rt-matches', _t('Matches'), 0]]} />}
       {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
       {me.user && <MyTeams mine={mine} formats={formats} sizeOf={sizeOf} adding={adding} setAdding={setAdding} uid={uid} pool={pool} byId={byId} ratings={ratings} teamRatings={teamRatings} />}
-      {me.user && (captainOf.length > 0 ? <BookCourt mineList={captainOf} teams={live} venues={venues} sizeOf={sizeOf} /> : <BookingHowTo venues={venues} />)}
-      {me.user && mine.length > 0 && <TeamBookings bookings={bookings} mine={mine} teams={teams} venues={venues} uid={uid} />}
       {me.user && mine.length > 0 && <Challenges challenges={challenges} teams={live} uid={uid} byId={byId} ratings={ratings} rate={rate} bookings={bookings} venues={venues} />}
+      {me.user && mine.length > 0 && <TeamBookings bookings={bookings} mine={mine} teams={teams} venues={venues} uid={uid} />}
+      {me.user && (captainOf.length > 0 ? <BookCourt mineList={captainOf} teams={live} venues={venues} sizeOf={sizeOf} id={bookings.length ? 'rt-book' : 'rt-booking'} />
+        : <BookingHowTo venues={venues} id={bookings.length ? 'rt-book' : 'rt-booking'} />)}
       {me.user && captainOf.length > 0 && <NewChallenge captainOf={captainOf} teams={open} rate={rate} sizeOf={sizeOf} byId={byId} challenges={challenges} venues={venues}
         bookings={bookings.filter((b) => ['pending', 'confirmed'].includes(liveStatus(b)) && captainOf.some((t) => t.id === b.team))} />}
       {me.user && <Board challenges={challenges.filter((c) => !hidden.has(c.a))} captainOf={captainOf} rate={rate} sizeOf={sizeOf} />}
-      <div className="panel">
+      <div className="panel" id="rt-ranking">
         <h2>{_t('Team ranking')}</h2>
         <div className="row">
           <label className="narrow">{_t('Format')}<select value={fmt} onChange={(e) => setFmt(Number(e.target.value))}>
@@ -126,14 +159,14 @@ export default function RankedTeam() {
           </table></DataTable>
         )}
         {reporting && <ReportDialog kind="team" target={reporting.id} name={reporting.name} onClose={() => setReporting(null)} />}
-        <p className="muted">{_t('Every team plays one format and has one team rating. It starts at the average level of the roster when the team is created and then only moves with its team results: K × (result − chance to win), K 0.40 in the first team match down to 0.15 after five. Want to play another format? Create another team for it.')}</p>
+        <details className="small-help"><summary>{_t('How the team rating works')}</summary>
+          <p className="muted">{_t('Every team plays one format and has one team rating. It starts at the average level of the roster when the team is created and then only moves with its team results: K × (result − chance to win), K 0.40 in the first team match down to 0.15 after five. Want to play another format? Create another team for it.')}</p></details>
       </div>
       {formats.brand && <League brand={formats.brand} history={history} teams={teams} />}
       <Usage history={history} teams={teams} byId={byId} />
-      <div className="panel">
-        <h2>{_t('Team matches')}</h2>
+      <Fold id="rt-matches" title={_t('Team matches')} note={matches.length ? _t('{0} matches', [matches.length]) : _t('None yet.')}>
         {!matches.length && <p className="muted">{_t('None yet.')}</p>}
-        {matches.map((x) => {
+        {[...matches].reverse().slice(0, moreMatches ? undefined : 5).map((x) => {
           const t = readLocal(`tournament:${x.id}`)
           const s = t?.team ? teamStatus(t) : null
           return (
@@ -145,7 +178,8 @@ export default function RankedTeam() {
             </div>
           )
         })}
-      </div>
+        {!moreMatches && matches.length > 5 && <button className="link" onClick={() => setMoreMatches(true)}>{_t('Show all')} {matches.length}</button>}
+      </Fold>
     </div>
   )
 }
@@ -159,7 +193,7 @@ function League({ brand, history, teams }) {
   const list = seasons.some((x) => x.key === now.key) ? seasons : [{ ...now, rows: [] }, ...seasons]
   const season = list.find((x) => x.key === key) || list[0]
   return (
-    <div className="panel">
+    <div className="panel" id="rt-league">
       <h2>{brand.name} {_t('league ·')} {season.label}</h2>
       {list.length > 1 && <div className="row">{list.slice(0, 12).map((x) => (
         <button key={x.key} className={x.key === season.key ? 'primary small' : 'small'} onClick={() => setKey(x.key)}>{x.label}</button>))}</div>}
@@ -172,7 +206,7 @@ function League({ brand, history, teams }) {
           ))}</tbody>
         </table></DataTable>
       )}
-      <p className="muted">{brand.league.pointsWin} {_t('point')}{brand.league.pointsWin === 1 ? '' : 's'} {_t('for a win,')} {brand.league.pointsLoss} {_t('for a loss; equal points: game difference, then wins. Seasons:')} {brand.league.season}{_t('. Team ratings above stay across seasons.')}</p>
+      <p className="muted">{brand.league.pointsWin} {_t('point')}{brand.league.pointsWin === 1 ? '' : _t('s')} {_t('for a win,')} {brand.league.pointsLoss} {_t('for a loss; equal points: game difference, then wins. Seasons:')} {brand.league.season}{_t('. Team ratings above stay across seasons.')}</p>
     </div>
   )
 }
@@ -186,8 +220,7 @@ function Usage({ history, teams, byId }) {
   const teamName = Object.fromEntries(teams.map((t) => [t.id, t.name]))
   const top = (obj, name) => Object.entries(obj).sort((a, b) => b[1] - a[1] || name(a[0]).localeCompare(name(b[0])))
   return (
-    <div className="panel">
-      <h2>{MODE_NAME} {_t('per month')}</h2>
+    <Fold id="rt-usage" title={`${MODE_NAME} ${_t('per month')}`} note={u ? _t('{0} matches in {1}', [u.matches, u.month]) : _t('No team matches yet.')}>
       {!u ? <p className="muted">{_t('No team matches yet.')}</p> : (
         <>
           <label className="narrow">{_t('Month')}<select value={u.month} onChange={(e) => setMonth(e.target.value)}>
@@ -205,26 +238,42 @@ function Usage({ history, teams, byId }) {
           <p className="muted">{_t('A team match counts in the month of its date as soon as one of its sets is uploaded.')}</p>
         </>
       )}
-    </div>
+    </Fold>
   )
 }
 
-/** My teams, one section per format (open/close), each with its own "create team" button: a new team keeps that format. */
+/** My teams: one line each (format, name, rating, players) that opens to the roster and the captain's buttons, and one
+ *  row of "+ format" buttons to create a team (a new team keeps that format). */
 function MyTeams({ mine, formats, sizeOf, adding, setAdding, uid, pool, byId, ratings, teamRatings }) {
-  const groups = teamsBySize(mine, formats.sizes, sizeOf)
+  const max = useRosterMax()
+  const order = (t) => { const i = formats.sizes.indexOf(sizeOf(t)); return i < 0 ? 99 : i }
+  const list = [...mine].sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name))
   return (
-    <>
-      <h2 className="section-title">{_t('Your teams')}</h2>
-      {!mine.length && <p className="muted">{_t('Every team plays one format. Open a format below and create your team: you become its captain.')}</p>}
-      {groups.map(({ n, teams: list }) => (
-        <details key={n} className="panel team-group" open={list.length > 0 || adding === n}>
-          <summary>{n ? formats.sizeLabel(n) : _t('Format not chosen yet')} <span className="muted">· {list.length} {_t('team')}{list.length === 1 ? '' : 's'}</span></summary>
-          {list.map((t) => <MyTeam key={t.id} team={t} n={n} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />)}
-          {n > 0 && (adding === n ? <NewTeam n={n} uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(null)} />
-            : <button className="link" onClick={() => setAdding(n)}>{_t('+ Create a')} {formats.sizeLabel(n)} {_t('team')}</button>)}
-        </details>
-      ))}
-    </>
+    <div className="panel" id="rt-teams">
+      <h2>{_t('Your teams')} {mine.length > 0 && <span className="muted">· {mine.length}</span>}</h2>
+      {!mine.length && <p className="muted">{_t('Every team plays one format. Pick a format below and create your team: you become its captain.')}</p>}
+      {list.map((t) => {
+        const n = sizeOf(t)
+        const f = teamRatings[t.id]?.formats[n]
+        return (
+          <details key={t.id} className="team-row">
+            <summary>
+              <span className="team-fmt">{n ? formats.sizeLabel(n) : '?'}</span>
+              <span className="team-name"><b>{t.name}</b>
+                <span className="muted">{t.owner === uid ? _t('captain') : _t('player')} · {t.members.length}/{max} {_t('players')}{(t.invites || []).length && t.owner === uid ? ` · ${_t('{0} invited', [t.invites.length])}` : ''}</span></span>
+              {n > 0 && <span className="team-rating"><b>{(f?.rating ?? t.start).toFixed(2)}</b><small>{f?.played ? `${f.won}-${f.lost}` : _t('rating')}</small></span>}
+            </summary>
+            <MyTeam team={t} n={n} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />
+          </details>
+        )
+      })}
+      {adding ? <NewTeam n={adding} uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(null)} /> : (
+        <div className="new-team-row">
+          <span className="muted">{_t('New team:')}</span>
+          {formats.sizes.filter((n) => n > 0).map((n) => <button key={n} className="small" onClick={() => setAdding(n)}>+ {formats.sizeLabel(n)}</button>)}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -375,7 +424,7 @@ function MyTeam({ team, n, uid, pool, byId, ratings, tr }) {
 }
 
 /** The home captain books a partner court: the format decides courts and hours; payment goes to the venue outside the app. */
-function BookCourt({ mineList, teams, venues, sizeOf }) {
+function BookCourt({ mineList, teams, venues, sizeOf, id }) {
   const formats = useFormats()
   // with a city brand (Startomic) only the partner courts of that city
   const active = brandVenues(bookableVenues(venues), formats.brand)
@@ -417,11 +466,10 @@ function BookCourt({ mineList, teams, venues, sizeOf }) {
       setAgain((x) => x + 1)
     } catch (e) { setErr(e.message); setAgain((x) => x + 1) } finally { setBusy(false) }
   }
-  if (!active.length) return <div className="panel"><h2>{_t('Book a partner court')}</h2><p className="muted">{_t('There are no partner courts')}{formats.brand ? _t(' for {0}', [formats.brand.name]) : ''} {_t('yet.')}</p></div>
-  if (!mine || !own.length) return <div className="panel"><h2>{_t('Book a partner court')}</h2><p className="muted">{!mine ? _t('Choose the format of your team first (✎ Edit team).') : _t('{0} is not played here.', [formats.sizeLabel(sizeOf(mine))])}</p></div>
+  if (!active.length) return <Fold id={id} title={_t('Book a partner court')}><p className="muted">{_t('There are no partner courts')}{formats.brand ? _t(' for {0}', [formats.brand.name]) : ''} {_t('yet.')}</p></Fold>
+  if (!mine || !own.length) return <Fold id={id} title={_t('Book a partner court')}><p className="muted">{!mine ? _t('Choose the format of your team first (✎ Edit team).') : _t('{0} is not played here.', [formats.sizeLabel(sizeOf(mine))])}</p></Fold>
   return (
-    <div className="panel">
-      <h2>{_t('Book a partner court')}</h2>
+    <Fold id={id} title={_t('Book a partner court')} note={_t('Courts and free times for your team')} open={!!done}>
       <div className="row">
         {ready.length > 1 && (
           <label>{_t('Your team')}<select value={mine.id} onChange={(e) => setF({ ...f, team: e.target.value, format: '' })}>
@@ -457,28 +505,28 @@ function BookCourt({ mineList, teams, venues, sizeOf }) {
           {' '}<a className="btn" href={whatsappLink(venues.find((v) => v.id === done.venue) || venue, done, teams.find((t) => t.id === done.team)?.name || '')} target="_blank" rel="noreferrer">{_t('Pay via WhatsApp')}</a>
         </div>
       )}
-    </div>
+    </Fold>
   )
 }
 
 /** Without an own team: where the partner courts are and that the captain books, so the booking is never just missing. */
-function BookingHowTo({ venues }) {
+function BookingHowTo({ venues, id }) {
   const formats = useFormats()
   const list = brandVenues(bookableVenues(venues), formats.brand)
   return (
-    <div className="panel">
-      <h2>{_t('Book a partner court')}</h2>
+    <Fold id={id} title={_t('Book a partner court')} note={_t('Only a team captain can book')}>
       <p className="muted">{_t('Only a team captain can book. Create your team above: you become its captain, and this form appears here.')}</p>
       {!list.length ? <p className="muted">{_t('There are no partner courts')}{formats.brand ? _t(' for {0}', [formats.brand.name]) : ''} {_t('yet.')}</p> : (
         <ul className="plain">{list.map((v) => <li key={v.id}><b>{v.name}</b>{v.city && <span className="muted"> · {v.city}</span>}{v.address && <span className="muted"> · {v.address}</span>}</li>)}</ul>
       )}
-    </div>
+    </Fold>
   )
 }
 
 /** Bookings of my team (home or as opponent). The captain can still cancel before the venue confirms. */
 function TeamBookings({ bookings, mine, teams, venues, uid }) {
   const [err, setErr] = useState('')
+  const [more, setMore] = useState(false)
   const fmtOf = useBookingFormat(venues)
   if (!bookings.length) return null
   const now = Date.now()
@@ -488,10 +536,14 @@ function TeamBookings({ bookings, mine, teams, venues, uid }) {
     setErr('')
     try { await setBookingStatus(b, 'cancelled') } catch (e) { setErr(e.message) }
   }
+  // coming bookings first (soonest on top), then the past ones; three until "Show all"
+  const coming = (b) => ['pending', 'confirmed'].includes(liveStatus(b, now))
+  const list = [...bookings].sort((x, y) => (coming(y) ? 1 : 0) - (coming(x) ? 1 : 0) || (coming(x) ? x.start - y.start : y.start - x.start))
+  const shown = more ? list : list.slice(0, 3)
   return (
-    <div className="panel">
-      <h2>{_t('Court bookings')}</h2>
-      {bookings.map((b) => {
+    <div className="panel" id="rt-booking">
+      <h2>{_t('Court bookings')} <span className="muted">· {bookings.filter(coming).length} {_t('coming')}</span></h2>
+      {shown.map((b) => {
         const v = venues.find((x) => x.id === b.venue)
         const s = liveStatus(b, now)
         const mineHome = mine.some((t) => t.id === b.team)
@@ -506,6 +558,7 @@ function TeamBookings({ bookings, mine, teams, venues, uid }) {
           </div>
         )
       })}
+      {!more && list.length > 3 && <button className="link" onClick={() => setMore(true)}>{_t('Show all')} {list.length}</button>}
       {err && <div className="error">{err}</div>}
     </div>
   )

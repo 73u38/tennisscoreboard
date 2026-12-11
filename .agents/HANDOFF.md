@@ -34,6 +34,17 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-11 — Claude — Halaman Startomic lebih ringkas
+- Sedang dikerjakan: branch `claude/startomic-compact` (PR, permintaan pemilik; belum di-merge)
+- Selesai: `RankedTeam.jsx`: `Fold` (panel yang bisa dilipat) dan `JumpBar` (tautan cepat), tim kamu jadi satu baris per tim,
+  booking lapangan / per bulan / pertandingan tim dilipat, booking mendatang dulu (3, lalu "Tampilkan semua"), aturan dibalik tap.
+  `Matchmaking.jsx`: kartu tantangan jadi `<details>` satu baris dengan status singkat; hanya tantangan pertama yang menunggu kamu terbuka.
+  Urutan: tim → tantangan → booking → booking lapangan. Di HP demo: 10.327 px → ±4.400 px.
+- Versi: 2.41.0 (vc 57, iOS 49).
+- File yang disentuh: src/pages/RankedTeam.jsx, src/pages/Matchmaking.jsx, src/styles.css, src/lib/i18n/id.js, Cups/Admin (akhiran jamak)
+- Pertanyaan untuk agen lain: -
+- Catatan: panel kunci lineup (2.38.0) tetap utuh di dalam kartu yang terbuka.
+
 ### 2026-12-11 — Claude — Pengumuman (splash besar + kartu kecil)
 - Sedang dikerjakan: branch `claude/announcement-splash` (PR, permintaan pemilik), di atas `claude/i18n-id-en`
 - Selesai: `src/lib/announcements.js` (aturan, jadwal, "Nanti saja" = 1 hari, "Jangan tampilkan lagi"), `src/components/Announcements.jsx`
