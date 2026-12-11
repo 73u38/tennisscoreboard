@@ -877,3 +877,8 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 .pick-hint > span { flex: 1 1 200px; }
 .pick-ask { display: grid; gap: var(--s-2); font-weight: 500; }
 .pick-ask button { justify-self: start; }
+
+/* ---------- 2.39.0 trial: Bebas Neue headings (UI UX Pro Max), self-hosted, body text keeps the system font ---------- */
+:root { --font-display: "Bebas Neue", Inter, "Segoe UI", system-ui, sans-serif; }
+h1, h2 { font-family: var(--font-display); font-weight: 400; letter-spacing: .02em; line-height: 1.1; }
+h1 { font-size: 32px; } h2 { font-size: 23px; }

@@ -6,6 +6,7 @@ import DialogHost from './components/Dialog.jsx'
 import { ToastHost } from './components/ui.jsx'
 import { autoSync, startCloud } from './lib/cloud.js'
 import { initNative } from './lib/native.js'
+import '@fontsource/bebas-neue/latin-400.css'
 import './styles.css'
 
 const started = Date.now()

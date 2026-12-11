@@ -2,6 +2,7 @@
 export const CHANGELOG = [
   { version: '2.39.0', date: '2026-12-11', title: 'Trial: red colours', changes: [
     ['better', 'New red and gold colours for menus, buttons and links; done, locked and winning stay green so they never look like an error'],
+    ['better', 'Page and section titles use the bold Bebas Neue sports font (bundled with the app, no download from Google)'],
   ] },
   { version: '2.38.0', date: '2026-12-11', title: 'Clear lineup lock, notifications and new icons', changes: [
     ['better', 'Ranked Team / Startomic: every match shows the lineup lock clearly: the deadline with the time left, which team has locked, the four steps (pick, “I play”, lock, reveal) with the step you are on, and “How does the lineup lock work?”'],
