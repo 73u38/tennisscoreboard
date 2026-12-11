@@ -6,6 +6,7 @@
 import { newId, stamp } from './padel.js'
 import { PRESETS } from './scoring.js'
 import { TEAM_SIZES, teamCourts, teamMatchups, teamResult, teamSets, teamWaves } from './rating.js'
+import { _t } from './i18n.js'
 
 /** One official FIP set: race to 6 games, 5-5 → play to 7, tiebreak at 6-6, Star Point. */
 export const TEAM_RULES = { ...PRESETS.padel, bestOf: 1 }
@@ -13,12 +14,12 @@ export const DECIDER_TO = 10
 
 export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue = '', date = '', time = '', legs = 2, winBy = 'games', label = '', brand = '' }) {
   const n = lineupA.length
-  if (teamA.id === teamB.id) throw new Error('Choose another team as opponent')
-  if (n !== lineupB.length) throw new Error('Both teams play with the same number of players')
-  if (!TEAM_SIZES.includes(n)) throw new Error('A team match is played with 2 to 10 players a team')
+  if (teamA.id === teamB.id) throw new Error(_t('Choose another team as opponent'))
+  if (n !== lineupB.length) throw new Error(_t('Both teams play with the same number of players'))
+  if (!TEAM_SIZES.includes(n)) throw new Error(_t('A team match is played with 2 to 10 players a team'))
   const all = [...lineupA, ...lineupB]
-  if (all.some((x) => !x) || new Set(all).size !== all.length) throw new Error('Choose different players for every place')
-  if (!all.every((x) => profiles[x])) throw new Error('Every player needs a Viborix account')
+  if (all.some((x) => !x) || new Set(all).size !== all.length) throw new Error(_t('Choose different players for every place'))
+  if (!all.every((x) => profiles[x])) throw new Error(_t('Every player needs a Viborix account'))
   const waves = teamMatchups(n)
   const rounds = []
   for (let leg = 1; leg <= (legs === 1 ? 1 : 2); leg++) {
@@ -53,10 +54,10 @@ export function teamStatus(t) {
 /** Adds the super tie-break (to 10) when games and sets are equal; each team chooses its pair. */
 export function addDecider(t, pairA, pairB) {
   const s = teamStatus(t)
-  if (!s.needsDecider) throw new Error('A super tie-break is only played when games and sets are equal')
-  if (s.decider) throw new Error('The super tie-break is already there')
+  if (!s.needsDecider) throw new Error(_t('A super tie-break is only played when games and sets are equal'))
+  if (s.decider) throw new Error(_t('The super tie-break is already there'))
   const ok = (pair, side) => pair.length === 2 && pair[0] !== pair[1] && pair.every((p) => t.team.lineups[side].includes(p))
-  if (!ok(pairA, 0) || !ok(pairB, 1)) throw new Error('Choose two players of each team')
+  if (!ok(pairA, 0) || !ok(pairB, 1)) throw new Error(_t('Choose two players of each team'))
   const n = structuredClone(t)
   n.rounds.push({ decider: true, byes: [], matches: [{ court: 1, a: [...pairA], b: [...pairB], score: null }] })
   n.plannedRounds = n.rounds.length
@@ -64,7 +65,7 @@ export function addDecider(t, pairA, pairB) {
   return n
 }
 
-export const roundLabel = (r, i) => (r.decider ? 'Super tie-break' : r.leg ? `Round ${r.leg} · wave ${r.wave}` : `Round ${i + 1}`)
+export const roundLabel = (r, i) => (r.decider ? _t('Super tie-break') : r.leg ? _t('Round {0} · wave {1}', [r.leg, r.wave]) : _t('Round {0}', [i + 1]))
 
 /**
  * The captain's roster edit, as the security rules allow it: nobody becomes a member without saying yes. wanted: the
@@ -77,4 +78,22 @@ export function rosterChange(wanted, team = null, owner = wanted[0]) {
   const members = [owner, ...list.filter((x) => x !== owner && now.has(x))]
   const invites = list.filter((x) => x !== owner && !now.has(x))
   return { members, invites }
+}
+
+/**
+ * The one format (players a side) a team plays: fixed when the team is created (2.36.0). Teams from before that have
+ * none; they count as the format they played most (tr: the team's entry of computeTeamRatings), else 0 = not chosen yet.
+ */
+export function teamSize(team, tr = null) {
+  if (Number.isInteger(team?.n) && team.n >= 2 && team.n <= 10) return team.n
+  const played = Object.values(tr?.formats || {}).filter((f) => f.played > 0).sort((a, b) => b.played - a.played || a.n - b.n)
+  return played[0]?.n || 0
+}
+
+/** Teams grouped by format, in the order of `sizes`; teams without a format come last under 0. */
+export function teamsBySize(teams, sizes, sizeOf = teamSize) {
+  const out = sizes.map((n) => ({ n, teams: [] }))
+  const none = { n: 0, teams: [] }
+  for (const t of teams) (out.find((g) => g.n === sizeOf(t)) || none).teams.push(t)
+  return none.teams.length ? [...out, none] : out
 }

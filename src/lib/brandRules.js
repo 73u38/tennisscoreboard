@@ -2,14 +2,15 @@
 // brand of the player's home city for its look (logo, colours, name of the team mode). Ratings stay one number for everybody.
 import { ALL_FORMATS, FORMATS, FORMAT_IDS, STANDARD_FORMATS, cityKey, formatHours } from './booking.js'
 import { brandSizeName } from './brand.js'
+import { _t } from './i18n.js'
 
 /** draft: only in the Admin panel · beta: Viborix administrators see it in the app (test) · live: every player in its cities. */
-export const BRAND_STATUS = [['draft', 'Draft'], ['beta', 'Beta (admins only)'], ['live', 'Live']]
-export const SEASONS = [['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['yearly', 'Yearly']]
-export const BILLING = [['venue', 'Venue pays (fee per player, optional exclusive fee)'], ['premium', 'Players pay (Premium), venues free']]
+export const BRAND_STATUS = [['draft', _t('Draft')], ['beta', _t('Beta (admins only)')], ['live', _t('Live')]]
+export const SEASONS = [['monthly', _t('Monthly')], ['quarterly', _t('Quarterly')], ['yearly', _t('Yearly')]]
+export const BILLING = [['venue', _t('Venue pays (fee per player, optional exclusive fee)')], ['premium', _t('Players pay (Premium), venues free')]]
 export const LOGO_MAX = 150000
 /** How a team match is won: most games over all sets (then sets), or most sets won (then games). */
-export const WIN_BY = [['games', 'Most games (then sets)'], ['sets', 'Most sets won (then games)']]
+export const WIN_BY = [['games', _t('Most games (then sets)')], ['sets', _t('Most sets won (then games)')]]
 const HEX = /^#[0-9a-f]{6}$/i
 const ID = /^[a-z0-9][a-z0-9-]{1,39}$/
 
@@ -68,20 +69,20 @@ export function parseBrand(id, d) {
  */
 export function cleanBrand(f, others = []) {
   const name = String(f.name || '').trim().replace(/\s+/g, ' ')
-  if (name.length < 2 || name.length > 40) throw new Error('Name: 2 to 40 characters')
+  if (name.length < 2 || name.length > 40) throw new Error(_t('Name: 2 to 40 characters'))
   const id = f.id || brandId(name)
-  if (!ID.test(id)) throw new Error('The name needs letters or digits')
+  if (!ID.test(id)) throw new Error(_t('The name needs letters or digits'))
   const cities = [...new Set((f.cities || []).map(cityKey).filter(Boolean))].sort()
-  if (cities.length > 50) throw new Error('At most 50 cities')
-  if ((f.status === 'beta' || f.status === 'live') && !cities.length && !f.tournaments) throw new Error('Add a city (or allow it on tournaments) before beta or live')
+  if (cities.length > 50) throw new Error(_t('At most 50 cities'))
+  if ((f.status === 'beta' || f.status === 'live') && !cities.length && !f.tournaments) throw new Error(_t('Add a city (or allow it on tournaments) before beta or live'))
   for (const o of others) {
     if (o.id === id) continue
     const both = o.cities.filter((c) => cities.includes(c))
-    if (both.length) throw new Error(`${both.join(', ')} already belongs to ${o.name}`)
+    if (both.length) throw new Error(_t('{0} already belongs to {1}', [both.join(', '), o.name]))
   }
   const formats = FORMAT_IDS.filter((k) => (f.formats || []).includes(k))
-  if (!formats.length) throw new Error('Choose at least one format')
-  if (f.logo && (!/^data:image\/(png|jpeg|webp);base64,/.test(f.logo) || f.logo.length > LOGO_MAX)) throw new Error('The logo is too big')
+  if (!formats.length) throw new Error(_t('Choose at least one format'))
+  if (f.logo && (!/^data:image\/(png|jpeg|webp);base64,/.test(f.logo) || f.logo.length > LOGO_MAX)) throw new Error(_t('The logo is too big'))
   const p = parseBrand(id, { ...f, name, cities, formats })
   const doc = { name, tagline: String(f.tagline || '').trim().slice(0, 80), poweredBy: p.poweredBy, logo: f.logo || '', colors: p.colors,
     cities, formats, formatRules: Object.fromEntries(Object.entries(p.formatRules).filter(([k]) => formats.includes(k))), status: p.status, tournaments: p.tournaments, league: p.league, bookingRequired: p.bookingRequired,
@@ -101,7 +102,7 @@ export function brandFor(brands, city, { admin = false, preview = '' } = {}) {
 }
 
 /** Shown name: "Malang Padel League powered by Viborix". */
-export const brandTitle = (b) => (b ? `${b.name}${b.poweredBy ? ' powered by Viborix' : ''}` : 'Viborix')
+export const brandTitle = (b) => (b ? `${b.name}${b.poweredBy ? _t(' powered by Viborix') : ''}` : _t('Viborix'))
 
 /** Monthly invoice of a venue brand: exclusive fee + players x fee. */
 export const brandInvoice = (b, players) => (b && b.billing.type === 'venue' ? b.billing.exclusiveFee + players * b.billing.perPlayer : 0)

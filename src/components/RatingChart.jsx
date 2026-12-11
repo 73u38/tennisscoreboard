@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { CALIBRATION, MAX, MIN } from '../lib/rating.js'
+import { _t } from '../lib/i18n.js'
 
 // Rating after every match (one series, one axis). Hover / touch / arrow keys show the values;
 // the match history below the chart is the table view.
 export default function RatingChart({ player, date, last: only = 0 }) {
   const [hi, setHi] = useState(null)
-  const all = [{ label: 'Start', v: player.start }, ...player.history.map((h) => ({ label: date(h.date), v: h.after, change: h.change, result: h.result }))]
+  const all = [{ label: _t('Start'), v: player.start }, ...player.history.map((h) => ({ label: date(h.date), v: h.after, change: h.change, result: h.result }))]
   // only the last N results (the point before them is the starting point of the line)
   const from = only ? Math.max(0, all.length - 1 - only) : 0
   const pts = all.slice(from)
@@ -32,13 +33,13 @@ export default function RatingChart({ player, date, last: only = 0 }) {
   }
   const last = pts.length - 1
   const p = hi === null ? null : pts[hi]
-  const summary = `Rating from ${player.start.toFixed(2)} to ${player.rating.toFixed(2)} over ${last} matches`
+  const summary = _t('Rating from {0} to {1} over {2} matches', [player.start.toFixed(2), player.rating.toFixed(2), last])
   return (
     <div className="rchart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} tabIndex={0} onPointerMove={move} onPointerDown={move}
            onPointerLeave={() => setHi(null)} onKeyDown={key} onBlur={() => setHi(null)}>
         {cal > 0 && <rect x={x(0)} y={T} width={x(cal) - x(0)} height={H - T - B} className="rc-cal" />}
-        {cal > 1 && <text x={x(0) + 6} y={T + 13} className="rc-text">calibration</text>}
+        {cal > 1 && <text x={x(0) + 6} y={T + 13} className="rc-text">{_t('calibration')}</text>}
         {ticks.map((v) => (
           <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="rc-grid" />
             <text x={L - 8} y={y(v) + 4} textAnchor="end" className="rc-text">{v.toFixed(1)}</text></g>
@@ -49,13 +50,13 @@ export default function RatingChart({ player, date, last: only = 0 }) {
         <circle cx={x(last)} cy={y(pts[last].v)} r={5} className="rc-dot" />
         {!p && <text x={x(last) + 6} y={y(pts[last].v) - 12} textAnchor="end" className="rc-value">{pts[last].v.toFixed(2)}</text>}
         {p && <circle cx={x(hi)} cy={y(p.v)} r={6} className="rc-dot" />}
-        <text x={L} y={H - 8} className="rc-text">{from ? `match ${from}` : 'Start'}</text>
-        {last > 0 && <text x={W - R} y={H - 8} textAnchor="end" className="rc-text">match {from + last}</text>}
+        <text x={L} y={H - 8} className="rc-text">{from ? _t('match {0}', [from]) : _t('Start')}</text>
+        {last > 0 && <text x={W - R} y={H - 8} textAnchor="end" className="rc-text">{_t('match')} {from + last}</text>}
       </svg>
       {p && (
         <div className="rc-tip" style={{ left: `${(x(hi) / W) * 100}%`, transform: `translateX(${hi > last / 2 ? '-105%' : '5%'})` }}>
           <b>{p.v.toFixed(2)}</b>{p.change !== undefined && <span> {p.change > 0 ? '▲ +' : p.change < 0 ? '▼ ' : ''}{p.change.toFixed(2)}</span>}
-          <div>{hi + from === 0 ? 'Starting level' : hi === 0 ? `Before match ${from + 1}` : `Match ${hi + from} · ${p.label} · ${{ W: 'won', D: 'draw', L: 'lost' }[p.result]}`}</div>
+          <div>{hi + from === 0 ? _t('Starting level') : hi === 0 ? _t('Before match {0}', [from + 1]) : _t('Match {0} · {1} · {2}', [hi + from, p.label, { W: 'won', D: 'draw', L: 'lost' }[p.result]])}</div>
         </div>
       )}
     </div>

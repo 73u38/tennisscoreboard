@@ -5,6 +5,7 @@ import { ask } from '../lib/dialog.js'
 import { toast } from '../lib/toast.js'
 import { NOTE_MAX, REPORT_REASONS, SOCIAL } from '../lib/social.js'
 import { useBackButton } from '../lib/native.js'
+import { _t } from '../lib/i18n.js'
 
 /** The profile photo of an account (null while loading, when there is none or when the profile is private). */
 export function usePhoto(player) {
@@ -48,22 +49,22 @@ export function PhotoEdit({ has, children, compact = false }) {
   const pick = (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (file) run(async () => savePhoto(await photoFromFile(file)), 'Photo saved.')
+    if (file) run(async () => savePhoto(await photoFromFile(file)), _t('Photo saved.'))
   }
   const remove = async () => {
-    if (await ask('Remove your profile photo?', { danger: true, ok: 'Remove' })) run(() => savePhoto(null), 'Photo removed.')
+    if (await ask(_t('Remove your profile photo?'), { danger: true, ok: _t('Remove') })) run(() => savePhoto(null), _t('Photo removed.'))
   }
   return (
     <div className={`photo-edit ${compact ? 'compact' : ''}`}>
-      <label className={`photo-pick ${busy ? 'busy' : ''}`} title={has ? 'Change photo' : 'Add photo'}>
+      <label className={`photo-pick ${busy ? 'busy' : ''}`} title={has ? _t('Change photo') : _t('Add photo')}>
         {children}
         <span className="photo-cam" aria-hidden="true">{busy ? '…' : '📷'}</span>
-        <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={pick} aria-label={has ? 'Change photo' : 'Add photo'} />
+        <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={pick} aria-label={has ? _t('Change photo') : _t('Add photo')} />
       </label>
       {!compact && (
         <div className="photo-actions">
-          <label className="btn small file">{has ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={pick} /></label>
-          {has && <button className="link danger" disabled={busy} onClick={remove}>Remove</button>}
+          <label className="btn small file">{has ? _t('Change photo') : _t('Add photo')}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={pick} /></label>
+          {has && <button className="link danger" disabled={busy} onClick={remove}>{_t('Remove')}</button>}
         </div>
       )}
       {err && <div className="error">{err}</div>}
@@ -86,25 +87,25 @@ export function ReportDialog({ kind, target, name, onClose }) {
   }
   return (
     <div className="ovl" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <form className="modal" role="dialog" aria-label={`Report ${name}`} onSubmit={send}>
-        <div className="modal-head"><h2>Report {kind === 'team' ? 'team' : 'player'}</h2><button type="button" className="link" onClick={onClose}>Close</button></div>
+      <form className="modal" role="dialog" aria-label={_t('Report {0}', [name])} onSubmit={send}>
+        <div className="modal-head"><h2>{_t('Report')} {kind === 'team' ? 'team' : 'player'}</h2><button type="button" className="link" onClick={onClose}>{_t('Close')}</button></div>
         {sent ? (
           <>
-            <p>Thank you. The Viborix team looks at every report, usually within 24 hours, and removes what breaks the rules.
-              {kind === 'player' ? ' You can also block this player.' : ''}</p>
-            <button type="button" className="primary" onClick={onClose}>Done</button>
+            <p>{_t('Thank you. The Viborix team looks at every report, usually within 24 hours, and removes what breaks the rules.')}
+              {kind === 'player' ? _t(' You can also block this player.') : ''}</p>
+            <button type="button" className="primary" onClick={onClose}>{_t('Done')}</button>
           </>
         ) : (
           <>
-            <p className="muted">What is wrong with <b>{name}</b>? The player or team does not see who reported them.</p>
+            <p className="muted">{_t('What is wrong with')} <b>{name}</b>{_t('? The player or team does not see who reported them.')}</p>
             <div className="report-reasons">
               {REPORT_REASONS.map(([k, label]) => (
                 <label key={k} className="check"><input type="radio" name="reason" checked={reason === k} onChange={() => setReason(k)} /> {label}</label>
               ))}
             </div>
-            <label>Details (optional)<textarea rows={3} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+            <label>{_t('Details (optional)')}<textarea rows={3} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} /></label>
             {err && <div className="error">{err}</div>}
-            <div className="row"><button className="primary" disabled={busy || !reason}>Send report</button><button type="button" onClick={onClose}>Cancel</button></div>
+            <div className="row"><button className="primary" disabled={busy || !reason}>{_t('Send report')}</button><button type="button" onClick={onClose}>{_t('Cancel')}</button></div>
           </>
         )}
       </form>

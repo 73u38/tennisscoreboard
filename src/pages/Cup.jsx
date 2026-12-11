@@ -12,9 +12,10 @@ import { useFollow } from './Display.jsx'
 import { LiveScorer, SetInputs, resultText, rulesSummary } from './Tournament.jsx'
 import { ask } from '../lib/dialog.js'
 import { Tabs } from '../components/ui.jsx'
+import { _t, locale } from '../lib/i18n.js'
 
 export const mapsLink = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
-export const dateText = (d) => (d ? new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '')
+export const dateText = (d) => (d ? new Date(`${d}T00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
 /** Venue, address (Google Maps) and date. */
 export function VenueLine({ t }) {
@@ -47,7 +48,7 @@ export default function Cup({ id }) {
   const [err, setErr] = useState('')
   const [onlyOpen, setOnlyOpen] = useState(false)
   const [remote, setRemote] = useState(false)
-  if (!t) return <div className="panel">Tournament not found on this device. <a href="#/cup">Back</a></div>
+  if (!t) return <div className="panel">{_t('Tournament not found on this device.')} <a href="#/cup">{_t('Back')}</a></div>
   const rt = resolve(t)
   const mine = isMine(t)
   const edit = mine && !t.finished
@@ -59,9 +60,9 @@ export default function Cup({ id }) {
   const save = (fn) => { try { setT(fn()); setErr('') } catch (e) { setErr(e.message) } }
   const openLink = async () => {
     if (mine) {
-      if (!me.user) { setErr('Log in to share a link'); return }
+      if (!me.user) { setErr(_t('Log in to share a link')); return }
       if (!t.owner) {
-        if (!(await ask('Put this tournament online? Everybody can see the names, schedule and scores.'))) return
+        if (!(await ask(_t('Put this tournament online? Everybody can see the names, schedule and scores.')))) return
         setT({ ...t, owner: me.user.uid })
         writeLocal('tournaments', readLocal('tournaments', []).map((x) => (x.id === t.id ? { ...x, owner: me.user.uid } : x)))
       }
@@ -71,7 +72,7 @@ export default function Cup({ id }) {
   }
   const finish = async () => {
     const open = tl.filter((x) => !x.m.score).length
-    if (await ask(`Finish “${t.name}”? Scores, schedule and settings are locked afterwards.${open ? `\n${open} match(es) without a score stay without a score.` : ''}`, { ok: 'Finish' })) save(() => finishTournament(t))
+    if (await ask(_t('Finish “{0}”? Scores, schedule and settings are locked afterwards.{1}', [t.name, open ? `\n${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finish') })) save(() => finishTournament(t))
   }
   const openScore = (ri, ci) => { if (edit && playable(rt.rounds[ri].matches[ci])) setLive([ri, ci]) }
   const rows = onlyOpen ? tl.filter((x) => !x.m.score) : tl
@@ -80,24 +81,24 @@ export default function Cup({ id }) {
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{t.teams.length} pairs{hasGroups ? ` · ${t.groups.length} group${t.groups.length > 1 ? 's' : ''}, ${t.advance} through` : ' · knockout'} · {rulesSummary(t)}</div>
+          <div className="muted">{t.teams.length} {_t('pairs')}{hasGroups ? _t(' · {0} group{1}, {2} through', [t.groups.length, t.groups.length > 1 ? _t('s') : '', t.advance]) : _t(' · knockout')} · {rulesSummary(t)}</div>
           <VenueLine t={t} />
         </div>
         <div className="row">
-          <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>📺 Big screen</a>
-          {mine && <button onClick={() => setRemote(true)}>🎮 Remote screen</button>}
-          {edit && <button onClick={() => setInfo(!info)}>✏️ Venue & date</button>}
-          {edit && <button onClick={() => setPlan(!plan)}>🕘 Schedule</button>}
-          {edit && <button onClick={finish}>🏁 Finish tournament</button>}
-          {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>👥 Organisers</button>}
-          <button onClick={openLink}>🔗 Share link</button>
+          <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>{_t('📺 Big screen')}</a>
+          {mine && <button onClick={() => setRemote(true)}>{_t('🎮 Remote screen')}</button>}
+          {edit && <button onClick={() => setInfo(!info)}>{_t('✏️ Venue & date')}</button>}
+          {edit && <button onClick={() => setPlan(!plan)}>{_t('🕘 Schedule')}</button>}
+          {edit && <button onClick={finish}>{_t('🏁 Finish tournament')}</button>}
+          {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}</button>}
+          <button onClick={openLink}>{_t('🔗 Share link')}</button>
         </div>
       </div>
-      {t.finished && <div className="hint finished">🏁 Finished on {new Date(t.finished).toLocaleString()} — scores are locked.
-        {mine && isOwner(t) && <> <button className="link" onClick={async () => (await ask('Open the tournament again?', { ok: 'Open again' })) && save(() => reopenTournament(t))}>Open again</button></>}</div>}
-      {!mine && !t.finished && <div className="hint">Read only: another player organises this tournament.</div>}
-      {mine && !isOwner(t) && <div className="hint">You are co-organiser of this tournament. <button className="link danger"
-        onClick={async () => (await ask('Stop organising this tournament?', { danger: true, ok: 'Stop' })) && removeOrganiser(t.id, me.user.uid).catch((e) => setErr(e.message))}>Stop organising</button></div>}
+      {t.finished && <div className="hint finished">{_t('🏁 Finished on')} {new Date(t.finished).toLocaleString(locale())} {_t('— scores are locked.')}
+        {mine && isOwner(t) && <> <button className="link" onClick={async () => (await ask(_t('Open the tournament again?'), { ok: _t('Open again') })) && save(() => reopenTournament(t))}>{_t('Open again')}</button></>}</div>}
+      {!mine && !t.finished && <div className="hint">{_t('Read only: another player organises this tournament.')}</div>}
+      {mine && !isOwner(t) && <div className="hint">{_t('You are co-organiser of this tournament.')} <button className="link danger"
+        onClick={async () => (await ask(_t('Stop organising this tournament?'), { danger: true, ok: _t('Stop') })) && removeOrganiser(t.id, me.user.uid).catch((e) => setErr(e.message))}>{_t('Stop organising')}</button></div>}
       {err && <div className="error">{err}</div>}
       {top.length > 0 && (
         <div className="podium-line">
@@ -106,11 +107,11 @@ export default function Cup({ id }) {
       )}
       {info && edit && <InfoForm t={t} onSave={(c) => { save(() => editCup(t, c)); setInfo(false) }} onClose={() => setInfo(false)} />}
       {plan && edit && <PlanForm t={t} onSave={(o) => { save(() => schedule(t, o)); setPlan(false) }} onClose={() => setPlan(false)} />}
-      <div className="progress-line"><span style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /><b>{done} / {tl.length} matches played</b></div>
-      <Tabs label="Tournament" value={tab} onChange={setTab} items={[['schedule', 'Schedule'], hasGroups && ['groups', 'Groups'], hasKo && ['bracket', 'Bracket']]} />
+      <div className="progress-line"><span style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /><b>{done} / {tl.length} {_t('matches played')}</b></div>
+      <Tabs label={_t('Tournament')} value={tab} onChange={setTab} items={[['schedule', _t('Schedule')], hasGroups && ['groups', _t('Groups')], hasKo && ['bracket', _t('Bracket')]]} />
       {tab === 'schedule' && (
         <>
-          <label className="check"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />Only matches without a score</label>
+          <label className="check"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />{_t('Only matches without a score')}</label>
           <div className="schedule">
             {rows.map(({ m, ri, ci, round }, i) => {
               const ok = playable(m)
@@ -123,13 +124,13 @@ export default function Cup({ id }) {
                     <div className="sched-when">
                       {edit ? (
                         <>
-                          <input type="time" value={m.time || ''} aria-label="Time" onChange={(e) => save(() => setMatchPlan(t, ri, ci, { time: e.target.value }))} />
-                          <input className="court-no" inputMode="numeric" value={m.court ?? ''} aria-label="Court" placeholder="Court" onChange={(e) => save(() => setMatchPlan(t, ri, ci, { court: e.target.value }))} />
+                          <input type="time" value={m.time || ''} aria-label={_t('Time')} onChange={(e) => save(() => setMatchPlan(t, ri, ci, { time: e.target.value }))} />
+                          <input className="court-no" inputMode="numeric" value={m.court ?? ''} aria-label={_t('Court')} placeholder={_t('Court')} onChange={(e) => save(() => setMatchPlan(t, ri, ci, { court: e.target.value }))} />
                         </>
-                      ) : <><b>{m.time || '–'}</b><span>{m.court ? `Court ${m.court}` : ''}</span></>}
+                      ) : <><b>{m.time || '–'}</b><span>{m.court ? _t('Court {0}', [m.court]) : ''}</span></>}
                     </div>
                     <div className="sched-what">
-                      <small>{matchLabel(t, m)} · {round.name}{isLive && <span className="live">LIVE</span>}</small>
+                      <small>{matchLabel(t, m)} · {round.name}{isLive && <span className="live">{_t('LIVE')}</span>}</small>
                       <Pair t={t} m={m} p={0} />
                       <Pair t={t} m={m} p={1} />
                     </div>
@@ -137,16 +138,16 @@ export default function Cup({ id }) {
                       {edit && ok ? (
                         <>
                           <SetInputs key={`${m.id}:${m.live ? m.live.pointsPlayed : 'manual'}`} t={t} r={ri} c={ci} onSave={setT} />
-                          <button className="primary small" onClick={() => setLive([ri, ci])}>{m.live ? 'Continue live' : 'Score live'}</button>
-                          {m.result === 'draw' && m.stage && <div className="error">A knockout match needs a winner</div>}
+                          <button className="primary small" onClick={() => setLive([ri, ci])}>{m.live ? _t('Continue live') : _t('Score live')}</button>
+                          {m.result === 'draw' && m.stage && <div className="error">{_t('A knockout match needs a winner')}</div>}
                         </>
-                      ) : <b>{resultText(m) || (ok ? '' : 'waiting for pairs')}</b>}
+                      ) : <b>{resultText(m) || (ok ? '' : _t('waiting for pairs'))}</b>}
                     </div>
                   </div>
                 </div>
               )
             })}
-            {!rows.length && <p className="muted">Every match has a score.</p>}
+            {!rows.length && <p className="muted">{_t('Every match has a score.')}</p>}
           </div>
         </>
       )}
@@ -166,14 +167,14 @@ function InfoForm({ t, onSave, onClose }) {
   return (
     <div className="panel">
       <div className="row">
-        <label>Name<input value={f.name} onChange={set('name')} /></label>
-        <label className="narrow">Date<input type="date" value={f.date} onChange={set('date')} /></label>
+        <label>{_t('Name')}<input value={f.name} onChange={set('name')} /></label>
+        <label className="narrow">{_t('Date')}<input type="date" value={f.date} onChange={set('date')} /></label>
       </div>
       <div className="row">
-        <label>Venue<input value={f.venue} onChange={set('venue')} /></label>
-        <label>Address<input value={f.address} onChange={set('address')} /></label>
+        <label>{_t('Venue')}<input value={f.venue} onChange={set('venue')} /></label>
+        <label>{_t('Address')}<input value={f.address} onChange={set('address')} /></label>
       </div>
-      <div className="row"><button className="primary" onClick={() => onSave(f)}>Save</button><button onClick={onClose}>Cancel</button></div>
+      <div className="row"><button className="primary" onClick={() => onSave(f)}>{_t('Save')}</button><button onClick={onClose}>{_t('Cancel')}</button></div>
     </div>
   )
 }
@@ -183,15 +184,15 @@ function PlanForm({ t, onSave, onClose }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   return (
     <div className="panel">
-      <p className="muted">Plan all times again: matches in order on the courts, each round after the previous one. Times typed by hand stay unless you tick the box.</p>
+      <p className="muted">{_t('Plan all times again: matches in order on the courts, each round after the previous one. Times typed by hand stay unless you tick the box.')}</p>
       <div className="row">
-        <label className="narrow">Day<input type="date" value={f.date} onChange={set('date')} /></label>
-        <label className="narrow">First match<input type="time" value={f.start} onChange={set('start')} /></label>
-        <label className="narrow">Minutes per match<input type="number" min={10} step={5} value={f.minutes} onChange={set('minutes')} /></label>
-        <label className="narrow">Courts<input type="number" min={1} max={30} value={f.courts} onChange={set('courts')} /></label>
+        <label className="narrow">{_t('Day')}<input type="date" value={f.date} onChange={set('date')} /></label>
+        <label className="narrow">{_t('First match')}<input type="time" value={f.start} onChange={set('start')} /></label>
+        <label className="narrow">{_t('Minutes per match')}<input type="number" min={10} step={5} value={f.minutes} onChange={set('minutes')} /></label>
+        <label className="narrow">{_t('Courts')}<input type="number" min={1} max={30} value={f.courts} onChange={set('courts')} /></label>
       </div>
-      <label className="check"><input type="checkbox" checked={f.all} onChange={set('all')} />Also change the matches whose time I typed by hand</label>
-      <div className="row"><button className="primary" onClick={() => onSave(f)}>Plan times</button><button onClick={onClose}>Cancel</button></div>
+      <label className="check"><input type="checkbox" checked={f.all} onChange={set('all')} />{_t('Also change the matches whose time I typed by hand')}</label>
+      <div className="row"><button className="primary" onClick={() => onSave(f)}>{_t('Plan times')}</button><button onClick={onClose}>{_t('Cancel')}</button></div>
     </div>
   )
 }
@@ -203,10 +204,10 @@ export function CupView({ t }) {
   const top = podium(t)
   return (
     <div className="tournament cup">
-      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.teams.length} pairs · {rulesSummary(t)}</div><VenueLine t={t} /></div></div>
-      {t.finished && <div className="hint finished">🏁 Final results</div>}
+      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.teams.length} {_t('pairs ·')} {rulesSummary(t)}</div><VenueLine t={t} /></div></div>
+      {t.finished && <div className="hint finished">{_t('🏁 Final results')}</div>}
       {top.length > 0 && <div className="podium-line">{top.map((x) => <span key={`${x.rank}${x.team}`} className={`medal r${x.rank}`}>{['🥇', '🥈', '🥉'][x.rank - 1]} {x.name}</span>)}</div>}
-      <Tabs label="Tournament" value={tab} onChange={setTab} items={[['schedule', 'Schedule'], t.groups.length > 0 && ['groups', 'Groups'], ['bracket', 'Bracket']]} />
+      <Tabs label={_t('Tournament')} value={tab} onChange={setTab} items={[['schedule', _t('Schedule')], t.groups.length > 0 && ['groups', _t('Groups')], ['bracket', _t('Bracket')]]} />
       {tab === 'schedule' && (
         <div className="schedule">
           {tl.map(({ m, round }, i) => {
@@ -216,8 +217,8 @@ export function CupView({ t }) {
               <div key={m.id} className="sched-wrap">
                 {newDay && <div className="sched-day">{dateText(m.day)}</div>}
                 <div className={`sched-row ${m.score ? 'done' : ''} ${isLive ? 'is-live' : ''}`}>
-                  <div className="sched-when"><b>{m.time || '–'}</b><span>{m.court ? `Court ${m.court}` : ''}</span></div>
-                  <div className="sched-what"><small>{matchLabel(t, m)} · {round.name}{isLive && <span className="live">LIVE</span>}</small><Pair t={t} m={m} p={0} /><Pair t={t} m={m} p={1} /></div>
+                  <div className="sched-when"><b>{m.time || '–'}</b><span>{m.court ? _t('Court {0}', [m.court]) : ''}</span></div>
+                  <div className="sched-what"><small>{matchLabel(t, m)} · {round.name}{isLive && <span className="live">{_t('LIVE')}</span>}</small><Pair t={t} m={m} p={0} /><Pair t={t} m={m} p={1} /></div>
                   <div className="sched-score"><b>{isLive ? m.live.sets.map((s) => s.games.join('-')).concat(m.live.games.join('-')).join(', ') : resultText(m)}</b></div>
                 </div>
               </div>

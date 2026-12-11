@@ -14,6 +14,7 @@
 //   slots/{v_d_h_c}    one lock per court and hour, so two bookings never take the same court
 //   entitlements/{uid} Premium plan of the account, written only by the Cloud Functions after Google Play confirmed it
 //   walls/{id}         score wall (Club): several shared scores on one TV
+//   meta/announcements announcements (splash) from Viborix administrators, read once when a signed-in app starts
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
@@ -24,7 +25,9 @@ import { FORMATS, cityKey, cleanCity, cleanVenueRequest, hourLabel, slotId, slot
 import { PHOTO_MAX, leaksPrivate, publicFields, reportBody, splitProfile, toggleBlock } from './social.js'
 import { rosterChange } from './team.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
+import { IMAGE_MAX, cleanAnnouncements } from './announcements.js'
 import { ask } from './dialog.js'
+import { _t } from './i18n.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
 const CONFIG = {
@@ -55,10 +58,10 @@ async function nativeGoogle(A, auth) {
     iOSServerClientId: GOOGLE.webClientId, mode: 'online', skipAuthOnlyAuthorizationAfterSignIn: true } })
   let res
   try { res = await SocialLogin.login({ provider: 'google', options: {} }) } catch (e) {
-    throw new Error(/cancel/i.test(String(e?.message || e)) ? 'Login cancelled' : `Google login failed: ${e?.message || e}`)
+    throw new Error(/cancel/i.test(String(e?.message || e)) ? _t('Login cancelled') : _t('Google login failed: {0}', [e?.message || e]))
   }
   const idToken = res?.result?.idToken
-  if (!idToken) throw new Error('Google login failed: no ID token')
+  if (!idToken) throw new Error(_t('Google login failed: no ID token'))
   await A.signInWithCredential(auth, A.GoogleAuthProvider.credential(idToken))
 }
 
@@ -96,14 +99,14 @@ export function useAccount() {
 }
 
 const TEXT = {
-  'auth/invalid-credential': 'Wrong e-mail or password', 'auth/wrong-password': 'Wrong e-mail or password', 'auth/user-not-found': 'Wrong e-mail or password',
-  'auth/email-already-in-use': 'This e-mail already has an account — log in instead', 'auth/invalid-email': 'Check the e-mail address',
-  'auth/weak-password': 'The password needs at least 8 characters', 'auth/too-many-requests': 'Too many attempts, try again later',
-  'auth/network-request-failed': 'No internet connection', 'auth/requires-recent-login': 'Log in again first',
-  'auth/popup-closed-by-user': 'Login cancelled', 'auth/cancelled-popup-request': 'Login cancelled',
-  'auth/popup-blocked': 'The browser blocked the login window — allow pop-ups for this site',
-  'auth/account-exists-with-different-credential': 'This e-mail already has an account — use the same way to log in as before',
-  'auth/user-token-expired': 'Log in again first', 'auth/operation-not-allowed': 'This login is not available yet', 'auth/user-mismatch': 'Choose the same account', 'permission-denied': 'Not allowed', unavailable: 'No internet connection',
+  'auth/invalid-credential': _t('Wrong e-mail or password'), 'auth/wrong-password': _t('Wrong e-mail or password'), 'auth/user-not-found': _t('Wrong e-mail or password'),
+  'auth/email-already-in-use': _t('This e-mail already has an account — log in instead'), 'auth/invalid-email': _t('Check the e-mail address'),
+  'auth/weak-password': _t('The password needs at least 8 characters'), 'auth/too-many-requests': _t('Too many attempts, try again later'),
+  'auth/network-request-failed': _t('No internet connection'), 'auth/requires-recent-login': _t('Log in again first'),
+  'auth/popup-closed-by-user': _t('Login cancelled'), 'auth/cancelled-popup-request': _t('Login cancelled'),
+  'auth/popup-blocked': _t('The browser blocked the login window — allow pop-ups for this site'),
+  'auth/account-exists-with-different-credential': _t('This e-mail already has an account — use the same way to log in as before'),
+  'auth/user-token-expired': _t('Log in again first'), 'auth/operation-not-allowed': _t('This login is not available yet'), 'auth/user-mismatch': _t('Choose the same account'), 'permission-denied': _t('Not allowed'), unavailable: _t('No internet connection'),
 }
 const fail = (e) => new Error(TEXT[e.code] || TEXT[String(e.code || '').replace('firestore/', '')] || e.message)
 
@@ -153,7 +156,7 @@ async function loadProfile() {
   const { F, db } = await sdk()
   // a banned account can do nothing online: say why instead of failing everywhere
   const ban = await F.getDoc(F.doc(db, 'bans', state.user.uid)).catch(() => null)
-  if (ban?.exists()) { setState({ banned: ban.data().reason || 'Blocked by Viborix', profile: null, admin: false }); return null }
+  if (ban?.exists()) { setState({ banned: ban.data().reason || _t('Blocked by Viborix'), profile: null, admin: false }); return null }
   if (state.banned) setState({ banned: '' })
   const uid = state.user.uid
   const s = await F.getDoc(F.doc(db, 'users', uid))
@@ -182,10 +185,10 @@ async function loadProfile() {
 export async function createProfile(name, start) {
   const { F, db } = await sdk()
   const clean = String(name).trim().replace(/\s+/g, ' ')
-  if (clean.length < 2 || clean.length > 30 || clean.includes('/') || /^\.{1,2}$/.test(clean)) throw new Error('The player name needs 2 to 30 characters, without “/”')
+  if (clean.length < 2 || clean.length > 30 || clean.includes('/') || /^\.{1,2}$/.test(clean)) throw new Error(_t('The player name needs 2 to 30 characters, without “/”'))
   const key = clean.toLowerCase()
   const uid = state.user.uid
-  if ((await F.getDoc(F.doc(db, 'names', key))).exists()) throw new Error(`The name ${clean} is already taken`)
+  if ((await F.getDoc(F.doc(db, 'names', key))).exists()) throw new Error(_t('The name {0} is already taken', [clean]))
   const b = F.writeBatch(db)
   b.set(F.doc(db, 'users', uid), { name: clean, key, start: Number(start), updatedAt: F.serverTimestamp() })
   b.set(F.doc(db, 'names', key), { uid })
@@ -197,7 +200,7 @@ export async function createProfile(name, start) {
 export async function register({ email, password, name, start }) {
   if (String(password).length < 8) throw new Error(TEXT['auth/weak-password'])
   const clean = String(name).trim()
-  if (clean.length < 2 || clean.length > 30 || clean.includes('/')) throw new Error('The player name needs 2 to 30 characters, without “/”')
+  if (clean.length < 2 || clean.length > 30 || clean.includes('/')) throw new Error(_t('The player name needs 2 to 30 characters, without “/”'))
   await startCloud(true)
   const { A, auth } = await sdk()
   try { await A.createUserWithEmailAndPassword(auth, email.trim(), password) } catch (e) { throw fail(e) }
@@ -209,7 +212,7 @@ export async function register({ email, password, name, start }) {
 /** Sends the confirmation link (again) to the e-mail address of the account. */
 export async function sendVerification() {
   const { A, auth } = await sdk()
-  if (!auth.currentUser) throw new Error('Log in first')
+  if (!auth.currentUser) throw new Error(_t('Log in first'))
   // eslint-disable-next-line react-hooks/rules-of-hooks -- a Firebase function, not a React hook
   A.useDeviceLanguage(auth)
   try { await A.sendEmailVerification(auth.currentUser, { url: WEB }) } catch (e) { throw fail(e) }
@@ -266,7 +269,7 @@ function clearOnline() {
 export async function logOut() {
   await flush()
   if (Object.keys(readLocal('cloud.pending', {})).length
-    && !(await ask('Some results are not uploaded yet and will be lost. Log out anyway?'))) return
+    && !(await ask(_t('Some results are not uploaded yet and will be lost. Log out anyway?')))) return
   const { A, auth } = await sdk()
   await A.signOut(auth)
   clearOnline()
@@ -285,7 +288,7 @@ export async function deleteAccount(password) {
     if (snap.exists() && !snap.data().deleted) {
       const b = F.writeBatch(db)
       const uid = state.user.uid
-      b.update(ref, { name: 'Deleted player', key: '', deleted: true, city: '', bio: '', photo: false, updatedAt: F.serverTimestamp() })
+      b.update(ref, { name: _t('Deleted player'), key: '', deleted: true, city: '', bio: '', photo: false, updatedAt: F.serverTimestamp() })
       b.delete(F.doc(db, 'names', snap.data().key))
       b.delete(F.doc(db, 'photos', uid))
       b.delete(F.doc(db, 'users', uid, 'private', 'profile'))
@@ -580,32 +583,36 @@ export function parseTeam(id, d) {
     && Number.isFinite(d.start) && d.start >= 0.5 && d.start <= 7
   if (!ok) return null
   const invites = Array.isArray(d.invites) ? d.invites.filter((x) => typeof x === 'string') : []
-  return { id, name: d.name, owner: d.owner, members: [...d.members], invites, start: d.start, deleted: !!d.deleted,
+  const n = Number.isInteger(d.n) && d.n >= 2 && d.n <= TEAM_MAX ? d.n : 0
+  return { id, name: d.name, owner: d.owner, members: [...d.members], invites, start: d.start, n, deleted: !!d.deleted,
     createdAt: d.createdAt?.toMillis?.() ?? null }
 }
 
 const teamText = (name) => String(name || '').trim().replace(/\s+/g, ' ')
 
-/** The captain creates a team. members: account ids (the captain included), start: average level of the roster now. */
-export async function saveTeam({ id = null, name, members, start, max = ROSTER_MAX }) {
+/** The captain creates a team. members: account ids (the captain included), start: average level of the roster now,
+ *  n: the one format (players a side) the team plays, fixed for good (a team from before 2.36.0 gets it once). */
+export async function saveTeam({ id = null, name, members, start, n = 0, max = ROSTER_MAX }) {
   const { F, db } = await sdk()
   const uid = state.user?.uid
-  if (!uid) throw new Error('Log in first')
+  if (!uid) throw new Error(_t('Log in first'))
   const clean = teamText(name)
-  if (clean.length < 2 || clean.length > 30) throw new Error('The team name needs 2 to 30 characters')
+  if (clean.length < 2 || clean.length > 30) throw new Error(_t('The team name needs 2 to 30 characters'))
   const list = [...new Set(members)]
-  if (!list.includes(uid)) throw new Error('The captain plays in the team')
+  if (!list.includes(uid)) throw new Error(_t('The captain plays in the team'))
   const most = Math.min(ROSTER_MAX, max)
-  if (list.length > most) throw new Error(`A team has at most ${most} players`)
+  if (list.length > most) throw new Error(_t('A team has at most {0} players', [most]))
   const ref = id ? F.doc(db, 'teams', id) : F.doc(F.collection(db, 'teams'))
   // nobody joins without saying yes: new players are invited, they accept in their own app
   let now = null
   if (id) {
     try { const snap = await F.getDoc(ref); now = snap.exists() ? snap.data() : null } catch (e) { throw fail(e) }
-    if (!now) throw new Error('This team no longer exists')
+    if (!now) throw new Error(_t('This team no longer exists'))
   }
+  if (!id && !(Number.isInteger(n) && n >= 2 && n <= TEAM_MAX)) throw new Error(_t('Choose the format of the team'))
   const roster = rosterChange(list, now, uid)
-  const body = { owner: uid, name: clean, members: roster.members, invites: roster.invites, deleted: false, updatedAt: F.serverTimestamp() }
+  const body = { owner: uid, name: clean, members: roster.members, invites: roster.invites, deleted: false, updatedAt: F.serverTimestamp(),
+    ...(!id || (!now.n && n >= 2) ? { n } : {}) }
   try {
     if (id) await F.updateDoc(ref, body)
     else await F.setDoc(ref, { ...body, start: Math.round(Number(start) * 100) / 100, createdAt: F.serverTimestamp() })
@@ -618,12 +625,12 @@ export async function saveTeam({ id = null, name, members, start, max = ROSTER_M
 export async function answerInvite(team, yes) {
   const { F, db } = await sdk()
   const uid = state.user?.uid
-  if (!uid) throw new Error('Log in first')
+  if (!uid) throw new Error(_t('Log in first'))
   const ref = F.doc(db, 'teams', team.id)
   try {
     await F.runTransaction(db, async (tx) => {
       const d = (await tx.get(ref)).data()
-      if (!d || d.deleted || !(d.invites || []).includes(uid)) throw new Error('This invitation is no longer open')
+      if (!d || d.deleted || !(d.invites || []).includes(uid)) throw new Error(_t('This invitation is no longer open'))
       tx.update(ref, { invites: d.invites.filter((x) => x !== uid), ...(yes ? { members: [...d.members, uid] } : {}), updatedAt: F.serverTimestamp() })
     })
   } catch (e) { throw e?.code ? fail(e) : e }
@@ -653,7 +660,7 @@ export async function deleteTeam(id) {
 /** Saves city, bio and private / public of the own profile. */
 export async function saveProfile(fields) {
   const { F, db } = await sdk()
-  if (!state.user || !state.profile) throw new Error('Log in first')
+  if (!state.user || !state.profile) throw new Error(_t('Log in first'))
   const uid = state.user.uid
   // a private profile: city and bio only in the own copy, never in the document other players read
   const { pub, own } = splitProfile(fields)
@@ -669,9 +676,9 @@ export async function saveProfile(fields) {
 /** Sets the profile photo (JPEG data URL from photoFromFile) or removes it (null). */
 export async function savePhoto(data) {
   const { F, db } = await sdk()
-  if (!state.user || !state.profile) throw new Error('Log in first')
+  if (!state.user || !state.profile) throw new Error(_t('Log in first'))
   const uid = state.user.uid
-  if (data && (data.length > PHOTO_MAX || !data.startsWith('data:image/jpeg;base64,'))) throw new Error('This photo is too big')
+  if (data && (data.length > PHOTO_MAX || !data.startsWith('data:image/jpeg;base64,'))) throw new Error(_t('This photo is too big'))
   const b = F.writeBatch(db)
   if (data) b.set(F.doc(db, 'photos', uid), { data, updatedAt: F.serverTimestamp() })
   else b.delete(F.doc(db, 'photos', uid))
@@ -686,10 +693,10 @@ export async function savePhoto(data) {
 
 /** Square crop in the middle, PHOTO_SIZE px, JPEG: a few dozen kB, small enough for a Firestore document. */
 export async function photoFromFile(file, size = 256) {
-  if (!file || !/^image\//.test(file.type)) throw new Error('Choose a photo')
+  if (!file || !/^image\//.test(file.type)) throw new Error(_t('Choose a photo'))
   const url = URL.createObjectURL(file)
   try {
-    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('This photo cannot be opened')); i.src = url })
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(_t('This photo cannot be opened'))); i.src = url })
     const side = Math.min(img.naturalWidth, img.naturalHeight)
     const c = document.createElement('canvas')
     c.width = size; c.height = size
@@ -698,7 +705,7 @@ export async function photoFromFile(file, size = 256) {
       const data = c.toDataURL('image/jpeg', q)
       if (data.length <= PHOTO_MAX) return data
     }
-    throw new Error('This photo is too big')
+    throw new Error(_t('This photo is too big'))
   } finally { URL.revokeObjectURL(url) }
 }
 
@@ -717,7 +724,7 @@ export async function loadPhoto(uid, at = 0) {
 /** Sends a report to the Viborix administrators. */
 export async function report(input) {
   const { F, db } = await sdk()
-  if (!state.user) throw new Error('Log in first')
+  if (!state.user) throw new Error(_t('Log in first'))
   const body = reportBody(input, state.user.uid)
   try { await F.addDoc(F.collection(db, 'reports'), { ...body, by: state.user.uid, createdAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
 }
@@ -732,8 +739,8 @@ async function loadBlocks() {
 /** Blocks (on = true) or unblocks a player: they disappear from search and ratings, and their profile is hidden. */
 export async function setBlocked(id, on) {
   const { F, db } = await sdk()
-  if (!state.user) throw new Error('Log in first')
-  if (id === state.user.uid) throw new Error('You cannot block yourself')
+  if (!state.user) throw new Error(_t('Log in first'))
+  if (id === state.user.uid) throw new Error(_t('You cannot block yourself'))
   const list = toggleBlock(readLocal('blocks', []), id, on)
   try { await F.setDoc(F.doc(db, 'blocks', state.user.uid), { list, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
   writeLocal('blocks', list)
@@ -772,7 +779,7 @@ export async function movePrivateProfiles(progress = () => {}) {
   const { F, db } = await sdk()
   const docs = (await F.getDocs(F.query(F.collection(db, 'users'), F.where('visibility', '==', 'private')))).docs.filter((d) => leaksPrivate(d.data()))
   for (let i = 0; i < docs.length; i += 200) {
-    progress(`Moving ${i}/${docs.length}…`)
+    progress(_t('Moving {0}/{1}…', [i, docs.length]))
     const b = F.writeBatch(db)
     for (const d of docs.slice(i, i + 200)) {
       const f = publicFields(d.data())
@@ -787,7 +794,7 @@ export async function movePrivateProfiles(progress = () => {}) {
 
 // ---------------------------------------------------------------- Startomic matchmaking
 // refused by the rules: also when one captain blocked the other (which side is not told)
-const notPossible = (e) => (/permission/i.test(e?.code || e?.message || '') ? new Error('This match is not possible with this team. Choose another team.') : fail(e))
+const notPossible = (e) => (/permission/i.test(e?.code || e?.message || '') ? new Error(_t('This match is not possible with this team. Choose another team.')) : fail(e))
 const chDoc = (F, db, id, ...rest) => F.doc(db, 'challenges', id, ...rest)
 const ts = (F) => ({ updatedAt: F.serverTimestamp() })
 
@@ -795,8 +802,8 @@ const ts = (F) => ({ updatedAt: F.serverTimestamp() })
  *  match is played at a partner court booked by his team: booking (pending or confirmed) gives format, court and time. */
 export async function sendChallenge({ team, opp = null, booking, venueName = '' }) {
   const { F, db } = await sdk()
-  if (!state.user) throw new Error('Log in first')
-  if (!booking) throw new Error('Book a partner court first: the challenge uses that booking')
+  if (!state.user) throw new Error(_t('Log in first'))
+  if (!booking) throw new Error(_t('Book a partner court first: the challenge uses that booking'))
   const n = FORMATS[booking.format]?.size
   const ref = F.doc(F.collection(db, 'challenges'))
   try {
@@ -893,7 +900,7 @@ export async function hostMatch(c, make) {
   let t = readLocal(`tournament:${tid}`)
   if (!t) {
     const { lineups } = await loadChallenge(c)
-    if (!lineups.a || !lineups.b) throw new Error('The lineups could not be read, try again')
+    if (!lineups.a || !lineups.b) throw new Error(_t('The lineups could not be read, try again'))
     t = make(c, lineups)
     Object.assign(t, { id: tid, owner: uid, booking: c.booking })
     writeLocal(`tournament:${tid}`, t)
@@ -990,7 +997,7 @@ export async function saveVenue(v) {
 /** "Register your venue": a signed-in owner or staff member sends (id null) or changes a pending request. Returns the id. */
 export async function requestVenue(f) {
   const { F, db } = await sdk()
-  if (!state.user) throw new Error('Log in first')
+  if (!state.user) throw new Error(_t('Log in first'))
   const body = cleanVenueRequest(f, state.user.uid)
   const ref = f.id ? F.doc(db, 'venues', f.id) : F.doc(F.collection(db, 'venues'))
   try { await F.setDoc(ref, { ...body, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
@@ -1018,6 +1025,62 @@ export async function announceUpdate(latest, notes = '') {
   try { await F.setDoc(F.doc(db, 'config', 'app'), { latest, notes: String(notes).trim().slice(0, 300), updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
 }
 
+/** Announcements (meta/announcements): the saved list, refreshed once per start of a signed-in app. */
+export function useAnnouncements() {
+  const { user } = useAccount()
+  const [items, setItems] = useState(() => readLocal('announcements', []))
+  useEffect(() => {
+    if (!user) return
+    let live = true
+    ;(async () => {
+      try {
+        const { F, db } = await sdk()
+        const s = await F.getDoc(F.doc(db, 'meta', 'announcements'))
+        const list = cleanAnnouncements(s.exists() ? s.data().items : [])
+        writeLocal('announcements', list)
+        if (live) setItems(list)
+      } catch { /* offline: keep the saved list */ }
+    })()
+    return () => { live = false }
+  }, [user])
+  return items
+}
+
+/** Viborix administrator: the announcements as stored now (fresh from the server). */
+export async function loadAnnouncements() {
+  const { F, db } = await sdk()
+  try { const s = await F.getDoc(F.doc(db, 'meta', 'announcements')); return cleanAnnouncements(s.exists() ? s.data().items : []) } catch (e) { throw fail(e) }
+}
+
+/** Viborix administrator: save the whole list of announcements. */
+export async function saveAnnouncements(list) {
+  const { F, db } = await sdk()
+  const items = cleanAnnouncements(list)
+  if (JSON.stringify(items).length > 900_000) throw new Error(_t('Too many pictures: remove one or use smaller pictures'))
+  try { await F.setDoc(F.doc(db, 'meta', 'announcements'), { items, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  writeLocal('announcements', items)
+  return items
+}
+
+/** A picture for an announcement: wide, at most 900 px, JPEG or WebP small enough for the announcement document. */
+export async function posterFromFile(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error(_t('Choose an image'))
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(_t('This image cannot be opened'))); i.src = url })
+    for (const size of [900, 720, 560, 420]) {
+      const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight))
+      const c = document.createElement('canvas')
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k))
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      for (const q of [0.82, 0.7, 0.6]) {
+        for (const data of [c.toDataURL('image/webp', q), c.toDataURL('image/jpeg', q)]) if (data.length <= IMAGE_MAX && /^data:image\/(webp|jpeg)/.test(data)) return data
+      }
+    }
+    throw new Error(_t('This picture is too big'))
+  } finally { URL.revokeObjectURL(url) }
+}
+
 /** Live list of city brands ("<name> powered by Viborix"); public, no account needed. cb(brands) */
 export async function watchBrands(cb) {
   const { F, db } = await sdk()
@@ -1039,10 +1102,10 @@ export async function deleteBrand(id) {
 
 /** A logo for a brand: keeps its shape and transparency, at most 256 px, PNG (WebP when PNG is too big). */
 export async function logoFromFile(file) {
-  if (!file || !/^image\//.test(file.type)) throw new Error('Choose an image')
+  if (!file || !/^image\//.test(file.type)) throw new Error(_t('Choose an image'))
   const url = URL.createObjectURL(file)
   try {
-    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('This image cannot be opened')); i.src = url })
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(_t('This image cannot be opened'))); i.src = url })
     for (const size of [256, 192, 128]) {
       const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight))
       const c = document.createElement('canvas')
@@ -1050,7 +1113,7 @@ export async function logoFromFile(file) {
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
       for (const data of [c.toDataURL('image/png'), c.toDataURL('image/webp', 0.9)]) if (data.length <= LOGO_MAX && /^data:image\/(png|webp)/.test(data)) return data
     }
-    throw new Error('This logo is too big')
+    throw new Error(_t('This logo is too big'))
   } finally { URL.revokeObjectURL(url) }
 }
 
@@ -1081,7 +1144,7 @@ export async function takenSlots(venue, date) {
 export async function createBooking(b) {
   const { F, db } = await sdk()
   const uid = state.user?.uid
-  if (!uid) throw new Error('Log in first')
+  if (!uid) throw new Error(_t('Log in first'))
   const ref = F.doc(F.collection(db, 'bookings'))
   const w = F.writeBatch(db)
   w.set(ref, { ...b, captain: uid, start: F.Timestamp.fromMillis(b.start), expiresAt: F.Timestamp.fromMillis(b.expiresAt),
@@ -1092,7 +1155,7 @@ export async function createBooking(b) {
     }
   }
   try { await w.commit() } catch (e) {
-    throw /permission/i.test(e?.code || e?.message || '') ? new Error('That time was just taken or is no longer possible. Choose another time.') : fail(e)
+    throw /permission/i.test(e?.code || e?.message || '') ? new Error(_t('That time was just taken or is no longer possible. Choose another time.')) : fail(e)
   }
   return ref.id
 }
@@ -1207,11 +1270,11 @@ export async function joinTournament(tid, token) {
   try {
     const s = await F.getDoc(F.doc(db, 'tournaments', tid))
     t = s.exists() && !s.data().deleted ? parseTournament(tid, s.data()) : null
-    if (!t) throw new Error('This tournament does not exist any more')
+    if (!t) throw new Error(_t('This tournament does not exist any more'))
     if (t.owner !== uid) {
       const inv = await F.getDoc(F.doc(db, 'invites', token))
-      if (!inv.exists() || inv.data().tournament !== tid || inv.data().expires.toMillis() < Date.now()) throw new Error('This link is not valid any more — ask the organiser for a new one')
-      await F.setDoc(F.doc(db, 'organisers', `${tid}_${uid}`), { tournament: tid, owner: t.owner, uid, name: (state.profile?.name || 'Organiser').slice(0, 30), token })
+      if (!inv.exists() || inv.data().tournament !== tid || inv.data().expires.toMillis() < Date.now()) throw new Error(_t('This link is not valid any more — ask the organiser for a new one'))
+      await F.setDoc(F.doc(db, 'organisers', `${tid}_${uid}`), { tournament: tid, owner: t.owner, uid, name: (state.profile?.name || _t('Organiser')).slice(0, 30), token })
       writeLocal('cloud.organising', [...new Set([...readLocal('cloud.organising', []), tid])])
     }
   } catch (e) { throw fail(e) }
@@ -1243,7 +1306,7 @@ export const boardLink = (id) => `${SITE}#/live/${id}`
 /** Viborix administrator: ban an account (it can no longer read or write anything online) or lift the ban. */
 export async function banAccount(uid, reason) {
   const { F, db } = await sdk()
-  if (uid === state.user?.uid) throw new Error('You cannot ban yourself')
+  if (uid === state.user?.uid) throw new Error(_t('You cannot ban yourself'))
   try { await F.setDoc(F.doc(db, 'bans', uid), { reason: String(reason || '').trim().slice(0, 200), by: state.user.uid, createdAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
 }
 export async function unbanAccount(uid) {
@@ -1301,7 +1364,7 @@ export async function saveBoard(id, value) {
 const screenDoc = (code) => `viborix-screen-${code}`
 export async function saveScreen(code, value) {
   const { F, db } = await sdk()
-  if (!state.user) throw new Error('Log in first')
+  if (!state.user) throw new Error(_t('Log in first'))
   try {
     await F.setDoc(F.doc(db, 'boards', screenDoc(code)), { owner: state.user.uid, updatedAt: F.serverTimestamp(), json: JSON.stringify({ screen: value }) })
   } catch (e) { throw fail(e) }
@@ -1338,7 +1401,7 @@ export async function verifyPurchase(productId, purchaseToken) {
   try {
     return (await Fn.httpsCallable(fns, 'verifyPurchase')({ productId, purchaseToken })).data
   } catch (e) {
-    throw new Error(e.code === 'functions/not-found' || e.code === 'functions/internal' ? 'Purchases cannot be checked yet. Try again later.' : e.message)
+    throw new Error(e.code === 'functions/not-found' || e.code === 'functions/internal' ? _t('Purchases cannot be checked yet. Try again later.') : e.message)
   }
 }
 
@@ -1368,7 +1431,7 @@ export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
   for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'venues', 'bookings', 'slots', 'reports']) {
-    progress(`Reading ${name}…`)
+    progress(_t('Reading {0}…', [name]))
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }
   return out
@@ -1383,7 +1446,7 @@ export async function resetOnline(withPlayers, progress) {
   for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', ...(withPlayers ? ['names', 'users'] : [])]) {
     const docs = (await F.getDocs(F.collection(db, name))).docs
     for (let i = 0; i < docs.length; i += 400) {
-      progress(`Deleting ${name} ${i}/${docs.length}…`)
+      progress(_t('Deleting {0} {1}/{2}…', [name, i, docs.length]))
       const b = F.writeBatch(db)
       docs.slice(i, i + 400).forEach((d) => b.delete(d.ref))
       await b.commit()

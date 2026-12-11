@@ -1,3 +1,4 @@
+import { _t } from './i18n.js'
 // Startomic matchmaking: team A challenges team B (or posts an open slot on the "Find an opponent" board) for a partner
 // court that team A booked (the booking fixes format, day and time; the venue must confirm it). Each captain
 // picks his own lineup by hand and keeps it sealed; the picked players confirm with "I play"; once both lineups are
@@ -5,7 +6,8 @@
 // sub-collections lineups/{a|b} and picks/{uid} (see firestore.rules).
 
 export const ANSWER_HOURS = 48      // to answer a challenge or a proposed time
-export const LOCK_HOURS = 2         // lineups are locked at the latest this long before the start
+export const LATE_HOURS = 48        // after a walkover the captains may still enter a played match this long after the start
+export const LOCK_HOURS = 0         // lineups are locked at the latest this long before the start (owner 2026-12-08: until the start)
 export const WARN_GAP = 0.5         // a bigger difference in team rating shows a warning (the match is still allowed)
 
 const H = 3600000
@@ -27,7 +29,10 @@ export function challengeState(c, locked = {}, now = Date.now()) {
     phase = 'walkover'
     walkover = locked.a ? 'a' : locked.b ? 'b' : 'none'      // the side that did lock wins; none = nobody locked
   }
-  return { phase, start, answerBy, lockBy, walkover, waitingFor: c.status === 'sent' ? 'b' : c.status === 'countered' ? 'a' : null }
+  // played anyway: both captains can still lock their lineups afterwards and enter the scores (every player confirms them)
+  const lateUntil = start + LATE_HOURS * H
+  const late = phase === 'walkover' && now < lateUntil
+  return { phase, start, answerBy, lockBy, walkover, late, lateUntil, waitingFor: c.status === 'sent' ? 'b' : c.status === 'countered' ? 'a' : null }
 }
 
 /** Difference in team rating of the format; above WARN_GAP the captains see a warning. */
@@ -64,8 +69,8 @@ export function clashes(c, others, hours = 3) {
 
 /** A lineup can be locked once it is full, has no player twice and every player said "I play" for this side. */
 export function lineupProblem(players, n, picks, side) {
-  if (players.length !== n || players.some((p) => !p)) return `Choose ${n} players`
-  if (new Set(players).size !== n) return 'Every player only once'
+  if (players.length !== n || players.some((p) => !p)) return _t('Choose {0} players', [n])
+  if (new Set(players).size !== n) return _t('Every player only once')
   const missing = players.filter((p) => picks[p] !== side)
   return missing.length ? 'waiting' : ''
 }
@@ -81,4 +86,32 @@ export function parseChallenge(id, d) {
   if (!ok) return null
   return { id, a: d.a, b: d.b, names: [...d.names], n: d.n, booking: d.booking, venue: d.venue, date: d.date, time: d.time, status: d.status, locks: [...d.locks],
     host: d.host, match: d.match, invite: d.invite, createdAt: d.createdAt?.toMillis?.() ?? null, updatedAt: d.updatedAt?.toMillis?.() ?? null }
+}
+
+/** "2 days left", "5 h left", "35 min left" or "time is up" until a deadline (ms). */
+export function timeLeft(until, now = Date.now()) {
+  const ms = until - now
+  if (ms <= 0) return _t('time is up')
+  if (ms >= 48 * H) return _t('{0} days left', [Math.floor(ms / (24 * H))])
+  if (ms >= H) return _t('{0} h left', [Math.floor(ms / H)])
+  return _t('{0} min left', [Math.max(1, Math.floor(ms / 60000))])
+}
+
+/** How close a deadline is: 'late' (passed), 'soon' (under 3 hours), 'today' (under 24 hours) or 'ok'. */
+export function urgency(until, now = Date.now()) {
+  const ms = until - now
+  return ms <= 0 ? 'late' : ms < 3 * H ? 'soon' : ms < 24 * H ? 'today' : 'ok'
+}
+
+/** The four steps of the lineup lock for one side, each 'done', 'now' (the next one to do) or 'todo'.
+ *  players: the saved lineup (uids, may be empty), picks: uid → side, captain: the captain's uid (his "I play" comes
+ *  with the lock), revealed: the lineups are revealed (the last step is only done then). */
+export function lockSteps({ n, players = [], locked = false, picks = {}, side, captain, revealed = false }) {
+  const full = players.length === n && players.every(Boolean)
+  // a locked lineup was full and confirmed (the rules check it), whatever this viewer can read of the picks
+  const waiting = full && !locked ? players.filter((p) => p !== captain && picks[p] !== side) : []
+  const done = [full || locked, (full && !waiting.length) || locked, locked, revealed]
+  const first = done.indexOf(false)
+  const keys = ['pick', 'confirm', 'lock', 'reveal']
+  return { waiting, steps: keys.map((key, i) => ({ key, state: done[i] ? 'done' : i === first ? 'now' : 'todo' })) }
 }
