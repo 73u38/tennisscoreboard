@@ -11,6 +11,7 @@ import { accountToken, currentPlan } from '../../functions/entitlement.js'
 import { account, useAccount, verifyPurchase, watchEntitlement } from './cloud.js'
 import { readLocal, writeLocal } from './store.js'
 import { setAdFree } from './ads.js'
+import { _t } from './i18n.js'
 
 export { PLANS }
 export const LAUNCHED = import.meta.env.VITE_PREMIUM === '1'
@@ -87,7 +88,7 @@ const store = async () => {
   const m = await import('@capgo/native-purchases')
   return { NP: m.NativePurchases, SUBS: m.PURCHASE_TYPE.SUBS }
 }
-const mustLogIn = () => { if (!account().user) throw new Error('Log in first: the plan belongs to your Viborix account') }
+const mustLogIn = () => { if (!account().user) throw new Error(_t('Log in first: the plan belongs to your Viborix account')) }
 
 /** Prices in the local currency from Google Play: { plus: { monthly: 'Rp 25.000', yearly: … }, club: … } */
 export async function prices() {
@@ -108,7 +109,7 @@ export async function prices() {
 /** Opens the Google Play payment sheet, then lets the server check the purchase and save the plan. */
 export async function buy(key, period) {
   mustLogIn()
-  if (!canBuy) throw new Error('Subscribe in the Viborix app for Android')
+  if (!canBuy) throw new Error(_t('Subscribe in the Viborix app for Android'))
   const { NP, SUBS } = await store()
   const p = PLANS[key]
   let t
@@ -116,9 +117,9 @@ export async function buy(key, period) {
     t = await NP.purchaseProduct({ productIdentifier: p.product, planIdentifier: p.basePlans[period], productType: SUBS,
       appAccountToken: await accountToken(account().user.uid), autoAcknowledgePurchases: false })
   } catch (e) {
-    throw new Error(/cancel/i.test(String(e?.message || e)) ? 'Purchase cancelled' : `Google Play: ${e?.message || e}`)
+    throw new Error(/cancel/i.test(String(e?.message || e)) ? _t('Purchase cancelled') : _t('Google Play: {0}', [e?.message || e]))
   }
-  if (!t?.purchaseToken) throw new Error('Google Play did not return the purchase')
+  if (!t?.purchaseToken) throw new Error(_t('Google Play did not return the purchase'))
   // the server acknowledges the purchase; if it cannot be reached now, "Restore purchases" tries again (Play refunds after 3 days)
   return verifyPurchase(p.product, t.purchaseToken)
 }
@@ -126,7 +127,7 @@ export async function buy(key, period) {
 /** Sends every Viborix subscription of this Google account to the server again (new phone, or a check that failed). */
 export async function restore() {
   mustLogIn()
-  if (!canBuy) throw new Error('Restore in the Viborix app for Android')
+  if (!canBuy) throw new Error(_t('Restore in the Viborix app for Android'))
   const { NP, SUBS } = await store()
   const { purchases } = await NP.getPurchases({ productType: SUBS })
   const mine = purchases.filter((x) => x.purchaseToken && Object.values(PLANS).some((p) => p.product === x.productIdentifier))

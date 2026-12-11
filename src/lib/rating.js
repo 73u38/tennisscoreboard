@@ -1,3 +1,4 @@
+import { _t } from './i18n.js'
 // Padel skill rating, 0.5 (first time on court) … 7.0 (professional). Pure functions, no UI.
 //
 // Every rating is replayed from the list of finished matches, so correcting or clearing a score corrects all ratings.
@@ -15,20 +16,20 @@ const K_CALIBRATION = [0.6, 0.5, 0.4, 0.35, 0.3]
 const K_SETTLED = 0.15
 
 export const LEVELS = [
-  [0.5, 'First steps', 'Never or hardly played'],
-  [1, 'Beginner', 'Learning to keep the ball in play'],
-  [1.5, 'Beginner +', 'Short rallies, starting to use the glass'],
-  [2, 'Lower intermediate', 'Regular rallies, basic volleys and serve'],
-  [2.5, 'Lower intermediate +', 'Plays off the back glass, some lobs'],
-  [3, 'Intermediate', 'Controls direction, knows when to go to the net'],
-  [3.5, 'Intermediate +', 'Consistent volleys and lobs, first bandejas'],
-  [4, 'Upper intermediate', 'Reliable bandeja, good positions, few errors'],
-  [4.5, 'Upper intermediate +', 'Varies pace and spin, vibora, plays club events'],
-  [5, 'Advanced', 'Strong in attack and defence, wins club events'],
-  [5.5, 'Advanced +', 'Regional tournaments, complete shot range'],
-  [6, 'Expert', 'National level'],
-  [6.5, 'Semi-pro', 'International tournaments'],
-  [7, 'Professional', 'Pro tour'],
+  [0.5, _t('First steps'), _t('Never or hardly played')],
+  [1, _t('Beginner'), _t('Learning to keep the ball in play')],
+  [1.5, _t('Beginner +'), _t('Short rallies, starting to use the glass')],
+  [2, _t('Lower intermediate'), _t('Regular rallies, basic volleys and serve')],
+  [2.5, _t('Lower intermediate +'), _t('Plays off the back glass, some lobs')],
+  [3, _t('Intermediate'), _t('Controls direction, knows when to go to the net')],
+  [3.5, _t('Intermediate +'), _t('Consistent volleys and lobs, first bandejas')],
+  [4, _t('Upper intermediate'), _t('Reliable bandeja, good positions, few errors')],
+  [4.5, _t('Upper intermediate +'), _t('Varies pace and spin, vibora, plays club events')],
+  [5, _t('Advanced'), _t('Strong in attack and defence, wins club events')],
+  [5.5, _t('Advanced +'), _t('Regional tournaments, complete shot range')],
+  [6, _t('Expert'), _t('National level')],
+  [6.5, _t('Semi-pro'), _t('International tournaments')],
+  [7, _t('Professional'), _t('Pro tour')],
 ]
 
 const r2 = (v) => Math.round(v * 100) / 100
@@ -54,10 +55,10 @@ export const counts = (m) => !m.online || matchStatus(m).state === 'confirmed'
 
 export function newPlayer(name, start, players = []) {
   const clean = String(name || '').trim()
-  if (!clean) throw new Error('Enter a name')
-  if (players.some((p) => p.name.toLowerCase() === clean.toLowerCase())) throw new Error(`${clean} is already registered`)
+  if (!clean) throw new Error(_t('Enter a name'))
+  if (players.some((p) => p.name.toLowerCase() === clean.toLowerCase())) throw new Error(_t('{0} is already registered', [clean]))
   const s = Number(start)
-  if (!(s >= MIN && s <= MAX)) throw new Error('Choose a starting level')
+  if (!(s >= MIN && s <= MAX)) throw new Error(_t('Choose a starting level'))
   return { id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, name: clean, start: s, createdAt: new Date().toISOString() }
 }
 
@@ -131,7 +132,7 @@ const TEAM_K = [0.4, 0.35, 0.3, 0.25, 0.2]
  *  (played at the same time on different courts). Returns [[[i, j], …], …] with 0-based player positions.
  *  Duo has a single pair, which plays two sets a round, so every player still plays 4 sets. */
 export function teamWaves(n) {
-  if (!(n >= TEAM_MIN && n <= TEAM_MAX)) throw new Error(`A team match needs ${TEAM_MIN} to ${TEAM_MAX} players a team`)
+  if (!(n >= TEAM_MIN && n <= TEAM_MAX)) throw new Error(_t('A team match needs {0} to {1} players a team', [TEAM_MIN, TEAM_MAX]))
   if (n === 2) return [[[0, 1]], [[0, 1]]]
   const pairs = Array.from({ length: n }, (_, i) => [i, (i + 1) % n])
   if (n === 3) return pairs.map((p) => [p])                          // one court: AB, BC, CA

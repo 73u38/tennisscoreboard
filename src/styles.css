@@ -876,3 +876,16 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 .pick-hint > span { flex: 1 1 200px; }
 .pick-ask { display: grid; gap: var(--s-2); font-weight: 500; }
 .pick-ask button { justify-self: start; }
+
+/* ---------- 2.39.0: language switch ---------- */
+.lang-switch { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-4); }
+.lang-switch .lang-label { font-size: 13px; color: var(--muted); margin-right: var(--s-1); }
+.lang-switch button { min-height: var(--touch); border-radius: var(--r-pill); padding: 8px 16px; }
+.lang-switch button.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.nav .lang-switch.compact { margin: 0; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .1); flex: none; }
+.nav .lang-switch.compact button { min-height: 32px; padding: 4px 10px; border: 0; background: none; color: var(--on-dark-muted); font-size: 12px; font-weight: 700; }
+.nav .lang-switch.compact button.active { background: var(--lime); color: var(--navy); }
+@media (max-width: 700px) { .nav .lang-switch.compact { display: none; } }
+.welcome .lang-switch { justify-content: center; margin-top: 0; }
+.welcome .lang-switch .lang-label { color: var(--on-dark-muted); }
+.welcome .lang-switch button:not(.active) { background: transparent; color: var(--on-dark); border-color: rgba(255, 255, 255, .35); }

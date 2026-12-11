@@ -11,6 +11,7 @@ import { useBrands } from '../lib/brands.js'
 import { PhotoEdit, useOwnPhoto } from '../components/Social.jsx'
 import { ask } from '../lib/dialog.js'
 import { PageState, Tabs } from '../components/ui.jsx'
+import { _t } from '../lib/i18n.js'
 
 export default function Account({ initialTab = 'login' }) {
   const a = useAccount()
@@ -39,19 +40,18 @@ export default function Account({ initialTab = 'login' }) {
   const field = (k, props) => <input {...props} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
   const notes = <>{err && <div className="error">{err}</div>}{msg && <div className="hint">{msg}</div>}</>
 
-  if (!a.ready) return <PageState title="Connecting…">{err && <span className="error">{err}</span>}</PageState>
+  if (!a.ready) return <PageState title={_t('Connecting…')}>{err && <span className="error">{err}</span>}</PageState>
   if (a.unverified) {
     return (
       <div className="panel account">
-        <h2>Confirm your e-mail</h2>
-        <p>We sent a link to <b>{a.unverified.email}</b>. Open it to confirm the address, then come back here.</p>
-        <p className="muted">No e-mail? Look in the spam folder, or send it again. Until the address is confirmed you cannot play ranked,
-          sync tournaments or confirm results.</p>
+        <h2>{_t('Confirm your e-mail')}</h2>
+        <p>{_t('We sent a link to')} <b>{a.unverified.email}</b>{_t('. Open it to confirm the address, then come back here.')}</p>
+        <p className="muted">{_t('No e-mail? Look in the spam folder, or send it again. Until the address is confirmed you cannot play ranked, sync tournaments or confirm results.')}</p>
         {notes}
         <div className="row">
-          <button className="primary" disabled={busy} onClick={run(async () => { if (!(await checkVerified())) throw new Error('Not confirmed yet — open the link in the e-mail first') })}>I confirmed it</button>
-          <button disabled={busy} onClick={run(sendVerification, `E-mail sent again to ${a.unverified.email}.`)}>Send e-mail again</button>
-          <button type="button" onClick={run(logOut)}>Log out</button>
+          <button className="primary" disabled={busy} onClick={run(async () => { if (!(await checkVerified())) throw new Error(_t('Not confirmed yet — open the link in the e-mail first')) })}>{_t('I confirmed it')}</button>
+          <button disabled={busy} onClick={run(sendVerification, _t('E-mail sent again to {0}.', [a.unverified.email]))}>{_t('Send e-mail again')}</button>
+          <button type="button" onClick={run(logOut)}>{_t('Log out')}</button>
         </div>
       </div>
     )
@@ -59,11 +59,11 @@ export default function Account({ initialTab = 'login' }) {
   if (a.user && !a.profile) {
     return (
       <form className="panel account" onSubmit={run(() => createProfile(f.name, f.start))}>
-        <h2>Player profile</h2>
-        <label>Player name{field('name', { required: true, maxLength: 30 })}</label>
-        <label>Starting level<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
-        <p className="muted">The name is visible to other players. The starting level cannot be changed later.</p>
-        {!err && a.error && <div className="error">{a.error}</div>}{notes}<div className="row"><button className="primary" disabled={busy}>Save profile</button><button type="button" onClick={run(logOut)}>Log out</button></div>
+        <h2>{_t('Player profile')}</h2>
+        <label>{_t('Player name')}{field('name', { required: true, maxLength: 30 })}</label>
+        <label>{_t('Starting level')}<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
+        <p className="muted">{_t('The name is visible to other players. The starting level cannot be changed later.')}</p>
+        {!err && a.error && <div className="error">{a.error}</div>}{notes}<div className="row"><button className="primary" disabled={busy}>{_t('Save profile')}</button><button type="button" onClick={run(logOut)}>{_t('Log out')}</button></div>
       </form>
     )
   }
@@ -74,47 +74,44 @@ export default function Account({ initialTab = 'login' }) {
           {SOCIAL.photos ? <PhotoEdit has={!!a.profile.photo}><Avatar name={a.profile.name} size="mid" photo={ownPhoto} /></PhotoEdit> : null}
           <h2>{a.profile.name}</h2>
         </div>
-        {readLocal('organise.pending') && <div className="hint">You opened an invitation to run a tournament. <a href={`#${readLocal('organise.pending')}`}>Continue</a></div>}
-        <p className="muted">{a.user.email} · {a.syncing ? 'syncing…' : a.error ? `not synced: ${a.error}` : 'synced'}</p>
-        <div className="row"><a className="btn" href="#/me">My level</a><a className="btn" href="#/confirm">Confirm results</a>{premium && <a className="btn" href="#/premium">💎 Premium</a>}
-          <button disabled={a.syncing} onClick={run(sync)}>Sync now</button><button onClick={run(logOut)}>Log out</button></div>
+        {readLocal('organise.pending') && <div className="hint">{_t('You opened an invitation to run a tournament.')} <a href={`#${readLocal('organise.pending')}`}>{_t('Continue')}</a></div>}
+        <p className="muted">{a.user.email} · {a.syncing ? _t('syncing…') : a.error ? _t('not synced: {0}', [a.error]) : 'synced'}</p>
+        <div className="row"><a className="btn" href="#/me">{_t('My level')}</a><a className="btn" href="#/confirm">{_t('Confirm results')}</a>{premium && <a className="btn" href="#/premium">{_t('💎 Premium')}</a>}
+          <button disabled={a.syncing} onClick={run(sync)}>{_t('Sync now')}</button><button onClick={run(logOut)}>{_t('Log out')}</button></div>
         {notes}
         <PublicProfile a={a} />
         <AdminLinks a={a} />
-        <details open={!!del}><summary className="danger">Delete account</summary>
-          <p className="muted">Your e-mail, login and player name are removed. Results of matches you played stay, without your name, so that the
-            ratings of the other players stay correct.{premium && ' A Premium subscription is not cancelled with the account: cancel it in Google Play first.'}</p>
-          {a.user.password && <label>Password<input type="password" autoComplete="current-password" value={del || ''} onChange={(e) => setDel(e.target.value)} /></label>}
-          <button className="danger" disabled={busy} onClick={async (e) => { e.preventDefault(); if (await ask('Delete your account permanently?', { danger: true, ok: 'Delete my account' })) run(() => deleteAccount(del))() }}>Delete my account</button>
+        <details open={!!del}><summary className="danger">{_t('Delete account')}</summary>
+          <p className="muted">{_t('Your e-mail, login and player name are removed. Results of matches you played stay, without your name, so that the ratings of the other players stay correct.')}{premium && _t(' A Premium subscription is not cancelled with the account: cancel it in Google Play first.')}</p>
+          {a.user.password && <label>{_t('Password')}<input type="password" autoComplete="current-password" value={del || ''} onChange={(e) => setDel(e.target.value)} /></label>}
+          <button className="danger" disabled={busy} onClick={async (e) => { e.preventDefault(); if (await ask(_t('Delete your account permanently?'), { danger: true, ok: _t('Delete my account') })) run(() => deleteAccount(del))() }}>{_t('Delete my account')}</button>
         </details>
       </div>
     )
   }
   return (
     <div className="panel account">
-      <Tabs label="Account" value={tab} onChange={setTab} items={[['login', 'Log in'], ['register', 'Create account']]} />
+      <Tabs label={_t('Account')} value={tab} onChange={setTab} items={[['login', _t('Log in')], ['register', _t('Create account')]]} />
       {tab === 'login' ? (
         <form onSubmit={run(() => logIn(f.email, f.password))}>
-          <label>E-mail{field('email', { type: 'email', required: true, autoComplete: 'email' })}</label>
-          <label>Password{field('password', { type: 'password', required: true, autoComplete: 'current-password' })}</label>
-          {notes}<div className="row"><button className="primary" disabled={busy}>Log in</button>
-            <button type="button" className="link" onClick={run(() => { if (!f.email) throw new Error('Enter your e-mail first'); return resetPassword(f.email) }, 'If this e-mail has an account, a reset link is on its way.')}>Forgot password</button></div>
+          <label>{_t('E-mail')}{field('email', { type: 'email', required: true, autoComplete: 'email' })}</label>
+          <label>{_t('Password')}{field('password', { type: 'password', required: true, autoComplete: 'current-password' })}</label>
+          {notes}<div className="row"><button className="primary" disabled={busy}>{_t('Log in')}</button>
+            <button type="button" className="link" onClick={run(() => { if (!f.email) throw new Error(_t('Enter your e-mail first')); return resetPassword(f.email) }, _t('If this e-mail has an account, a reset link is on its way.'))}>{_t('Forgot password')}</button></div>
         </form>
       ) : (
         <form onSubmit={run(() => register(f))}>
-          <label>Player name{field('name', { required: true, minLength: 2, maxLength: 30, autoComplete: 'nickname' })}</label>
-          <label>E-mail{field('email', { type: 'email', required: true, autoComplete: 'email' })}</label>
-          <label>Password (at least 8 characters){field('password', { type: 'password', required: true, minLength: 8, autoComplete: 'new-password' })}</label>
-          <label>Starting level (self-assessment)<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
-          <p className="muted">Other players see your name, rating and rated matches, never your e-mail. By creating an account you agree to
-            the <a href={TERMS_URL} target="_blank" rel="noreferrer">terms of service</a> and the <a href={PRIVACY_URL} target="_blank" rel="noreferrer">privacy policy</a>.</p>
-          {notes}<button className="primary" disabled={busy}>Create account</button>
+          <label>{_t('Player name')}{field('name', { required: true, minLength: 2, maxLength: 30, autoComplete: 'nickname' })}</label>
+          <label>{_t('E-mail')}{field('email', { type: 'email', required: true, autoComplete: 'email' })}</label>
+          <label>{_t('Password (at least 8 characters)')}{field('password', { type: 'password', required: true, minLength: 8, autoComplete: 'new-password' })}</label>
+          <label>{_t('Starting level (self-assessment)')}<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
+          <p className="muted">{_t('Other players see your name, rating and rated matches, never your e-mail. By creating an account you agree to the')} <a href={TERMS_URL} target="_blank" rel="noreferrer">{_t('terms of service')}</a> {_t('and the')} <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{_t('privacy policy')}</a>.</p>
+          {notes}<button className="primary" disabled={busy}>{_t('Create account')}</button>
         </form>
       )}
-      {googleEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('google'))}>Continue with Google</button>}
-      {googleEnabled && <p className="muted small">With a new Google account you agree to the <a href={TERMS_URL} target="_blank" rel="noreferrer">terms of service</a> and
-        the <a href={PRIVACY_URL} target="_blank" rel="noreferrer">privacy policy</a>.</p>}
-      {facebookEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('facebook'))}>Continue with Facebook</button>}
+      {googleEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('google'))}>{_t('Continue with Google')}</button>}
+      {googleEnabled && <p className="muted small">{_t('With a new Google account you agree to the')} <a href={TERMS_URL} target="_blank" rel="noreferrer">{_t('terms of service')}</a> {_t('and the')} <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{_t('privacy policy')}</a>.</p>}
+      {facebookEnabled && <button className="google" disabled={busy} onClick={run(() => logInWith('facebook'))}>{_t('Continue with Facebook')}</button>}
     </div>
   )
 }
@@ -125,9 +122,9 @@ function AdminLinks({ a }) {
   const court = venues.some((v) => v.admins.includes(a.user.uid))
   return (
     <div className="row admin-links">
-      {a.admin && <a className="btn" href="#/admin">🛠️ Admin panel</a>}
-      {court && <a className="btn" href="#/partner">🏟️ Venue panel</a>}
-      {!court && <a className="btn" href="#/partner?tab=register">🏟️ Register your venue</a>}
+      {a.admin && <a className="btn" href="#/admin">{_t('🛠️ Admin panel')}</a>}
+      {court && <a className="btn" href="#/partner">{_t('🏟️ Venue panel')}</a>}
+      {!court && <a className="btn" href="#/partner?tab=register">{_t('🏟️ Register your venue')}</a>}
     </div>
   )
 }
@@ -141,14 +138,14 @@ function CityField({ value, onChange }) {
   const [other, setOther] = useState(!!value.trim() && !known)
   return (
     <div className="row">
-      <label>City<select value={other ? 'other' : known || ''} onChange={(e) => {
+      <label>{_t('City')}<select value={other ? 'other' : known || ''} onChange={(e) => {
         if (e.target.value === 'other') { setOther(true); onChange('') } else { setOther(false); onChange(e.target.value) }
       }}>
-        <option value="">No city</option>
+        <option value="">{_t('No city')}</option>
         {options.map((c) => <option key={c} value={c}>{c}</option>)}
-        <option value="other">Other city…</option>
+        <option value="other">{_t('Other city…')}</option>
       </select></label>
-      {other && <label>Your city<input value={value} maxLength={CITY_MAX} placeholder="e.g. Cirebon" onChange={(e) => onChange(e.target.value)} /></label>}
+      {other && <label>{_t('Your city')}<input value={value} maxLength={CITY_MAX} placeholder={_t('e.g. Cirebon')} onChange={(e) => onChange(e.target.value)} /></label>}
     </div>
   )
 }
@@ -166,17 +163,16 @@ function PublicProfile({ a }) {
   const changed = f.city !== (a.profile.city || '') || f.bio !== (a.profile.bio || '') || f.visibility !== (a.profile.visibility || 'public')
   return (
     <details className="public-profile">
-      <summary>Public profile</summary>
-      <p className="muted">What other players see on <a href={`#/players/${a.user.uid}`}>your profile</a>. Never your e-mail address.</p>
+      <summary>{_t('Public profile')}</summary>
+      <p className="muted">{_t('What other players see on')} <a href={`#/players/${a.user.uid}`}>{_t('your profile')}</a>{_t('. Never your e-mail address.')}</p>
       <CityField value={f.city} onChange={(city) => setF({ ...f, city })} />
-      <label>About you ({f.bio.length}/{BIO_MAX})<textarea rows={2} maxLength={BIO_MAX} value={f.bio} placeholder="Left or right side, favourite club, when you play"
+      <label>{_t('About you (')}{f.bio.length}/{BIO_MAX})<textarea rows={2} maxLength={BIO_MAX} value={f.bio} placeholder={_t('Left or right side, favourite club, when you play')}
         onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>
       <label className="check"><input type="checkbox" checked={f.visibility === 'private'} onChange={(e) => setF({ ...f, visibility: e.target.checked ? 'private' : 'public' })} />
-        Private profile: other players only see my name and level; I do not appear in search and the ratings list</label>
+        {_t('Private profile: other players only see my name and level; I do not appear in search and the ratings list')}</label>
       {err && <div className="error">{err}</div>}{msg && <div className="hint">{msg}</div>}
-      <button className="primary" disabled={busy || !changed} onClick={() => run(() => saveProfile(f), 'Profile saved.')}>Save profile</button>
-      <p className="muted">Names, photos and texts must follow the <a href={TERMS_URL} target="_blank" rel="noreferrer">terms of service</a>: no insults, advertising or photos of other people.
-        Anybody can report a profile.</p>
+      <button className="primary" disabled={busy || !changed} onClick={() => run(() => saveProfile(f), _t('Profile saved.'))}>{_t('Save profile')}</button>
+      <p className="muted">{_t('Names, photos and texts must follow the')} <a href={TERMS_URL} target="_blank" rel="noreferrer">{_t('terms of service')}</a>{_t(': no insults, advertising or photos of other people. Anybody can report a profile.')}</p>
     </details>
   )
 }

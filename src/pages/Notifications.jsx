@@ -7,6 +7,7 @@ import { notifications } from '../lib/notifications.js'
 import { waitingFor } from './Confirm.jsx'
 import Icon from '../components/Icon.jsx'
 import { PageHeader, PageState } from '../components/ui.jsx'
+import { _t } from '../lib/i18n.js'
 
 /** The current notifications of the logged-in player (re-checked every minute for the time left). */
 export function useNotifications() {
@@ -20,7 +21,7 @@ export function useNotifications() {
   return notifications({ uid, teams, challenges, confirm: uid ? waitingFor(matches, uid).length : 0, now })
 }
 
-const LEVEL = { late: 'Time is up', soon: 'Urgent', today: 'Today' }
+const LEVEL = { late: _t('Time is up'), soon: _t('Urgent'), today: _t('Today') }
 
 export function NoticeList({ items }) {
   return (
@@ -49,8 +50,8 @@ export function NeedsYou() {
   return (
     <section className="panel needs-you" aria-labelledby="needs-you-title">
       <div className="needs-you-head">
-        <h2 id="needs-you-title"><Icon name="bell" /> Needs you ({items.length})</h2>
-        {items.length > 3 && <a href="#/notifications">See all</a>}
+        <h2 id="needs-you-title"><Icon name="bell" /> {_t('Needs you (')}{items.length})</h2>
+        {items.length > 3 && <a href="#/notifications">{_t('See all')}</a>}
       </div>
       <NoticeList items={items.slice(0, 3)} />
     </section>
@@ -60,13 +61,13 @@ export function NeedsYou() {
 export default function Notifications() {
   const { user } = useAccount()
   const items = useNotifications()
-  if (!user) return <PageState kind="empty" title="Log in to see your notifications" action={<a className="btn primary" href="#/account">Log in</a>} />
+  if (!user) return <PageState kind="empty" title={_t('Log in to see your notifications')} action={<a className="btn primary" href="#/account">{_t('Log in')}</a>} />
   return (
     <div className="notifications-page">
-      <PageHeader title="Notifications" />
+      <PageHeader title={_t('Notifications')} />
       {items.length ? <NoticeList items={items} />
-        : <PageState kind="empty" title="Nothing needs you right now">Results to confirm, team invitations, challenges and lineups to lock show up here.</PageState>}
-      <p className="muted">The list updates every few minutes while Viborix is open. Done items disappear by themselves.</p>
+        : <PageState kind="empty" title={_t('Nothing needs you right now')}>{_t('Results to confirm, team invitations, challenges and lineups to lock show up here.')}</PageState>}
+      <p className="muted">{_t('The list updates every few minutes while Viborix is open. Done items disappear by themselves.')}</p>
     </div>
   )
 }

@@ -11,6 +11,7 @@ import { cityKey } from '../lib/booking.js'
 import { ask } from '../lib/dialog.js'
 import PlayerPicker from '../components/PlayerPicker.jsx'
 import { accountNamed } from '../lib/social.js'
+import { _t, locale } from '../lib/i18n.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -39,11 +40,11 @@ export default function Ranked() {
   const setName = (i, v) => { const names = [...f.names]; names[i] = v; setF({ ...f, names }) }
   const create = () => {
     try {
-      if (!me.user) throw new Error('Log in to create a ranked match')
-      if (f.names.some((x) => !x.trim())) throw new Error('A ranked match needs 4 players')
-      if (missing.length) throw new Error(`No account with this name: ${missing.join(', ')}`)
+      if (!me.user) throw new Error(_t('Log in to create a ranked match'))
+      if (f.names.some((x) => !x.trim())) throw new Error(_t('A ranked match needs 4 players'))
+      if (missing.length) throw new Error(_t('No account with this name: {0}', [missing.join(', ')]))
       const entry = f.names.map((x) => account(x).name)
-      if (new Set(entry).size !== 4) throw new Error('Choose 4 different players')
+      if (new Set(entry).size !== 4) throw new Error(_t('Choose 4 different players'))
       const name = `${entry[0]} & ${entry[1]} vs ${entry[2]} & ${entry[3]}`
       const t = newTournament({ name, players: entry, courts: 1, rounds: 1, scoring: 'games', rules: PRESETS.padel, rated: true,
         compensation: 'none', profiles: Object.fromEntries(entry.map((x) => [x, account(x).id])) })
@@ -57,7 +58,7 @@ export default function Ranked() {
     } catch (e) { setErr(e.message) }
   }
   const remove = async (id) => {
-    if (!(await ask('Delete this match?', { danger: true, ok: 'Delete' }))) return
+    if (!(await ask(_t('Delete this match?'), { danger: true, ok: _t('Delete') }))) return
     const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)
@@ -67,55 +68,54 @@ export default function Ranked() {
   return (
     <div className="ranked">
       <section className="mode-hero ranked-hero">
-        <h1>Ranked play</h1>
-        <p>A competitive match of four registered players with the official FIP rules: <b>best of 3 sets, tiebreak at 6-6,
-          Star Point</b>. The result changes the level (0.5–7.0) of all four players once all four have confirmed it.</p>
+        <h1>{_t('Ranked play')}</h1>
+        <p>{_t('A competitive match of four registered players with the official FIP rules:')} <b>{_t('best of 3 sets, tiebreak at 6-6, Star Point')}</b>{_t('. The result changes the level (0.5–7.0) of all four players once all four have confirmed it.')}</p>
       </section>
       <div className="panel">
-        <h2>New ranked match</h2>
+        <h2>{_t('New ranked match')}</h2>
         <div className="versus">
           {[0, 1].map((side) => (
             <div key={side} className="versus-team">
-              <b>Team {side + 1}</b>
+              <b>{_t('Team')} {side + 1}</b>
               {[0, 1].map((k) => {
                 const i = side * 2 + k
                 return (
-                  <div key={i} className="field">Player {i + 1}
-                    <PlayerPicker value={f.names[i]} label={`Player ${i + 1}`} pool={pool} ratings={ratings} disabled={!me.user}
+                  <div key={i} className="field">{_t('Player')} {i + 1}
+                    <PlayerPicker value={f.names[i]} label={_t('Player {0}', [i + 1])} pool={pool} ratings={ratings} disabled={!me.user}
                       taken={f.names.filter((_, j) => j !== i)} onChange={(v) => setName(i, v)} />
                   </div>
                 )
               })}
             </div>
           ))}
-          <div className="versus-vs">VS</div>
+          <div className="versus-vs">{_t('VS')}</div>
         </div>
         <div className="row">
-          <label>Venue<select value={f.venueId} onChange={(e) => setF({ ...f, venueId: e.target.value })}>
-            <option value="">Choose a venue</option>
+          <label>{_t('Venue')}<select value={f.venueId} onChange={(e) => setF({ ...f, venueId: e.target.value })}>
+            <option value="">{_t('Choose a venue')}</option>
             {venues.map((v) => <option key={v.id} value={v.id}>{v.name}{v.city ? ` · ${v.city}` : ''}</option>)}
-            <option value="other">Other venue…</option>
+            <option value="other">{_t('Other venue…')}</option>
           </select></label>
-          {f.venueId === 'other' && <label>Name of the venue<input value={f.venue} maxLength={50} placeholder="e.g. Padel Club Surabaya" onChange={(e) => setF({ ...f, venue: e.target.value })} /></label>}
-          <label className="narrow">Court<input value={f.court} maxLength={5} placeholder="3" onChange={(e) => setF({ ...f, court: e.target.value })} /></label>
-          <label className="narrow">Date<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
-          <label className="narrow">Time<input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
+          {f.venueId === 'other' && <label>{_t('Name of the venue')}<input value={f.venue} maxLength={50} placeholder={_t('e.g. Padel Club Surabaya')} onChange={(e) => setF({ ...f, venue: e.target.value })} /></label>}
+          <label className="narrow">{_t('Court')}<input value={f.court} maxLength={5} placeholder="3" onChange={(e) => setF({ ...f, court: e.target.value })} /></label>
+          <label className="narrow">{_t('Date')}<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+          <label className="narrow">{_t('Time')}<input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
         </div>
-        {!me.user && <div className="hint"><a href="#/account"><b>Log in</b></a> to play ranked. Every player needs their own Viborix account: a level belongs to one account and only changes with the matches that player confirmed.</div>}
+        {!me.user && <div className="hint"><a href="#/account"><b>{_t('Log in')}</b></a> {_t('to play ranked. Every player needs their own Viborix account: a level belongs to one account and only changes with the matches that player confirmed.')}</div>}
         {err && <div className="error">{err}</div>}
-        <button className="primary" disabled={!me.user} onClick={create}>Create ranked match</button>
+        <button className="primary" disabled={!me.user} onClick={create}>{_t('Create ranked match')}</button>
       </div>
       <div className="panel">
-        <h2>Ranked matches</h2>
-        {!mine.length && <p className="muted">None yet.</p>}
+        <h2>{_t('Ranked matches')}</h2>
+        {!mine.length && <p className="muted">{_t('None yet.')}</p>}
         {mine.map((x) => {
           const t = readLocal(`tournament:${x.id}`)
           const m = t?.rounds[0]?.matches[0]
           return (
             <div key={x.id} className="t-item">
               <a href={`#/padel/${x.id}`}><b>{x.name}</b></a>
-              <span className="muted">{m?.score ? resultText(m) : 'not played yet'} · {t?.date || new Date(x.createdAt).toLocaleDateString()}{t?.venue ? ` · ${t.venue}` : ''}</span>
-              {isMine(x) && <button className="link danger" onClick={() => remove(x.id)}>delete</button>}
+              <span className="muted">{m?.score ? resultText(m) : _t('not played yet')} · {t?.date || new Date(x.createdAt).toLocaleDateString(locale())}{t?.venue ? ` · ${t.venue}` : ''}</span>
+              {isMine(x) && <button className="link danger" onClick={() => remove(x.id)}>{_t('delete')}</button>}
             </div>
           )
         })}

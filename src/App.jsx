@@ -30,6 +30,8 @@ import { useBanner } from './lib/ads.js'
 import { useOwnPhoto } from './components/Social.jsx'
 import { PageState } from './components/ui.jsx'
 import { guestLocked } from './lib/guest.js'
+import { _t } from './lib/i18n.js'
+import LangSwitch from './components/LangSwitch.jsx'
 
 // pages most players rarely open load on demand, so the app starts faster (a failed download after an update reloads once)
 const later = (load) => lazy(() => load().catch((e) => {
@@ -100,31 +102,32 @@ export function Nav() {
   const { plan } = usePlan()
   const premium = usePremiumVisible()
   // [route, icon (name in components/Icon.jsx, or an image), label]
-  const items = [['/', 'home', 'Home'], ['/control', 'ball', 'Match control'], ['/ranked', 'swords', 'Ranked'], ['/team', brand?.logo ? <img className="menu-icon" src={brand.logo} alt="" /> : 'shield', MODE_NAME], ['/padel', 'repeat', 'Casual'],
-    ...(partner ? [['/partner', 'pin', 'Venue panel']] : []),
-    ...(admin ? [['/admin', 'wrench', 'Admin']] : []),
-    ['/cup', 'trophy', 'Tournament'], ['/live', 'live', 'Live'], ['/me', 'star', 'My level'], ['/players', 'chart', 'Ratings'],
-    ...(premium ? [['/premium', 'gem', plan === 'free' ? 'Premium' : plan === 'club' ? 'Club' : 'Plus']] : []), ['/about', 'info', 'About'],
-    ...(user ? [['/notifications', 'bell', open > 0 ? `Notifications (${open})` : 'Notifications']] : []),
-    ['/account', ownPhoto ? <img className="menu-icon menu-photo" src={ownPhoto} alt="" /> : 'user', profile ? profile.name : user ? 'Account' : unverified ? 'Confirm e-mail' : 'Log in']]
+  const items = [['/', 'home', _t('Home')], ['/control', 'ball', _t('Match control')], ['/ranked', 'swords', _t('Ranked')], ['/team', brand?.logo ? <img className="menu-icon" src={brand.logo} alt="" /> : 'shield', MODE_NAME], ['/padel', 'repeat', _t('Casual')],
+    ...(partner ? [['/partner', 'pin', _t('Venue panel')]] : []),
+    ...(admin ? [['/admin', 'wrench', _t('Admin')]] : []),
+    ['/cup', 'trophy', _t('Tournament')], ['/live', 'live', _t('Live')], ['/me', 'star', _t('My level')], ['/players', 'chart', _t('Ratings')],
+    ...(premium ? [['/premium', 'gem', plan === 'free' ? _t('Premium') : plan === 'club' ? _t('Club') : _t('Plus')]] : []), ['/about', 'info', _t('About')],
+    ...(user ? [['/notifications', 'bell', open > 0 ? _t('Notifications ({0})', [open]) : _t('Notifications')]] : []),
+    ['/account', ownPhoto ? <img className="menu-icon menu-photo" src={ownPhoto} alt="" /> : 'user', profile ? profile.name : user ? _t('Account') : unverified ? _t('Confirm e-mail') : _t('Log in')]]
   // website without an account: only Home, Live and Log in (the other pages need an account)
-  if (!isNative && !user) items.splice(0, items.length, ['/', 'home', 'Home'], ['/live', 'live', 'Live'], ['/account', 'user', unverified ? 'Confirm e-mail' : 'Log in'])
+  if (!isNative && !user) items.splice(0, items.length, ['/', 'home', _t('Home')], ['/live', 'live', _t('Live')], ['/account', 'user', unverified ? _t('Confirm e-mail') : _t('Log in')])
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
   return (
     <header className="nav">
       {brand
         ? <a href="#/" className="logo brand-logo" title={brandTitle(brand)}>{brand.logo ? <img src={brand.logo} alt="" /> : <img src="./icon-light-192.png" alt="" />}
-          <span>{brand.name}{brand.poweredBy && <small>powered by Viborix</small>}</span>{brand.status === 'beta' && <i className="beta-tag">beta</i>}</a>
-        : <a href="#/" className="logo"><img src="./icon-light-192.png" alt="" /> Viborix</a>}
+          <span>{brand.name}{brand.poweredBy && <small>{_t('powered by Viborix')}</small>}</span>{brand.status === 'beta' && <i className="beta-tag">{_t('beta')}</i>}</a>
+        : <a href="#/" className="logo"><img src="./icon-light-192.png" alt="" /> {_t('Viborix')}</a>}
       <nav>{items.filter(([to]) => to !== '/notifications').map(([to, , label]) => <a key={to} href={`#${to}`} className={active(to) ? 'active' : ''} aria-current={active(to) ? 'page' : undefined}>
         {to === '/account' && ownPhoto && <img className="nav-photo" src={ownPhoto} alt="" />}{label}</a>)}</nav>
       {user && (
         <a href="#/notifications" className={`bell ${active('/notifications') ? 'active' : ''} ${open > 0 ? 'has' : ''}`}
-          aria-label={open > 0 ? `Notifications: ${open} waiting for you` : 'Notifications: nothing waiting'}>
+          aria-label={open > 0 ? _t('Notifications: {0} waiting for you', [open]) : _t('Notifications: nothing waiting')}>
           <Icon name="bell" size={22} />{open > 0 && <span className="bell-count" aria-hidden="true">{open > 9 ? '9+' : open}</span>}
         </a>
       )}
-      <button className="menu-btn" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>
+      <LangSwitch compact />
+      <button className="menu-btn" aria-label={_t('Menu')} aria-expanded={menu} onClick={() => setMenu(true)}>
         <span className="menu-now">{current[2]}</span><span className="burger"><b /><b /><b /></span>
       </button>
       {menu && <MenuSheet items={items} active={active} open={open} onClose={() => setMenu(false)} />}
@@ -137,8 +140,8 @@ function MenuSheet({ items, active, onClose, open = 0 }) {
   useBackButton(onClose)
   return (
     <div className="ovl menu-ovl" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal menu-sheet" role="dialog" aria-label="Menu">
-        <div className="modal-head"><img className="menu-logo" src="./logo.webp" alt="Viborix" /><button className="link" onClick={onClose}>Close</button></div>
+      <div className="modal menu-sheet" role="dialog" aria-label={_t('Menu')}>
+        <div className="modal-head"><img className="menu-logo" src="./logo.webp" alt={_t('Viborix')} /><button className="link" onClick={onClose}>{_t('Close')}</button></div>
         <div className="menu-grid">
           {items.map(([to, icon, label], i) => (
             <a key={to} href={`#${to}`} className={`${active(to) ? 'active' : ''} ${to === '/notifications' && open > 0 ? 'todo' : ''}`}
@@ -146,6 +149,7 @@ function MenuSheet({ items, active, onClose, open = 0 }) {
               <span className="menu-glyph">{typeof icon === 'string' ? <Icon name={icon} size={26} /> : icon}</span>{label}</a>
           ))}
         </div>
+        <LangSwitch />
       </div>
     </div>
   )
@@ -161,20 +165,21 @@ function Welcome() {
   if (tab || unverified) {
     return (
       <main className="page welcome-form">
-        {!unverified && <button className="link" onClick={() => setTab(null)}>‹ Back</button>}
+        {!unverified && <button className="link" onClick={() => setTab(null)}>{_t('‹ Back')}</button>}
         <Account key={tab} initialTab={tab || 'login'} />
       </main>
     )
   }
   return (
     <main className="welcome">
-      <img className="welcome-logo" src="./logo-light.webp" alt="Viborix — padel app" />
-      <p>Live scores, ranked matches, Americano and real tournaments — all in your pocket.</p>
+      <img className="welcome-logo" src="./logo-light.webp" alt={_t('Viborix — padel app')} />
+      <p>{_t('Live scores, ranked matches, Americano and real tournaments — all in your pocket.')}</p>
       <div className="welcome-actions">
-        <button className="primary" onClick={() => setTab('login')}>Log in</button>
-        <button onClick={() => setTab('register')}>Create account</button>
-        <button className="link" onClick={() => { writeLocal('welcome.skip', true); go('/') }}>Continue without account</button>
+        <button className="primary" onClick={() => setTab('login')}>{_t('Log in')}</button>
+        <button onClick={() => setTab('register')}>{_t('Create account')}</button>
+        <button className="link" onClick={() => { writeLocal('welcome.skip', true); go('/') }}>{_t('Continue without account')}</button>
       </div>
+      <LangSwitch />
     </main>
   )
 }
@@ -184,14 +189,13 @@ function GuestGate({ home }) {
   return (
     <div className="guest-gate">
       <div className="panel">
-        <h1>{!home && <Icon name="lock" size={24} className="h-icon" />}{home ? 'Welcome to Viborix' : 'Log in first'}</h1>
-        <p>{home ? 'Live scores, ranked matches, Americano and real tournaments.' : 'This part of Viborix needs an account.'}{' '}
-          Log in or create a free account to use Match control, Ranked, Ranked Team, Casual, Tournament, My level and Ratings.
-          Without an account you can still watch live tournaments.</p>
+        <h1>{!home && <Icon name="lock" size={24} className="h-icon" />}{home ? _t('Welcome to Viborix') : _t('Log in first')}</h1>
+        <p>{home ? _t('Live scores, ranked matches, Americano and real tournaments.') : _t('This part of Viborix needs an account.')}{' '}
+          {_t('Log in or create a free account to use Match control, Ranked, Ranked Team, Casual, Tournament, My level and Ratings. Without an account you can still watch live tournaments.')}</p>
         <div className="row">
-          <a className="btn primary" href="#/account">Log in</a>
-          <a className="btn" href="#/account?tab=register">Create account</a>
-          {!home && <a className="btn" href="#/live"><Icon name="live" size={18} /> Watch live tournaments</a>}
+          <a className="btn primary" href="#/account">{_t('Log in')}</a>
+          <a className="btn" href="#/account?tab=register">{_t('Create account')}</a>
+          {!home && <a className="btn" href="#/live"><Icon name="live" size={18} /> {_t('Watch live tournaments')}</a>}
         </div>
       </div>
       {home && <Live />}
@@ -234,7 +238,7 @@ export default function App() {
     <>
       <UpdateSplash />
       <ErrorBoundary resetKey={path}><Nav /></ErrorBoundary>
-      {account.banned && <div className="hint warn banned">⛔ This account is banned by Viborix: {account.banned}. Questions: viborix@kakatoa.my.id</div>}
+      {account.banned && <div className="hint warn banned">{_t('⛔ This account is banned by Viborix:')} {account.banned}{_t('. Questions: viborix@kakatoa.my.id')}</div>}
       <main className="page" key={path}>
         <ErrorBoundary resetKey={path}>
         <Suspense fallback={<PageState />}>

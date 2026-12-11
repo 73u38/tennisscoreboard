@@ -34,6 +34,18 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-11 — Claude — Bahasa Indonesia + English (i18n)
+- Sedang dikerjakan: branch `claude/i18n-id-en` (PR, permintaan pemilik), dibangun di atas `claude/uiux-10-lock-notifications`
+- Selesai: `src/lib/i18n.js` (`_t(teksInggris, args)`, `lang()`, `locale()`, `setLang()`), kamus `src/lib/i18n/id.js`
+  (~1460 kalimat), `src/components/LangSwitch.jsx` di menu, nav desktop (ID/EN), layar selamat datang, About.
+  Bahasa Indonesia default; pilihan disimpan di localStorage `viborix-lang`. Tanggal/jam pakai `locale()`.
+- Versi: 2.39.0 (vc 55, iOS 47).
+- File yang disentuh: hampir semua `src/pages/*`, `src/components/*`, banyak `src/lib/*`, `src/styles.css`, tests/i18n.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: **teks UI baru wajib dibungkus `_t('English text')`** dan terjemahannya ditambah di `src/lib/i18n/id.js`
+  (kunci = teks Inggris; tanpa terjemahan = tampil Inggris). Nilai dinamis pakai `{0}`: `_t('{0} pts', [n])`.
+  Sengaja tidak diterjemahkan: changelog, nama contoh di Cups, pesan WhatsApp booking (sudah Indonesia). Di tes bahasa = Inggris.
+
 ### 2026-12-11 — Claude — Lineup lock jelas, notifikasi, ikon SVG (UI/UX Pro Max)
 - Sedang dikerjakan: branch `claude/uiux-10-lock-notifications` (PR, permintaan pemilik)
 - Selesai: `LockPanel` di `Matchmaking.jsx` (tenggat + sisa waktu, status kunci kedua tim, 4 langkah pick → "I play" → lock →

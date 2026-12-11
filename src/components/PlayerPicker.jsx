@@ -3,8 +3,9 @@
 // exact account name. A typed name that is not an account stays marked until a player is picked from the list.
 import { useId, useState } from 'react'
 import { accountNamed, pickPlayers } from '../lib/social.js'
+import { _t } from '../lib/i18n.js'
 
-export default function PlayerPicker({ value, onChange, pool, taken = [], ratings = {}, placeholder = 'Search a registered player', label, disabled = false }) {
+export default function PlayerPicker({ value, onChange, pool, taken = [], ratings = {}, placeholder = _t('Search a registered player'), label, disabled = false }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const id = useId()
@@ -22,8 +23,8 @@ export default function PlayerPicker({ value, onChange, pool, taken = [], rating
   if (chosen) {
     return (
       <span className="picker picked">
-        <span><b>{chosen.name}</b>{level(chosen) && <span className="muted"> · level {level(chosen)}</span>}{where(chosen) && <span className="muted"> · {where(chosen)}</span>}</span>
-        {!disabled && <button type="button" className="link" aria-label={`Change ${chosen.name}`} onClick={() => { onChange(''); setOpen(true) }}>Change</button>}
+        <span><b>{chosen.name}</b>{level(chosen) && <span className="muted"> {_t('· level')} {level(chosen)}</span>}{where(chosen) && <span className="muted"> · {where(chosen)}</span>}</span>
+        {!disabled && <button type="button" className="link" aria-label={_t('Change {0}', [chosen.name])} onClick={() => { onChange(''); setOpen(true) }}>{_t('Change')}</button>}
       </span>
     )
   }
@@ -40,13 +41,13 @@ export default function PlayerPicker({ value, onChange, pool, taken = [], rating
           {list.map((p, i) => (
             <button type="button" key={p.id} role="option" aria-selected={i === active} className={i === active ? 'on' : ''}
               onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}>
-              <b>{p.name}</b><span className="muted">{[level(p) && `level ${level(p)}`, where(p)].filter(Boolean).join(' · ')}</span>
+              <b>{p.name}</b><span className="muted">{[level(p) && _t('level {0}', [level(p)]), where(p)].filter(Boolean).join(' · ')}</span>
             </button>
           ))}
         </span>
       )}
-      {open && typed && !list.length && <span className="picker-none muted">No registered player with “{typed}”. They need their own Viborix account first.</span>}
-      {!open && typed && <span className="picker-none muted">Pick a player from the list.</span>}
+      {open && typed && !list.length && <span className="picker-none muted">{_t('No registered player with “')}{typed}{_t('”. They need their own Viborix account first.')}</span>}
+      {!open && typed && <span className="picker-none muted">{_t('Pick a player from the list.')}</span>}
     </span>
   )
 }

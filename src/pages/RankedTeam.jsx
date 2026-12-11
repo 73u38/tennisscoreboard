@@ -15,6 +15,7 @@ import { accountNamed, blockedTeams } from '../lib/social.js'
 import { ask } from '../lib/dialog.js'
 import { DataTable } from '../components/ui.jsx'
 import PlayerPicker from '../components/PlayerPicker.jsx'
+import { _t } from '../lib/i18n.js'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
@@ -81,7 +82,7 @@ export default function RankedTeam() {
     return () => { alive = false; offs.forEach((u) => u()) }
   }, [myIds])
   const remove = async (id) => {
-    if (!(await ask('Delete this team match?', { danger: true, ok: 'Delete' }))) return
+    if (!(await ask(_t('Delete this team match?'), { danger: true, ok: _t('Delete') }))) return
     const t = readLocal(`tournament:${id}`)
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)
@@ -91,15 +92,10 @@ export default function RankedTeam() {
     <div className="ranked">
       <section className="mode-hero team-hero">
         <h1>{formats.brand?.logo && <img className="page-logo" src={formats.brand.logo} alt="" />}{MODE_NAME}</h1>
-        <p>Formats: {formats.list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<b>{x.label} {x.size} vs {x.size}</b>{x.legs === 1 ? ' (1 round)' : ''}{x.winBy === 'sets' ? ' (most sets wins)' : ''}</span>)}.
-          The pairs (1-2, 2-3 … last-1) play one official FIP set against the pair with the same numbers (Quatro ABCD vs EFGH: AB–EF and CD–GH, then AC–EH and BD–FG): <b>race to 6, 7-5, tiebreak
-          at 6-6, Star Point</b>, and a second round repeats it (every player plays 4 sets). <b>The team with the most games wins</b> (then
-          the most sets, then a super tie-break to 10), unless the format says otherwise. Every set changes the players’ levels by half a ranked match; the result changes
-          the team rating of that format.</p>
-        <p><b>Played only at partner courts:</b> the home captain books a court here, pays the venue directly, and the match can start
-          once the venue has confirmed the booking.</p>
+        <p>{_t('Formats:')} {formats.list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<b>{x.label} {x.size} {_t('vs')} {x.size}</b>{x.legs === 1 ? _t(' (1 round)') : ''}{x.winBy === 'sets' ? _t(' (most sets wins)') : ''}</span>)}{_t('. The pairs (1-2, 2-3 … last-1) play one official FIP set against the pair with the same numbers (Quatro ABCD vs EFGH: AB–EF and CD–GH, then AC–EH and BD–FG):')} <b>{_t('race to 6, 7-5, tiebreak at 6-6, Star Point')}</b>{_t(', and a second round repeats it (every player plays 4 sets).')} <b>{_t('The team with the most games wins')}</b> {_t('(then the most sets, then a super tie-break to 10), unless the format says otherwise. Every set changes the players’ levels by half a ranked match; the result changes the team rating of that format.')}</p>
+        <p><b>{_t('Played only at partner courts:')}</b> {_t('the home captain books a court here, pays the venue directly, and the match can start once the venue has confirmed the booking.')}</p>
       </section>
-      {!me.user && <div className="hint"><a href="#/account"><b>Log in</b></a> to create a team and play team matches. Every player needs their own Viborix account.</div>}
+      {!me.user && <div className="hint"><a href="#/account"><b>{_t('Log in')}</b></a> {_t('to create a team and play team matches. Every player needs their own Viborix account.')}</div>}
       {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
       {me.user && <MyTeams mine={mine} formats={formats} sizeOf={sizeOf} adding={adding} setAdding={setAdding} uid={uid} pool={pool} byId={byId} ratings={ratings} teamRatings={teamRatings} />}
       {me.user && (captainOf.length > 0 ? <BookCourt mineList={captainOf} teams={live} venues={venues} sizeOf={sizeOf} /> : <BookingHowTo venues={venues} />)}
@@ -109,45 +105,43 @@ export default function RankedTeam() {
         bookings={bookings.filter((b) => ['pending', 'confirmed'].includes(liveStatus(b)) && captainOf.some((t) => t.id === b.team))} />}
       {me.user && <Board challenges={challenges.filter((c) => !hidden.has(c.a))} captainOf={captainOf} rate={rate} sizeOf={sizeOf} />}
       <div className="panel">
-        <h2>Team ranking</h2>
+        <h2>{_t('Team ranking')}</h2>
         <div className="row">
-          <label className="narrow">Format<select value={fmt} onChange={(e) => setFmt(Number(e.target.value))}>
+          <label className="narrow">{_t('Format')}<select value={fmt} onChange={(e) => setFmt(Number(e.target.value))}>
             {formats.sizes.map((n) => <option key={n} value={n}>{formats.sizeLabel(n)}</option>)}</select></label>
         </div>
-        {!table.length && <p className="muted">No {formats.sizeLabel(fmt)} teams yet.</p>}
+        {!table.length && <p className="muted">{_t('No {0} teams yet.', [formats.sizeLabel(fmt)])}</p>}
         {table.length > 0 && (
-          <DataTable label="Team ratings"><table className="standings">
-            <thead><tr><th>#</th><th>Team</th><th>{formats.sizeLabel(fmt)} rating</th><th>Played</th><th>W</th><th>L</th><th>Players</th>{me.user && <th aria-label="Report" />}</tr></thead>
+          <DataTable label={_t('Team ratings')}><table className="standings">
+            <thead><tr><th>#</th><th>{_t('Team')}</th><th>{formats.sizeLabel(fmt)} {_t('rating')}</th><th>{_t('Played')}</th><th>W</th><th>L</th><th>{_t('Players')}</th>{me.user && <th aria-label={_t('Report')} />}</tr></thead>
             <tbody>
               {table.map(({ t, f }, i) => (
                 <tr key={t.id} className={t.members.includes(uid) ? 'me' : ''}>
                   <td>{i + 1}</td><td><b>{t.name}</b></td><td>{(f?.rating ?? t.start).toFixed(2)}</td><td>{f?.played || 0}</td><td>{f?.won || 0}</td><td>{f?.lost || 0}</td>
                   <td>{t.members.length}</td>
-                  {me.user && <td>{!t.members.includes(uid) && <button className="link muted" title={`Report ${t.name}`} aria-label={`Report ${t.name}`} onClick={() => setReporting(t)}>⚑</button>}</td>}
+                  {me.user && <td>{!t.members.includes(uid) && <button className="link muted" title={_t('Report {0}', [t.name])} aria-label={_t('Report {0}', [t.name])} onClick={() => setReporting(t)}>⚑</button>}</td>}
                 </tr>
               ))}
             </tbody>
           </table></DataTable>
         )}
         {reporting && <ReportDialog kind="team" target={reporting.id} name={reporting.name} onClose={() => setReporting(null)} />}
-        <p className="muted">Every team plays one format and has one team rating. It starts at the average level of the roster when the
-          team is created and then only moves with its team results: K × (result − chance to win), K 0.40 in the first team match down to
-          0.15 after five. Want to play another format? Create another team for it.</p>
+        <p className="muted">{_t('Every team plays one format and has one team rating. It starts at the average level of the roster when the team is created and then only moves with its team results: K × (result − chance to win), K 0.40 in the first team match down to 0.15 after five. Want to play another format? Create another team for it.')}</p>
       </div>
       {formats.brand && <League brand={formats.brand} history={history} teams={teams} />}
       <Usage history={history} teams={teams} byId={byId} />
       <div className="panel">
-        <h2>Team matches</h2>
-        {!matches.length && <p className="muted">None yet.</p>}
+        <h2>{_t('Team matches')}</h2>
+        {!matches.length && <p className="muted">{_t('None yet.')}</p>}
         {matches.map((x) => {
           const t = readLocal(`tournament:${x.id}`)
           const s = t?.team ? teamStatus(t) : null
           return (
             <div key={x.id} className="t-item">
               <a href={`#/padel/${x.id}`}><b>{x.name}</b></a>
-              <span className="muted">{s ? `${t.team.label || formatName(t.team.n)} · games ${s.games.join('-')} · ${s.played}/${s.total} sets` : ''}
+              <span className="muted">{s ? _t('{0} · games {1} · {2}/{3} sets', [t.team.label || formatName(t.team.n), s.games.join('-'), s.played, s.total]) : ''}
                 {t?.date ? ` · ${t.date}` : ''}{t?.venue ? ` · ${t.venue}` : ''}</span>
-              {isMine(x) && <button className="link danger" onClick={() => remove(x.id)}>delete</button>}
+              {isMine(x) && <button className="link danger" onClick={() => remove(x.id)}>{_t('delete')}</button>}
             </div>
           )
         })}
@@ -158,7 +152,7 @@ export default function RankedTeam() {
 
 /** League of the city brand: points per season from the team matches at its venues. */
 function League({ brand, history, teams }) {
-  const name = (id) => teams.find((t) => t.id === id)?.name || 'Team'
+  const name = (id) => teams.find((t) => t.id === id)?.name || _t('Team')
   const seasons = leagueSeasons(history, brand, name)
   const now = seasonOf(new Date().toISOString().slice(0, 10), brand.league.season)
   const [key, setKey] = useState('')
@@ -166,20 +160,19 @@ function League({ brand, history, teams }) {
   const season = list.find((x) => x.key === key) || list[0]
   return (
     <div className="panel">
-      <h2>{brand.name} league · {season.label}</h2>
+      <h2>{brand.name} {_t('league ·')} {season.label}</h2>
       {list.length > 1 && <div className="row">{list.slice(0, 12).map((x) => (
         <button key={x.key} className={x.key === season.key ? 'primary small' : 'small'} onClick={() => setKey(x.key)}>{x.label}</button>))}</div>}
-      {!season.rows.length ? <p className="muted">No league matches yet this season. Every team match at a {brand.name} venue counts once all sets are confirmed.</p> : (
-        <DataTable label="League table"><table className="standings">
-          <thead><tr><th>#</th><th>Team</th><th>Points</th><th>Played</th><th>W</th><th>L</th><th>Games</th></tr></thead>
+      {!season.rows.length ? <p className="muted">{_t('No league matches yet this season. Every team match at a')} {brand.name} {_t('venue counts once all sets are confirmed.')}</p> : (
+        <DataTable label={_t('League table')}><table className="standings">
+          <thead><tr><th>#</th><th>{_t('Team')}</th><th>{_t('Points')}</th><th>{_t('Played')}</th><th>W</th><th>L</th><th>{_t('Games')}</th></tr></thead>
           <tbody>{season.rows.map((r, i) => (
             <tr key={r.team}><td>{i + 1}</td><td>{r.name}</td><td><b>{r.points}</b></td><td>{r.played}</td><td>{r.won}</td><td>{r.lost}</td>
               <td>{r.gamesFor}-{r.gamesAgainst}</td></tr>
           ))}</tbody>
         </table></DataTable>
       )}
-      <p className="muted">{brand.league.pointsWin} point{brand.league.pointsWin === 1 ? '' : 's'} for a win, {brand.league.pointsLoss} for a loss;
-        equal points: game difference, then wins. Seasons: {brand.league.season}. Team ratings above stay across seasons.</p>
+      <p className="muted">{brand.league.pointsWin} {_t('point')}{brand.league.pointsWin === 1 ? '' : 's'} {_t('for a win,')} {brand.league.pointsLoss} {_t('for a loss; equal points: game difference, then wins. Seasons:')} {brand.league.season}{_t('. Team ratings above stay across seasons.')}</p>
     </div>
   )
 }
@@ -194,22 +187,22 @@ function Usage({ history, teams, byId }) {
   const top = (obj, name) => Object.entries(obj).sort((a, b) => b[1] - a[1] || name(a[0]).localeCompare(name(b[0])))
   return (
     <div className="panel">
-      <h2>{MODE_NAME} per month</h2>
-      {!u ? <p className="muted">No team matches yet.</p> : (
+      <h2>{MODE_NAME} {_t('per month')}</h2>
+      {!u ? <p className="muted">{_t('No team matches yet.')}</p> : (
         <>
-          <label className="narrow">Month<select value={u.month} onChange={(e) => setMonth(e.target.value)}>
+          <label className="narrow">{_t('Month')}<select value={u.month} onChange={(e) => setMonth(e.target.value)}>
             {usage.map((x) => <option key={x.month} value={x.month}>{x.month}</option>)}</select></label>
           <div className="row team-stats">
-            <div><b>{u.matches}</b><span>Matches</span></div>
-            <div><b>{u.players}</b><span>Player places</span></div>
+            <div><b>{u.matches}</b><span>{_t('Matches')}</span></div>
+            <div><b>{u.players}</b><span>{_t('Player places')}</span></div>
           </div>
-          <h3>By court</h3>
+          <h3>{_t('By court')}</h3>
           <ul className="plain">{top(u.byVenue, (x) => x).map(([v, c]) => <li key={v}>{v} <span className="muted">· {c}×</span></li>)}</ul>
-          <h3>By team</h3>
+          <h3>{_t('By team')}</h3>
           <ul className="plain">{top(u.byTeam, (x) => teamName[x] || '?').map(([t, c]) => <li key={t}>{teamName[t] || '?'} <span className="muted">· {c}×</span></li>)}</ul>
-          <h3>By player</h3>
+          <h3>{_t('By player')}</h3>
           <ul className="plain">{top(u.byPlayer, (x) => byId[x]?.name || '?').map(([p, c]) => <li key={p}><a href={`#/players/${p}`}>{byId[p]?.name || '?'}</a> <span className="muted">· {c}×</span></li>)}</ul>
-          <p className="muted">A team match counts in the month of its date as soon as one of its sets is uploaded.</p>
+          <p className="muted">{_t('A team match counts in the month of its date as soon as one of its sets is uploaded.')}</p>
         </>
       )}
     </div>
@@ -221,14 +214,14 @@ function MyTeams({ mine, formats, sizeOf, adding, setAdding, uid, pool, byId, ra
   const groups = teamsBySize(mine, formats.sizes, sizeOf)
   return (
     <>
-      <h2 className="section-title">Your teams</h2>
-      {!mine.length && <p className="muted">Every team plays one format. Open a format below and create your team: you become its captain.</p>}
+      <h2 className="section-title">{_t('Your teams')}</h2>
+      {!mine.length && <p className="muted">{_t('Every team plays one format. Open a format below and create your team: you become its captain.')}</p>}
       {groups.map(({ n, teams: list }) => (
         <details key={n} className="panel team-group" open={list.length > 0 || adding === n}>
-          <summary>{n ? formats.sizeLabel(n) : 'Format not chosen yet'} <span className="muted">· {list.length} team{list.length === 1 ? '' : 's'}</span></summary>
+          <summary>{n ? formats.sizeLabel(n) : _t('Format not chosen yet')} <span className="muted">· {list.length} {_t('team')}{list.length === 1 ? '' : 's'}</span></summary>
           {list.map((t) => <MyTeam key={t.id} team={t} n={n} uid={uid} pool={pool} byId={byId} ratings={ratings} tr={teamRatings[t.id]} />)}
           {n > 0 && (adding === n ? <NewTeam n={n} uid={uid} pool={pool} ratings={ratings} onDone={() => setAdding(null)} />
-            : <button className="link" onClick={() => setAdding(n)}>+ Create a {formats.sizeLabel(n)} team</button>)}
+            : <button className="link" onClick={() => setAdding(n)}>{_t('+ Create a')} {formats.sizeLabel(n)} {_t('team')}</button>)}
         </details>
       ))}
     </>
@@ -245,12 +238,12 @@ function Invitations({ teams, byId }) {
   }
   return (
     <div className="panel">
-      <h2>Team invitations</h2>
+      <h2>{_t('Team invitations')}</h2>
       {teams.map((t) => (
         <div key={t.id} className="t-item">
-          <b>{t.name}</b><span className="muted">{t.n ? ` · ${sizeName(t.n)}` : ''} · captain {byId[t.owner]?.name || '?'} · {t.members.length} player{t.members.length > 1 ? 's' : ''}</span>
-          <button className="primary small" disabled={busy} onClick={() => answer(t, true)}>Join</button>
-          <button className="small" disabled={busy} onClick={() => answer(t, false)}>Decline</button>
+          <b>{t.name}</b><span className="muted">{t.n ? ` · ${sizeName(t.n)}` : ''} {_t('· captain')} {byId[t.owner]?.name || '?'} · {t.members.length} {_t('player')}{t.members.length > 1 ? _t('s') : ''}</span>
+          <button className="primary small" disabled={busy} onClick={() => answer(t, true)}>{_t('Join')}</button>
+          <button className="small" disabled={busy} onClick={() => answer(t, false)}>{_t('Decline')}</button>
         </div>
       ))}
       {err && <div className="error">{err}</div>}
@@ -262,14 +255,14 @@ function Roster({ names, setNames, options, ratings, captain, max = ROSTER_MAX }
   const set = (i, v) => { const x = [...names]; x[i] = v; setNames(x) }
   return (
     <div className="roster">
-      <label>Captain<input value={captain} disabled /></label>
+      <label>{_t('Captain')}<input value={captain} disabled /></label>
       {names.map((n, i) => (
-        <div key={i} className="field">Player {i + 2}
-          <PlayerPicker value={n} label={`Player ${i + 2}`} pool={options} ratings={ratings}
+        <div key={i} className="field">{_t('Player')} {i + 2}
+          <PlayerPicker value={n} label={_t('Player {0}', [i + 2])} pool={options} ratings={ratings}
             taken={[captain, ...names.filter((_, j) => j !== i)]} onChange={(v) => set(i, v)} />
         </div>
       ))}
-      {names.length < max - 1 && <button className="link" onClick={() => setNames([...names, ''])}>+ player</button>}
+      {names.length < max - 1 && <button className="link" onClick={() => setNames([...names, ''])}>{_t('+ player')}</button>}
     </div>
   )
 }
@@ -280,9 +273,9 @@ function useRoster(pool, uid, initial) {
   const resolve = () => {
     const filled = names.map((x) => x.trim()).filter(Boolean)
     const missing = filled.filter((x) => !accountNamed(options, x))
-    if (missing.length) throw new Error(`Not available: ${missing.join(', ')} (no Viborix account, or blocked)`)
+    if (missing.length) throw new Error(_t('Not available: {0} (no Viborix account, or blocked)', [missing.join(', ')]))
     const ids = filled.map((x) => accountNamed(options, x).id)
-    if (new Set(ids).size !== ids.length) throw new Error('Every player only once')
+    if (new Set(ids).size !== ids.length) throw new Error(_t('Every player only once'))
     return [uid, ...ids]
   }
   return { options, names, setNames, resolve }
@@ -310,16 +303,14 @@ function NewTeam({ n, uid, pool, ratings, onDone }) {
   }
   return (
     <div className="team-card">
-      <h3>New {formats.sizeLabel(n)} team</h3>
-      <p className="muted">You are the captain. The team plays only {formats.sizeLabel(n)} ({n} vs {n}); this cannot be changed later. Invite up
-        to {max - 1} more players with their own Viborix account: they join once they accept in their own app. A player may be in
-        several teams, and the captain can change the roster at any time.</p>
-      <label>Team name<input value={name} maxLength={30} placeholder="e.g. Startomic" onChange={(e) => setName(e.target.value)} /></label>
-      <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={me?.name || 'You'} max={max} />
+      <h3>{_t('New')} {formats.sizeLabel(n)} {_t('team')}</h3>
+      <p className="muted">{_t('You are the captain. The team plays only')} {formats.sizeLabel(n)} ({n} {_t('vs')} {n}{_t('); this cannot be changed later. Invite up to')} {max - 1} {_t('more players with their own Viborix account: they join once they accept in their own app. A player may be in several teams, and the captain can change the roster at any time.')}</p>
+      <label>{_t('Team name')}<input value={name} maxLength={30} placeholder={_t('e.g. Startomic')} onChange={(e) => setName(e.target.value)} /></label>
+      <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={me?.name || _t('You')} max={max} />
       {err && <div className="error">{err}</div>}
       <div className="row">
-        <button className="primary" disabled={busy} onClick={create}>Create team</button>
-        <button className="link" onClick={onDone}>Cancel</button>
+        <button className="primary" disabled={busy} onClick={create}>{_t('Create team')}</button>
+        <button className="link" onClick={onDone}>{_t('Cancel')}</button>
       </div>
     </div>
   )
@@ -341,7 +332,7 @@ function MyTeam({ team, n, uid, pool, byId, ratings, tr }) {
     try { await saveTeam({ id: team.id, name, members: r.resolve(), max, ...(team.n ? {} : { n: size }) }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const leave = async () => {
-    if (!(await ask(captain ? `Delete the team ${team.name}? Its matches and ratings stay.` : `Leave ${team.name}?`, { danger: true, ok: captain ? 'Delete team' : 'Leave' }))) return
+    if (!(await ask(captain ? _t('Delete the team {0}? Its matches and ratings stay.', [team.name]) : _t('Leave {0}?', [team.name]), { danger: true, ok: captain ? _t('Delete team') : _t('Leave') }))) return
     setErr(''); setBusy(true)
     try { await leaveTeam(team) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
@@ -349,35 +340,35 @@ function MyTeam({ team, n, uid, pool, byId, ratings, tr }) {
     <div className="team-card">
       <h3>{team.name}</h3>
       <div className="row team-stats">
-        {n > 0 && <div><b>{(tr?.formats[n]?.rating ?? team.start).toFixed(2)}</b><span>{formats.sizeLabel(n)} rating{tr?.formats[n]?.played ? ` · ${tr.formats[n].won}-${tr.formats[n].lost}` : ''}</span></div>}
-        <div><b>{team.members.length}/{max}</b><span>Players</span></div>
+        {n > 0 && <div><b>{(tr?.formats[n]?.rating ?? team.start).toFixed(2)}</b><span>{formats.sizeLabel(n)} {_t('rating')}{tr?.formats[n]?.played ? ` · ${tr.formats[n].won}-${tr.formats[n].lost}` : ''}</span></div>}
+        <div><b>{team.members.length}/{max}</b><span>{_t('Players')}</span></div>
       </div>
-      {!team.n && captain && <div className="hint">Every team now plays one format. Choose it under ✎ Edit team{n ? ` (it played ${formats.sizeLabel(n)} so far)` : ''}.</div>}
-      {team.members.length > max && <div className="hint">A team here has at most {max} players.{captain ? ' Remove players before you change the team.' : ''}</div>}
+      {!team.n && captain && <div className="hint">{_t('Every team now plays one format. Choose it under ✎ Edit team')}{n ? _t(' (it played {0} so far)', [formats.sizeLabel(n)]) : ''}.</div>}
+      {team.members.length > max && <div className="hint">{_t('A team here has at most')} {max} {_t('players.')}{captain ? _t(' Remove players before you change the team.') : ''}</div>}
       {!edit && (
         <ul className="plain">
           {team.members.map((id) => (
-            <li key={id}><a href={`#/players/${id}`}>{byId[id]?.name || '?'}</a> <span className="muted">level {lvl(ratings[id])}{id === team.owner ? ' · captain' : ''}</span></li>
+            <li key={id}><a href={`#/players/${id}`}>{byId[id]?.name || '?'}</a> <span className="muted">{_t('level')} {lvl(ratings[id])}{id === team.owner ? _t(' · captain') : ''}</span></li>
           ))}
           {captain && invited.map((id) => (
-            <li key={id} className="muted">{byId[id]?.name || '?'} · invited, not answered yet</li>
+            <li key={id} className="muted">{byId[id]?.name || '?'} {_t('· invited, not answered yet')}</li>
           ))}
         </ul>
       )}
       {edit && (
         <>
-          <label>Team name<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>
-          {!team.n && <label className="narrow">Format (fixed once saved)<select value={size} onChange={(e) => setSize(Number(e.target.value))}>
+          <label>{_t('Team name')}<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>
+          {!team.n && <label className="narrow">{_t('Format (fixed once saved)')}<select value={size} onChange={(e) => setSize(Number(e.target.value))}>
             {formats.sizes.map((x) => <option key={x} value={x}>{formats.sizeLabel(x)}</option>)}</select></label>}
-          <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={byId[uid]?.name || 'You'} max={max} />
+          <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={byId[uid]?.name || _t('You')} max={max} />
         </>
       )}
       {err && <div className="error">{err}</div>}
       <div className="row">
-        {captain && !edit && <button onClick={() => setEdit(true)}>✎ Edit team</button>}
-        {captain && edit && <button className="primary" disabled={busy} onClick={save}>Save team</button>}
-        {captain && edit && <button className="link" onClick={() => setEdit(false)}>Cancel</button>}
-        <button className="link danger" disabled={busy} onClick={leave}>{captain ? 'Delete team' : 'Leave team'}</button>
+        {captain && !edit && <button onClick={() => setEdit(true)}>{_t('✎ Edit team')}</button>}
+        {captain && edit && <button className="primary" disabled={busy} onClick={save}>{_t('Save team')}</button>}
+        {captain && edit && <button className="link" onClick={() => setEdit(false)}>{_t('Cancel')}</button>}
+        <button className="link danger" disabled={busy} onClick={leave}>{captain ? _t('Delete team') : _t('Leave team')}</button>
       </div>
     </div>
   )
@@ -419,51 +410,51 @@ function BookCourt({ mineList, teams, venues, sizeOf }) {
     setErr(''); setBusy(true)
     try {
       const pick = free?.find((x) => x.hour === hour)
-      if (!pick) throw new Error('Choose a start time')
+      if (!pick) throw new Error(_t('Choose a start time'))
       const b = newBooking({ venue, format, date, hour, courts: pick.courts, team: mine.id, captain: mine.owner, opponent: '', legs: fmt.legs, label: fmt.label })
       const id = await createBooking(b)
       setDone({ ...b, id })
       setAgain((x) => x + 1)
     } catch (e) { setErr(e.message); setAgain((x) => x + 1) } finally { setBusy(false) }
   }
-  if (!active.length) return <div className="panel"><h2>Book a partner court</h2><p className="muted">There are no partner courts{formats.brand ? ` for ${formats.brand.name}` : ''} yet.</p></div>
-  if (!mine || !own.length) return <div className="panel"><h2>Book a partner court</h2><p className="muted">{!mine ? 'Choose the format of your team first (✎ Edit team).' : `${formats.sizeLabel(sizeOf(mine))} is not played here.`}</p></div>
+  if (!active.length) return <div className="panel"><h2>{_t('Book a partner court')}</h2><p className="muted">{_t('There are no partner courts')}{formats.brand ? _t(' for {0}', [formats.brand.name]) : ''} {_t('yet.')}</p></div>
+  if (!mine || !own.length) return <div className="panel"><h2>{_t('Book a partner court')}</h2><p className="muted">{!mine ? _t('Choose the format of your team first (✎ Edit team).') : _t('{0} is not played here.', [formats.sizeLabel(sizeOf(mine))])}</p></div>
   return (
     <div className="panel">
-      <h2>Book a partner court</h2>
+      <h2>{_t('Book a partner court')}</h2>
       <div className="row">
         {ready.length > 1 && (
-          <label>Your team<select value={mine.id} onChange={(e) => setF({ ...f, team: e.target.value, format: '' })}>
+          <label>{_t('Your team')}<select value={mine.id} onChange={(e) => setF({ ...f, team: e.target.value, format: '' })}>
             {ready.map((t) => <option key={t.id} value={t.id}>{t.name} · {formats.sizeLabel(sizeOf(t))}</option>)}</select></label>
         )}
         {own.length > 1 && (
-          <label>Format<select value={format} onChange={(e) => setF({ ...f, format: e.target.value })}>
-            {own.map((x) => <option key={x.id} value={x.id}>{x.label}{x.label.includes(`${x.size}vs${x.size}`) ? '' : ` · ${x.size}vs${x.size}`}</option>)}</select></label>
+          <label>{_t('Format')}<select value={format} onChange={(e) => setF({ ...f, format: e.target.value })}>
+            {own.map((x) => <option key={x.id} value={x.id}>{x.label}{x.label.includes(`${x.size}vs${x.size}`) ? '' : _t(' · {0}vs{1}', [x.size, x.size])}</option>)}</select></label>
         )}
       </div>
-      <p className="muted">{fmt.label}: <b>{fmt.courts} court{fmt.courts > 1 ? 's' : ''} for {fmt.hours} hours</b>, {fmt.legs === 1 ? '1 round' : '2 rounds'}, {WIN_BY.find(([k]) => k === fmt.winBy)[1].toLowerCase()} wins.</p>
-      {!offered.length ? <div className="hint">No partner court offers {fmt.label} yet.</div> : (
+      <p className="muted">{fmt.label}: <b>{fmt.courts} {_t('court')}{fmt.courts > 1 ? _t('s') : ''} {_t('for')} {fmt.hours} {_t('hours')}</b>, {fmt.legs === 1 ? _t('1 round') : _t('2 rounds')}, {WIN_BY.find(([k]) => k === fmt.winBy)[1].toLowerCase()} {_t('wins.')}</p>
+      {!offered.length ? <div className="hint">{_t('No partner court offers')} {fmt.label} {_t('yet.')}</div> : (
         <>
           <div className="row">
-            <label>Court<select value={venue.id} onChange={(e) => setF({ ...f, venue: e.target.value })}>
+            <label>{_t('Court')}<select value={venue.id} onChange={(e) => setF({ ...f, venue: e.target.value })}>
               {offered.map((v) => <option key={v.id} value={v.id}>{v.name}{v.city ? ` · ${v.city}` : ''}</option>)}</select></label>
-            <label className="narrow">Date<input type="date" value={date} min={venueToday(venue.tz)} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+            <label className="narrow">{_t('Date')}<input type="date" value={date} min={venueToday(venue.tz)} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
           </div>
-          {(venue.address || venue.priceNote) && <p className="muted">{venue.address}{venue.maps && <> · <a href={venue.maps} target="_blank" rel="noreferrer">map</a></>}{venue.priceNote && <><br />{venue.priceNote}</>}</p>}
-          {free === null ? <p className="muted">Looking for free courts…</p> : !free.length ? <div className="hint">No free time for {fmt.label} on {date}. Try another date.</div> : (
+          {(venue.address || venue.priceNote) && <p className="muted">{venue.address}{venue.maps && <> · <a href={venue.maps} target="_blank" rel="noreferrer">{_t('map')}</a></>}{venue.priceNote && <><br />{venue.priceNote}</>}</p>}
+          {free === null ? <p className="muted">{_t('Looking for free courts…')}</p> : !free.length ? <div className="hint">{_t('No free time for')} {fmt.label} {_t('on')} {date}{_t('. Try another date.')}</div> : (
             <div className="chips">
               {free.map((x) => <button key={x.hour} className={hour === x.hour ? 'active' : ''} onClick={() => setHour(x.hour)}>{hourLabel(x.hour)}-{hourLabel(x.hour + fmt.hours)}</button>)}
             </div>
           )}
           {err && <div className="error">{err}</div>}
-          <button className="primary" disabled={busy || hour === null} onClick={book}>Book {fmt.courts > 1 ? `${fmt.courts} courts` : 'the court'}</button>
-          <p className="muted">You pay the venue directly. The venue confirms within 12 hours (at the latest 3 hours before the start), otherwise the booking lapses.</p>
+          <button className="primary" disabled={busy || hour === null} onClick={book}>{_t('Book')} {fmt.courts > 1 ? _t('{0} courts', [fmt.courts]) : _t('the court')}</button>
+          <p className="muted">{_t('You pay the venue directly. The venue confirms within 12 hours (at the latest 3 hours before the start), otherwise the booking lapses.')}</p>
         </>
       )}
       {done && (
         <div className="hint">
-          Booked <b>{bookingCode(done.id)}</b>: {done.date} {hourLabel(done.hour)}-{hourLabel(done.hour + done.hours)}. Now send the code to the venue to pay.
-          {' '}<a className="btn" href={whatsappLink(venues.find((v) => v.id === done.venue) || venue, done, teams.find((t) => t.id === done.team)?.name || '')} target="_blank" rel="noreferrer">Pay via WhatsApp</a>
+          {_t('Booked')} <b>{bookingCode(done.id)}</b>: {done.date} {hourLabel(done.hour)}-{hourLabel(done.hour + done.hours)}{_t('. Now send the code to the venue to pay.')}
+          {' '}<a className="btn" href={whatsappLink(venues.find((v) => v.id === done.venue) || venue, done, teams.find((t) => t.id === done.team)?.name || '')} target="_blank" rel="noreferrer">{_t('Pay via WhatsApp')}</a>
         </div>
       )}
     </div>
@@ -476,9 +467,9 @@ function BookingHowTo({ venues }) {
   const list = brandVenues(bookableVenues(venues), formats.brand)
   return (
     <div className="panel">
-      <h2>Book a partner court</h2>
-      <p className="muted">Only a team captain can book. Create your team above: you become its captain, and this form appears here.</p>
-      {!list.length ? <p className="muted">There are no partner courts{formats.brand ? ` for ${formats.brand.name}` : ''} yet.</p> : (
+      <h2>{_t('Book a partner court')}</h2>
+      <p className="muted">{_t('Only a team captain can book. Create your team above: you become its captain, and this form appears here.')}</p>
+      {!list.length ? <p className="muted">{_t('There are no partner courts')}{formats.brand ? _t(' for {0}', [formats.brand.name]) : ''} {_t('yet.')}</p> : (
         <ul className="plain">{list.map((v) => <li key={v.id}><b>{v.name}</b>{v.city && <span className="muted"> · {v.city}</span>}{v.address && <span className="muted"> · {v.address}</span>}</li>)}</ul>
       )}
     </div>
@@ -493,13 +484,13 @@ function TeamBookings({ bookings, mine, teams, venues, uid }) {
   const now = Date.now()
   const team = (id) => teams.find((t) => t.id === id)?.name || 'team'
   const cancel = (b) => async () => {
-    if (!(await ask(`Cancel booking ${bookingCode(b.id)}?`, { danger: true, ok: 'Yes, cancel', cancel: 'No' }))) return
+    if (!(await ask(_t('Cancel booking {0}?', [bookingCode(b.id)]), { danger: true, ok: _t('Yes, cancel'), cancel: _t('No') }))) return
     setErr('')
     try { await setBookingStatus(b, 'cancelled') } catch (e) { setErr(e.message) }
   }
   return (
     <div className="panel">
-      <h2>Court bookings</h2>
+      <h2>{_t('Court bookings')}</h2>
       {bookings.map((b) => {
         const v = venues.find((x) => x.id === b.venue)
         const s = liveStatus(b, now)
@@ -508,10 +499,10 @@ function TeamBookings({ bookings, mine, teams, venues, uid }) {
           <div key={b.id} className="t-item booking">
             <b>{bookingCode(b.id)}</b>
             <span>{fmtOf(b)?.label} · {b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {v?.name || ''}</span>
-            <span className="muted">{team(mineHome ? b.team : b.opponent)} · {mineHome ? (b.opponent ? `vs ${team(b.opponent)}` : 'opponent not chosen') : `away at ${team(b.team)}`}</span>
-            <span className={`tag status-${s}`}>{s === 'expired' ? 'Expired: the venue did not confirm in time' : STATUS[s]}{b.reason ? `: ${b.reason}` : ''}</span>
-            {s === 'pending' && b.captain === uid && v && <a className="btn" href={whatsappLink(v, b, team(b.team))} target="_blank" rel="noreferrer">Pay via WhatsApp</a>}
-            {s === 'pending' && b.captain === uid && <button className="link danger" onClick={cancel(b)}>cancel</button>}
+            <span className="muted">{team(mineHome ? b.team : b.opponent)} · {mineHome ? (b.opponent ? `vs ${team(b.opponent)}` : _t('opponent not chosen')) : _t('away at {0}', [team(b.team)])}</span>
+            <span className={`tag status-${s}`}>{s === 'expired' ? _t('Expired: the venue did not confirm in time') : STATUS[s]}{b.reason ? `: ${b.reason}` : ''}</span>
+            {s === 'pending' && b.captain === uid && v && <a className="btn" href={whatsappLink(v, b, team(b.team))} target="_blank" rel="noreferrer">{_t('Pay via WhatsApp')}</a>}
+            {s === 'pending' && b.captain === uid && <button className="link danger" onClick={cancel(b)}>{_t('cancel')}</button>}
           </div>
         )
       })}

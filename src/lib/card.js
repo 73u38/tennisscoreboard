@@ -3,6 +3,7 @@
 export const W = 1080
 export const H = 1350
 import { num } from './padel.js'
+import { locale } from './i18n.js'
 
 const LIME = '#d29d2b'
 const FONT = 'Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
@@ -93,11 +94,11 @@ export async function loadPhoto(file) {
 }
 
 export function matchCard({ title, subtitle, a, b, sets, score, result }) {
-  return { kind: 'match', title, subtitle, date: new Date().toLocaleDateString(), teams: [a.join(' & '), b.join(' & ')], sets: sets || [score], winner: result }
+  return { kind: 'match', title, subtitle, date: new Date().toLocaleDateString(locale()), teams: [a.join(' & '), b.join(' & ')], sets: sets || [score], winner: result }
 }
 
 export function tournamentCard(t, rows) {
   const unit = t.scoring === 'games' ? 'games' : 'pts'
   return { kind: 'tournament', title: t.name, subtitle: `${t.finished ? 'Final · ' : ''}${t.format === 'americano' ? 'Americano' : 'Mexicano'} · ${t.players.length} players`,
-    date: new Date().toLocaleDateString(), rows: rows.map((s) => ({ rank: s.rank, name: s.player, info: `${num(s.wins ?? s.won)}W · ${num(s.total ?? s.points)} ${unit}` })) }
+    date: new Date().toLocaleDateString(locale()), rows: rows.map((s) => ({ rank: s.rank, name: s.player, info: `${num(s.wins ?? s.won)}W · ${num(s.total ?? s.points)} ${unit}` })) }
 }
