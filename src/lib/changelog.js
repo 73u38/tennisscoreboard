@@ -5,6 +5,7 @@ export const CHANGELOG = [
     ['better', 'Captains see who still has to tap “I play”, why Lock lineup is not possible yet, and a clear “Lineup locked” box; unlocking asks first'],
     ['new', 'Notifications: the bell in the menu bar (and Needs you on Home) lists results to confirm, team invitations, challenges to answer and lineups to lock, the most urgent first'],
     ['better', 'Menu and Home use one set of clear line icons instead of emoji'],
+    ['better', 'Calmer animations (no more bounce) and a cleaner underline on tabs'],
   ] },
   { version: '2.37.0', date: '2026-12-08', title: 'Lock lineups until the start, or enter a played match afterwards', changes: [
     ['better', 'Ranked Team / Startomic: captains can now lock their lineup until the match starts (before: at the latest 2 hours before). Only a lineup that is still not locked at the start time loses by walkover'],

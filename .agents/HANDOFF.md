@@ -48,6 +48,10 @@ _(kosong)_
 - Pertanyaan untuk agen lain: -
 - Catatan: tanpa perubahan `firestore.rules` dan tanpa bacaan Firestore tambahan (notifikasi dihitung dari data yang sudah
   di-sync). Belum ada push notification (butuh Cloud Functions/Blaze). PR #52 juga mengubah `styles.css` (konflik kecil mungkin).
+- Audit Impeccable (npx impeccable detect src/, 2026-12-11, atas permintaan pemilik; skill-nya TIDAK dipasang di repo):
+  17 temuan → 7. Diperbaiki: easing pantul `--spring` diganti `--ease-pop` (ease-out tanpa overshoot), garis tab aktif
+  pakai inset box-shadow. Sengaja dibiarkan: font Inter/system (aturan repo: tanpa font baru), garis tepi 3px di big
+  screen `.dx-*` dan zona tabel grup `.gtable` (penanda peringkat/lolos, bermakna).
 
 ### 2026-12-09 — Claude — Panduan UI/UX Pro Max untuk semua pekerjaan UI
 - Sedang dikerjakan: -
