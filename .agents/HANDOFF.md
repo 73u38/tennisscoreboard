@@ -34,6 +34,18 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-11 — Claude — Uji coba palet merah (UI UX Pro Max)
+- Sedang dikerjakan: branch `claude/uiux-11-red-palette` (PR di atas PR #57, permintaan pemilik: "Coba palet merah"). Uji coba, belum diputuskan.
+- Selesai: token di `src/styles.css` jadi merah/emas dari saran UI UX Pro Max ("sports tournament score app": #DC2626, emas),
+  accent digelapkan ke #b91c1c supaya kontras teks ≥4.5:1. `--teal` dipakai sebagai hijau sukses (#15803d) supaya status
+  terkunci/menang/selesai tidak terlihat seperti error. Baru: `--accent-soft`. Default warna brand (`EMPTY_BRAND`) dan
+  brand demo Startomic ikut merah. Layar besar `.dx`, tema scoreboard, kartu hasil (`card.js`) dan logo tidak diubah.
+- Versi: 2.39.0 (vc 55, iOS 47)
+- File yang disentuh: src/styles.css, index.html, src/lib/brandRules.js, scripts/demo-seed.mjs, tests/brands.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: brand yang sudah ada di Firestore (mis. Startomic produksi) menyimpan warnanya sendiri dan tetap teal sampai
+  diubah di Admin → brand. Font Bebas Neue (saran yang sama) ada di commit terpisah, boleh di-revert sendiri.
+
 ### 2026-12-11 — Claude — Lineup lock jelas, notifikasi, ikon SVG (UI/UX Pro Max)
 - Sedang dikerjakan: branch `claude/uiux-10-lock-notifications` (PR, permintaan pemilik)
 - Selesai: `LockPanel` di `Matchmaking.jsx` (tenggat + sisa waktu, status kunci kedua tim, 4 langkah pick → "I play" → lock →

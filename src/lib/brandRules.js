@@ -14,7 +14,7 @@ const HEX = /^#[0-9a-f]{6}$/i
 const ID = /^[a-z0-9][a-z0-9-]{1,39}$/
 
 export const EMPTY_BRAND = {
-  id: '', name: '', tagline: '', poweredBy: true, logo: '', colors: { primary: '#265f58', accent: '#d29d2b', nav: '#132d46' },
+  id: '', name: '', tagline: '', poweredBy: true, logo: '', colors: { primary: '#b91c1c', accent: '#fbbf24', nav: '#7f1d1d' },
   cities: [], formats: [...STANDARD_FORMATS], formatRules: {}, status: 'draft', tournaments: false,
   league: { pointsWin: 3, pointsLoss: 0, season: 'monthly' },
   bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0, rosterMax: 8,

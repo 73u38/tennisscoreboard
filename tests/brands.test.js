@@ -57,7 +57,7 @@ describe('city brands', () => {
   })
   it('broken data gets safe defaults', () => {
     const b = parseBrand('x', { name: 'X', colors: { primary: 'red' }, formats: ['octet', 'duo'], status: 'weird' })
-    expect(b.colors.primary).toBe('#265f58')
+    expect(b.colors.primary).toBe('#b91c1c')
     expect(b.formats).toEqual(['duo'])
     expect(b.status).toBe('draft')
     expect(parseBrand('y', {})).toBe(null)
