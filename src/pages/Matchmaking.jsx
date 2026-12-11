@@ -7,7 +7,8 @@ import { STATUS, bookingCode, bookingLegs, hourLabel, liveStatus } from '../lib/
 import { useBookingFormat } from '../lib/brands.js'
 import { formatName, sizeName } from '../lib/brand.js'
 import { newTeamMatch, teamPlan } from '../lib/team.js'
-import { ANSWER_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, ratingGap, searchTeams } from '../lib/challenge.js'
+import { ANSWER_HOURS, LATE_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, lockSteps, ratingGap, searchTeams, timeLeft, urgency } from '../lib/challenge.js'
+import Icon from '../components/Icon.jsx'
 import { readLocal, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
 
@@ -223,8 +224,6 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
       </div>
       <div className="muted">{late ? 'Not entered yet' : PHASE[st.phase] || st.phase}
         {st.phase === 'sent' && ` · ${c.names[1]} answers by ${when(st.answerBy)}`}
-        {st.phase === 'accepted' && ` · lock by ${when(st.lockBy)}`}
-        {late && ` · played anyway? Both captains can still lock their lineups and enter the scores until ${when(st.lateUntil)}`}
         {st.phase === 'walkover' && !late && (st.walkover === 'none' ? ' · no lineup was locked in time, the match does not count'
           : ` · ${c.names[st.walkover === 'a' ? 0 : 1]} wins, the other lineup was not locked ${LOCK_HOURS ? `${LOCK_HOURS} hours before the start` : 'before the start'}. Ratings do not change.`)}
       </div>
@@ -240,6 +239,8 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
           <button className="small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'declined'))}>Decline</button>
         </div>
       )}
+      {lineupsOpen && <LockPanel c={c} st={st} late={late} info={info} side={capSide || memberSides[0]} captain={!!capSide}
+        owner={teamOf(capSide || memberSides[0])?.owner} byId={byId} />}
       {lineupsOpen && info && (
         <div className="versus">
           {['a', 'b'].map((side, i) => (
@@ -250,7 +251,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
               ) : memberSides.includes(side) && info.lineups[side] ? (
                 <ol>{info.lineups[side].players.map((p) => <li key={p}>{byId[p]?.name || '?'}</li>)}</ol>
               ) : (
-                <div className="muted">{c.locks[i] ? '✓ Lineup locked' : 'Lineup not locked yet'}{!memberSides.includes(side) ? ' · hidden until both are locked' : ''}</div>
+                <div><LockPill on={c.locks[i]} />{!memberSides.includes(side) && <p className="muted">Their players stay hidden until both lineups are locked.</p>}</div>
               )}
             </div>
           )).flatMap((x, i) => (i ? [<div key="vs" className="versus-vs">VS</div>, x] : [x]))}
@@ -285,6 +286,66 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
   )
 }
 
+function LockPill({ on, name }) {
+  return (
+    <span className={`lock-pill ${on ? 'on' : 'off'}`}>
+      <Icon name={on ? 'lock' : 'unlock'} size={16} />{name && <b>{name}:</b>} {on ? 'Locked' : 'Not locked yet'}
+    </span>
+  )
+}
+
+const STEP_TEXT = {
+  pick: (n, cap) => (cap ? `Pick your ${n} players and tap Save, ask players` : `Your captain picks ${n} players`),
+  confirm: (n, cap) => (cap ? 'Every picked player taps “I play” on this page' : 'If you are picked: tap “I play” below'),
+  lock: (n, cap, by) => `${cap ? 'Tap' : 'Your captain taps'} Lock lineup before ${by}`,
+  reveal: () => 'Both teams locked and the court confirmed: the lineups are revealed and you play',
+}
+
+/** The lineup lock made visible: deadline, which team locked, the four steps and how it works (2.38.0). */
+function LockPanel({ c, st, late, info, side, captain, owner, byId }) {
+  const until = late ? st.lateUntil : st.lockBy
+  const level = urgency(until)
+  const mine = side === 'a' ? 0 : 1
+  const lineup = info?.lineups[side]
+  const { steps, waiting } = lockSteps({ n: c.n, players: lineup?.players || [], locked: c.locks[mine], picks: info?.picks || {}, side,
+    captain: owner, revealed: c.status === 'revealed' })
+  return (
+    <section className="lock-panel" aria-label="Lineup lock">
+      <div className={`lock-deadline level-${level}`}>
+        <Icon name="clock" size={20} />
+        <span>{late ? <>Played anyway? Lock both lineups and enter the scores before <b>{when(until)}</b></> : <>Lock lineups before <b>{when(until)}</b></>}</span>
+        <span className="lock-left">{timeLeft(until)}</span>
+      </div>
+      <div className="lock-pills">
+        <LockPill on={c.locks[0]} name={c.names[0]} />
+        <LockPill on={c.locks[1]} name={c.names[1]} />
+      </div>
+      {side && (
+        <ol className="lock-steps">
+          {steps.map(({ key, state }, i) => (
+            <li key={key} className={`step-${state}`}>
+              <span className="lock-step-no">{state === 'done' ? <Icon name="check" size={16} label="done" /> : i + 1}</span>
+              <span>{STEP_TEXT[key](c.n, captain, when(until))}
+                {key === 'confirm' && state === 'now' && captain && waiting.length > 0 && <> · waiting for <b>{waiting.map((p) => byId[p]?.name || '?').join(', ')}</b></>}
+                {state === 'now' && <em className="lock-now"> now</em>}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <details className="lock-help">
+        <summary><Icon name="help" size={18} /> How does the lineup lock work?</summary>
+        <ul>
+          <li>Each captain picks the players in order: 1-2, 2-3 … are the pairs. Nobody outside the team sees it.</li>
+          <li>Every picked player opens this match and taps <b>“I play”</b>. So nobody is put in a match without agreeing, and nobody plays for two teams at the same time.</li>
+          <li>When everyone tapped “I play”, the captain taps <b>Lock lineup</b>. A locked lineup cannot be changed unless the captain unlocks it.</li>
+          <li>Both lineups stay hidden until both teams locked; then they are revealed together, so nobody can react to the other lineup.</li>
+          <li><b>Lock before the start.</b> A team that has not locked at the start time loses by walkover (ratings do not change). Played anyway? Both captains can still lock and enter the scores for {LATE_HOURS} hours.</li>
+        </ul>
+      </details>
+    </section>
+  )
+}
+
 const pickLabel = (p, side) => (p === side ? '✓ plays' : p ? 'not available' : 'waiting for “I play”')
 
 /** The captain's own lineup: places 1 … N in order (1-2, 2-3 … are the pairs). Sealed until both teams locked. */
@@ -311,13 +372,24 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
         </label>
       ))}
       <p className="muted">Pairs: {c.n === 2 ? '1-2' : c.n === 4 ? (side === 'b' ? '1-2, 3-4, then 1-4, 2-3' : '1-2, 3-4, then 1-3, 2-4') : `1-2, 2-3 … ${c.n}-1`}. Only your team sees this lineup until both teams locked.</p>
-      {problem === 'waiting' && <p className="muted">Waiting for “I play” from: {list.filter((p) => picks[p] !== side).map((p) => byId[p]?.name || '?').join(', ')}</p>}
-      <div className="row">
-        {!locked && <button className="small" disabled={busy || !['', 'waiting'].includes(problem)}
-          onClick={() => run(() => saveLineup(c, side, list, false))}>Save, ask players</button>}
-        {!locked && <button className="primary small" disabled={busy || problem !== ''} onClick={() => run(() => saveLineup(c, side, list, true))}>Lock lineup</button>}
-        {locked && <><span>✓ Locked</span><button className="link" disabled={busy} onClick={() => run(() => saveLineup(c, side, list, false))}>Unlock</button></>}
-      </div>
+      {locked ? (
+        <div className="lock-banner" role="status">
+          <Icon name="lock" size={22} />
+          <span><b>Lineup locked.</b> These players are fixed. The other team sees them once both lineups are locked.</span>
+          <button className="small" disabled={busy} onClick={async () => (await ask('Unlock your lineup? Lock it again before the start, or your team loses by walkover.', { ok: 'Unlock' }))
+            && run(() => saveLineup(c, side, list, false))}><Icon name="unlock" size={18} /> Unlock to change</button>
+        </div>
+      ) : (
+        <>
+          {problem === 'waiting' && <p className="lock-wait"><Icon name="clock" size={18} /><span>Waiting for “I play” from <b>{list.filter((p) => picks[p] !== side).map((p) => byId[p]?.name || '?').join(', ')}</b>. Tap Save, ask players so they see it.</span></p>}
+          <div className="row lock-actions">
+            <button className="small" disabled={busy || !['', 'waiting'].includes(problem)}
+              onClick={() => run(() => saveLineup(c, side, list, false))}>Save, ask players</button>
+            <button className="primary small" disabled={busy || problem !== ''} onClick={() => run(() => saveLineup(c, side, list, true))}><Icon name="lock" size={18} /> Lock lineup</button>
+          </div>
+          {problem !== '' && <p className="muted">{problem === 'waiting' ? 'Lock lineup works once every player tapped “I play”.' : `${problem}, then tap Save, ask players.`}</p>}
+        </>
+      )}
     </div>
   )
 }
@@ -341,13 +413,15 @@ function MyPick({ c, capSide, info, uid, all, busy, run }) {
   })
   if (mine === 'a' || mine === 'b') {
     return (
-      <div className="hint">You play for <b>{team(mine)}</b>.
-        {!info.lineups[mine]?.locked && <> <button className="link" disabled={busy} onClick={() => leave(mine)}>I can’t play</button></>}</div>
+      <div className="hint pick-hint"><Icon name="checkCircle" size={20} /> <span>You said “I play” for <b>{team(mine)}</b>.
+        {info.lineups[mine]?.locked ? ' Your captain locked the lineup.' : ' Your captain can lock the lineup once every player did the same.'}</span>
+        {!info.lineups[mine]?.locked && <button className="small" disabled={busy} onClick={() => leave(mine)}>I can’t play</button>}</div>
     )
   }
   return (
     <div className="hint">{sides.map((s) => (
-      <div key={s}>Your captain picked you for <b>{team(s)}</b>. <button className="primary small" disabled={busy} onClick={() => play(s)}>I play for {team(s)}</button></div>
+      <div key={s} className="pick-ask"><span>Your captain picked you for <b>{team(s)}</b>. Tap “I play” to confirm: the lineup can only be locked once every player did.</span>
+        <button className="primary" disabled={busy} onClick={() => play(s)}><Icon name="check" size={18} /> I play for {team(s)}</button></div>
     ))}{sides.length > 1 && <span className="muted">You are in both teams: you can only play for one of them.</span>}</div>
   )
 }

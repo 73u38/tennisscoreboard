@@ -792,3 +792,87 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 .team-group > summary { font-size: 1.05rem; }
 .team-group .team-card { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
 .team-group .team-card h3 { margin: 0 0 6px; }
+
+/* 2.38.0 (UI/UX Pro Max): one SVG icon family, notifications, a clear lineup lock */
+.icon { flex: none; display: inline-block; vertical-align: middle; }
+.h-icon { margin-right: var(--s-2); vertical-align: -3px; }
+.btn .icon, button .icon { margin: -2px 0; }
+
+/* menu bar: bell with the number of things waiting */
+.bell { position: relative; display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); margin-left: auto; border-radius: var(--r-md);
+  color: var(--on-dark-muted); text-decoration: none; transition: background-color .2s, color .2s; }
+.bell:hover, .bell.active { background: rgba(255, 255, 255, .12); color: var(--on-dark); }
+.bell.has { color: var(--on-dark); }
+.bell-count { position: absolute; top: 1px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pill); background: var(--orange);
+  color: var(--on-dark); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; border: 2px solid var(--nav, var(--navy)); box-sizing: border-box; }
+/* the links wrap inside their own row, the bell stays at the right end of the first line */
+@media (min-width: 701px) { .nav { flex-wrap: nowrap; gap: 12px; } .nav nav { flex: 1 1 auto; min-width: 0; } .nav .logo { flex: none; } }
+@media (max-width: 700px) { .bell { margin-right: var(--s-2); } .nav { gap: var(--s-2); } }
+
+/* phone menu: icons in the brand colour, the active tile keeps them light */
+.menu-grid a .menu-glyph { display: grid; place-items: center; height: 30px; color: var(--accent); }
+.menu-grid a.active .menu-glyph { color: var(--lime); }
+.menu-grid a.todo { border-color: var(--hint-line); }
+.menu-grid a:active { background: var(--surface-2); }
+
+/* Home tiles: icon in a soft badge, clear press feedback */
+.tile h2 { display: flex; align-items: center; gap: var(--s-3); }
+.tile-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--r-md); background: var(--teal-soft); color: var(--accent); }
+.tile h2 .tile-icon .tile-logo { height: 28px; max-width: 34px; vertical-align: 0; }
+.tile:active { border-color: var(--accent); background: var(--surface-2); }
+
+/* notifications */
+.needs-you { border-color: var(--hint-line); }
+.needs-you-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); margin-bottom: var(--s-2); }
+.needs-you-head h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0; }
+.needs-you-head h2 .icon { color: var(--orange); }
+.notices { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: grid; gap: var(--s-2); }
+.notice { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); min-height: var(--touch); border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color .2s, background-color .2s; }
+.notice:hover { border-color: var(--accent); } .notice:active { background: var(--surface-2); }
+.notice-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--r-md); background: var(--teal-soft); color: var(--accent); }
+.notice-body { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.notice-body span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.notice-level { flex: none; font-size: 12px; font-weight: 700; border-radius: var(--r-pill); padding: 2px 8px; white-space: nowrap; }
+.notice-go { color: var(--muted); }
+.notice.level-today .notice-icon, .notice.level-today .notice-level { background: var(--hint-bg); color: var(--tag-ink); }
+.notice.level-soon, .notice.level-late { border-color: #f0b4ad; }
+.notice.level-soon .notice-icon, .notice.level-soon .notice-level, .notice.level-late .notice-icon, .notice.level-late .notice-level { background: var(--danger-soft); color: var(--danger); }
+
+/* lineup lock: deadline, lock state of both teams, the four steps and how it works */
+.lock-panel { display: grid; gap: var(--s-3); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); }
+.lock-deadline { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
+.lock-deadline > span:nth-child(2) { flex: 1 1 180px; }
+.lock-left { font-weight: 700; font-size: 13px; border-radius: var(--r-pill); padding: 2px 10px; background: var(--teal-soft); color: var(--teal); white-space: nowrap; }
+.lock-deadline.level-today { background: var(--hint-bg); border-color: var(--hint-line); }
+.lock-deadline.level-today .lock-left { background: var(--surface); color: var(--tag-ink); }
+.lock-deadline.level-soon, .lock-deadline.level-late { background: var(--danger-soft); border-color: #f0b4ad; color: #7a1d12; }
+.lock-deadline.level-soon .lock-left, .lock-deadline.level-late .lock-left { background: var(--danger); color: var(--on-accent); }
+.lock-pills { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.lock-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-pill); font-size: 14px; font-weight: 600; border: 1px solid; }
+.lock-pill.on { background: var(--teal-soft); border-color: var(--teal-line); color: var(--teal); }
+.lock-pill.off { background: var(--surface); border-color: var(--hint-line); color: var(--tag-ink); border-style: dashed; }
+.versus-team .lock-pill { margin: 4px 0 8px; }
+.versus-team .lock-pill + .muted { margin: 0 0 10px; }
+.lock-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.lock-steps li { display: flex; align-items: flex-start; gap: var(--s-2); color: var(--muted); }
+.lock-step-no { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--line); font-weight: 700; font-size: 13px; background: var(--surface); }
+.lock-steps li > span:last-child { padding-top: 3px; }
+.lock-steps li.step-done { color: var(--ink); }
+.lock-steps li.step-done .lock-step-no { background: var(--teal); border-color: var(--teal); color: var(--on-accent); }
+.lock-steps li.step-now { color: var(--ink); font-weight: 600; }
+.lock-steps li.step-now .lock-step-no { border-color: var(--accent); color: var(--accent); }
+.lock-now { font-style: normal; font-size: 12px; font-weight: 700; color: var(--orange); text-transform: uppercase; letter-spacing: .04em; }
+.lock-help summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--accent); font-weight: 600; min-height: var(--touch); }
+.lock-help ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.45; }
+.lock-banner { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; padding: var(--s-3); border-radius: var(--r-md);
+  background: var(--teal-soft); border: 1px solid var(--teal-line); color: var(--navy); }
+.lock-banner > span { flex: 1 1 200px; }
+.lock-banner > .icon { color: var(--teal); }
+.lock-wait { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 var(--s-2); font-size: 14px; color: var(--tag-ink); background: var(--hint-bg);
+  border: 1px solid var(--hint-line); border-radius: var(--r); padding: var(--s-2) var(--s-3); }
+.lock-actions { margin-bottom: 0; }
+.pick-hint { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-weight: 500; }
+.pick-hint > span { flex: 1 1 200px; }
+.pick-ask { display: grid; gap: var(--s-2); font-weight: 500; }
+.pick-ask button { justify-self: start; }
