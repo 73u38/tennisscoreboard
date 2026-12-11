@@ -1,4 +1,5 @@
 import { Component, createElement as h } from 'react'
+import { _t } from '../lib/i18n.js'
 
 /** How long a big screen / TV waits before it tries to draw again after an error. */
 export const SCREEN_RETRY_MS = 30000
@@ -39,14 +40,14 @@ export default class ErrorBoundary extends Component {
     if (mode === 'overlay') return null
     if (mode === 'screen') {
       return h('div', { className: 'dx error-screen', role: 'alert' },
-        h('p', { className: 'dx-empty' }, 'Reconnecting…'))
+        h('p', { className: 'dx-empty' }, _t('Reconnecting…')))
     }
     return h('div', { className: 'panel error-page', role: 'alert' },
-      h('h2', null, 'Something went wrong on this page'),
-      h('p', { className: 'muted' }, 'Your scores and tournaments on this device are safe. Try again, or go back to Home.'),
+      h('h2', null, _t('Something went wrong on this page')),
+      h('p', { className: 'muted' }, _t('Your scores and tournaments on this device are safe. Try again, or go back to Home.')),
       h('div', { className: 'row' },
-        h('button', { className: 'primary', onClick: this.retry }, 'Try again'),
-        h('a', { className: 'btn', href: '#/', onClick: this.retry }, 'Home')))
+        h('button', { className: 'primary', onClick: this.retry }, _t('Try again')),
+        h('a', { className: 'btn', href: '#/', onClick: this.retry }, _t('Home'))))
   }
 }
 

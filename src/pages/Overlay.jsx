@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import ScoreBug from '../components/ScoreBug.jsx'
 import { useShared } from '../lib/store.js'
+import { _t } from '../lib/i18n.js'
 
 // Transparent page for OBS: #/overlay?board=main[&theme=clay][&scale=1.5]
 export default function Overlay({ query }) {
@@ -17,10 +18,9 @@ export default function Overlay({ query }) {
     if (inObs) return null
     return (
       <div className="panel overlay-hint">
-        <b>No match yet</b>
-        <p className="muted">This overlay shows the score once a match is started in{' '}
-          <a href={`#/control?board=${encodeURIComponent(board)}`}>Match control</a> in this browser. For OBS, add
-          Match control as a Custom Browser Dock in the same OBS, so both share the score.</p>
+        <b>{_t('No match yet')}</b>
+        <p className="muted">{_t('This overlay shows the score once a match is started in')}{' '}
+          <a href={`#/control?board=${encodeURIComponent(board)}`}>{_t('Match control')}</a> {_t('in this browser. For OBS, add Match control as a Custom Browser Dock in the same OBS, so both share the score.')}</p>
       </div>
     )
   }

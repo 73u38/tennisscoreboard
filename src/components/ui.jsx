@@ -2,6 +2,7 @@
 // step by step. Styles: "Base components" in styles.css, all from the design tokens.
 import { useEffect, useRef, useState } from 'react'
 import { onToast } from '../lib/toast.js'
+import { _t } from '../lib/i18n.js'
 
 /** A wide table that scrolls sideways on its own on a phone instead of pushing the page wider. label: for screen readers. */
 export function DataTable({ label, children, className = '' }) {
@@ -36,7 +37,7 @@ export function Tabs({ items, value, onChange, label, wrap = false }) {
 
 /** Loading, empty and error states in one look. kind: loading | empty | error. */
 export function PageState({ kind = 'loading', title, children, action, panel = true }) {
-  const text = title || (kind === 'loading' ? 'Loading…' : kind === 'error' ? 'Something went wrong' : 'Nothing here yet')
+  const text = title || (kind === 'loading' ? _t('Loading…') : kind === 'error' ? _t('Something went wrong') : _t('Nothing here yet'))
   return (
     <div className={`page-state ${kind} ${panel ? 'panel' : ''}`} role={kind === 'error' ? 'alert' : 'status'} aria-busy={kind === 'loading' || undefined}>
       {kind === 'loading' && <span className="spinner" aria-hidden="true" />}
@@ -48,7 +49,7 @@ export function PageState({ kind = 'loading', title, children, action, panel = t
 }
 
 /** A page title with an optional back link and buttons on the right. */
-export function PageHeader({ title, back, backLabel = 'Back', children }) {
+export function PageHeader({ title, back, backLabel = _t('Back'), children }) {
   return (
     <div className="page-header">
       {back && <a className="page-back" href={back}>‹ {backLabel}</a>}

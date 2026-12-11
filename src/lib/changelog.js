@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.39.0', date: '2026-12-11', title: 'Bahasa Indonesia and English', changes: [
+    ['new', 'Viborix now speaks Bahasa Indonesia and English. Bahasa Indonesia is the default; switch in the menu, on the About page or (on a computer) at the top right'],
+  ] },
   { version: '2.38.0', date: '2026-12-11', title: 'Clear lineup lock, notifications and new icons', changes: [
     ['better', 'Ranked Team / Startomic: every match shows the lineup lock clearly: the deadline with the time left, which team has locked, the four steps (pick, “I play”, lock, reveal) with the step you are on, and “How does the lineup lock work?”'],
     ['better', 'Captains see who still has to tap “I play”, why Lock lineup is not possible yet, and a clear “Lineup locked” box; unlocking asks first'],

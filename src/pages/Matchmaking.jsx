@@ -11,15 +11,15 @@ import { ANSWER_HOURS, LATE_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeSt
 import Icon from '../components/Icon.jsx'
 import { readLocal, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
+import { _t, locale } from '../lib/i18n.js'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
-const when = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const when = (ms) => new Date(ms).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const where = (c) => `${when(Date.parse(`${c.date}T${c.time}`))}${c.venue ? ` · ${c.venue}` : ''}`
 
 function Warning({ gap, ra, rb, na, nb }) {
   return (
-    <div className="hint warn">⚠ The team ratings differ by <b>{gap.toFixed(2)}</b> ({na} {ra.toFixed(2)} · {nb} {rb.toFixed(2)}). The match is
-      allowed: the stronger team gains little when it wins and loses a lot when it loses.</div>
+    <div className="hint warn">{_t('⚠ The team ratings differ by')} <b>{gap.toFixed(2)}</b> ({na} {ra.toFixed(2)} · {nb} {rb.toFixed(2)}{_t('). The match is allowed: the stronger team gains little when it wins and loses a lot when it loses.')}</div>
   )
 }
 
@@ -48,32 +48,31 @@ export function NewChallenge({ captainOf, teams, rate, sizeOf = () => 0, byId, b
   const send = async () => {
     setErr(''); setBusy(true)
     try {
-      if (!bk) throw new Error('Book a partner court first')
-      if (mine.members.length < n) throw new Error(`${mine.name} needs at least ${n} players for ${fi.label}`)
-      if (!f.board && !opp) throw new Error('Search and choose the team you challenge, or post the match on the board')
-      if (opp && opp.members.length < n) throw new Error(`${opp.name} has fewer than ${n} players`)
+      if (!bk) throw new Error(_t('Book a partner court first'))
+      if (mine.members.length < n) throw new Error(_t('{0} needs at least {1} players for {2}', [mine.name, n, fi.label]))
+      if (!f.board && !opp) throw new Error(_t('Search and choose the team you challenge, or post the match on the board'))
+      if (opp && opp.members.length < n) throw new Error(_t('{0} has fewer than {1} players', [opp.name, n]))
       await sendChallenge({ team: mine, opp: f.board ? null : opp, booking: bk, venueName: venueName(bk) })
-      setDone(f.board ? 'Posted on the board. Any team can take it.' : `Challenge sent to ${opp.name}. They have ${ANSWER_HOURS} hours to answer.`)
+      setDone(f.board ? _t('Posted on the board. Any team can take it.') : _t('Challenge sent to {0}. They have {1} hours to answer.', [opp.name, ANSWER_HOURS]))
       setF({ ...f, booking: '', q: '', opp: '' })
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   return (
     <div className="panel">
-      <h2>Challenge a team</h2>
-      {!bk ? <p className="muted">A challenge is played on a court your team booked. Book a partner court above; every booking without an opponent
-        can be used for one challenge.</p> : (
+      <h2>{_t('Challenge a team')}</h2>
+      {!bk ? <p className="muted">{_t('A challenge is played on a court your team booked. Book a partner court above; every booking without an opponent can be used for one challenge.')}</p> : (
         <>
-          <label>Your booking<select value={bk.id} onChange={(e) => set({ booking: e.target.value, opp: '' })}>
-            {free.map((b) => <option key={b.id} value={b.id}>{bookingCode(b.id)} · {captainOf.find((t) => t.id === b.team)?.name} · {fmtOf(b)?.label} · {b.date} {hourLabel(b.hour)} · {venueName(b)}{b.status === 'pending' ? ' · waiting for the court' : ''}</option>)}
+          <label>{_t('Your booking')}<select value={bk.id} onChange={(e) => set({ booking: e.target.value, opp: '' })}>
+            {free.map((b) => <option key={b.id} value={b.id}>{bookingCode(b.id)} · {captainOf.find((t) => t.id === b.team)?.name} · {fmtOf(b)?.label} · {b.date} {hourLabel(b.hour)} · {venueName(b)}{b.status === 'pending' ? _t(' · waiting for the court') : ''}</option>)}
           </select></label>
           <div className="row">
-            <button className={!f.board ? 'primary small' : 'small'} onClick={() => set({ board: false })}>Challenge a team</button>
-            <button className={f.board ? 'primary small' : 'small'} onClick={() => set({ board: true, opp: '' })}>Post on Find an opponent</button>
+            <button className={!f.board ? 'primary small' : 'small'} onClick={() => set({ board: false })}>{_t('Challenge a team')}</button>
+            <button className={f.board ? 'primary small' : 'small'} onClick={() => set({ board: true, opp: '' })}>{_t('Post on Find an opponent')}</button>
           </div>
           {!f.board && !opp && (
             <>
-              <label>Search team name<input value={f.q} placeholder="Type a team name" onChange={(e) => set({ q: e.target.value })} /></label>
-              {f.q.trim() && !found.length && <p className="muted">No {sizeName(n)} team with that name.</p>}
+              <label>{_t('Search team name')}<input value={f.q} placeholder={_t('Type a team name')} onChange={(e) => set({ q: e.target.value })} /></label>
+              {f.q.trim() && !found.length && <p className="muted">{_t('No {0} team with that name.', [sizeName(n)])}</p>}
               {found.length > 0 && (
                 <ul className="plain pick-list">
                   {found.map((t) => {
@@ -81,8 +80,8 @@ export function NewChallenge({ captainOf, teams, rate, sizeOf = () => 0, byId, b
                     return (
                       <li key={t.id}>
                         <button className="link" disabled={t.members.length < n} onClick={() => set({ opp: t.id })}><b>{t.name}</b></button>
-                        <span className="muted"> · captain {byId[t.owner]?.name || '?'} · {t.members.length} players · {sizeName(n)} {rate(t.id, n).toFixed(2)}
-                          {t.members.length < n ? ' · too few players' : g.warn ? ' · ⚠ rating far apart' : ''}</span>
+                        <span className="muted"> {_t('· captain')} {byId[t.owner]?.name || '?'} · {t.members.length} {_t('players ·')} {sizeName(n)} {rate(t.id, n).toFixed(2)}
+                          {t.members.length < n ? _t(' · too few players') : g.warn ? _t(' · ⚠ rating far apart') : ''}</span>
                       </li>
                     )
                   })}
@@ -92,18 +91,15 @@ export function NewChallenge({ captainOf, teams, rate, sizeOf = () => 0, byId, b
           )}
           {opp && (
             <div className="row">
-              <span>Opponent: <b>{opp.name}</b> <span className="muted">· {sizeName(n)} rating {rate(opp.id, n).toFixed(2)}</span></span>
-              <button className="link" onClick={() => set({ opp: '' })}>change</button>
+              <span>{_t('Opponent:')} <b>{opp.name}</b> <span className="muted">· {sizeName(n)} {_t('rating')} {rate(opp.id, n).toFixed(2)}</span></span>
+              <button className="link" onClick={() => set({ opp: '' })}>{_t('change')}</button>
             </div>
           )}
-          {f.board && <p className="muted">Your booking appears on Find an opponent. Any captain can take it with a team of at least {n} players;
-            teams with a similar rating see it first.</p>}
+          {f.board && <p className="muted">{_t('Your booking appears on Find an opponent. Any captain can take it with a team of at least')} {n} {_t('players; teams with a similar rating see it first.')}</p>}
           {gap?.warn && <Warning gap={gap.gap} ra={rate(mine.id, n)} rb={rate(opp.id, n)} na={mine.name} nb={opp.name} />}
-          {plan && <p className="muted">{fi.label}: {plan.sets} sets on {plan.courts} court{plan.courts > 1 ? 's' : ''}.
-            Each captain picks his own lineup; the other team only sees it once both are locked ({LOCK_HOURS ? `${LOCK_HOURS} hours before the start` : 'before the start'} at the
-            latest) and the venue confirmed the booking.</p>}
+          {plan && <p className="muted">{fi.label}: {plan.sets} {_t('sets on')} {plan.courts} {_t('court')}{plan.courts > 1 ? _t('s') : ''}{_t('. Each captain picks his own lineup; the other team only sees it once both are locked (')}{LOCK_HOURS ? _t('{0} hours before the start', [LOCK_HOURS]) : _t('before the start')} {_t('at the latest) and the venue confirmed the booking.')}</p>}
           {err && <div className="error">{err}</div>}
-          <button className="primary" disabled={busy} onClick={send}>{f.board ? 'Post the match' : 'Send challenge'}</button>
+          <button className="primary" disabled={busy} onClick={send}>{f.board ? _t('Post the match') : _t('Send challenge')}</button>
         </>
       )}
       {done && <div className="hint">{done}</div>}
@@ -123,36 +119,36 @@ export function Board({ challenges, captainOf, rate, sizeOf = () => 0 }) {
   const take = async (c) => {
     setErr(''); setBusy(true)
     try {
-      if (mine.members.length < c.n) throw new Error(`${mine.name} needs at least ${c.n} players for ${sizeName(c.n)}`)
+      if (mine.members.length < c.n) throw new Error(_t('{0} needs at least {1} players for {2}', [mine.name, c.n, sizeName(c.n)]))
       await updateChallenge(c, 'accepted', { team: mine })
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   return (
     <div className="panel">
-      <h2>Find an opponent</h2>
+      <h2>{_t('Find an opponent')}</h2>
       {captainOf.length > 1 && (
-        <label className="narrow">Play with<select value={mine.id} onChange={(e) => setTeam(e.target.value)}>
+        <label className="narrow">{_t('Play with')}<select value={mine.id} onChange={(e) => setTeam(e.target.value)}>
           {captainOf.map((t) => <option key={t.id} value={t.id}>{t.name}{sizeOf(t) ? ` · ${sizeName(sizeOf(t))}` : ''}</option>)}</select></label>
       )}
-      {!slots.length && <p className="muted">No open {size ? `${sizeName(size)} ` : ''}matches right now. Post one yourself under Challenge a team.</p>}
+      {!slots.length && <p className="muted">{_t('No open {0}matches right now. Post one yourself under Challenge a team.', [size ? `${sizeName(size)} ` : ''])}</p>}
       {slots.map(({ c, gap, warn }) => (
         <div key={c.id} className="t-item">
           <b>{c.names[0]}</b>
-          <span className="muted">{formatName(c.n)} · {where(c)} · rating {rate(c.a, c.n).toFixed(2)}
-            {warn ? ` · ⚠ ${gap.toFixed(2)} apart` : ''}</span>
-          {mine && <button className="small" disabled={busy} onClick={() => take(c)}>Play with {mine.name}</button>}
+          <span className="muted">{formatName(c.n)} · {where(c)} {_t('· rating')} {rate(c.a, c.n).toFixed(2)}
+            {warn ? _t(' · ⚠ {0} apart', [gap.toFixed(2)]) : ''}</span>
+          {mine && <button className="small" disabled={busy} onClick={() => take(c)}>{_t('Play with')} {mine.name}</button>}
         </div>
       ))}
-      {slots.some((x) => x.warn) && <p className="muted">⚠ = team ratings more than {WARN_GAP} apart. You can still play.</p>}
+      {slots.some((x) => x.warn) && <p className="muted">{_t('⚠ = team ratings more than')} {WARN_GAP} {_t('apart. You can still play.')}</p>}
       {err && <div className="error">{err}</div>}
     </div>
   )
 }
 
 const PHASE = {
-  open: 'On the board, waiting for an opponent', sent: 'Waiting for an answer',
-  accepted: 'Accepted · lineups', declined: 'Declined', cancelled: 'Cancelled', revealed: 'Lineups revealed',
-  expired: 'Expired without an answer', walkover: 'Walkover',
+  open: _t('On the board, waiting for an opponent'), sent: _t('Waiting for an answer'),
+  accepted: _t('Accepted · lineups'), declined: _t('Declined'), cancelled: _t('Cancelled'), revealed: _t('Lineups revealed'),
+  expired: _t('Expired without an answer'), walkover: _t('Walkover'),
 }
 
 /** All challenges of the own teams (as captain or player), newest match first. */
@@ -166,10 +162,10 @@ export function Challenges({ challenges, teams, uid, byId, ratings, rate, bookin
   const shown = all ? sorted : sorted.filter((c, i) => active(c) || i < 3)
   return (
     <div className="panel">
-      <h2>Your challenges</h2>
-      {!list.length && <p className="muted">None yet.</p>}
+      <h2>{_t('Your challenges')}</h2>
+      {!list.length && <p className="muted">{_t('None yet.')}</p>}
       {shown.map((c) => <ChallengeCard key={c.id} c={c} teams={teams} uid={uid} byId={byId} ratings={ratings} rate={rate} all={challenges} booking={bookings.find((b) => b.id === c.booking)} venues={venues} />)}
-      {shown.length < sorted.length && <button className="link" onClick={() => setAll(true)}>Show all {sorted.length}</button>}
+      {shown.length < sorted.length && <button className="link" onClick={() => setAll(true)}>{_t('Show all')} {sorted.length}</button>}
     </div>
   )
 }
@@ -219,24 +215,24 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
   return (
     <div className="challenge">
       <div className="t-item">
-        <b>{c.names[0]} vs {c.names[1] || '…'}</b>
+        <b>{c.names[0]} {_t('vs')} {c.names[1] || '…'}</b>
         <span className="muted">{fi?.label || formatName(c.n)} · {where(c)}</span>
       </div>
-      <div className="muted">{late ? 'Not entered yet' : PHASE[st.phase] || st.phase}
-        {st.phase === 'sent' && ` · ${c.names[1]} answers by ${when(st.answerBy)}`}
-        {st.phase === 'walkover' && !late && (st.walkover === 'none' ? ' · no lineup was locked in time, the match does not count'
-          : ` · ${c.names[st.walkover === 'a' ? 0 : 1]} wins, the other lineup was not locked ${LOCK_HOURS ? `${LOCK_HOURS} hours before the start` : 'before the start'}. Ratings do not change.`)}
+      <div className="muted">{late ? _t('Not entered yet') : PHASE[st.phase] || st.phase}
+        {st.phase === 'sent' && _t(' · {0} answers by {1}', [c.names[1], when(st.answerBy)])}
+        {st.phase === 'walkover' && !late && (st.walkover === 'none' ? _t(' · no lineup was locked in time, the match does not count')
+          : _t(' · {0} wins, the other lineup was not locked {1}. Ratings do not change.', [c.names[st.walkover === 'a' ? 0 : 1], LOCK_HOURS ? `${LOCK_HOURS} hours before the start` : 'before the start']))}
       </div>
-      {court && <div className="muted">Court booking {bookingCode(c.booking)}: <b>{court === 'expired' ? 'expired, the venue did not confirm in time' : STATUS[court]}</b>
-        {court === 'pending' && ' · the lineups are revealed once the venue confirmed'}</div>}
+      {court && <div className="muted">{_t('Court booking')} {bookingCode(c.booking)}: <b>{court === 'expired' ? _t('expired, the venue did not confirm in time') : STATUS[court]}</b>
+        {court === 'pending' && _t(' · the lineups are revealed once the venue confirmed')}</div>}
       {gap?.warn && ['sent', 'accepted'].includes(st.phase) && (
         <Warning gap={gap.gap} ra={rate(c.a, c.n)} rb={rate(c.b, c.n)} na={c.names[0]} nb={c.names[1]} />
       )}
 
       {st.phase === 'sent' && capSide === 'b' && (
         <div className="row">
-          <button className="primary small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'accepted'))}>Accept</button>
-          <button className="small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'declined'))}>Decline</button>
+          <button className="primary small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'accepted'))}>{_t('Accept')}</button>
+          <button className="small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'declined'))}>{_t('Decline')}</button>
         </div>
       )}
       {lineupsOpen && <LockPanel c={c} st={st} late={late} info={info} side={capSide || memberSides[0]} captain={!!capSide}
@@ -251,35 +247,35 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
               ) : memberSides.includes(side) && info.lineups[side] ? (
                 <ol>{info.lineups[side].players.map((p) => <li key={p}>{byId[p]?.name || '?'}</li>)}</ol>
               ) : (
-                <div><LockPill on={c.locks[i]} />{!memberSides.includes(side) && <p className="muted">Their players stay hidden until both lineups are locked.</p>}</div>
+                <div><LockPill on={c.locks[i]} />{!memberSides.includes(side) && <p className="muted">{_t('Their players stay hidden until both lineups are locked.')}</p>}</div>
               )}
             </div>
-          )).flatMap((x, i) => (i ? [<div key="vs" className="versus-vs">VS</div>, x] : [x]))}
+          )).flatMap((x, i) => (i ? [<div key="vs" className="versus-vs">{_t('VS')}</div>, x] : [x]))}
         </div>
       )}
       {lineupsOpen && info && <MyPick c={c} capSide={capSide} info={info} uid={uid} all={all} busy={busy} run={run} />}
       {st.phase === 'accepted' && c.locks[0] && c.locks[1] && capSide && !confirmed && booking && (
-        <p className="muted">Both lineups are locked. They are revealed once the venue confirmed the court booking.</p>)}
+        <p className="muted">{_t('Both lineups are locked. They are revealed once the venue confirmed the court booking.')}</p>)}
       {lineupsOpen && c.locks[0] && c.locks[1] && capSide && (confirmed || !booking) && (
         <button className="primary" disabled={busy} onClick={() => run(async () => { const t = await revealChallenge(c, make); if (t) go(`/padel/${t.id}`) })}>
-          {late ? 'Reveal lineups and enter the scores' : 'Reveal lineups and start the team match'}</button>
+          {late ? _t('Reveal lineups and enter the scores') : _t('Reveal lineups and start the team match')}</button>
       )}
 
       {c.status === 'revealed' && info?.lineups.a && info?.lineups.b && (
         <div className="versus">
           <div className="versus-team"><b>{c.names[0]}</b><ol>{info.lineups.a.players.map((p) => <li key={p}>{name(p)} <span className="muted">{lvl(ratings[p])}</span></li>)}</ol></div>
-          <div className="versus-vs">VS</div>
+          <div className="versus-vs">{_t('VS')}</div>
           <div className="versus-team"><b>{c.names[1]}</b><ol>{info.lineups.b.players.map((p) => <li key={p}>{name(p)} <span className="muted">{lvl(ratings[p])}</span></li>)}</ol></div>
         </div>
       )}
-      {c.status === 'revealed' && hasMatch && <a href={`#/padel/${c.match}`}><b>Open the team match →</b></a>}
+      {c.status === 'revealed' && hasMatch && <a href={`#/padel/${c.match}`}><b>{_t('Open the team match →')}</b></a>}
       {c.status === 'revealed' && !hasMatch && c.host === uid && (
-        <button className="primary" disabled={busy} onClick={() => run(async () => { const t = await hostMatch(c, make); go(`/padel/${t.id}`) })}>Create the team match</button>
+        <button className="primary" disabled={busy} onClick={() => run(async () => { const t = await hostMatch(c, make); go(`/padel/${t.id}`) })}>{_t('Create the team match')}</button>
       )}
-      {c.status === 'revealed' && !hasMatch && c.host !== uid && <p className="muted">The team match appears here after the next sync.</p>}
+      {c.status === 'revealed' && !hasMatch && c.host !== uid && <p className="muted">{_t('The team match appears here after the next sync.')}</p>}
 
       {['open', 'sent', 'accepted'].includes(st.phase) && capSide && (
-        <button className="link danger" disabled={busy} onClick={async () => (await ask('Cancel this match?', { danger: true, ok: 'Yes, cancel', cancel: 'No' })) && run(() => updateChallenge(c, 'cancelled'))}>Cancel match</button>
+        <button className="link danger" disabled={busy} onClick={async () => (await ask(_t('Cancel this match?'), { danger: true, ok: _t('Yes, cancel'), cancel: _t('No') })) && run(() => updateChallenge(c, 'cancelled'))}>{_t('Cancel match')}</button>
       )}
       {err && <div className="error">{err}</div>}
     </div>
@@ -289,16 +285,16 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
 function LockPill({ on, name }) {
   return (
     <span className={`lock-pill ${on ? 'on' : 'off'}`}>
-      <Icon name={on ? 'lock' : 'unlock'} size={16} />{name && <b>{name}:</b>} {on ? 'Locked' : 'Not locked yet'}
+      <Icon name={on ? 'lock' : 'unlock'} size={16} />{name && <b>{name}:</b>} {on ? _t('Locked') : _t('Not locked yet')}
     </span>
   )
 }
 
 const STEP_TEXT = {
-  pick: (n, cap) => (cap ? `Pick your ${n} players and tap Save, ask players` : `Your captain picks ${n} players`),
-  confirm: (n, cap) => (cap ? 'Every picked player taps “I play” on this page' : 'If you are picked: tap “I play” below'),
-  lock: (n, cap, by) => `${cap ? 'Tap' : 'Your captain taps'} Lock lineup before ${by}`,
-  reveal: () => 'Both teams locked and the court confirmed: the lineups are revealed and you play',
+  pick: (n, cap) => (cap ? _t('Pick your {0} players and tap Save, ask players', [n]) : _t('Your captain picks {0} players', [n])),
+  confirm: (n, cap) => (cap ? _t('Every picked player taps “I play” on this page') : _t('If you are picked: tap “I play” below')),
+  lock: (n, cap, by) => _t('{0} Lock lineup before {1}', [cap ? _t('Tap') : _t('Your captain taps'), by]),
+  reveal: () => _t('Both teams locked and the court confirmed: the lineups are revealed and you play'),
 }
 
 /** The lineup lock made visible: deadline, which team locked, the four steps and how it works (2.38.0). */
@@ -310,10 +306,10 @@ function LockPanel({ c, st, late, info, side, captain, owner, byId }) {
   const { steps, waiting } = lockSteps({ n: c.n, players: lineup?.players || [], locked: c.locks[mine], picks: info?.picks || {}, side,
     captain: owner, revealed: c.status === 'revealed' })
   return (
-    <section className="lock-panel" aria-label="Lineup lock">
+    <section className="lock-panel" aria-label={_t('Lineup lock')}>
       <div className={`lock-deadline level-${level}`}>
         <Icon name="clock" size={20} />
-        <span>{late ? <>Played anyway? Lock both lineups and enter the scores before <b>{when(until)}</b></> : <>Lock lineups before <b>{when(until)}</b></>}</span>
+        <span>{late ? <>{_t('Played anyway? Lock both lineups and enter the scores before')} <b>{when(until)}</b></> : <>{_t('Lock lineups before')} <b>{when(until)}</b></>}</span>
         <span className="lock-left">{timeLeft(until)}</span>
       </div>
       <div className="lock-pills">
@@ -324,29 +320,29 @@ function LockPanel({ c, st, late, info, side, captain, owner, byId }) {
         <ol className="lock-steps">
           {steps.map(({ key, state }, i) => (
             <li key={key} className={`step-${state}`}>
-              <span className="lock-step-no">{state === 'done' ? <Icon name="check" size={16} label="done" /> : i + 1}</span>
+              <span className="lock-step-no">{state === 'done' ? <Icon name="check" size={16} label={_t('done')} /> : i + 1}</span>
               <span>{STEP_TEXT[key](c.n, captain, when(until))}
-                {key === 'confirm' && state === 'now' && captain && waiting.length > 0 && <> · waiting for <b>{waiting.map((p) => byId[p]?.name || '?').join(', ')}</b></>}
-                {state === 'now' && <em className="lock-now"> now</em>}</span>
+                {key === 'confirm' && state === 'now' && captain && waiting.length > 0 && <> {_t('· waiting for')} <b>{waiting.map((p) => byId[p]?.name || '?').join(', ')}</b></>}
+                {state === 'now' && <em className="lock-now"> {_t('now')}</em>}</span>
             </li>
           ))}
         </ol>
       )}
       <details className="lock-help">
-        <summary><Icon name="help" size={18} /> How does the lineup lock work?</summary>
+        <summary><Icon name="help" size={18} /> {_t('How does the lineup lock work?')}</summary>
         <ul>
-          <li>Each captain picks the players in order: 1-2, 2-3 … are the pairs. Nobody outside the team sees it.</li>
-          <li>Every picked player opens this match and taps <b>“I play”</b>. So nobody is put in a match without agreeing, and nobody plays for two teams at the same time.</li>
-          <li>When everyone tapped “I play”, the captain taps <b>Lock lineup</b>. A locked lineup cannot be changed unless the captain unlocks it.</li>
-          <li>Both lineups stay hidden until both teams locked; then they are revealed together, so nobody can react to the other lineup.</li>
-          <li><b>Lock before the start.</b> A team that has not locked at the start time loses by walkover (ratings do not change). Played anyway? Both captains can still lock and enter the scores for {LATE_HOURS} hours.</li>
+          <li>{_t('Each captain picks the players in order: 1-2, 2-3 … are the pairs. Nobody outside the team sees it.')}</li>
+          <li>{_t('Every picked player opens this match and taps')} <b>{_t('“I play”')}</b>{_t('. So nobody is put in a match without agreeing, and nobody plays for two teams at the same time.')}</li>
+          <li>{_t('When everyone tapped “I play”, the captain taps')} <b>{_t('Lock lineup')}</b>{_t('. A locked lineup cannot be changed unless the captain unlocks it.')}</li>
+          <li>{_t('Both lineups stay hidden until both teams locked; then they are revealed together, so nobody can react to the other lineup.')}</li>
+          <li><b>{_t('Lock before the start.')}</b> {_t('A team that has not locked at the start time loses by walkover (ratings do not change). Played anyway? Both captains can still lock and enter the scores for')} {LATE_HOURS} {_t('hours.')}</li>
         </ul>
       </details>
     </section>
   )
 }
 
-const pickLabel = (p, side) => (p === side ? '✓ plays' : p ? 'not available' : 'waiting for “I play”')
+const pickLabel = (p, side) => (p === side ? _t('✓ plays') : p ? 'not available' : _t('waiting for “I play”'))
 
 /** The captain's own lineup: places 1 … N in order (1-2, 2-3 … are the pairs). Sealed until both teams locked. */
 function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
@@ -366,28 +362,28 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
             <option value="">–</option>
             {team.members.filter((id) => id === p || !list.includes(id)).map((id) => (
               <option key={id} value={id} disabled={info.picks[id] && info.picks[id] !== side}>
-                {byId[id]?.name || '?'} · {lvl(ratings[id])} · {id === uid ? 'you' : pickLabel(info.picks[id], side)}</option>
+                {byId[id]?.name || '?'} · {lvl(ratings[id])} · {id === uid ? _t('you') : pickLabel(info.picks[id], side)}</option>
             ))}
           </select>
         </label>
       ))}
-      <p className="muted">Pairs: {c.n === 2 ? '1-2' : c.n === 4 ? (side === 'b' ? '1-2, 3-4, then 1-4, 2-3' : '1-2, 3-4, then 1-3, 2-4') : `1-2, 2-3 … ${c.n}-1`}. Only your team sees this lineup until both teams locked.</p>
+      <p className="muted">{_t('Pairs:')} {c.n === 2 ? '1-2' : c.n === 4 ? (side === 'b' ? _t('1-2, 3-4, then 1-4, 2-3') : _t('1-2, 3-4, then 1-3, 2-4')) : `1-2, 2-3 … ${c.n}-1`}{_t('. Only your team sees this lineup until both teams locked.')}</p>
       {locked ? (
         <div className="lock-banner" role="status">
           <Icon name="lock" size={22} />
-          <span><b>Lineup locked.</b> These players are fixed. The other team sees them once both lineups are locked.</span>
-          <button className="small" disabled={busy} onClick={async () => (await ask('Unlock your lineup? Lock it again before the start, or your team loses by walkover.', { ok: 'Unlock' }))
-            && run(() => saveLineup(c, side, list, false))}><Icon name="unlock" size={18} /> Unlock to change</button>
+          <span><b>{_t('Lineup locked.')}</b> {_t('These players are fixed. The other team sees them once both lineups are locked.')}</span>
+          <button className="small" disabled={busy} onClick={async () => (await ask(_t('Unlock your lineup? Lock it again before the start, or your team loses by walkover.'), { ok: _t('Unlock') }))
+            && run(() => saveLineup(c, side, list, false))}><Icon name="unlock" size={18} /> {_t('Unlock to change')}</button>
         </div>
       ) : (
         <>
-          {problem === 'waiting' && <p className="lock-wait"><Icon name="clock" size={18} /><span>Waiting for “I play” from <b>{list.filter((p) => picks[p] !== side).map((p) => byId[p]?.name || '?').join(', ')}</b>. Tap Save, ask players so they see it.</span></p>}
+          {problem === 'waiting' && <p className="lock-wait"><Icon name="clock" size={18} /><span>{_t('Waiting for “I play” from')} <b>{list.filter((p) => picks[p] !== side).map((p) => byId[p]?.name || '?').join(', ')}</b>{_t('. Tap Save, ask players so they see it.')}</span></p>}
           <div className="row lock-actions">
             <button className="small" disabled={busy || !['', 'waiting'].includes(problem)}
-              onClick={() => run(() => saveLineup(c, side, list, false))}>Save, ask players</button>
-            <button className="primary small" disabled={busy || problem !== ''} onClick={() => run(() => saveLineup(c, side, list, true))}><Icon name="lock" size={18} /> Lock lineup</button>
+              onClick={() => run(() => saveLineup(c, side, list, false))}>{_t('Save, ask players')}</button>
+            <button className="primary small" disabled={busy || problem !== ''} onClick={() => run(() => saveLineup(c, side, list, true))}><Icon name="lock" size={18} /> {_t('Lock lineup')}</button>
           </div>
-          {problem !== '' && <p className="muted">{problem === 'waiting' ? 'Lock lineup works once every player tapped “I play”.' : `${problem}, then tap Save, ask players.`}</p>}
+          {problem !== '' && <p className="muted">{problem === 'waiting' ? _t('Lock lineup works once every player tapped “I play”.') : _t('{0}, then tap Save, ask players.', [problem])}</p>}
         </>
       )}
     </div>
@@ -403,7 +399,7 @@ function MyPick({ c, capSide, info, uid, all, busy, run }) {
   const playing = all.filter((o) => ['accepted', 'revealed'].includes(o.status) && readLocal('challenge.picks', {})[o.id])
   const play = (s) => run(async () => {
     const busyThen = clashes(c, playing)
-    if (busyThen.length) throw new Error(`You already play ${busyThen[0].names.join(' vs ')} at that time`)
+    if (busyThen.length) throw new Error(_t('You already play {0} at that time', [busyThen[0].names.join(' vs ')]))
     await setPick(c, s, true)
     writeLocal('challenge.picks', { ...readLocal('challenge.picks', {}), [c.id]: s })
   })
@@ -413,15 +409,15 @@ function MyPick({ c, capSide, info, uid, all, busy, run }) {
   })
   if (mine === 'a' || mine === 'b') {
     return (
-      <div className="hint pick-hint"><Icon name="checkCircle" size={20} /> <span>You said “I play” for <b>{team(mine)}</b>.
-        {info.lineups[mine]?.locked ? ' Your captain locked the lineup.' : ' Your captain can lock the lineup once every player did the same.'}</span>
-        {!info.lineups[mine]?.locked && <button className="small" disabled={busy} onClick={() => leave(mine)}>I can’t play</button>}</div>
+      <div className="hint pick-hint"><Icon name="checkCircle" size={20} /> <span>{_t('You said “I play” for')} <b>{team(mine)}</b>.
+        {info.lineups[mine]?.locked ? _t(' Your captain locked the lineup.') : _t(' Your captain can lock the lineup once every player did the same.')}</span>
+        {!info.lineups[mine]?.locked && <button className="small" disabled={busy} onClick={() => leave(mine)}>{_t('I can’t play')}</button>}</div>
     )
   }
   return (
     <div className="hint">{sides.map((s) => (
-      <div key={s} className="pick-ask"><span>Your captain picked you for <b>{team(s)}</b>. Tap “I play” to confirm: the lineup can only be locked once every player did.</span>
-        <button className="primary" disabled={busy} onClick={() => play(s)}><Icon name="check" size={18} /> I play for {team(s)}</button></div>
-    ))}{sides.length > 1 && <span className="muted">You are in both teams: you can only play for one of them.</span>}</div>
+      <div key={s} className="pick-ask"><span>{_t('Your captain picked you for')} <b>{team(s)}</b>{_t('. Tap “I play” to confirm: the lineup can only be locked once every player did.')}</span>
+        <button className="primary" disabled={busy} onClick={() => play(s)}><Icon name="check" size={18} /> {_t('I play for')} {team(s)}</button></div>
+    ))}{sides.length > 1 && <span className="muted">{_t('You are in both teams: you can only play for one of them.')}</span>}</div>
   )
 }

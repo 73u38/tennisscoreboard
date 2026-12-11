@@ -7,6 +7,7 @@
 // where their teams come from (`src`); `resolve(t)` fills in the teams from the group tables and earlier results.
 import { newId, rng, stamp, FINISHED } from './padel.js'
 import { PRESETS } from './scoring.js'
+import { _t } from './i18n.js'
 
 const GROUP_NAMES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 export const teamName = (players) => players.join(' & ')
@@ -43,7 +44,7 @@ export function seedOrder(size) {
   return order
 }
 
-export const stageName = (size) => (size === 2 ? 'Final' : size === 4 ? 'Semi-finals' : size === 8 ? 'Quarter-finals' : `Round of ${size}`)
+export const stageName = (size) => (size === 2 ? _t('Final') : size === 4 ? _t('Semi-finals') : size === 8 ? _t('Quarter-finals') : _t('Round of {0}', [size]))
 export const shortStage = (size) => (size === 2 ? 'F' : size === 4 ? 'SF' : size === 8 ? 'QF' : `R${size}`)
 
 /** Suggested number of groups: groups of about 4 pairs. */
@@ -65,14 +66,14 @@ export function drawPairs(players, how = 'random', seed = 1) {
  * teams: [[p1, p2], ...] in seeding order (best first) unless draw = 'random'.
  * groups: 0 = knockout only. advance: pairs per group that reach the knockout stage.
  */
-export function newCup({ name = 'Padel tournament', teams, entry = 'pairs', groups = null, advance = 2, third = false,
+export function newCup({ name = _t('Padel tournament'), teams, entry = 'pairs', groups = null, advance = 2, third = false,
   draw = 'order', rules = PRESETS.padelSuper, venue = '', address = '', date = '', start = '09:00', minutes = 60, courts = 2,
   seed = Date.now() % 1e9 }) {
   const list = teams.map((p) => p.map((x) => String(x).trim()))
-  if (list.length < 2) throw new Error('At least 2 pairs are needed')
-  if (list.some((p) => p.length !== 2 || p.some((x) => !x))) throw new Error('Every pair needs two players')
+  if (list.length < 2) throw new Error(_t('At least 2 pairs are needed'))
+  if (list.some((p) => p.length !== 2 || p.some((x) => !x))) throw new Error(_t('Every pair needs two players'))
   const players = list.flat()
-  if (new Set(players.map((p) => p.toLowerCase())).size !== players.length) throw new Error('Player names must be unique')
+  if (new Set(players.map((p) => p.toLowerCase())).size !== players.length) throw new Error(_t('Player names must be unique'))
   const rand = rng(seed)
   const order = draw === 'random' ? shuffle(list, rand) : list
   const G = groups === null ? suggestGroups(order.length) : Math.max(0, Math.min(Number(groups) || 0, Math.floor(order.length / 2)))
@@ -91,7 +92,7 @@ export function newCup({ name = 'Padel tournament', teams, entry = 'pairs', grou
       const g = lap % 2 ? G - 1 - (i % G) : i % G
       t.groups[g].teams.push(i)
     })
-    if (t.groups.some((g) => g.teams.length <= K)) throw new Error(`Every group needs more than ${K} pairs — use fewer groups or let fewer pairs advance`)
+    if (t.groups.some((g) => g.teams.length <= K)) throw new Error(_t('Every group needs more than {0} pairs — use fewer groups or let fewer pairs advance', [K]))
     const days = t.groups.map((g) => roundRobin(g.teams.length))
     const most = Math.max(...days.map((d) => d.length))
     for (let d = 0; d < most; d++) {
@@ -101,7 +102,7 @@ export function newCup({ name = 'Padel tournament', teams, entry = 'pairs', grou
         const b = g.teams[y]
         matches.push({ id: `G${g.name}${d + 1}.${k + 1}`, group: gi, ta: a, tb: b, a: order[a], b: order[b], score: null })
       }))
-      t.rounds.push({ stage: 'group', name: `Groups · round ${d + 1}`, matches, byes: [] })
+      t.rounds.push({ stage: 'group', name: _t('Groups · round {0}', [d + 1]), matches, byes: [] })
     }
   }
   // ---- knockout
@@ -296,11 +297,11 @@ export function timeline(t) {
 
 /** Label of a match: "Group A", "Quarter-final 2", "Final" ... */
 export function matchLabel(t, m) {
-  if (m.group !== undefined) return `Group ${t.groups[m.group].name}`
+  if (m.group !== undefined) return _t('Group {0}', [t.groups[m.group].name])
   if (m.stage === '3RD') return '3rd place'
-  if (m.stage === 'F') return 'Final'
+  if (m.stage === 'F') return _t('Final')
   const nr = m.id.replace(/^\D+/, '')
-  return `${m.stage === 'SF' ? 'Semi-final' : m.stage === 'QF' ? 'Quarter-final' : `Round of ${m.stage.slice(1)}`} ${nr}`
+  return `${m.stage === 'SF' ? _t('Semi-final') : m.stage === 'QF' ? _t('Quarter-final') : _t('Round of {0}', [m.stage.slice(1)])} ${nr}`
 }
 
 /** Where a not yet known pair comes from: "Winner A", "2nd B", "Winner QF1" ... */
@@ -308,8 +309,8 @@ export function sourceLabel(t, s) {
   if (!s) return 'TBD'
   if (s.bye) return 'bye'
   if (s.team !== undefined) return t.teams[s.team].name
-  if (s.g !== undefined) return `${s.pos === 0 ? 'Winner' : s.pos === 1 ? 'Runner-up' : `${s.pos + 1}th`} group ${t.groups[s.g].name}`
-  if (s.w) return `Winner ${s.w}`
-  if (s.l) return `Loser ${s.l}`
+  if (s.g !== undefined) return _t('{0} group {1}', [s.pos === 0 ? 'Winner' : s.pos === 1 ? 'Runner-up' : `${s.pos + 1}th`, t.groups[s.g].name])
+  if (s.w) return _t('Winner {0}', [s.w])
+  if (s.l) return _t('Loser {0}', [s.l])
   return 'TBD'
 }

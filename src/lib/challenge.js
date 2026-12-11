@@ -1,3 +1,4 @@
+import { _t } from './i18n.js'
 // Startomic matchmaking: team A challenges team B (or posts an open slot on the "Find an opponent" board) for a partner
 // court that team A booked (the booking fixes format, day and time; the venue must confirm it). Each captain
 // picks his own lineup by hand and keeps it sealed; the picked players confirm with "I play"; once both lineups are
@@ -68,8 +69,8 @@ export function clashes(c, others, hours = 3) {
 
 /** A lineup can be locked once it is full, has no player twice and every player said "I play" for this side. */
 export function lineupProblem(players, n, picks, side) {
-  if (players.length !== n || players.some((p) => !p)) return `Choose ${n} players`
-  if (new Set(players).size !== n) return 'Every player only once'
+  if (players.length !== n || players.some((p) => !p)) return _t('Choose {0} players', [n])
+  if (new Set(players).size !== n) return _t('Every player only once')
   const missing = players.filter((p) => picks[p] !== side)
   return missing.length ? 'waiting' : ''
 }
@@ -90,10 +91,10 @@ export function parseChallenge(id, d) {
 /** "2 days left", "5 h left", "35 min left" or "time is up" until a deadline (ms). */
 export function timeLeft(until, now = Date.now()) {
   const ms = until - now
-  if (ms <= 0) return 'time is up'
-  if (ms >= 48 * H) return `${Math.floor(ms / (24 * H))} days left`
-  if (ms >= H) return `${Math.floor(ms / H)} h left`
-  return `${Math.max(1, Math.floor(ms / 60000))} min left`
+  if (ms <= 0) return _t('time is up')
+  if (ms >= 48 * H) return _t('{0} days left', [Math.floor(ms / (24 * H))])
+  if (ms >= H) return _t('{0} h left', [Math.floor(ms / H)])
+  return _t('{0} min left', [Math.max(1, Math.floor(ms / 60000))])
 }
 
 /** How close a deadline is: 'late' (passed), 'soon' (under 3 hours), 'today' (under 24 hours) or 'ok'. */

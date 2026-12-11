@@ -51,8 +51,9 @@ lewat file ini. Bila bertentangan: keputusan pemilik > `AGENTS.md` / `.agents/ru
   24 px, stroke 2, `currentColor`; atas permintaan pemilik 2026-12-11). Ikon baru tambahkan ke file itu; jangan memakai
   emoji sebagai ikon struktural. Emoji di teks/halaman lain boleh diganti bertahap.
 - **Dark mode** belum ada untuk aplikasi utama (hanya layar besar/papan skor). Jangan menambahkannya diam-diam.
-- **Bahasa**: teks UI saat ini bahasa Inggris; rencana i18n id/en/es (default id). Teks baru ditulis singkat & mudah
-  diterjemahkan; jangan menyambung kalimat dari potongan string.
+- **Bahasa**: UI dua bahasa (id default, en). Tulis teks baru dalam bahasa Inggris di dalam `_t('...')` dari
+  `src/lib/i18n.js` dan tambahkan terjemahannya di `src/lib/i18n/id.js`. Nilai dinamis pakai `{0}`; jangan menyambung
+  kalimat dari potongan string. Tanggal/jam pakai `locale()`.
 - Jangan menjalankan `--design-system --persist` untuk Viborix (palet/gaya baru). Pakai `--design-system` hanya
   sebagai inspirasi, misalnya untuk materi promo terpisah, dan sebutkan bahwa itu saran.
 

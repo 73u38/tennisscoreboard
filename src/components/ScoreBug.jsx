@@ -1,11 +1,12 @@
 import { pointLabels, statusText } from '../lib/scoring.js'
+import { _t } from '../lib/i18n.js'
 
 export const THEMES = {
-  grass: 'Grass court (green)',
-  hard: 'Hard court (blue)',
-  clay: 'Clay court (terracotta)',
-  minimal: 'Minimal (dark glass)',
-  padel: 'Padel (black & lime)',
+  grass: _t('Grass court (green)'),
+  hard: _t('Hard court (blue)'),
+  clay: _t('Clay court (terracotta)'),
+  minimal: _t('Minimal (dark glass)'),
+  padel: _t('Padel (black & lime)'),
 }
 
 /** Broadcast-style score bug: names, finished sets, current games and points. */
