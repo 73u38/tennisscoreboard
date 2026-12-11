@@ -8,6 +8,7 @@ import { useVenues } from '../lib/venues.js'
 import AdminPanel, { Reports } from '../components/AdminPanel.jsx'
 import VenueAdmin from '../components/VenueAdmin.jsx'
 import BrandAdmin from '../components/BrandAdmin.jsx'
+import AnnouncementAdmin from '../components/AnnouncementAdmin.jsx'
 import { Bookings } from './Partner.jsx'
 import { Dashboard } from './Metrics.jsx'
 import { PlanBadge } from './Premium.jsx'
@@ -17,7 +18,7 @@ import { DataTable, PageState, Tabs } from '../components/ui.jsx'
 import { _t, locale } from '../lib/i18n.js'
 
 export const ADMIN_TABS = [['overview', _t('Overview')], ['venues', _t('Venues')], ['brands', _t('Brands')], ['bookings', _t('Bookings')], ['teams', _t('Teams')],
-  ['players', _t('Players')], ['tournaments', _t('Tournaments')], ['reports', _t('Reports')], ['metrics', _t('Metrics')], ['system', _t('System')]]
+  ['players', _t('Players')], ['tournaments', _t('Tournaments')], ['reports', _t('Reports')], ['announce', _t('Announcements')], ['metrics', _t('Metrics')], ['system', _t('System')]]
 const rp = (n) => _t('Rp{0}', [n.toLocaleString('id-ID')])
 const match = (text, q) => !q || String(text || '').toLowerCase().includes(q.trim().toLowerCase())
 
@@ -46,6 +47,7 @@ export default function Admin({ query = {} }) {
       {tab === 'tournaments' && <OnlineTournaments />}
       {tab === 'reports' && <Reports />}
       {tab === 'metrics' && <PerVenue query={query} render={(v) => <Dashboard key={v.id} venue={v} />} />}
+      {tab === 'announce' && <AnnouncementAdmin />}
       {tab === 'system' && <System />}
     </div>
   )

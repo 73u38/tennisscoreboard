@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.40.0', date: '2026-12-11', title: 'Announcements', changes: [
+    ['new', 'Announcements when the app opens: a big full-screen poster (picture or drawing, countdown, one button) or a small card at the bottom. “Later” hides one for a day, “Don’t show this again” for good'],
+    ['new', 'Admin → Announcements: write, schedule, order and preview announcements in Bahasa Indonesia and English, with your own picture or one of three drawings'],
+  ] },
   { version: '2.39.0', date: '2026-12-11', title: 'Bahasa Indonesia and English', changes: [
     ['new', 'Viborix now speaks Bahasa Indonesia and English. Bahasa Indonesia is the default; switch in the menu, on the About page or (on a computer) at the top right'],
   ] },

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import Home from './pages/Home.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import UpdateSplash from './components/UpdateSplash.jsx'
+import Announcements from './components/Announcements.jsx'
 import Account from './pages/Account.jsx'
 import Confirm from './pages/Confirm.jsx'
 import Notifications, { useNotifications } from './pages/Notifications.jsx'
@@ -237,6 +238,7 @@ export default function App() {
   return (
     <>
       <UpdateSplash />
+      <ErrorBoundary mode="overlay" resetKey="ann"><Announcements hidden={!account.user || checking || path === '/admin'} /></ErrorBoundary>
       <ErrorBoundary resetKey={path}><Nav /></ErrorBoundary>
       {account.banned && <div className="hint warn banned">{_t('⛔ This account is banned by Viborix:')} {account.banned}{_t('. Questions: viborix@kakatoa.my.id')}</div>}
       <main className="page" key={path}>

@@ -34,6 +34,18 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-11 — Claude — Pengumuman (splash besar + kartu kecil)
+- Sedang dikerjakan: branch `claude/announcement-splash` (PR, permintaan pemilik), di atas `claude/i18n-id-en`
+- Selesai: `src/lib/announcements.js` (aturan, jadwal, "Nanti saja" = 1 hari, "Jangan tampilkan lagi"), `src/components/Announcements.jsx`
+  (poster layar penuh dengan gambar/ilustrasi SVG, hitung mundur, titik untuk beberapa poster; kartu kecil di bawah),
+  `src/components/AnnouncementAdmin.jsx` (Admin → Pengumuman: buat, ubah, urutkan, jadwal, pratinjau di bingkai HP).
+- Versi: 2.40.0 (vc 56, iOS 48).
+- File yang disentuh: src/App.jsx, src/pages/Admin.jsx, src/lib/cloud.js, src/styles.css, scripts/demo-seed.mjs, tests/announcements.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: disimpan di `meta/announcements` { items } tanpa mengubah `firestore.rules` (meta: tulis admin, baca semua akun yang login),
+  jadi tamu tanpa akun tidak melihat pengumuman. Dibaca sekali per buka aplikasi (+ cache lokal). Gambar = data URL ≤170 KB, maks 6 item.
+  Tidak tampil di halaman Admin, overlay, big screen, TV, dan saat layar update / "What's new" tampil.
+
 ### 2026-12-11 — Claude — Bahasa Indonesia + English (i18n)
 - Sedang dikerjakan: branch `claude/i18n-id-en` (PR, permintaan pemilik), dibangun di atas `claude/uiux-10-lock-notifications`
 - Selesai: `src/lib/i18n.js` (`_t(teksInggris, args)`, `lang()`, `locale()`, `setLang()`), kamus `src/lib/i18n/id.js`
