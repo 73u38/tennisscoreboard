@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.42.0', date: '2026-12-11', title: 'Fairer level changes', changes: [
+    ['better', 'Your level now counts the games you win as well as the result: half for winning or losing, half for your share of the games (points in Americano)'],
+    ['better', 'A narrow win moves your level less than a clear one, and a close loss against a much stronger pair can even raise it a little; a win never lowers it'],
+    ['better', 'Your level never gets stuck: every win or loss moves it by at least 0.01, and players who keep improving climb faster'],
+    ['better', 'All levels are worked out again from every confirmed match with the new formula'],
+  ] },
   { version: '2.41.0', date: '2026-12-11', title: 'A shorter Startomic page', changes: [
     ['better', 'Ranked Team / Startomic is less than half as long: each match is one line that opens on a tap (the one that waits for you is already open), your teams are one row each, and booking a court, the monthly numbers and past matches fold away'],
     ['better', 'Quick links at the top jump to Teams, Challenges, Booking, Ranking, League and Matches; the rules of team matches and of the team rating open on a tap'],

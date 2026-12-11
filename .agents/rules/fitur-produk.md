@@ -20,6 +20,11 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 - Tanpa brand: semua ukuran **2vs2 … 10vs10** (dropdown), nama format "2vs2".."10vs10".
 - Pola: pasangan siklis A1A2..ANA1 vs pasangan B bernomor sama, 2 ronde; tiap rubber = aturan FIP resmi (1 set ke 6,
   5-5 ke 7, 6-6 tiebreak ke 7, Star Point). Pemenang = total game terbanyak.
+- **Rating pemain** (sejak 2.42.0, disetujui pemilik): hybrid Elo + DUPR, `hasil = ½ menang/kalah + ½ porsi game`
+  vs `expected = ½ peluang menang + ½ porsi game yang diharapkan`; menang tidak pernah menurunkan rating, kalah tipis
+  melawan tim jauh lebih kuat boleh naik sedikit. Anti-macet: K pemain 0,2 setelah kalibrasi, kenaikan ×1,03
+  (`WIN_BONUS`, melawan deflasi Elo), setiap menang/kalah bergerak minimal ±0,01. Team rating tetap K 0,15.
+  Uji: `node scripts/rating-compare.mjs 40 600 30 drift`.
 - **Satu tim = satu format** (keputusan pemilik 2026-12-07, 2.36.0): format (`teams.n`, 2…10 per sisi) dipilih saat
   membuat tim dan tidak bisa diubah; tim lama tanpa `n` dipilih sekali oleh kapten (`teamSize()` di `team.js`).
   Tantangan, "Cari lawan" dan booking hanya untuk format tim itu (dijaga juga di `firestore.rules`). "Tim saya"
