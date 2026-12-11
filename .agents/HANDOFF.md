@@ -34,6 +34,25 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-11 — Claude — Lineup lock jelas, notifikasi, ikon SVG (UI/UX Pro Max)
+- Sedang dikerjakan: branch `claude/uiux-10-lock-notifications` (PR, permintaan pemilik)
+- Selesai: `LockPanel` di `Matchmaking.jsx` (tenggat + sisa waktu, status kunci kedua tim, 4 langkah pick → "I play" → lock →
+  reveal, penjelasan "How does the lineup lock work?"), kotak "Lineup locked" + Unlock lewat `ask()`. `lockSteps()`,
+  `timeLeft()`, `urgency()` di `src/lib/challenge.js`. Notifikasi: `src/lib/notifications.js` (hasil untuk dikonfirmasi,
+  undangan tim, tantangan, lineup untuk dikunci) + `src/pages/Notifications.jsx` (`#/notifications`, lonceng di menu,
+  *Needs you* di Home); item menu "Confirm (n)" diganti "Notifications (n)". Ikon SVG `src/components/Icon.jsx` di menu & Home.
+  Data demo: tantangan Trio (lineup belum bisa dikunci), Sextet (siap reveal), tantangan Darmo Drop, undangan Kenjeran Kings.
+- Versi: 2.38.0 (vc 54, iOS 46). PR terbuka #52 (2.35.1), #49 (2.33.0), #41 (2.30.1) harus naik di atas 2.38.0.
+- File yang disentuh: src/App.jsx, src/pages/Home.jsx, src/pages/Matchmaking.jsx, src/pages/Notifications.jsx, src/components/Icon.jsx,
+  src/lib/challenge.js, src/lib/notifications.js, src/styles.css, scripts/demo-seed.mjs, tests/notifications.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: tanpa perubahan `firestore.rules` dan tanpa bacaan Firestore tambahan (notifikasi dihitung dari data yang sudah
+  di-sync). Belum ada push notification (butuh Cloud Functions/Blaze). PR #52 juga mengubah `styles.css` (konflik kecil mungkin).
+- Audit Impeccable (npx impeccable detect src/, 2026-12-11, atas permintaan pemilik; skill-nya TIDAK dipasang di repo):
+  17 temuan → 7. Diperbaiki: easing pantul `--spring` diganti `--ease-pop` (ease-out tanpa overshoot), garis tab aktif
+  pakai inset box-shadow. Sengaja dibiarkan: font Inter/system (aturan repo: tanpa font baru), garis tepi 3px di big
+  screen `.dx-*` dan zona tabel grup `.gtable` (penanda peringkat/lolos, bermakna).
+
 ### 2026-12-09 — Claude — Panduan UI/UX Pro Max untuk semua pekerjaan UI
 - Sedang dikerjakan: -
 - Selesai: skill proyek `.claude/skills/ui-ux-pro-max/` (salinan MIT dari nextlevelbuilder/ui-ux-pro-max-skill

@@ -86,3 +86,31 @@ export function parseChallenge(id, d) {
   return { id, a: d.a, b: d.b, names: [...d.names], n: d.n, booking: d.booking, venue: d.venue, date: d.date, time: d.time, status: d.status, locks: [...d.locks],
     host: d.host, match: d.match, invite: d.invite, createdAt: d.createdAt?.toMillis?.() ?? null, updatedAt: d.updatedAt?.toMillis?.() ?? null }
 }
+
+/** "2 days left", "5 h left", "35 min left" or "time is up" until a deadline (ms). */
+export function timeLeft(until, now = Date.now()) {
+  const ms = until - now
+  if (ms <= 0) return 'time is up'
+  if (ms >= 48 * H) return `${Math.floor(ms / (24 * H))} days left`
+  if (ms >= H) return `${Math.floor(ms / H)} h left`
+  return `${Math.max(1, Math.floor(ms / 60000))} min left`
+}
+
+/** How close a deadline is: 'late' (passed), 'soon' (under 3 hours), 'today' (under 24 hours) or 'ok'. */
+export function urgency(until, now = Date.now()) {
+  const ms = until - now
+  return ms <= 0 ? 'late' : ms < 3 * H ? 'soon' : ms < 24 * H ? 'today' : 'ok'
+}
+
+/** The four steps of the lineup lock for one side, each 'done', 'now' (the next one to do) or 'todo'.
+ *  players: the saved lineup (uids, may be empty), picks: uid → side, captain: the captain's uid (his "I play" comes
+ *  with the lock), revealed: the lineups are revealed (the last step is only done then). */
+export function lockSteps({ n, players = [], locked = false, picks = {}, side, captain, revealed = false }) {
+  const full = players.length === n && players.every(Boolean)
+  // a locked lineup was full and confirmed (the rules check it), whatever this viewer can read of the picks
+  const waiting = full && !locked ? players.filter((p) => p !== captain && picks[p] !== side) : []
+  const done = [full || locked, (full && !waiting.length) || locked, locked, revealed]
+  const first = done.indexOf(false)
+  const keys = ['pick', 'confirm', 'lock', 'reveal']
+  return { waiting, steps: keys.map((key, i) => ({ key, state: done[i] ? 'done' : i === first ? 'now' : 'todo' })) }
+}

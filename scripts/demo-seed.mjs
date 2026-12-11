@@ -109,9 +109,26 @@ const bookings = [
   { id: 'quat1-demo', format: 'quatro', hours: 2, courts: [1, 2], date: day(2), hour: 8, team: 'demo-smash4', opponent: 'demo-darmo', status: 'confirmed' },
   { id: 'sext1-demo', format: 'sextet', hours: 2, courts: [1, 2, 3], date: day(2), hour: 16, team: 'demo-smash', opponent: 'demo-bot-tigers', status: 'confirmed' },
   { id: 'quat2-demo', format: 'quatro', hours: 2, courts: [3, 4], date: day(1), hour: 8, team: 'demo-smash4', opponent: 'demo-bot-sharks', status: 'confirmed' },
+  // Darmo Drop's own court: they challenged Smash Quatro with it (see challenges below)
+  { id: 'quat3-demo', format: 'quatro', hours: 2, courts: [1, 2], date: day(3), hour: 10, team: 'demo-darmo', opponent: '', status: 'confirmed' },
   // waiting for the venue: log in as the venue admin to confirm it
   { id: 'wait1-demo', format: 'sextet', hours: 2, courts: [1, 2, 3], date: day(3), hour: 19, team: 'demo-kings', opponent: 'demo-pakuwon', status: 'pending' },
 ].map((b) => ({ ...b, venue: 'demo-sby', month: b.date.slice(0, 7), start: startAt(b.date, b.hour, 7), captain: team[b.team].owner }))
+
+// ---------------------------------------------------------------- challenges (lineup lock and notifications to try)
+// Smash Trio vs Rungkut Rally: accepted, Dewi said "I play", Eko not yet, so Kamu cannot lock yet; Rungkut already locked.
+// Surabaya Smash vs Bot Tigers: both lineups locked on a confirmed court, ready to reveal.
+// Darmo Drop challenged Smash Quatro: Kamu answers. Kenjeran Kings invited Kamu to the team.
+const challengeTime = (b) => ({ date: b.date, time: `${String(b.hour).padStart(2, '0')}:00` })
+const bookingOf = (id) => bookings.find((b) => b.id === id)
+const challenges = [
+  { id: 'demo-ch-trio', a: 'demo-smash3', b: 'demo-rungkut', n: 3, booking: 'trio1-demo', status: 'accepted', locks: [false, true],
+    lineups: { a: [['kamu', 'dewi', 'eko'], false], b: [['rudi', 'sari', 'tono'], true] }, picks: { dewi: 'a', rudi: 'b', sari: 'b', tono: 'b' } },
+  { id: 'demo-ch-sext', a: 'demo-smash', b: 'demo-bot-tigers', n: 6, booking: 'sext1-demo', status: 'accepted', locks: [true, true],
+    lineups: { a: [['kamu', 'andi', 'budi', 'citra', 'dewi', 'eko'], true], b: [['bot01', 'bot02', 'bot03', 'bot04', 'bot05', 'bot06'], true] },
+    picks: Object.fromEntries([...['kamu', 'andi', 'budi', 'citra', 'dewi', 'eko'].map((k) => [k, 'a']), ...['bot01', 'bot02', 'bot03', 'bot04', 'bot05', 'bot06'].map((k) => [k, 'b'])]) },
+  { id: 'demo-ch-quat', a: 'demo-darmo', b: 'demo-smash4', n: 4, booking: 'quat3-demo', status: 'sent', locks: [false, false], lineups: {}, picks: {} },
+]
 
 // ---------------------------------------------------------------- write
 async function seed() {
@@ -129,7 +146,8 @@ async function seed() {
     await put(`admins/${uid('kamu')}`, { demo: true })
     const created = Timestamp.fromMillis(Date.parse('2026-11-01T00:00:00Z'))
     for (const t of teams) {
-      await put(`teams/${t.id}`, { owner: t.owner, name: t.name, n: t.n, members: t.members, start: avg(t.members), deleted: false, createdAt: created, updatedAt: serverTimestamp() })
+      await put(`teams/${t.id}`, { owner: t.owner, name: t.name, n: t.n, members: t.members, start: avg(t.members), deleted: false, createdAt: created, updatedAt: serverTimestamp(),
+        ...(t.id === 'demo-kings' ? { invites: [uid('kamu')] } : {}) })
     }
     for (const v of venues) {
       const { id, ...body } = v
@@ -169,11 +187,21 @@ async function seed() {
         await put(`slots/${s}`, { venue: b.venue, date: b.date, hour: Number(hh), court: Number(court), booking: id, by: b.captain })
       }
     }
+    for (const c of challenges) {
+      const names = [team[c.a].name, team[c.b].name]
+      await put(`challenges/${c.id}`, { a: c.a, b: c.b, names, n: c.n, booking: c.booking, venue: 'Demo Padel Surabaya', ...challengeTime(bookingOf(c.booking)),
+        status: c.status, locks: c.locks, host: '', match: '', invite: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+      for (const [side, [players, locked]] of Object.entries(c.lineups)) {
+        await put(`challenges/${c.id}/lineups/${side}`, { players: players.map(uid), locked, updatedAt: serverTimestamp() })
+      }
+      for (const [k, side] of Object.entries(c.picks)) await put(`challenges/${c.id}/picks/${uid(k)}`, { side, updatedAt: serverTimestamp() })
+    }
   })
   await env.cleanup()
   console.log(`
 Demo data ready (local emulator only, project ${PROJECT}). Password for every account: ${PASSWORD}
-  ${email('kamu')}       captain of Surabaya Smash (7 players), Viborix admin, 4 confirmed bookings (Duo, Trio, Quatro, Sextet)
+  ${email('kamu')}       captain of Surabaya Smash (7 players), Viborix admin, 4 confirmed bookings (Duo, Trio, Quatro, Sextet),
+                       a Trio lineup to lock, a Sextet ready to reveal, a challenge to answer and a team invitation
   ${email('lapangan')}   admin of Demo Padel Surabaya and Demo Padel Jakarta (1 booking waiting for confirmation)
   ${email('gilang')}     captain of Kenjeran Kings (6)   ${email('maya')}  Darmo Drop (4)   ${email('rudi')}  Rungkut Rally (3)
   ${email('umar')}       captain of Galaxy Duo (2)       ${email('wawan')} Pakuwon Padel (7, shares Andi, Budi, Hana)

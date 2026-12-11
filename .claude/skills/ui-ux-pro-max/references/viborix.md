@@ -20,6 +20,8 @@ lewat file ini. Bila bertentangan: keputusan pemilik > `AGENTS.md` / `.agents/ru
 - **Brand kota** (mis. Startomic) hanya mengganti `--accent`, `--lime`, `--nav` (diset di `App.jsx`). Komponen harus
   tetap terbaca untuk warna brand apa pun: teks di atas `--accent` pakai `--on-accent`, cek kontras 4.5:1.
 - Layar besar (`.dx`) dan tema papan skor (`.theme-*`) punya palet sendiri; jangan dipaksa ke token aplikasi.
+- **Notifikasi** (2.38.0): `src/lib/notifications.js` + `src/pages/Notifications.jsx` (lonceng di menu, *Needs you* di Home). Hal
+  baru yang butuh tindakan pemain tambahkan di `notifications()` (dengan tes), bukan banner sendiri per halaman.
 - **Komponen** `src/components/ui.jsx`: `PageHeader`, `Tabs`, `DataTable`, `PageState` (loading/kosong/error),
   `ToastHost`. Dialog: `ask()` / `askText()` di `src/lib/dialog.js` (jangan `window.confirm/prompt`).
   Pesan singkat setelah aksi: `toast()` di `src/lib/toast.js`. Tombol: `button.primary`, `.small`, `.link`, `.danger`.
@@ -45,8 +47,9 @@ lewat file ini. Bila bertentangan: keputusan pemilik > `AGENTS.md` / `.agents/ru
 
 ## Hal yang sengaja berbeda dari saran umum
 
-- **Ikon emoji di menu** (`App.jsx`) masih dipakai. Jangan menambah emoji baru sebagai ikon struktural; penggantian
-  ke ikon SVG adalah keputusan tahap navigasi (audit UI/UX 2026-12) dan perlu persetujuan pemilik.
+- **Ikon**: sejak 2.38.0 menu, Home dan notifikasi memakai ikon SVG garis dari `src/components/Icon.jsx` (satu gaya,
+  24 px, stroke 2, `currentColor`; atas permintaan pemilik 2026-12-11). Ikon baru tambahkan ke file itu; jangan memakai
+  emoji sebagai ikon struktural. Emoji di teks/halaman lain boleh diganti bertahap.
 - **Dark mode** belum ada untuk aplikasi utama (hanya layar besar/papan skor). Jangan menambahkannya diam-diam.
 - **Bahasa**: teks UI saat ini bahasa Inggris; rencana i18n id/en/es (default id). Teks baru ditulis singkat & mudah
   diterjemahkan; jangan menyambung kalimat dari potongan string.
