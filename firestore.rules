@@ -435,7 +435,13 @@ service cloud.firestore {
         && d.get('logo', '') is string && d.get('logo', '').size() <= 150000
         && d.status in ['draft', 'beta', 'live'] && d.cities is list && d.cities.size() <= 50
         && d.formats is list && d.formats.size() >= 1 && d.formats.hasOnly(['duo', 'trio', 'quatro', 'sextet', 'n5', 'n7', 'n8', 'n9', 'n10'])
-        && d.colors is map && d.league is map && d.billing is map && d.updatedAt == request.time;
+        && d.colors is map && d.league is map && d.get('billing', {}) is map && d.updatedAt == request.time;
+    }
+    // The fees a brand's venues pay Viborix: brands/{id}/private/billing, only Viborix administrators read or write them.
+    function validFees(d) {
+      return d.keys().hasOnly(['perPlayer', 'exclusiveFee', 'updatedAt'])
+        && d.perPlayer is int && d.perPlayer >= 0 && d.perPlayer <= 100000
+        && d.exclusiveFee is int && d.exclusiveFee >= 0 && d.exclusiveFee <= 100000000 && d.updatedAt == request.time;
     }
     // App settings, read by every app: config/app = { latest: newest Android version in the Play Store, notes } (Admin → System).
     match /config/{id} {
@@ -448,6 +454,10 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isAdmin() && validBrand(request.resource.data);
       allow delete: if isAdmin();
+      match /private/{doc} {
+        allow read, delete: if isAdmin();
+        allow create, update: if isAdmin() && doc == 'billing' && validFees(request.resource.data);
+      }
     }
     // Exclusive cities: id = city in lower case; venues = the exclusive partner venues there. In such a city only those
     // venues take Startomic bookings; in other cities every partner venue does. Kept up to date by the administrator's app.

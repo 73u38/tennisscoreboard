@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { deleteBrand, logoFromFile, saveBrand, saveVenue } from '../lib/cloud.js'
+import { useEffect, useState } from 'react'
+import { deleteBrand, loadBrandFees, logoFromFile, moveBrandFees, saveBrand, saveVenue } from '../lib/cloud.js'
 import { FORMATS, FORMAT_IDS, cityKey } from '../lib/booking.js'
-import { BILLING, BRAND_STATUS, EMPTY_BRAND, SEASONS, WIN_BY, brandInvoice, brandTitle, cleanBrand, formatInfo } from '../lib/brandRules.js'
+import { BILLING, BRAND_STATUS, EMPTY_BRAND, SEASONS, WIN_BY, brandInvoice, brandTitle, cleanBrand, formatInfo, withFees } from '../lib/brandRules.js'
 import { FORMAT_NAMES } from '../lib/brand.js'
 import { setBrandPreview, useBrandPreview, useBrands } from '../lib/brands.js'
 import { useVenues } from '../lib/venues.js'
@@ -18,7 +18,20 @@ const short = (k) => FORMAT_NAMES[FORMATS[k].size] || `${FORMATS[k].size} vs ${F
  * on tournaments. Ratings stay one number for every brand.
  */
 export default function BrandAdmin() {
-  const brands = useBrands()
+  const shown = useBrands()
+  // the venue fees are private (brands/{id}/private/billing): undefined while loading, then { [id]: fees | null }
+  const [fees, setFees] = useState(undefined)
+  const [feeErr, setFeeErr] = useState('')
+  const [reload, setReload] = useState(0)
+  const ids = shown.map((b) => b.id).join(',')
+  useEffect(() => {
+    let alive = true
+    setFees(undefined); setFeeErr('')
+    loadBrandFees(ids ? ids.split(',') : []).then((x) => alive && setFees(x), (e) => alive && setFeeErr(e.message))
+    return () => { alive = false }
+  }, [ids, reload])
+  const brands = shown.map((b) => withFees(b, fees?.[b.id]))
+  const leaking = shown.filter((b) => b.feesPublic)
   const venues = useVenues()
   const preview = useBrandPreview()
   const [f, setF] = useState(null)
@@ -50,16 +63,22 @@ export default function BrandAdmin() {
   const save = async () => {
     setErr(''); setMsg(''); setBusy(true)
     try {
-      const { id, doc } = cleanBrand(f, brands)
+      if (!fees) throw new Error(_t('The fees are still loading. Try again in a moment.'))
+      const { id, doc, fees: own } = cleanBrand(f, brands)
       if (!f.id && brands.some((b) => b.id === id)) throw new Error(_t('A brand with the id {0} exists already', [id]))
-      await saveBrand(id, doc)
+      await saveBrand(id, doc, own)
       // exclusive venues of the brand's cities: the existing exclusive-city rule (cities/{city}) follows the venues
       for (const v of venues.filter((x) => doc.cities.includes(cityKey(x.city)))) {
         if (!!excl[v.id] !== v.exclusive) await saveVenue({ ...v, exclusive: !!excl[v.id] })
       }
       setMsg(`${doc.name} saved.`)
-      setF(null)
+      setF(null); setReload((n) => n + 1)
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  const moveFees = async () => {
+    setErr(''); setMsg(''); setBusy(true)
+    try { const n = await moveBrandFees(leaking, fees); setMsg(_t('Fees of {0} brand{1} are private now.', [n, n === 1 ? '' : _t('s')])); setReload((x) => x + 1) }
+    catch (e) { setMsg(''); setErr(e.message) } finally { setBusy(false) }
   }
   const remove = async () => {
     if (!(await ask(_t('Delete the brand {0}? Players of its cities see Viborix again. Venues stay as they are.', [f.name]), { danger: true, ok: _t('Delete') }))) return
@@ -76,13 +95,19 @@ export default function BrandAdmin() {
         {preview && <div className="hint">{_t('Preview on this device:')} <b>{brands.find((b) => b.id === preview)?.name || preview}</b>.
           <button className="link" onClick={() => setBrandPreview('')}>{_t('Stop preview')}</button></div>}
         {msg && <div className="hint">{msg}</div>}
+        {err && <div className="error">{err}</div>}
+        {feeErr && <div className="error">{_t('Fees not loaded: {0}', [feeErr])} <button className="link" onClick={() => setReload((n) => n + 1)}>{_t('Try again')}</button></div>}
+        {leaking.length > 0 && fees && (
+          <div className="hint">{_t('The venue fees of {0} are still in the public brand document, where anybody can read them.', [leaking.map((b) => b.name).join(', ')])}
+            <button disabled={busy} onClick={moveFees}>{_t('Make the fees private')}</button></div>
+        )}
         {brands.map((b) => (
           <div key={b.id} className="t-item brand-item">
             <span className="brand-chip" style={{ background: b.colors.nav }}>{b.logo ? <img src={b.logo} alt="" /> : '🛡️'}</span>
             <b>{brandTitle(b)} <span className={`tag status-${b.status}`}>{BRAND_STATUS.find(([k]) => k === b.status)[1]}</span></b>
             <span className="muted">{b.cities.join(', ') || _t('no city')} · {b.formats.map((k) => formatInfo(k, b).label).join(', ')}
               {inCities(b).some((v) => v.exclusive) && _t(' · exclusive: {0}', [inCities(b).filter((v) => v.exclusive).map((v) => v.name).join(', ')])}
-              {' · '}{b.billing.type === 'venue' ? _t('venue pays {0}/player{1}', [rp(b.billing.perPlayer), b.billing.exclusiveFee ? ` + ${rp(b.billing.exclusiveFee)}/month` : '']) : _t('players pay (Premium)')}
+              {' · '}{b.billing.type === 'venue' ? !fees ? _t('venue pays (fees loading)') : _t('venue pays {0}/player{1}', [rp(b.billing.perPlayer), b.billing.exclusiveFee ? ` + ${rp(b.billing.exclusiveFee)}/month` : '']) : _t('players pay (Premium)')}
               {b.tournaments && _t(' · on tournaments')}</span>
             <span className="row">
               <button className="link" onClick={() => setBrandPreview(preview === b.id ? '' : b.id)}>{preview === b.id ? _t('stop preview') : _t('preview here')}</button>
@@ -184,6 +209,7 @@ export default function BrandAdmin() {
         <input type="number" min={2} max={10} value={f.rosterMax} onChange={(e) => setF({ ...f, rosterMax: Number(e.target.value) })} /></label>
 
       <h3>{_t('Who pays Viborix')}</h3>
+      <p className="muted">{_t('The fees are private: only Viborix administrators can read them.')}</p>
       <label>{_t('Model')}<select value={f.billing.type} onChange={sub('billing', 'type')}>{BILLING.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       {f.billing.type === 'venue' ? (
         <>
@@ -205,7 +231,7 @@ export default function BrandAdmin() {
 
       {err && <div className="error">{err}</div>}
       <div className="row">
-        <button className="primary" disabled={busy} onClick={save}>{_t('Save brand')}</button>
+        <button className="primary" disabled={busy || !fees} onClick={save}>{_t('Save brand')}</button>
         <button className="link" onClick={() => setF(null)}>{_t('Cancel')}</button>
         {f.id && <button className="link danger" disabled={busy} onClick={remove}>{_t('Delete brand')}</button>}
       </div>

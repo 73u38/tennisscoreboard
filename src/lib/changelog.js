@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.42.1', date: '2026-12-11', title: 'Private brand fees', changes: [
+    ['fixed', 'The fees venues of a city brand pay are now stored privately: only Viborix administrators can read them, the public brand information no longer contains them'],
+    ['better', 'Admin panel → Brands: a button moves the fees of older brands to the private place'],
+  ] },
   { version: '2.41.0', date: '2026-12-11', title: 'A shorter Startomic page', changes: [
     ['better', 'Ranked Team / Startomic is less than half as long: each match is one line that opens on a tap (the one that waits for you is already open), your teams are one row each, and booking a court, the monthly numbers and past matches fold away'],
     ['better', 'Quick links at the top jump to Teams, Challenges, Booking, Ranking, League and Matches; the rules of team matches and of the team rating open on a tap'],

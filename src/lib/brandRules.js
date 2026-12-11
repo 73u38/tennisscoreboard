@@ -57,15 +57,24 @@ export function parseBrand(id, d) {
       season: SEASONS.some(([k]) => k === d.league?.season) ? d.league.season : 'monthly' },
     bookingRequired: d.bookingRequired !== false, confirmBy: d.confirmBy === 'captains' ? 'captains' : 'venue', maxVsSameTeam: int(d.maxVsSameTeam, 0, 10, 0),
     rosterMax: int(d.rosterMax, 2, 10, 8),
-    billing: { type: d.billing?.type === 'premium' ? 'premium' : 'venue', perPlayer: int(d.billing?.perPlayer, 0, 100000, 2500),
-      exclusiveFee: int(d.billing?.exclusiveFee, 0, 100000000, 0), freeRankedPerMonth: int(d.billing?.freeRankedPerMonth, 0, 100, 0),
-      captainPremium: !!d.billing?.captainPremium },
+    billing: { type: d.billing?.type === 'premium' ? 'premium' : 'venue', ...parseFees(d.billing),
+      freeRankedPerMonth: int(d.billing?.freeRankedPerMonth, 0, 100, 0), captainPremium: !!d.billing?.captainPremium },
+    // brands saved before 2.29.5 keep the venue fees in the public document: the Admin panel moves them to brands/{id}/private/billing
+    feesPublic: FEE_KEYS.some((k) => d.billing?.[k] !== undefined),
   }
 }
 
+/** The fees a brand's venues pay Viborix. Only Viborix administrators read them (brands/{id}/private/billing). */
+export const FEE_KEYS = ['perPlayer', 'exclusiveFee']
+export const parseFees = (d) => ({ perPlayer: int(d?.perPlayer, 0, 100000, 2500), exclusiveFee: int(d?.exclusiveFee, 0, 100000000, 0) })
+
+/** A brand with its private fees (null: no private document yet, then the old public ones or the defaults stay). */
+export const withFees = (b, fees) => (b && fees ? { ...b, billing: { ...b.billing, ...parseFees(fees) } } : b)
+
 /**
- * Checks the form of the Admin panel and returns the document to save (without updatedAt). Throws an Error with a
- * message for the administrator. others = the other brands, so that a city belongs to one brand only.
+ * Checks the form of the Admin panel and returns what to save (without updatedAt): doc = the public brand document,
+ * fees = the private brands/{id}/private/billing document. Throws an Error with a message for the administrator.
+ * others = the other brands, so that a city belongs to one brand only.
  */
 export function cleanBrand(f, others = []) {
   const name = String(f.name || '').trim().replace(/\s+/g, ' ')
@@ -86,8 +95,9 @@ export function cleanBrand(f, others = []) {
   const p = parseBrand(id, { ...f, name, cities, formats })
   const doc = { name, tagline: String(f.tagline || '').trim().slice(0, 80), poweredBy: p.poweredBy, logo: f.logo || '', colors: p.colors,
     cities, formats, formatRules: Object.fromEntries(Object.entries(p.formatRules).filter(([k]) => formats.includes(k))), status: p.status, tournaments: p.tournaments, league: p.league, bookingRequired: p.bookingRequired,
-    confirmBy: p.bookingRequired ? 'venue' : 'captains', maxVsSameTeam: p.maxVsSameTeam, rosterMax: p.rosterMax, billing: p.billing }
-  return { id, doc }
+    confirmBy: p.bookingRequired ? 'venue' : 'captains', maxVsSameTeam: p.maxVsSameTeam, rosterMax: p.rosterMax,
+    billing: { type: p.billing.type, freeRankedPerMonth: p.billing.freeRankedPerMonth, captainPremium: p.billing.captainPremium } }
+  return { id, doc, fees: { perPlayer: p.billing.perPlayer, exclusiveFee: p.billing.exclusiveFee } }
 }
 
 /** Which brands a device may show: live ones; beta ones too for administrators. */

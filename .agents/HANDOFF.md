@@ -34,6 +34,18 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-11 — Claude — Biaya brand privat (PR #41 di atas 2.41.0)
+- Sedang dikerjakan: branch `claude/uiux-03a-brand-billing-private` (PR #41; **jangan merge** sebelum pemilik memastikan
+  backup Firestore yang sudah diverifikasi: perubahan `firestore.rules` + migrasi data produksi)
+- Selesai: main terbaru di-merge. Biaya brand (`perPlayer`, `exclusiveFee`) di `brands/{id}/private/billing` (hanya admin);
+  Admin → Brands memuat biaya privat dan punya tombol "Make the fees private" untuk brand lama. Teks baru dibungkus `_t()`
+  dan diterjemahkan di `src/lib/i18n/id.js`.
+- Versi: 2.42.1 (vc 60, iOS 52); dulu 2.30.1. PR #52 = 2.41.1, PR #49 = 2.42.0.
+- File yang disentuh: firestore.rules, rules/rules.test.js, src/lib/cloud.js, src/lib/brandRules.js, src/components/BrandAdmin.jsx,
+  src/lib/i18n/id.js, tests/brands.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: rules masih menerima biaya di dokumen publik agar versi lama tetap jalan; PR lanjutan (3b) menolaknya setelah migrasi.
+
 ### 2026-12-11 — Claude — Halaman Startomic lebih ringkas
 - Sedang dikerjakan: branch `claude/startomic-compact` (PR, permintaan pemilik; belum di-merge)
 - Selesai: `RankedTeam.jsx`: `Fold` (panel yang bisa dilipat) dan `JumpBar` (tautan cepat), tim kamu jadi satu baris per tim,
