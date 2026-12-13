@@ -94,7 +94,10 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
   **Admin panel** (`#/admin`): venues, brands, bookings, teams, players (ban), reports, metrics and, under System, backup and reset.
   Venue staff use the **Venue panel** (`#/partner`).
 - **Ranked Team** (`#/team`): fixed teams (players join by invitation), team ratings, challenges and a "Find an opponent" board,
-  played on partner courts booked in the app (`src/lib/team.js`, `challenge.js`, `booking.js`).
+  played on partner courts booked in the app (`src/lib/team.js`, `challenge.js`, `booking.js`). `#/team` is an overview;
+  each part opens on its own screen: `#/team/teams`, `/challenges`, `/booking`, `/ranking`, `/league`, `/matches` (2.43.0).
+  Only shown when the player's home city has an active exclusive partner venue (`teamModeOpen()` in `booking.js`,
+  `useTeamMode()` in `venues.js`); administrators always see it. One city has one brand.
 - **Privacy**: private profiles keep city and bio in an owner-only document; blocking also stops challenges between the captains.
 - Security rules are published automatically from `main` (`.github/workflows/firestore-rules.yml`) after their tests pass.
 - Security rules are tested against the emulator: `npm run test:rules` (JDK 21+). Local development with emulators:

@@ -29,15 +29,16 @@ npm run demo
 | umar@demo.test | Captain of Galaxy Duo (2) |
 | wawan@demo.test | Captain of Pakuwon Padel (7, shares Andi, Budi and Hana with other teams) |
 | bot01 … bot12@demo.test | Bot players of the opponent teams Bot Tigers (6), Bot Sharks (4), Bot Trio (3) and Bot Duo (2), levels 2.0 to 4.8 |
-| andi, budi, citra, … @demo.test | The other players |
+| andi, budi, citra, … @demo.test | The other players. Only kamu has a home city (Surabaya, exclusive); these have none, so Startomic is hidden for them, as for players outside an exclusive city |
 
 Eight team matches in November and December 2026 are already played and confirmed, so team ratings per format, player
 levels and the monthly Startomic recap have data.
 
 ## Trying a team match
 
-1. Log in as kamu@demo.test, open **Startomic**, pick a confirmed booking under **New team match**, fill both line-ups and
-   create the match.
+1. Log in as kamu@demo.test and open **Startomic**. The first screen is an overview; tap **Challenges** to answer the
+   challenges waiting for you or, as captain, send one under **Challenge a team** with a confirmed booking (made under
+   **Booking**). Then lock the line-ups.
 2. Enter the set scores. Normally every player confirms their sets before the ratings move. In the demo, run
    `npm run demo:confirm` in a second window: all players (also the bots) confirm at once. Reopen the app to see the new
    ratings.
