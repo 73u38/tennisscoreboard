@@ -54,7 +54,7 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 - **Satu kota = satu brand** (keputusan pemilik 2026-12-13: "1 kota 1 exclusive dulu"). Satu kota boleh punya lebih
   dari satu venue eksklusif (semuanya bisa dibooking), tapi dua brand di satu kota belum didukung.
 - Booking lapangan (`booking.js`): kapten tim tuan rumah booking di app, **bayar langsung ke admin venue di luar app**
-  (WhatsApp), admin venue mengonfirmasi. Koleksi `venues`, `bookings`, `slots` (kunci per lapangan-jam). Venue bisa
+  (WhatsApp), admin venue mengonfirmasi. Koleksi `venues`, `bookings`, `slots` (kunci per lapangan-jam, semua wajib ditulis bersama booking). Venue bisa
   daftar sendiri (`venues.pending`), disetujui di Admin → Venues.
 - Biaya ke Viborix: **per pemain per match, kedua tim dihitung**, ditagih ke venue bulanan (`FEE_PER_PLAYER`,
   halaman Pilot metrics `#/metrics` + CSV). Angka & kontrak: `viborix-bisnis.local.md` (lokal, tidak di repo).

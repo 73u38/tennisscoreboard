@@ -598,6 +598,25 @@ describe('partner courts (Startomic)', () => {
     await assertFails(book('z', 'bk2', { team: 'tB', courts: [2, 3] }))
     await assertSucceeds(book('z', 'bk3', { team: 'tB', courts: [3], format: 'trio', hours: 3 }))
   })
+  it('every court is locked for every hour, so a booking cannot leave a court or hour open for another team', async () => {
+    const b = booking()
+    const all = locks(b)
+    for (let skip = 0; skip < all.length; skip++) {
+      await assertFails(book('a', 'bk1', {}, all.filter((_, i) => i !== skip)))
+    }
+    await assertFails(book('a', 'bk1', {}, all.slice(0, 1)))
+    // the court and hour another booking holds stay taken
+    await assertSucceeds(book('z', 'bk0', { team: 'tB', courts: [3], format: 'duo', hours: 2, hour: 19, start: Timestamp.fromMillis(start + H) }))
+    await assertFails(book('a', 'bk2', { courts: [1, 3], hours: 2 }, locks(booking({ courts: [1, 3] })).filter((s) => !(s.court === 3 && s.hour === 19))))
+    await assertSucceeds(book('a', 'bk3', { courts: [1, 2] }))
+  })
+  it('the largest format locks 4 courts for 3 hours (12 locks) in one write', async () => {
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'venues', 'v1'), { formats: ['n9'], courts: 4 }))
+    const big = { format: 'n9', hours: 3, courts: [4, 1, 3, 2] }
+    await assertFails(book('a', 'bk9', big, locks(booking(big)).slice(0, 11)))
+    await assertSucceeds(book('a', 'bk9', big))
+    await assertFails(book('z', 'bkx', { team: 'tB', format: 'duo', hours: 2, courts: [2], hour: 20, start: Timestamp.fromMillis(start + 2 * H) }))
+  })
   it('no booking for another team, without locks, with the wrong courts or hours, or outside opening hours', async () => {
     await assertFails(book('b', 'bk1', { team: 'tA' }))
     await assertFails(book('a', 'bk1', {}, []))
