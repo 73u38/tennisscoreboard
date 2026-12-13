@@ -70,7 +70,7 @@ export default function VenueAdmin() {
             <div key={v.id} className="t-item">
               <b>{v.name}</b><span className="muted">{v.city} · {v.courts} {_t('courts ·')} {v.open}:00-{v.close}{_t(':00 · admins:')} {v.admins.map((id) => byId[id]?.name || '?').join(', ') || 'none'}
                 {v.exclusive && _t(' · exclusive in {0}', [v.city])}{!v.active && _t(' · inactive')}</span>
-              <span className="row"><a href={`#/partner?venue=${v.id}`}>{_t('venue panel')}</a><button className="link" onClick={() => setF({ ...EMPTY, ...v })}>{_t('edit')}</button></span>
+              <span className="row"><a className="btn small" href={`#/partner?venue=${v.id}`}>{_t('venue panel')}</a><button className="link" onClick={() => setF({ ...EMPTY, ...v })}>{_t('edit')}</button></span>
             </div>
           ))}
           <button onClick={() => setF({ ...EMPTY })}>{_t('+ Partner venue')}</button>
