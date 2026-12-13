@@ -34,6 +34,19 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-13 — Claude — Startomic per layar + Ranked Team hanya di kota eksklusif
+- Sedang dikerjakan: branch `claude/startomic-layers` (PR #62, di-merge 2026-12-13 atas persetujuan pemilik)
+- Selesai: `#/team` jadi ringkasan (hero, undangan, daftar bagian dengan hitungan); tiap bagian layar sendiri
+  `#/team/<teams|challenges|booking|ranking|league|matches>` (`SectionMenu`/`SectionBar` di `RankedTeam.jsx`, `JumpBar`
+  dihapus). Ranked Team disembunyikan bila kota asal tidak punya venue eksklusif aktif (`teamModeOpen()` + `useTeamMode()`;
+  menu, Beranda, profil, notifikasi); admin selalu melihat.
+- Versi: 2.43.0 (vc 61, iOS 53). Di atas 2.42.1 (PR #41, sudah di-merge).
+- File yang disentuh: src/pages/RankedTeam.jsx, src/pages/Matchmaking.jsx, src/App.jsx, src/pages/Home.jsx,
+  src/pages/Profile.jsx, src/pages/Notifications.jsx, src/lib/booking.js, src/lib/venues.js, src/lib/notifications.js,
+  src/styles.css, src/lib/i18n/id.js, tests/booking.test.js, tests/notifications.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: pemain tanpa kota asal juga tidak melihat Ranked Team. Satu kota = satu brand (keputusan pemilik).
+
 ### 2026-12-11 — Claude — Biaya brand privat (PR #41 di atas 2.41.0)
 - Sedang dikerjakan: branch `claude/uiux-03a-brand-billing-private` (PR #41; **jangan merge** sebelum pemilik memastikan
   backup Firestore yang sudah diverifikasi: perubahan `firestore.rules` + migrasi data produksi)

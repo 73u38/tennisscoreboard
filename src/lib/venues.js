@@ -1,6 +1,7 @@
 // Partner venues, watched once for the whole app (anybody can read them, no account needed).
 import { useEffect, useState } from 'react'
-import { watchVenues } from './cloud.js'
+import { useAccount, watchVenues } from './cloud.js'
+import { teamModeOpen } from './booking.js'
 import { readLocal, writeLocal } from './store.js'
 
 let venues = readLocal('venues', [])
@@ -26,4 +27,11 @@ export function useVenues(enabled = true) {
     return () => listeners.delete(setList)
   }, [enabled])
   return list
+}
+
+/** Ranked Team / Startomic on this device: only for a home city with an exclusive partner venue (admins: always). */
+export function useTeamMode() {
+  const { user, profile, admin } = useAccount()
+  const venues = useVenues(!!user)
+  return teamModeOpen({ city: profile?.city, venues, admin: !!admin })
 }

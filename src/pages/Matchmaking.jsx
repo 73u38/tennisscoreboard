@@ -60,7 +60,7 @@ export function NewChallenge({ captainOf, teams, rate, sizeOf = () => 0, byId, b
   return (
     <div className="panel">
       <h2>{_t('Challenge a team')}</h2>
-      {!bk ? <p className="muted">{_t('A challenge is played on a court your team booked. Book a partner court above; every booking without an opponent can be used for one challenge.')}</p> : (
+      {!bk ? <p className="muted">{_t('A challenge is played on a court your team booked. Book a partner court under Booking; every booking without an opponent can be used for one challenge.')}</p> : (
         <>
           <label>{_t('Your booking')}<select value={bk.id} onChange={(e) => set({ booking: e.target.value, opp: '' })}>
             {free.map((b) => <option key={b.id} value={b.id}>{bookingCode(b.id)} · {captainOf.find((t) => t.id === b.team)?.name} · {fmtOf(b)?.label} · {b.date} {hourLabel(b.hour)} · {venueName(b)}{b.status === 'pending' ? _t(' · waiting for the court') : ''}</option>)}
@@ -174,6 +174,12 @@ export function Challenges({ challenges, teams, uid, byId, ratings, rate, bookin
       {shown.length < sorted.length && <button className="link" onClick={() => setAll(true)}>{_t('Show all')} {sorted.length}</button>}
     </div>
   )
+}
+
+/** How many matches of this player's teams wait for something from them (the count on the Challenges tile). */
+export function challengesWaiting(challenges, teams, uid, now = Date.now()) {
+  const mineIds = teams.filter((t) => !t.deleted && t.members.includes(uid)).map((t) => t.id)
+  return challenges.filter((c) => (mineIds.includes(c.a) || mineIds.includes(c.b)) && needsMe(c, teams, uid, now)).length
 }
 
 /** Does this match wait for something from this player: an answer, "I play", a lock or the reveal? */

@@ -3,7 +3,7 @@ trigger: always_on
 description: Penjelasan penting Ranked / Ranked Team vs Startomic (brand kota Surabaya). Selalu berlaku.
 ---
 
-# Ranked Play vs Startomic (per 2026-12-05)
+# Ranked Play vs Startomic (per 2026-12-13)
 
 Jangan mengubah aturan di bawah tanpa persetujuan pemilik proyek. Detail lengkap: `fitur-produk.md`.
 
@@ -22,5 +22,9 @@ Jangan mengubah aturan di bawah tanpa persetujuan pemilik proyek. Detail lengkap
 - Startomic memakai **biaya per pemain per match (kedua tim dihitung)**, ditagih bulanan ke venue; ada halaman Pilot
   metrics + CSV invoice (PR #18, konstanta `FEE_PER_PLAYER`). Angka biaya dan detail kontrak venue **tidak** ditulis di
   repo publik: lihat `viborix-bisnis.local.md` (catatan lokal pemilik).
+- **Sejak 2.43.0 (keputusan pemilik 2026-12-13)** Ranked Team/Startomic hanya tampil bagi pemain yang kota asalnya
+  punya venue mitra eksklusif aktif; di kota lain disembunyikan (admin tetap melihat). Satu kota = satu brand.
+- Halaman `#/team` = ringkasan; tiap bagian (Tim, Tantangan, Booking, Peringkat, Liga, Pertandingan) layar sendiri
+  `#/team/<bagian>`.
 - Kota lain **tidak** memakai Startomic. Rencananya: aplikasi nasional terpisah (nama sementara "Arenix",
   "powered by Viborix") dengan database rating yang sama. **Baru desain, belum dibangun** — jangan dibuat tanpa izin.

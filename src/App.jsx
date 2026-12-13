@@ -18,7 +18,7 @@ import Display from './pages/Display.jsx'
 import Players from './pages/Players.jsx'
 import { MyLevel, Player } from './pages/Profile.jsx'
 import Ranked from './pages/Ranked.jsx'
-import { useVenues } from './lib/venues.js'
+import { useTeamMode, useVenues } from './lib/venues.js'
 import { useBrand } from './lib/brands.js'
 import { MODE_NAME as DEFAULT_MODE } from './lib/brand.js'
 import { brandTitle } from './lib/brandRules.js'
@@ -102,8 +102,10 @@ export function Nav() {
   // keeps the plan of the account up to date (ads, badges) while the app is open
   const { plan } = usePlan()
   const premium = usePremiumVisible()
+  // Ranked Team / Startomic only where the home city has an exclusive partner venue (admins always)
+  const teamMode = useTeamMode()
   // [route, icon (name in components/Icon.jsx, or an image), label]
-  const items = [['/', 'home', _t('Home')], ['/control', 'ball', _t('Match control')], ['/ranked', 'swords', _t('Ranked')], ['/team', brand?.logo ? <img className="menu-icon" src={brand.logo} alt="" /> : 'shield', MODE_NAME], ['/padel', 'repeat', _t('Casual')],
+  const items = [['/', 'home', _t('Home')], ['/control', 'ball', _t('Match control')], ['/ranked', 'swords', _t('Ranked')], ...(teamMode ? [['/team', brand?.logo ? <img className="menu-icon" src={brand.logo} alt="" /> : 'shield', MODE_NAME]] : []), ['/padel', 'repeat', _t('Casual')],
     ...(partner ? [['/partner', 'pin', _t('Venue panel')]] : []),
     ...(admin ? [['/admin', 'wrench', _t('Admin')]] : []),
     ['/cup', 'trophy', _t('Tournament')], ['/live', 'live', _t('Live')], ['/me', 'star', _t('My level')], ['/players', 'chart', _t('Ratings')],
@@ -185,6 +187,22 @@ function Welcome() {
   )
 }
 
+// Ranked Team / Startomic opened by a link in a city without an exclusive partner venue: the mode is hidden there
+function TeamModeClosed() {
+  const { user, ready } = useAccount()
+  if (!ready && readLocal('account')) return <PageState />
+  return (
+    <div className="panel">
+      <h1>{_t('Team matches are not available in your city yet')}</h1>
+      <p>{_t('Team matches are only played in cities with an exclusive partner venue. Your home city decides it.')}</p>
+      <div className="row">
+        {user && <a className="btn" href="#/account">{_t('Change your home city')}</a>}
+        <a className="btn primary" href="#/">{_t('Go to Home')}</a>
+      </div>
+    </div>
+  )
+}
+
 // website without an account: a locked page says why and links to log in / create an account
 function GuestGate({ home }) {
   return (
@@ -207,6 +225,9 @@ function GuestGate({ home }) {
 export default function App() {
   const { path, query } = useRoute()
   const account = useAccount()
+  const teamMode = useTeamMode()
+  // #/team = overview, #/team/<section> = one section of the team mode on its own screen
+  const team = path.match(/^\/team(?:\/([a-z]+))?$/)
   const [skipped] = useShared('welcome.skip', false)
   const skip = skipped && readLocal('welcome.skip')
   // full-screen views (overlay, big screen, TV) and the welcome page return early below and count as pages without ads
@@ -251,7 +272,7 @@ export default function App() {
           : path === '/changelog' ? <Changelog /> : path === '/about' ? <About /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
           : path === '/premium' ? <Premium />
           : path === '/me' ? <MyLevel /> : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />
-          : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : path === '/team' ? <RankedTeam /> : path === '/partner' ? <Partner query={query} /> : path === '/admin' ? <Admin query={query} /> : path === '/metrics' ? <Metrics /> : path === '/cup' ? <Cups />
+          : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : team ? (teamMode ? <RankedTeam section={team[1]} /> : <TeamModeClosed />) : path === '/partner' ? <Partner query={query} /> : path === '/admin' ? <Admin query={query} /> : path === '/metrics' ? <Metrics /> : path === '/cup' ? <Cups />
             : m ? (readLocal(`tournament:${m[1]}`)?.kind === 'cup' ? <Cup key={m[1]} id={m[1]} /> : <Tournament key={m[1]} id={m[1]} />)
               : <Home />}
         </Suspense>

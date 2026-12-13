@@ -21,7 +21,7 @@ it('nothing without an account; results to confirm come first', () => {
 it('the captain answers a challenge; nobody else is asked to', () => {
   const sent = { ...ch, status: 'sent', updatedAt: start - 50 * H }
   const now = start - 40 * H
-  expect(notifications({ uid: 'cy', teams, challenges: [sent], now })).toMatchObject([{ id: 'c1:b', icon: 'swords', title: 'Xen challenged Yaw' }])
+  expect(notifications({ uid: 'cy', teams, challenges: [sent], now })).toMatchObject([{ id: 'c1:b', icon: 'swords', href: '#/team/challenges', title: 'Xen challenged Yaw' }])
   expect(notifications({ uid: 'q1', teams, challenges: [sent], now })).toEqual([])
   expect(notifications({ uid: 'cap', teams, challenges: [sent], now })).toEqual([])
 })
@@ -29,7 +29,7 @@ it('the captain answers a challenge; nobody else is asked to', () => {
 it('an accepted match asks every team that has not locked; the urgency grows towards the start', () => {
   const acc = { ...ch, status: 'accepted', locks: [false, true], updatedAt: start - 50 * H }
   const far = notifications({ uid: 'cap', teams, challenges: [acc], now: start - 30 * H })
-  expect(far).toMatchObject([{ id: 'c1:a', icon: 'lock', title: 'Lock your lineup: Xen vs Yaw', level: 'ok' }])
+  expect(far).toMatchObject([{ id: 'c1:a', icon: 'lock', href: '#/team/challenges', title: 'Lock your lineup: Xen vs Yaw', level: 'ok' }])
   expect(notifications({ uid: 'p2', teams, challenges: [acc], now: start - 2 * H })[0]).toMatchObject({ title: 'Lineup for Xen vs Yaw', level: 'soon' })
   // Yaw already locked: nothing for them
   expect(notifications({ uid: 'cy', teams, challenges: [acc], now: start - 2 * H })).toEqual([])

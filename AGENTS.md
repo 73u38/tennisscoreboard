@@ -2,14 +2,15 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-11: versi **2.42.1** (versionCode 60, iOS build 52; PR terbuka, lihat HANDOFF).
+Status per 2026-12-13: versi **2.43.0** (versionCode 61, iOS build 53; PR terbuka, lihat HANDOFF).
 
 ## Proyek dalam satu paragraf
 
 **Viborix** (developer: *Kakatoa Network*, paket Android `com.kakatoanetwork.viborix`) adalah aplikasi skor & turnamen
 **padel/tenis**: papan skor (FIP: golden point, Star Point, tiebreak), Americano/Mexicano, turnamen grup + bracket,
 big screen/TV/overlay OBS, rating pemain 0,5–7, dan **Ranked Team** (tim lawan tim 2vs2…10vs10) dengan booking lapangan
-mitra. Di Surabaya, Ranked Team memakai brand kota **Startomic** dengan venue mitra eksklusif. Tujuan saat ini:
+mitra. Di Surabaya, Ranked Team memakai brand kota **Startomic** dengan venue mitra eksklusif; sejak 2.43.0 Ranked Team
+hanya tampil di kota yang punya venue mitra eksklusif (satu kota = satu brand). Tujuan saat ini:
 **rilis publik pertama di Google Play** (closed test berjalan; rilis publik target akhir Jan 2027).
 
 ## Aturan kerja (wajib)
@@ -58,7 +59,7 @@ Agen tidak bisa saling chat; jembatannya adalah repo ini.
 
 ## Stack & perintah
 
-- React 18 + Vite (JS, bukan TS), hash routing (`#/control`, `#/ranked`, `#/team`, `#/admin`, …) di `src/App.jsx`.
+- React 18 + Vite (JS, bukan TS), hash routing (`#/control`, `#/ranked`, `#/team`, `#/team/<bagian>`, `#/admin`, …) di `src/App.jsx`.
 - Capacitor 8 untuk Android/iOS (`android/`, `ios/` — jangan diedit manual kecuali konfigurasi; `npx cap sync`).
 - Firebase project **`viborix-9a6c6`** (paket Spark): Auth (Google + e-mail/sandi; e-mail wajib diverifikasi, Google
   dikecualikan), Firestore, Hosting. Cloud Functions di `functions/` (premium) **belum di-deploy** (butuh Blaze).

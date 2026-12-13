@@ -153,8 +153,23 @@ export function cleanVenueRequest(f, uid) {
  * the exclusive one(s). Same rule as cities/{key} in firestore.rules.
  */
 export function bookableVenues(venues) {
-  const locked = new Set(venues.filter((v) => v.active && v.exclusive && cleanCity(v.city)).map((v) => cityKey(v.city)))
+  const locked = exclusiveCities(venues)
   return venues.filter((v) => v.active && (!locked.has(cityKey(v.city)) || v.exclusive))
+}
+
+/** City keys with an active exclusive partner venue (Surabaya for Startomic): the cities where team matches are played. */
+export function exclusiveCities(venues) {
+  return new Set(venues.filter((v) => v.active && v.exclusive && cleanCity(v.city)).map((v) => cityKey(v.city)))
+}
+
+/**
+ * Is Ranked Team / Startomic shown to this player? Only when their home city has an exclusive partner venue (owner's
+ * decision 2026-12-13); Viborix administrators always see it. Elsewhere the menu, Home tile and team notifications hide it.
+ */
+export function teamModeOpen({ city, venues = [], admin = false }) {
+  if (admin) return true
+  const k = cityKey(city)
+  return !!k && exclusiveCities(venues).has(k)
 }
 
 /** Monthly recap of a venue: played matches, players and court-hours per format (the basis of the per-player fee). */

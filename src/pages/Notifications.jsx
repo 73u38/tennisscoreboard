@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { notifications } from '../lib/notifications.js'
+import { useTeamMode } from '../lib/venues.js'
 import { waitingFor } from './Confirm.jsx'
 import Icon from '../components/Icon.jsx'
 import { PageHeader, PageState } from '../components/ui.jsx'
@@ -18,7 +19,9 @@ export function useNotifications() {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t) }, [])
   const uid = user?.uid
-  return notifications({ uid, teams, challenges, confirm: uid ? waitingFor(matches, uid).length : 0, now })
+  // no team invitations or challenges where Ranked Team is hidden (home city without an exclusive partner venue)
+  const teamMode = useTeamMode()
+  return notifications({ uid, teams: teamMode ? teams : [], challenges: teamMode ? challenges : [], confirm: uid ? waitingFor(matches, uid).length : 0, now })
 }
 
 const LEVEL = { late: _t('Time is up'), soon: _t('Urgent'), today: _t('Today') }
