@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.43.2', date: '2026-12-13', title: 'Security fixes', changes: [
+    ['fixed', 'Team matches: the captain of the other team joins the match by himself, without an invitation link that other players could see'],
+    ['fixed', 'Map links of partner venues must be web links (https://); anything else is no longer shown as a link'],
+    ['fixed', 'Online features work only with a Google account or a confirmed e-mail account'],
+    ['fixed', 'The fees of a city brand can no longer be saved in its public information'],
+  ] },
   { version: '2.43.1', date: '2026-12-13', title: 'Team matches at exclusive venues', changes: [
     ['better', 'Team matches are booked only at exclusive partner venues: the booking form and the list of partner courts no longer show other venues'],
   ] },

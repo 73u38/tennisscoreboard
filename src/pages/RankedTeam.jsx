@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { answerInvite, createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
-import { ALL_FORMATS, STATUS, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, teamVenues, venueToday, whatsappLink } from '../lib/booking.js'
+import { ALL_FORMATS, STATUS, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, safeLink, teamVenues, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
 import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
 import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
@@ -560,7 +560,7 @@ function BookCourt({ mineList, teams, venues, sizeOf, id, startOpen = false }) {
               {offered.map((v) => <option key={v.id} value={v.id}>{v.name}{v.city ? ` · ${v.city}` : ''}</option>)}</select></label>
             <label className="narrow">{_t('Date')}<input type="date" value={date} min={venueToday(venue.tz)} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
           </div>
-          {(venue.address || venue.priceNote) && <p className="muted">{venue.address}{venue.maps && <> · <a href={venue.maps} target="_blank" rel="noreferrer">{_t('map')}</a></>}{venue.priceNote && <><br />{venue.priceNote}</>}</p>}
+          {(venue.address || venue.priceNote) && <p className="muted">{venue.address}{safeLink(venue.maps) && <> · <a href={safeLink(venue.maps)} target="_blank" rel="noreferrer">{_t('map')}</a></>}{venue.priceNote && <><br />{venue.priceNote}</>}</p>}
           {free === null ? <p className="muted">{_t('Looking for free courts…')}</p> : !free.length ? <div className="hint">{_t('No free time for')} {fmt.label} {_t('on')} {date}{_t('. Try another date.')}</div> : (
             <div className="chips">
               {free.map((x) => <button key={x.hour} className={hour === x.hour ? 'active' : ''} onClick={() => setHour(x.hour)}>{hourLabel(x.hour)}-{hourLabel(x.hour + fmt.hours)}</button>)}

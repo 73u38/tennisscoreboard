@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { approveVenue, dropVenueRequest, saveVenue } from '../lib/cloud.js'
-import { FORMATS, FORMAT_IDS } from '../lib/booking.js'
+import { FORMATS, FORMAT_IDS, safeLink } from '../lib/booking.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { ask } from '../lib/dialog.js'
@@ -54,7 +54,7 @@ export default function VenueAdmin() {
               <b>{v.name}</b><span className="muted">{v.city} · {v.courts} {_t('courts ·')} {v.open}:00-{v.close}{_t(':00 · WhatsApp')} {v.whatsapp}
                 {v.address && ` · ${v.address}`} {_t('· by')} {byId[v.requestedBy]?.name || '?'}</span>
               <span className="row">
-                {v.maps && <a href={v.maps} target="_blank" rel="noreferrer">{_t('Maps')}</a>}
+                {safeLink(v.maps) && <a href={safeLink(v.maps)} target="_blank" rel="noreferrer">{_t('Maps')}</a>}
                 <button className="primary" disabled={busy} onClick={decide(v, true)}>{_t('Approve')}</button>
                 <button className="link danger" disabled={busy} onClick={decide(v, false)}>{_t('Reject')}</button>
                 <button className="link" onClick={() => setF({ ...EMPTY, ...v })}>{_t('edit')}</button>
