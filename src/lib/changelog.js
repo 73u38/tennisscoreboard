@@ -4,6 +4,12 @@ export const CHANGELOG = [
     ['fixed', 'The fees venues of a city brand pay are now stored privately: only Viborix administrators can read them, the public brand information no longer contains them'],
     ['better', 'Admin panel → Brands: a button moves the fees of older brands to the private place'],
   ] },
+  { version: '2.42.0', date: '2026-12-11', title: 'Fairer level changes', changes: [
+    ['better', 'Your level now counts the games you win as well as the result: half for winning or losing, half for your share of the games (points in Americano)'],
+    ['better', 'A narrow win moves your level less than a clear one, and a close loss against a much stronger pair can even raise it a little; a win never lowers it'],
+    ['better', 'Your level never gets stuck: every win or loss moves it by at least 0.01, and players who keep improving climb faster'],
+    ['better', 'All levels are worked out again from every confirmed match with the new formula'],
+  ] },
   { version: '2.41.1', date: '2026-12-11', title: 'Real buttons everywhere', changes: [
     ['better', 'Actions that looked like plain text (Delete team, Cancel, edit, Close, Sample names, …) are now framed buttons, so they are easier to see and harder to miss; deleting stays red'],
     ['better', 'Ask to confirm (WhatsApp) and the venue panel link in Admin → Venues look like buttons too'],

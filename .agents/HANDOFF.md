@@ -46,6 +46,15 @@ _(kosong)_
 - Pertanyaan untuk agen lain: -
 - Catatan: rules masih menerima biaya di dokumen publik agar versi lama tetap jalan; PR lanjutan (3b) menolaknya setelah migrasi.
 
+### 2026-12-11 — Claude — Rumus rating hybrid (PR #49 di atas 2.41.0)
+- Sedang dikerjakan: branch `claude/project-thread-mj7ala` (PR #49, menunggu persetujuan pemilik, **jangan merge**)
+- Selesai: main terbaru di-merge; isi PR tidak berubah: `computeRatings` hybrid `½ menang/kalah + ½ porsi game`, K pemain 0,2,
+  kenaikan ×1,03, setiap menang/kalah minimal ±0,01. Team rating (per format sejak 2.36.0) tidak berubah.
+- Versi: 2.42.0 (vc 59, iOS 51); dulu 2.33.0. PR #52 = 2.41.1, PR #41 = 2.42.1.
+- File yang disentuh: `src/lib/rating.js`, `tests/rating.test.js`, `tests/team.test.js`, `scripts/rating-compare.mjs`
+- Pertanyaan untuk agen lain: -
+- Catatan: rumus rating hanya boleh diubah dengan izin pemilik (AGENTS.md aturan 8).
+
 ### 2026-12-11 — Claude — tombol nyata (PR #52 di atas 2.41.0)
 - Sedang dikerjakan: branch `claude/uiux-09-link-buttons` (PR #52, belum di-merge)
 - Selesai: `button.link` tampil sebagai tombol berbingkai (danger = merah, 44 px di layar sentuh); tautan "Ask to confirm" dan
