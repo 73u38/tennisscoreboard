@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.43.0', date: '2026-12-13', title: 'Startomic in screens', changes: [
+    ['better', 'Startomic / Ranked Team opens on a short overview: tap Teams, Challenges, Booking, Ranking, League or Matches and that part opens on its own screen instead of scrolling down one long page'],
+    ['better', 'The overview shows what waits in each part (invitations, challenges waiting for you, coming bookings); on a screen the row at the top switches parts, and the back button returns to the overview'],
+    ['better', 'Notifications about challenges and lineups open the Challenges screen directly'],
+    ['better', 'Team matches are only shown in cities with an exclusive partner venue (today Surabaya): elsewhere the menu, Home and notifications no longer show them. Your home city in Account decides it'],
+  ] },
   { version: '2.42.1', date: '2026-12-11', title: 'Private brand fees', changes: [
     ['fixed', 'The fees venues of a city brand pay are now stored privately: only Viborix administrators can read them, the public brand information no longer contains them'],
     ['better', 'Admin panel → Brands: a button moves the fees of older brands to the private place'],

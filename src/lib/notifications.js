@@ -33,19 +33,19 @@ export function notifications({ uid, teams = [], challenges = [], confirm = 0, n
       const id = `${c.id}:${side}`
       if (st.phase === 'sent' && side === 'b' && captain) {
         const by = Math.min(st.answerBy, st.start)
-        out.push({ id, icon: 'swords', href: '#/team', at: by, level: urgency(by, now),
+        out.push({ id, icon: 'swords', href: '#/team/challenges', at: by, level: urgency(by, now),
           title: _t('{0} challenged {1}', [c.names[0], c.names[1]]), text: _t('Accept or decline by {0} ({1}).', [when(by), timeLeft(by, now)]) })
       } else if (st.phase === 'accepted' && !mine) {
-        out.push({ id, icon: 'lock', href: '#/team', at: st.lockBy, level: urgency(st.lockBy, now),
+        out.push({ id, icon: 'lock', href: '#/team/challenges', at: st.lockBy, level: urgency(st.lockBy, now),
           title: captain ? _t('Lock your lineup: {0}', [match]) : _t('Lineup for {0}', [match]),
           text: captain
             ? _t('Pick your players, let them tap “I play”, then tap Lock lineup before {0} ({1}). Not locked at the start = walkover.', [when(st.lockBy), timeLeft(st.lockBy, now)])
             : _t('If your captain picked you, open the match and tap “I play”, so the lineup can be locked before {0} ({1}).', [when(st.lockBy), timeLeft(st.lockBy, now)]) })
       } else if (st.phase === 'accepted' && c.locks[0] && c.locks[1] && captain) {
-        out.push({ id, icon: 'eye', href: '#/team', at: st.start, level: urgency(st.start, now),
+        out.push({ id, icon: 'eye', href: '#/team/challenges', at: st.start, level: urgency(st.start, now),
           title: _t('Both lineups locked: {0}', [match]), text: _t('Reveal the lineups and start the team match (the venue must have confirmed the court).') })
       } else if (st.late && captain) {
-        out.push({ id, icon: 'clock', href: '#/team', at: st.lateUntil, level: urgency(st.lateUntil, now),
+        out.push({ id, icon: 'clock', href: '#/team/challenges', at: st.lateUntil, level: urgency(st.lateUntil, now),
           title: _t('Played {0}?', [match]), text: _t('Both captains can still lock the lineups and enter the scores until {0}.', [when(st.lateUntil)]) })
       }
     }

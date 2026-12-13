@@ -13,6 +13,14 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 - Ketiganya disimpan sebagai dokumen `tournaments` (`t.kind`: `ranked` / `cup` / kosong = casual).
 
 ## Ranked Team (`#/team`)
+- **Hanya di kota eksklusif** (keputusan pemilik 2026-12-13, 2.43.0): Ranked Team/Startomic tampil hanya bila kota asal
+  di profil punya venue mitra eksklusif yang aktif (`teamModeOpen()` di `booking.js`, hook `useTeamMode()` di
+  `venues.js`). Di kota lain (atau tanpa kota) menu, ubin Beranda, daftar tim di profil dan notifikasi tim
+  **disembunyikan**; link langsung `#/team…` menampilkan "belum tersedia di kota kamu". Admin Viborix selalu melihatnya.
+- **Halaman per layar** (permintaan pemilik 2026-12-13, 2.43.0): `#/team` = ringkasan (hero, undangan tim, daftar
+  bagian dengan hitungan), tiap bagian layar sendiri: `#/team/teams`, `/challenges`, `/booking`, `/ranking`,
+  `/league` (hanya dengan brand), `/matches`. Dari ringkasan = `pushState` (tombol kembali HP kembali ke ringkasan),
+  pindah antar bagian lewat baris chip = `replaceState`. Notifikasi tantangan/lineup membuka `#/team/challenges`.
 - Tim tetap dengan roster (default maks **10**, `ROSTER_MAX` di `rating.js`; brand bisa membatasi via `rosterMax`,
   Startomic 8). Roster fleksibel: satu pemain boleh di beberapa tim, tapi hanya di satu sisi per match.
 - **Tidak ada yang masuk roster tanpa persetujuan** (sejak 2.29.0): kapten hanya mengundang (`teams.invites`), pemain
@@ -38,6 +46,8 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 ## Startomic, booking & brand kota
 - **Startomic** = brand kota **Surabaya** untuk Ranked Team: hanya di venue mitra eksklusif (`venues.exclusive` +
   `cities/surabaya`), format Duo/Trio/Quatro/Sextet (2/3/4/6 per tim). Sidoarjo/Gresik tidak termasuk.
+- **Satu kota = satu brand** (keputusan pemilik 2026-12-13: "1 kota 1 exclusive dulu"). Satu kota boleh punya lebih
+  dari satu venue eksklusif (semuanya bisa dibooking), tapi dua brand di satu kota belum didukung.
 - Booking lapangan (`booking.js`): kapten tim tuan rumah booking di app, **bayar langsung ke admin venue di luar app**
   (WhatsApp), admin venue mengonfirmasi. Koleksi `venues`, `bookings`, `slots` (kunci per lapangan-jam). Venue bisa
   daftar sendiri (`venues.pending`), disetujui di Admin → Venues.

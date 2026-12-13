@@ -22,6 +22,10 @@ lewat file ini. Bila bertentangan: keputusan pemilik > `AGENTS.md` / `.agents/ru
 - Layar besar (`.dx`) dan tema papan skor (`.theme-*`) punya palet sendiri; jangan dipaksa ke token aplikasi.
 - **Notifikasi** (2.38.0): `src/lib/notifications.js` + `src/pages/Notifications.jsx` (lonceng di menu, *Needs you* di Home). Hal
   baru yang butuh tindakan pemain tambahkan di `notifications()` (dengan tes), bukan banner sendiri per halaman.
+- **Halaman dengan banyak bagian** (2.43.0, Startomic `RankedTeam.jsx`): halaman utama = ringkasan berisi ubin
+  (`.rt-menu`: ikon, judul, angka/badge, panah); tiap bagian layar sendiri dengan route `#/<halaman>/<bagian>`, baris
+  atas `.rt-bar` (link kembali + chip `.jump-bar a`, yang aktif `.active`). Jangan kembali ke satu halaman panjang
+  dengan lompatan scroll.
 - **Komponen** `src/components/ui.jsx`: `PageHeader`, `Tabs`, `DataTable`, `PageState` (loading/kosong/error),
   `ToastHost`. Dialog: `ask()` / `askText()` di `src/lib/dialog.js` (jangan `window.confirm/prompt`).
   Pesan singkat setelah aksi: `toast()` di `src/lib/toast.js`. Tombol: `button.primary`, `.small`, `.link`, `.danger`.

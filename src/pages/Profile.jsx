@@ -12,6 +12,7 @@ import { Locked, PlanBadge } from './Premium.jsx'
 import { ask } from '../lib/dialog.js'
 import { SOCIAL } from '../lib/social.js'
 import { PageState } from '../components/ui.jsx'
+import { useTeamMode } from '../lib/venues.js'
 import { _t, locale } from '../lib/i18n.js'
 
 const date = (iso) => new Date(iso).toLocaleDateString(locale())
@@ -64,6 +65,7 @@ export function Player({ id, mine }) {
   const [blocked] = useShared('blocks', [])
   const [dialog, setDialog] = useState(null)
   const me = useAccount()
+  const teamMode = useTeamMode()
   const viewer = me.user?.uid
   const account = players.find((p) => p.id === id)
   const photo = usePhoto(account)
@@ -224,12 +226,12 @@ export function Player({ id, mine }) {
       {mine && r.history.length > 0 && (stats ? <AdvancedStats r={r} name={name} />
         : <Locked plan="plus"><b>{_t('Advanced statistics')}</b><p className="muted">{_t('Your trend over 30 and 90 days, streaks, results against stronger pairs and your best partners.')}</p></Locked>)}
 
-      {myTeams.length > 0 && (
+      {teamMode && myTeams.length > 0 && (
         <section className="pf-section">
           <h2>{_t('Ranked Team teams')}</h2>
           <div className="pf-teams-list">
             {myTeams.map((t) => (
-              <a key={t.id} href="#/team" className="pf-team"><b>{t.name}</b>
+              <a key={t.id} href="#/team/teams" className="pf-team"><b>{t.name}</b>
                 <span className="muted">{t.members.length} {_t('player')}{t.members.length > 1 ? _t('s') : ''}{t.owner === id ? _t(' · captain') : ''}</span></a>
             ))}
           </div>

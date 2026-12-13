@@ -1,4 +1,5 @@
 import { useBrand } from '../lib/brands.js'
+import { useTeamMode } from '../lib/venues.js'
 import { MODE_NAME as DEFAULT_MODE } from '../lib/brand.js'
 import { VERSION } from '../lib/changelog.js'
 import { isNative } from '../lib/native.js'
@@ -13,6 +14,7 @@ const T = ({ icon, children }) => <h2><span className="tile-icon">{icon}</span>{
 export default function Home() {
   const brand = useBrand()
   const MODE_NAME = brand ? brand.name : DEFAULT_MODE
+  const teamMode = useTeamMode()
   return (
     <div className="home">
       <section className="hero">
@@ -33,10 +35,10 @@ export default function Home() {
           <T icon={<Icon name="swords" size={22} />}>{_t('Ranked play')}</T>
           <p>{_t('Four players, official FIP rules (best of 3, tiebreak 6-6, Star Point). The result moves your level — like the competitive matches you know from the big padel apps.')}</p>
         </a>
-        <a className="tile mode ranked" href="#/team">
+        {teamMode && <a className="tile mode ranked" href="#/team">
           <T icon={brand?.logo ? <img className="tile-logo" src={brand.logo} alt="" /> : <Icon name="shield" size={22} />}>{MODE_NAME}</T>
           <p>{_t('Team matches in four formats: Duo, Trio, Quatro and Sextet (2, 3, 4 or 6 a side). Pairs play one FIP set each, the team with the most games wins. A team rating per format plus your own level.')}</p>
-        </a>
+        </a>}
         <a className="tile mode casual" href="#/padel">
           <T icon={<Icon name="repeat" size={22} />}>{_t('Casual play')}</T>
           <p>{_t('Americano (rotating partners) and Mexicano (pairings by ranking) for any number of players and courts, fair sit-outs, big-screen leaderboard.')}</p>
