@@ -1,13 +1,14 @@
 rules_version = '2';
 
 // Viborix: accounts, shared tournaments and rated matches. Everything needs a signed-in user with a confirmed e-mail address
-// (Google confirms it; an e-mail / password account only after the link in the confirmation e-mail was opened).
+// (Google confirms it; an e-mail / password account only after the link in the confirmation e-mail was opened). Other ways
+// to log in (anonymous, phone, …) never count, even when they are switched on in the Firebase console (2.43.2).
 service cloud.firestore {
   match /databases/{database}/documents {
     // a banned account (bans/{uid}, set by a Viborix administrator) counts as signed out everywhere
     function signedIn() {
       return request.auth != null
-        && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider != 'password')
+        && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'google.com')
         && !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
     }
     function me(uid) { return signedIn() && request.auth.uid == uid; }
@@ -167,7 +168,20 @@ service cloud.firestore {
         && request.resource.data.expires <= request.time + duration.value(8, 'd');
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
-    // Co-organiser: created by the invited user with a valid invitation, removed by the owner or by himself.
+    // A team match (Ranked Team): the captain of the other team joins the match of a revealed challenge as co-organiser
+    // without an invitation link (token 'challenge:<challenge id>'). Since 2.43.2 no invitation is stored in the challenge,
+    // which every player can read.
+    function viaChallenge(d) {
+      let cid = d.token.split(':')[1];
+      let c = get(path('challenges', cid)).data;
+      return d.token == 'challenge:' + cid && c.status == 'revealed' && c.match == d.tournament && c.host != request.auth.uid
+        && (captainOf(c.a) || captainOf(c.b));
+    }
+    function viaInvite(d) {
+      return get(path('invites', d.token)).data.tournament == d.tournament && get(path('invites', d.token)).data.expires > request.time;
+    }
+    // Co-organiser: created by the invited user with a valid invitation (or, for a team match, by the other captain),
+    // removed by the owner or by himself.
     match /organisers/{id} {
       allow read: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
       allow create: if signedIn()
@@ -175,9 +189,8 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && id == request.resource.data.tournament + '_' + request.auth.uid
         && request.resource.data.name is string && request.resource.data.name.size() <= 30
-        && request.resource.data.token is string
-        && get(path('invites', request.resource.data.token)).data.tournament == request.resource.data.tournament
-        && get(path('invites', request.resource.data.token)).data.expires > request.time
+        && request.resource.data.token is string && request.resource.data.token.size() <= 64
+        && (request.resource.data.token.matches('challenge:[A-Za-z0-9_-]+') ? viaChallenge(request.resource.data) : viaInvite(request.resource.data))
         && request.resource.data.owner == get(path('tournaments', request.resource.data.tournament)).data.owner
         && request.resource.data.owner != request.auth.uid;
       allow update: if false;
@@ -304,8 +317,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'host', 'match', 'updatedAt'])
           && lineupDoc(id, 'a').locked == true && lineupDoc(id, 'b').locked == true
           && bookingOf(resource.data).status == 'confirmed'
-        // the host adds the invitation that makes the other captain a co-organiser
-        || resource.data.status == 'revealed' && resource.data.host == request.auth.uid
+        // the host clears an invitation token an older app (before 2.43.2) stored here; a new one is never written
+        || resource.data.status == 'revealed' && resource.data.host == request.auth.uid && request.resource.data.invite == ''
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invite', 'updatedAt']));
       allow delete: if isAdmin();
 
@@ -401,6 +414,8 @@ service cloud.firestore {
         && d.get('requestedBy', '') is string && d.get('requestedBy', '').size() <= 128
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 60 && d.city is string && d.city.size() <= 40
         && d.address is string && d.address.size() <= 200 && d.maps is string && d.maps.size() <= 300
+        // only a web link (no javascript: or other schemes): it is shown as a link to players and administrators
+        && (d.maps == '' || d.maps.matches('https://[^\\s]+'))
         && d.whatsapp is string && d.whatsapp.size() <= 20 && d.priceNote is string && d.priceNote.size() <= 300
         && d.courts is int && d.courts >= 1 && d.courts <= 20
         && d.open is int && d.close is int && d.open >= 0 && d.close <= 24 && d.open < d.close && d.tz in [7, 8, 9]
@@ -435,7 +450,9 @@ service cloud.firestore {
         && d.get('logo', '') is string && d.get('logo', '').size() <= 150000
         && d.status in ['draft', 'beta', 'live'] && d.cities is list && d.cities.size() <= 50
         && d.formats is list && d.formats.size() >= 1 && d.formats.hasOnly(['duo', 'trio', 'quatro', 'sextet', 'n5', 'n7', 'n8', 'n9', 'n10'])
-        && d.colors is map && d.league is map && d.get('billing', {}) is map && d.updatedAt == request.time;
+        && d.colors is map && d.league is map && d.get('billing', {}) is map && d.updatedAt == request.time
+        // the fees live in brands/{id}/private/billing since 2.42.1; the public document never takes them again (2.43.2)
+        && !d.get('billing', {}).keys().hasAny(['perPlayer', 'exclusiveFee']);
     }
     // The fees a brand's venues pay Viborix: brands/{id}/private/billing, only Viborix administrators read or write them.
     function validFees(d) {

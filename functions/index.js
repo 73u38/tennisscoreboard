@@ -81,7 +81,7 @@ async function apply(token, uid, product) {
 export const verifyPurchase = onCall(async (req) => {
   const uid = req.auth?.uid
   const t = req.auth?.token
-  if (!uid || (t.firebase?.sign_in_provider === 'password' && !t.email_verified)) throw new HttpsError('unauthenticated', 'Log in first')
+  if (!uid || !(t.firebase?.sign_in_provider === 'google.com' || t.email_verified === true)) throw new HttpsError('unauthenticated', 'Log in first')
   const { purchaseToken, productId } = req.data || {}
   if (typeof purchaseToken !== 'string' || purchaseToken.length < 10 || purchaseToken.length > 4096) throw new HttpsError('invalid-argument', 'No purchase')
   if (!planOfProduct(productId)) throw new HttpsError('invalid-argument', 'Not a Viborix subscription')

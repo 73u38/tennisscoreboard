@@ -85,7 +85,8 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 - E-mail and Google accounts (web, Android and iOS) with Firebase Authentication; profiles, tournaments and rated matches in Firestore. Everything is saved locally
   first and uploaded when there is a connection; without an account the app stays fully local.
 - E-mail accounts must confirm their address (link by e-mail, can be sent again) before they can use anything online; the security
-  rules check it too. Google accounts are confirmed already.
+  rules check it too. Google accounts are confirmed already; other ways to log in (anonymous, phone, …) are refused by the
+  rules (2.43.2).
 - Unique player names, incremental download, account deletion, no e-mail addresses in the database.
 - **Online tournaments are public** (Live page and share links, no account needed); Match control can share a live score.
 - **Confirmed results**: a rated online match counts only after all four players confirmed exactly this score.
@@ -98,7 +99,8 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
   each part opens on its own screen: `#/team/teams`, `/challenges`, `/booking`, `/ranking`, `/league`, `/matches` (2.43.0).
   Only shown when the player's home city has an active exclusive partner venue (`teamModeOpen()` in `booking.js`,
   `useTeamMode()` in `venues.js`); administrators always see it. One city has one brand. Team courts are booked only at
-  active exclusive partner venues (`teamVenues()` in `booking.js`, 2.43.1).
+  active exclusive partner venues (`teamVenues()` in `booking.js`, 2.43.1). After the lineups are revealed the other captain
+  joins the team match as co-organiser without an invitation link (2.43.2).
 - **Privacy**: private profiles keep city and bio in an owner-only document; blocking also stops challenges between the captains.
 - Security rules are published automatically from `main` (`.github/workflows/firestore-rules.yml`) after their tests pass.
 - Security rules are tested against the emulator: `npm run test:rules` (JDK 21+). Local development with emulators:

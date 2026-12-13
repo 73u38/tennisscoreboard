@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { closedSlots, setBookingStatus, setClosed, useAccount, watchVenueBookings } from '../lib/cloud.js'
-import { FORMATS, STATUS, bookingCode, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
+import { FORMATS, STATUS, bookingCode, hourLabel, liveStatus, monthRecap, safeLink, venueToday } from '../lib/booking.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { Dashboard } from './Metrics.jsx'
@@ -75,7 +75,7 @@ function VenueInfo({ venue: v }) {
       <h2>{v.name}</h2>
       <table className="standings info-table"><tbody>
         <tr><td>{_t('City')}</td><td>{v.city || '–'}{v.exclusive && _t(' (exclusive: the only Ranked Team venues in this city)')}</td></tr>
-        <tr><td>{_t('Address')}</td><td>{v.address || '–'}{v.maps && <> · <a href={v.maps} target="_blank" rel="noreferrer">{_t('Maps')}</a></>}</td></tr>
+        <tr><td>{_t('Address')}</td><td>{v.address || '–'}{safeLink(v.maps) && <> · <a href={safeLink(v.maps)} target="_blank" rel="noreferrer">{_t('Maps')}</a></>}</td></tr>
         <tr><td>{_t('Courts')}</td><td>{v.courts}</td></tr>
         <tr><td>{_t('Opening hours')}</td><td>{hourLabel(v.open)}-{hourLabel(v.close)} {TZ[v.tz] || ''}</td></tr>
         <tr><td>{_t('Formats')}</td><td>{v.formats.map((k) => FORMATS[k]?.label).filter(Boolean).join(', ')}</td></tr>

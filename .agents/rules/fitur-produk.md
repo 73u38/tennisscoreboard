@@ -44,6 +44,9 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 - Matchmaking (`challenge.js`): tantang langsung (cari nama tim) + papan "Cari lawan"; selisih team rating > 0,5 hanya
   peringatan. Lineup dipilih tertutup oleh tiap kapten, dibuka setelah keduanya kunci; terikat ke booking yang sudah
   dikonfirmasi venue. Tidak ada batas waktu per set.
+- Setelah lineup dibuka, kapten yang membuka menjadi tuan rumah pertandingan tim; **kapten lawan bergabung sebagai
+  co-organiser tanpa link undangan** (sejak 2.43.2, token `challenge:<id>` di `organisers`, dicek di rules). Token
+  undangan tidak lagi disimpan di `challenges` (dokumen itu terbaca semua pemain); tuan rumah menghapus token lama.
 
 ## Startomic, booking & brand kota
 - **Startomic** = brand kota **Surabaya** untuk Ranked Team: hanya di venue mitra eksklusif (`venues.exclusive` +

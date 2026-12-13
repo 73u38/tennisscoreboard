@@ -1,7 +1,7 @@
 // Security rules, run against the Firestore emulator: npm run test:rules
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
+import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 let env
@@ -41,6 +41,12 @@ describe('confirmed e-mail', () => {
   })
   it('a Google account counts as confirmed', async () => {
     await assertSucceeds(getDoc(doc(db('a', { firebase: { sign_in_provider: 'google.com' } }), 'users', 'b')))
+  })
+  it('other ways to log in never count, even when switched on in the console', async () => {
+    for (const p of ['anonymous', 'phone', 'custom', 'facebook.com']) {
+      await assertFails(getDoc(doc(db('a', { firebase: { sign_in_provider: p } }), 'users', 'b')))
+      await assertFails(setDoc(doc(db('a', { firebase: { sign_in_provider: p } }), 'tournaments', 't1'), tour('a')))
+    }
   })
 })
 
@@ -460,8 +466,30 @@ describe('Startomic challenges', () => {
     await assertSucceeds(set('p', { status: 'revealed', host: 'p', match: 't1' }))
     await assertSucceeds(getDoc(at('a', 'lineups', 'b')))
     await assertFails(lineup('a', 'a', ['a', 'b'], false))
+    // no invitation token is stored in the challenge any more (every player reads it)
     await assertFails(set('a', { invite: 'tok' }))
-    await assertSucceeds(set('p', { invite: 'tok' }))
+    await assertFails(set('p', { invite: 'tok' }))
+  })
+  it('the other captain joins the team match without an invitation; nobody else does', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const d = ctx.firestore()
+      await setDoc(doc(d, 'tournaments', 'tcc1'), { owner: 'p', name: 'Xen vs Yaw', members: [], deleted: false, shared: true, updatedAt: Timestamp.now(), json: '{}' })
+      await setDoc(doc(d, 'challenges', 'c1'), ch({ status: 'revealed', host: 'p', match: 'tcc1', updatedAt: Timestamp.now() }))
+    })
+    const join = (uid, extra = {}) => setDoc(doc(db(uid), 'organisers', `tcc1_${uid}`), { tournament: 'tcc1', owner: 'p', uid, name: 'N', token: 'challenge:c1', ...extra })
+    await assertFails(join('z'))                                    // not a captain of the two teams
+    await assertFails(join('b'))                                    // a member, not the captain
+    await assertFails(join('a', { tournament: 'other' }))
+    await assertFails(join('a', { token: 'challenge:c2' }))
+    await assertSucceeds(join('a'))
+    await assertSucceeds(setDoc(doc(db('a'), 'tournaments', 'tcc1'), { owner: 'p', name: 'Xen vs Yaw', members: [], deleted: false, shared: true, updatedAt: serverTimestamp(), json: '{"x":1}' }))
+  })
+  it('the host clears an invitation token an older app stored in the challenge', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'challenges', 'c1'),
+      ch({ status: 'revealed', host: 'p', match: 'tcc1', invite: 'k'.repeat(32), updatedAt: Timestamp.now() })))
+    await assertFails(set('a', { invite: '' }))
+    await assertFails(set('p', { invite: 'x'.repeat(32) }))
+    await assertSucceeds(set('p', { invite: '' }))
   })
 })
 
@@ -509,6 +537,16 @@ describe('partner courts (Startomic)', () => {
     await assertFails(setDoc(doc(db('adm'), 'venues', 'v2'), { ...VENUE, updatedAt: serverTimestamp() }))
     await assertSucceeds(setDoc(doc(db('boss'), 'venues', 'v2'), { ...VENUE, updatedAt: serverTimestamp() }))
     await assertFails(setDoc(doc(db('boss'), 'venues', 'v3'), { ...VENUE, formats: ['octet'], updatedAt: serverTimestamp() }))
+  })
+  it('a map link is empty or an https:// web link, never a script', async () => {
+    const put = (uid, id, maps, x = {}) => setDoc(doc(db(uid), 'venues', id), { ...VENUE, maps, updatedAt: serverTimestamp(), ...x })
+    const req = { admins: ['a'], active: false, exclusive: false, pending: true, requestedBy: 'a' }
+    for (const bad of ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'http://maps.example', 'https://a b', 'maps.app.goo.gl/x']) {
+      await assertFails(put('boss', 'v3', bad))
+      await assertFails(put('a', 'r9', bad, req))
+    }
+    await assertSucceeds(put('boss', 'v3', 'https://maps.app.goo.gl/abc'))
+    await assertSucceeds(put('a', 'r9', 'https://maps.app.goo.gl/abc', req))
   })
   it('a venue owner registers a pending venue; only a Viborix administrator approves it', async () => {
     const req = (uid, x = {}) => ({ ...VENUE, admins: [uid], active: false, exclusive: false, pending: true, requestedBy: uid, updatedAt: serverTimestamp(), ...x })
@@ -620,7 +658,7 @@ describe('partner courts (Startomic)', () => {
 describe('city brands', () => {
   const BRAND = { name: 'Malang Padel League', tagline: '', poweredBy: true, logo: '', colors: { primary: '#265f58', accent: '#d29d2b', nav: '#132d46' },
     cities: ['malang'], formats: ['duo', 'trio'], status: 'beta', tournaments: false, league: { pointsWin: 3, pointsLoss: 0, season: 'monthly' },
-    bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0, billing: { type: 'venue', perPlayer: 2500, exclusiveFee: 1000000, freeRankedPerMonth: 0, captainPremium: false } }
+    bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0, billing: { type: 'venue', freeRankedPerMonth: 0, captainPremium: false } }
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'admins', 'boss'), {}) })
   })
@@ -641,10 +679,20 @@ describe('city brands', () => {
     await assertFails(put({ extra: 1 }))
   })
   it('a brand can be saved without fees in its public document', async () => {
-    const { perPlayer, exclusiveFee, ...rules } = BRAND.billing
-    await assertSucceeds(setDoc(doc(db('boss'), 'brands', 'mpl'), { ...BRAND, billing: rules, updatedAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'brands', 'mpl'), { ...BRAND, updatedAt: serverTimestamp() }))
     const { billing, ...noBilling } = BRAND
     await assertSucceeds(setDoc(doc(db('boss'), 'brands', 'mpl2'), { ...noBilling, updatedAt: serverTimestamp() }))
+  })
+  it('the public brand document never takes the fees again; an older one can still be cleaned', async () => {
+    const put = (fees) => setDoc(doc(db('boss'), 'brands', 'mpl'), { ...BRAND, billing: { ...BRAND.billing, ...fees }, updatedAt: serverTimestamp() })
+    await assertFails(put({ perPlayer: 2500 }))
+    await assertFails(put({ exclusiveFee: 1000000 }))
+    await assertFails(put({ perPlayer: 2500, exclusiveFee: 0 }))
+    // a brand saved before 2.29.5 still holds them: the Admin panel moves them out (Brands → Make the fees private)
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'brands', 'old'),
+      { ...BRAND, billing: { ...BRAND.billing, perPlayer: 2500, exclusiveFee: 1000000 }, updatedAt: Timestamp.now() }))
+    await assertFails(updateDoc(doc(db('boss'), 'brands', 'old'), { tagline: 'x', updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(doc(db('boss'), 'brands', 'old'), { 'billing.perPlayer': deleteField(), 'billing.exclusiveFee': deleteField(), updatedAt: serverTimestamp() }))
   })
   it('only Viborix administrators read and write the private fees of a brand', async () => {
     const fees = (extra = {}) => ({ perPlayer: 2500, exclusiveFee: 1000000, updatedAt: serverTimestamp(), ...extra })

@@ -21,7 +21,7 @@ import { mergeTournament } from './padel.js'
 import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
-import { FORMATS, cityKey, cleanCity, cleanVenueRequest, hourLabel, slotId, slotsOf } from './booking.js'
+import { FORMATS, cityKey, cleanCity, cleanMaps, cleanVenueRequest, hourLabel, slotId, slotsOf } from './booking.js'
 import { PHOTO_MAX, leaksPrivate, publicFields, reportBody, splitProfile, toggleBlock } from './social.js'
 import { rosterChange } from './team.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
@@ -40,7 +40,8 @@ export const WEB = 'https://viborix.kakatoa.my.id/'
 export const PRIVACY_URL = `${WEB}privacy`
 export const TERMS_URL = `${WEB}terms`
 export const SITE = isNative ? WEB : `${window.location.origin}${window.location.pathname}`
-// Switched on after the provider is configured in the Firebase console. Facebook: web only for now.
+// Switched on after the provider is configured in the Firebase console. Facebook: web only for now; switching it on also
+// needs signedIn() in firestore.rules to accept 'facebook.com' (since 2.43.2 only Google and confirmed e-mail count).
 const PROVIDERS = { google: true, facebook: false }
 // OAuth clients of the Google Cloud project (public identifiers, not secrets). The Android client is bound to the package
 // name and the SHA-1 of the signing key; the iOS client to the bundle id (URL scheme in ios/App/App/Info.plist).
@@ -875,7 +876,7 @@ export async function setPick(c, side, on) {
 }
 
 /** Both lineups are locked: reveal them and create the team match (this captain hosts it; the other captain joins
- *  as co-organiser through the invitation stored in the challenge). make(challenge, lineups) → the new tournament. */
+ *  as co-organiser through the revealed challenge, see joinRevealed). make(challenge, lineups) → the new tournament. */
 export async function revealChallenge(c, make) {
   const { F, db } = await sdk()
   const uid = state.user.uid
@@ -894,7 +895,6 @@ export async function revealChallenge(c, make) {
 
 /** The host creates the team match of a revealed challenge (again, if that did not finish the first time). */
 export async function hostMatch(c, make) {
-  const { F, db } = await sdk()
   const uid = state.user.uid
   const tid = c.match
   let t = readLocal(`tournament:${tid}`)
@@ -909,23 +909,31 @@ export async function hostMatch(c, make) {
     writeLocal('cloud.pending', { ...readLocal('cloud.pending', {}), [tid]: Date.now() })
   }
   await flush()
-  if (!c.invite) {
-    const inv = await createInvite(t)
-    try { await F.updateDoc(chDoc(F, db, c.id), { invite: inv.token, ...ts(F) }) } catch (e) { throw fail(e) }
-  }
+  await clearChallengeInvite(c)
   await sync()
   return t
 }
 
-/** The other captain of a revealed challenge becomes co-organiser of its team match by himself. */
+/** Apps before 2.43.2 stored an invitation token in the challenge, which every player can read: the host removes it
+ *  and the invitation itself (the other captain joins without it, see joinRevealed). */
+async function clearChallengeInvite(c) {
+  if (!c.invite || c.host !== state.user?.uid) return
+  const { F, db } = await sdk()
+  await F.deleteDoc(F.doc(db, 'invites', c.invite)).catch(() => {})
+  await F.updateDoc(chDoc(F, db, c.id), { invite: '', ...ts(F) }).catch(() => {})
+}
+
+/** The other captain of a revealed challenge becomes co-organiser of its team match by himself (no invitation needed:
+ *  the security rules check that he captains one of the two teams). The host clears tokens of older apps. */
 async function joinRevealed(uid) {
   const teams = new Map(readLocal('teams', []).map((t) => [t.id, t]))
   const organising = readLocal('cloud.organising', [])
   for (const c of readLocal('challenges', [])) {
-    if (c.status !== 'revealed' || !c.invite || !c.match || c.host === uid || organising.includes(c.match)) continue
+    if (c.status === 'revealed' && c.invite && c.host === uid) await clearChallengeInvite(c)
+    if (c.status !== 'revealed' || !c.match || c.host === uid || organising.includes(c.match)) continue
     if (![teams.get(c.a)?.owner, teams.get(c.b)?.owner].includes(uid)) continue
     if (c.updatedAt && c.updatedAt < Date.now() - 7 * 86400000) continue
-    try { await joinTournament(c.match, c.invite) } catch { /* try again at the next sync */ }
+    try { await joinTournament(c.match, `challenge:${c.id}`) } catch { /* try again at the next sync */ }
   }
 }
 
@@ -972,10 +980,11 @@ export async function watchVenues(cb) {
 
 /** Viborix administrator: add (id null) or change a partner venue. */
 export async function saveVenue(v) {
+  const maps = cleanMaps(v.maps)
   const { F, db } = await sdk()
   const ref = v.id ? F.doc(db, 'venues', v.id) : F.doc(F.collection(db, 'venues'))
   const int = (x) => Math.round(Number(x))
-  const body = { name: String(v.name).trim(), city: cleanCity(v.city), address: String(v.address || '').trim(), maps: String(v.maps || '').trim(),
+  const body = { name: String(v.name).trim(), city: cleanCity(v.city), address: String(v.address || '').trim(), maps,
     whatsapp: String(v.whatsapp || '').trim(), courts: int(v.courts), open: int(v.open), close: int(v.close), tz: int(v.tz), formats: [...v.formats],
     priceNote: String(v.priceNote || '').trim(), admins: [...new Set(v.admins)], active: !!v.active, exclusive: !!v.exclusive, updatedAt: F.serverTimestamp(),
     ...(v.pending ? { pending: true } : {}), ...(v.requestedBy ? { requestedBy: v.requestedBy } : {}) }
@@ -1306,8 +1315,9 @@ export async function joinTournament(tid, token) {
     t = s.exists() && !s.data().deleted ? parseTournament(tid, s.data()) : null
     if (!t) throw new Error(_t('This tournament does not exist any more'))
     if (t.owner !== uid) {
-      const inv = await F.getDoc(F.doc(db, 'invites', token))
-      if (!inv.exists() || inv.data().tournament !== tid || inv.data().expires.toMillis() < Date.now()) throw new Error(_t('This link is not valid any more — ask the organiser for a new one'))
+      // a team match: the rules check the revealed challenge instead of an invitation (token 'challenge:<id>')
+      const inv = token.startsWith('challenge:') ? null : await F.getDoc(F.doc(db, 'invites', token))
+      if (inv && (!inv.exists() || inv.data().tournament !== tid || inv.data().expires.toMillis() < Date.now())) throw new Error(_t('This link is not valid any more — ask the organiser for a new one'))
       await F.setDoc(F.doc(db, 'organisers', `${tid}_${uid}`), { tournament: tid, owner: t.owner, uid, name: (state.profile?.name || _t('Organiser')).slice(0, 30), token })
       writeLocal('cloud.organising', [...new Set([...readLocal('cloud.organising', []), tid])])
     }

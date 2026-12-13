@@ -127,6 +127,17 @@ export const cityKey = (c) => cleanCity(c).toLowerCase()
  * updatedAt). The request is inactive, not exclusive and pending, with the requester as its only venue admin; a Viborix
  * administrator approves it. Throws an Error with a message for the form.
  */
+/** A venue's map link: empty or a web link starting with https:// (the security rules allow nothing else, 2.43.2).
+ *  http:// becomes https://. Throws an Error with a message for the form. */
+export function cleanMaps(v) {
+  const maps = String(v || '').trim().replace(/^http:\/\//i, 'https://')
+  if (maps && (!/^https:\/\/\S+$/.test(maps) || maps.length > 300)) throw new Error(_t('Google Maps link: starts with https://'))
+  return maps
+}
+
+/** A link from data that people typed (a venue's map link): only web links are shown as links, anything else gives ''. */
+export const safeLink = (v) => (/^https?:\/\/\S+$/i.test(String(v || '').trim()) ? String(v).trim() : '')
+
 export function cleanVenueRequest(f, uid) {
   const name = String(f.name || '').trim().replace(/\s+/g, ' ')
   if (name.length < 2 || name.length > 60) throw new Error(_t('Name of the venue: 2 to 60 characters'))
@@ -142,8 +153,7 @@ export function cleanVenueRequest(f, uid) {
   const tz = [7, 8, 9].includes(int(f.tz)) ? int(f.tz) : 7
   const formats = FORMAT_IDS.filter((k) => (f.formats || []).includes(k))
   if (!formats.length) throw new Error(_t('Choose at least one format'))
-  const maps = String(f.maps || '').trim().slice(0, 300)
-  if (maps && !/^https:\/\//.test(maps)) throw new Error(_t('Google Maps link: starts with https://'))
+  const maps = cleanMaps(f.maps)
   return { name, city, address: String(f.address || '').trim().slice(0, 200), maps, whatsapp, courts, open, close, tz, formats,
     priceNote: String(f.priceNote || '').trim().slice(0, 300), admins: [uid], active: false, exclusive: false, pending: true, requestedBy: uid }
 }

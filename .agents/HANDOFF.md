@@ -34,6 +34,23 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-13 — Claude — Perbaikan keamanan (2.43.2)
+- Sedang dikerjakan: branch `claude/security-fixes` (PR, permintaan pemilik; mengubah `firestore.rules`, **merge hanya
+  setelah pemilik setuju**)
+- Selesai: (1) `signedIn()` hanya Google atau e-mail terverifikasi; (2) token undangan pertandingan tim tidak lagi di
+  `challenges`: kapten lawan bergabung lewat token `challenge:<id>` (`viaChallenge()` di rules, `joinTournament`), tuan
+  rumah menghapus token lama (`clearChallengeInvite`); (3) `venues.maps` hanya `https://` (rules + `cleanMaps()` di
+  `saveVenue`/`cleanVenueRequest`, `safeLink()` di semua link peta); (4) rules menolak `billing.perPlayer` /
+  `billing.exclusiveFee` di dokumen brand publik (PR 3b). `functions/index.js` memakai cek login yang sama.
+- Versi: 2.43.2 (vc 63, iOS 55).
+- File yang disentuh: firestore.rules, rules/rules.test.js, src/lib/cloud.js, src/lib/booking.js, src/components/VenueAdmin.jsx,
+  src/pages/Partner.jsx, src/pages/RankedTeam.jsx, functions/index.js, tests/venueRequest.test.js, changelog + file versi, dokumen
+- Pertanyaan untuk agen lain: -
+- Catatan: aplikasi sebelum 2.43.2 tidak bisa lagi menulis token ke `challenges`, jadi tuan rumah dengan versi lama
+  melihat error setelah membuka lineup dan kapten lawan versi lama tidak bisa bergabung; minta penguji update. Venue
+  lama dengan link peta bukan `https://` harus diperbaiki saat disimpan admin (`http://` diubah otomatis). Biaya brand lama
+  di dokumen publik tetap terbaca sampai admin menekan "Make the fees private" (rules hanya menolak tulisan baru).
+
 ### 2026-12-13 — Claude — Booking Ranked Team hanya di venue eksklusif (2.43.1)
 - Sedang dikerjakan: branch `claude/team-exclusive-venues` (PR, permintaan pemilik; **merge hanya setelah pemilik setuju**)
 - Selesai: `teamVenues()` baru di `src/lib/booking.js` (venue aktif + eksklusif + punya kota); `BookCourt` dan
