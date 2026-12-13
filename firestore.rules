@@ -490,9 +490,10 @@ service cloud.firestore {
 
     // A booking: the home captain books, pays the venue outside the app; the venue admin confirms or rejects.
     function validBooking(d) {
+      let f = formats().get(d.format, [0, 0]);
       return d.keys().hasOnly(['venue', 'format', 'date', 'month', 'hour', 'hours', 'courts', 'start', 'team', 'captain', 'opponent', 'status', 'expiresAt', 'reason', 'decidedBy', 'createdAt', 'updatedAt'])
-        && d.format in formats() && d.hours is int && (d.hours == formats()[d.format][1] || d.hours == (formats()[d.format][1] + 1) / 2)
-        && d.courts is list && d.courts.size() == formats()[d.format][0] && d.courts.toSet().size() == d.courts.size()
+        && f[0] > 0 && d.hours is int && (d.hours == f[1] || d.hours == (f[1] + 1) / 2)
+        && d.courts is list && d.courts.size() == f[0] && d.courts.toSet().size() == d.courts.size()
         && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && d.month == d.date.split('-')[0] + '-' + d.date.split('-')[1]
         && d.hour is int && d.start is timestamp && d.expiresAt is timestamp
@@ -511,20 +512,22 @@ service cloud.firestore {
         && d.start == timestamp.date(int(d.date.split('-')[0]), int(d.date.split('-')[1]), int(d.date.split('-')[2])) + duration.value(d.hour - v.tz, 'h');
     }
     function slotOf(d, hour, court) { return d.venue + '_' + d.date + '_' + pad2(hour) + '_' + string(court); }
+    // a new booking (read once: the team, the venue)
+    function newBooking(d, id) {
+      let t = get(path('teams', d.team)).data;
+      let v = get(path('venues', d.venue)).data;
+      return d.captain == request.auth.uid && d.status == 'pending'
+        && d.reason == '' && d.decidedBy == '' && d.createdAt == request.time
+        && t.owner == request.auth.uid && t.deleted == false && t.get('n', 0) in [0, sizeOf(d.format)]
+        && fitsVenue(d, v) && cityAllows(d.venue, v)
+        && d.start > request.time && d.expiresAt <= d.start
+        && d.expiresAt <= request.time + duration.value(12 * 60 + 10, 'm')
+        // the courts are locked in the same write: the first lock here, each lock checks the next one (see slots)
+        && getAfter(path('slots', slotOf(d, d.hour, d.courts[0]))).data.booking == id;
+    }
     match /bookings/{id} {
       allow read: if signedIn();
-      allow create: if signedIn() && validBooking(request.resource.data)
-        && request.resource.data.captain == request.auth.uid && request.resource.data.status == 'pending'
-        && request.resource.data.reason == '' && request.resource.data.decidedBy == '' && request.resource.data.createdAt == request.time
-        && get(path('teams', request.resource.data.team)).data.owner == request.auth.uid
-        && get(path('teams', request.resource.data.team)).data.deleted == false
-        && get(path('teams', request.resource.data.team)).data.get('n', 0) in [0, sizeOf(request.resource.data.format)]
-        && fitsVenue(request.resource.data, get(path('venues', request.resource.data.venue)).data)
-        && cityAllows(request.resource.data.venue, get(path('venues', request.resource.data.venue)).data)
-        && request.resource.data.start > request.time && request.resource.data.expiresAt <= request.resource.data.start
-        && request.resource.data.expiresAt <= request.time + duration.value(12 * 60 + 10, 'm')
-        // the courts are locked in the same write
-        && getAfter(path('slots', slotOf(request.resource.data, request.resource.data.hour, request.resource.data.courts[0]))).data.booking == id;
+      allow create: if signedIn() && validBooking(request.resource.data) && newBooking(request.resource.data, id);
       allow update: if signedIn() && validBooking(request.resource.data) && (
         // the captain cancels before the venue confirmed, or names the opponent
         resource.data.captain == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancelled'
@@ -547,6 +550,21 @@ service cloud.firestore {
       return b.captain == request.auth.uid && b.status == 'pending' && b.venue == s.venue && b.date == s.date
         && s.court in b.courts && s.hour >= b.hour && s.hour < b.hour + b.hours;
     }
+    // The locks of a booking form a chain in the order of the app (each court, hour by hour): every lock needs the next
+    // one in the same write, and the booking needs the first, so no court or hour of a booking can be left open.
+    function nextCourt(b, c) {
+      let k = b.courts.size();
+      return c == b.courts[0] ? (k > 1 ? b.courts[1] : 0)
+        : c == b.courts[1] ? (k > 2 ? b.courts[2] : 0)
+        : c == b.courts[2] ? (k > 3 ? b.courts[3] : 0)
+        : c == b.courts[3] ? (k > 4 ? b.courts[4] : 0) : 0;
+    }
+    function nextLocked(b, s) {
+      let c = nextCourt(b, s.court);
+      return s.hour + 1 < b.hour + b.hours
+        ? getAfter(path('slots', slotOf(s, s.hour + 1, s.court))).data.booking == s.booking
+        : c == 0 || getAfter(path('slots', slotOf(s, b.hour, c))).data.booking == s.booking;
+    }
     match /slots/{id} {
       allow read: if signedIn();
       allow create: if signedIn()
@@ -556,7 +574,8 @@ service cloud.firestore {
         && id == slotOf(request.resource.data, request.resource.data.hour, request.resource.data.court)
         && (request.resource.data.booking == '' && venueAdmin(request.resource.data.venue)
             && request.resource.data.court >= 1 && request.resource.data.court <= get(path('venues', request.resource.data.venue)).data.courts
-          || request.resource.data.booking != '' && covers(getAfter(path('bookings', request.resource.data.booking)).data, request.resource.data));
+          || request.resource.data.booking != '' && covers(getAfter(path('bookings', request.resource.data.booking)).data, request.resource.data)
+            && nextLocked(getAfter(path('bookings', request.resource.data.booking)).data, request.resource.data));
       allow update: if false;
       allow delete: if isAdmin()
         || resource.data.booking == '' && venueAdmin(resource.data.venue)

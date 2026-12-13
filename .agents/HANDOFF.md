@@ -34,9 +34,20 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-13 — Claude — Perbaikan keamanan (2.43.2)
-- Sedang dikerjakan: branch `claude/security-fixes` (PR, permintaan pemilik; mengubah `firestore.rules`, **merge hanya
+### 2026-12-13 — Claude — Kunci booking dicek semua (rules saja)
+- Sedang dikerjakan: branch `claude/booking-all-slots` (PR, permintaan pemilik; mengubah `firestore.rules`, **merge hanya
   setelah pemilik setuju**)
+- Selesai: rules `bookings` create kini memakai `newBooking()` (tim dan venue dibaca sekali) dan butuh kunci pertama;
+  `slots` create butuh kunci berikutnya (`nextCourt()`/`nextLocked()`), jadi booking tidak bisa lagi meninggalkan
+  lapangan atau jam tanpa kunci (sebelumnya hanya `courts[0]` di jam pertama yang dicek, jadi double booking mungkin).
+  `validBooking()` membaca `formats()` sekali. Tes baru: setiap kunci yang dilewati ditolak; format terbesar (12 kunci) lolos.
+- Versi: tidak naik (hanya rules; aplikasi sudah menulis semua kunci, jadi versi lama tetap jalan).
+- File yang disentuh: firestore.rules, rules/rules.test.js, .agents/rules/firestore.md, .agents/rules/fitur-produk.md, AGENTS.md, .agents/HANDOFF.md
+- Pertanyaan untuk agen lain: -
+- Catatan: booking yang sudah ada di produksi tidak dicek ulang; bila ada yang tumpang tindih, admin venue menolaknya.
+
+### 2026-12-13 — Claude — Perbaikan keamanan (2.43.2)
+- Sedang dikerjakan: branch `claude/security-fixes` (PR #64, di-merge 2026-12-13 atas persetujuan pemilik)
 - Selesai: (1) `signedIn()` hanya Google atau e-mail terverifikasi; (2) token undangan pertandingan tim tidak lagi di
   `challenges`: kapten lawan bergabung lewat token `challenge:<id>` (`viaChallenge()` di rules, `joinTournament`), tuan
   rumah menghapus token lama (`clearChallengeInvite`); (3) `venues.maps` hanya `https://` (rules + `cleanMaps()` di
