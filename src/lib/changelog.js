@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.42.1', date: '2026-12-11', title: 'Private brand fees', changes: [
+    ['fixed', 'The fees venues of a city brand pay are now stored privately: only Viborix administrators can read them, the public brand information no longer contains them'],
+    ['better', 'Admin panel → Brands: a button moves the fees of older brands to the private place'],
+  ] },
   { version: '2.42.0', date: '2026-12-11', title: 'Fairer level changes', changes: [
     ['better', 'Your level now counts the games you win as well as the result: half for winning or losing, half for your share of the games (points in Americano)'],
     ['better', 'A narrow win moves your level less than a clear one, and a close loss against a much stronger pair can even raise it a little; a win never lowers it'],

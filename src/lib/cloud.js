@@ -1088,16 +1088,50 @@ export async function watchBrands(cb) {
     .sort((a, b) => a.name.localeCompare(b.name))), () => cb([]))
 }
 
-/** Viborix administrator: save a brand (doc from cleanBrand in brandRules.js). */
-export async function saveBrand(id, doc) {
+/** Viborix administrator: save a brand (doc and fees from cleanBrand in brandRules.js). The fees go to the private
+ *  brands/{id}/private/billing document, which only administrators read; the public document never holds them. */
+export async function saveBrand(id, doc, fees) {
   const { F, db } = await sdk()
-  try { await F.setDoc(F.doc(db, 'brands', id), { ...doc, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  const b = F.writeBatch(db)
+  b.set(F.doc(db, 'brands', id), { ...doc, updatedAt: F.serverTimestamp() })
+  if (fees) b.set(F.doc(db, 'brands', id, 'private', 'billing'), { ...fees, updatedAt: F.serverTimestamp() })
+  try { await b.commit() } catch (e) { throw fail(e) }
   return id
 }
 
 export async function deleteBrand(id) {
   const { F, db } = await sdk()
-  try { await F.deleteDoc(F.doc(db, 'brands', id)) } catch (e) { throw fail(e) }
+  const b = F.writeBatch(db)
+  b.delete(F.doc(db, 'brands', id, 'private', 'billing'))
+  b.delete(F.doc(db, 'brands', id))
+  try { await b.commit() } catch (e) { throw fail(e) }
+}
+
+/** Viborix administrator: the private fees of these brands, { [id]: fees | null (none saved yet) }. */
+export async function loadBrandFees(ids) {
+  const { F, db } = await sdk()
+  const out = {}
+  try {
+    await Promise.all(ids.map(async (id) => {
+      const s = await F.getDoc(F.doc(db, 'brands', id, 'private', 'billing'))
+      out[id] = s.exists() ? s.data() : null
+    }))
+  } catch (e) { throw fail(e) }
+  return out
+}
+
+/** Administrator, once after 2.29.5: brands saved before keep their venue fees in the public document. Moves them to
+ *  brands/{id}/private/billing (a private copy already there wins) and removes them from the public one. Returns how many. */
+export async function moveBrandFees(brands, fees = {}) {
+  const { F, db } = await sdk()
+  const todo = brands.filter((b) => b.feesPublic)
+  for (const x of todo) {
+    const b = F.writeBatch(db)
+    if (!fees[x.id]) b.set(F.doc(db, 'brands', x.id, 'private', 'billing'), { perPlayer: x.billing.perPlayer, exclusiveFee: x.billing.exclusiveFee, updatedAt: F.serverTimestamp() })
+    b.update(F.doc(db, 'brands', x.id), { 'billing.perPlayer': F.deleteField(), 'billing.exclusiveFee': F.deleteField(), updatedAt: F.serverTimestamp() })
+    try { await b.commit() } catch (e) { throw fail(e) }
+  }
+  return todo.length
 }
 
 /** A logo for a brand: keeps its shape and transparency, at most 256 px, PNG (WebP when PNG is too big). */

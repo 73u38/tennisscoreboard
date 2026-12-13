@@ -112,6 +112,27 @@ describe('brand league limit', () => {
   })
 })
 
+describe('private brand fees', () => {
+  it('never puts the fees in the public brand document', async () => {
+    const { cleanBrand: clean } = await import('../src/lib/brandRules.js')
+    const { doc, fees } = clean({ ...EMPTY_BRAND, name: 'Bali League', cities: ['Bali'], billing: { ...EMPTY_BRAND.billing, perPlayer: 3000, exclusiveFee: 500000 } })
+    expect(doc.billing).toEqual({ type: 'venue', freeRankedPerMonth: 0, captainPremium: false })
+    expect(fees).toEqual({ perPlayer: 3000, exclusiveFee: 500000 })
+    expect(JSON.stringify(doc)).not.toMatch(/perPlayer|exclusiveFee/)
+  })
+  it('marks brands whose fees are still public and merges the private fees', async () => {
+    const { withFees } = await import('../src/lib/brandRules.js')
+    const old = parseBrand('s', { name: 'Startomic', billing: { type: 'venue', perPlayer: 2500, exclusiveFee: 1500000 } })
+    expect(old.feesPublic).toBe(true)
+    expect(old.billing.exclusiveFee).toBe(1500000)
+    const moved = parseBrand('s', { name: 'Startomic', billing: { type: 'venue' } })
+    expect(moved.feesPublic).toBe(false)
+    expect(withFees(moved, { perPlayer: 2000, exclusiveFee: 1000000 }).billing).toMatchObject({ type: 'venue', perPlayer: 2000, exclusiveFee: 1000000 })
+    expect(withFees(moved, null)).toBe(moved)
+    expect(brandInvoice(withFees(moved, { perPlayer: 2000, exclusiveFee: 1000000 }), 10)).toBe(1020000)
+  })
+})
+
 describe('brandVenues', () => {
   it('a city brand only offers the venues of its cities', async () => {
     const { brandVenues } = await import('../src/lib/brandRules.js')
