@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-13: versi **2.43.0** (versionCode 61, iOS build 53; PR terbuka, lihat HANDOFF).
+Status per 2026-12-13: versi **2.43.1** (versionCode 62, iOS build 54; PR terbuka, lihat HANDOFF).
 
 ## Proyek dalam satu paragraf
 
@@ -10,7 +10,8 @@ Status per 2026-12-13: versi **2.43.0** (versionCode 61, iOS build 53; PR terbuk
 **padel/tenis**: papan skor (FIP: golden point, Star Point, tiebreak), Americano/Mexicano, turnamen grup + bracket,
 big screen/TV/overlay OBS, rating pemain 0,5–7, dan **Ranked Team** (tim lawan tim 2vs2…10vs10) dengan booking lapangan
 mitra. Di Surabaya, Ranked Team memakai brand kota **Startomic** dengan venue mitra eksklusif; sejak 2.43.0 Ranked Team
-hanya tampil di kota yang punya venue mitra eksklusif (satu kota = satu brand). Tujuan saat ini:
+hanya tampil di kota yang punya venue mitra eksklusif (satu kota = satu brand); Ranked Team = **modul venue eksklusif**,
+sejak 2.43.1 booking tim hanya di venue eksklusif. Tujuan saat ini:
 **rilis publik pertama di Google Play** (closed test berjalan; rilis publik target akhir Jan 2027).
 
 ## Aturan kerja (wajib)

@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-13 — Claude — Booking Ranked Team hanya di venue eksklusif (2.43.1)
+- Sedang dikerjakan: branch `claude/team-exclusive-venues` (PR, permintaan pemilik; **merge hanya setelah pemilik setuju**)
+- Selesai: `teamVenues()` baru di `src/lib/booking.js` (venue aktif + eksklusif + punya kota); `BookCourt` dan
+  `BookingHowTo` di `RankedTeam.jsx` memakainya ganti `bookableVenues()`. Tes di `tests/booking.test.js`.
+- Versi: 2.43.1 (vc 62, iOS 54).
+- File yang disentuh: src/lib/booking.js, src/pages/RankedTeam.jsx, tests/booking.test.js, changelog + file versi, dokumen
+- Pertanyaan untuk agen lain: -
+- Catatan: `firestore.rules` sengaja tidak diubah. Memperketat `cityAllows` (wajib ada `cities/{kota}`) baru aman
+  setelah dipastikan dokumen `cities/` di produksi lengkap; tanpa itu booking bisa tertolak.
+
 ### 2026-12-13 — Claude — Startomic per layar + Ranked Team hanya di kota eksklusif
 - Sedang dikerjakan: branch `claude/startomic-layers` (PR #62, di-merge 2026-12-13 atas persetujuan pemilik)
 - Selesai: `#/team` jadi ringkasan (hero, undangan, daftar bagian dengan hitungan); tiap bagian layar sendiri

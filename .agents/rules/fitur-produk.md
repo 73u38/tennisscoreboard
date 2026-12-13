@@ -17,6 +17,8 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   di profil punya venue mitra eksklusif yang aktif (`teamModeOpen()` di `booking.js`, hook `useTeamMode()` di
   `venues.js`). Di kota lain (atau tanpa kota) menu, ubin Beranda, daftar tim di profil dan notifikasi tim
   **disembunyikan**; link langsung `#/team…` menampilkan "belum tersedia di kota kamu". Admin Viborix selalu melihatnya.
+- **Booking hanya di venue eksklusif** (pemilik: "ranked team itu module untuk venue exclusive", 2.43.1): form booking
+  dan daftar lapangan mitra memakai `teamVenues()` (venue aktif + `exclusive`), lalu `brandVenues()` bila ada brand.
 - **Halaman per layar** (permintaan pemilik 2026-12-13, 2.43.0): `#/team` = ringkasan (hero, undangan tim, daftar
   bagian dengan hitungan), tiap bagian layar sendiri: `#/team/teams`, `/challenges`, `/booking`, `/ranking`,
   `/league` (hanya dengan brand), `/matches`. Dari ringkasan = `pushState` (tombol kembali HP kembali ke ringkasan),
