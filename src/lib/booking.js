@@ -150,11 +150,20 @@ export function cleanVenueRequest(f, uid) {
 
 /**
  * Venues that take Startomic bookings: active partners; in a city with an active exclusive venue (e.g. Surabaya) only
- * the exclusive one(s). Same rule as cities/{key} in firestore.rules.
+ * the exclusive one(s). Same rule as cities/{key} in firestore.rules. The app itself books Ranked Team only at
+ * teamVenues() (2.43.1); the server rule still lets other cities book every partner.
  */
 export function bookableVenues(venues) {
   const locked = exclusiveCities(venues)
   return venues.filter((v) => v.active && (!locked.has(cityKey(v.city)) || v.exclusive))
+}
+
+/**
+ * Venues where Ranked Team / Startomic is played (2.43.1): only active exclusive partner venues, in every city and for
+ * administrators too. Ranked Team is the module of the exclusive venues.
+ */
+export function teamVenues(venues) {
+  return venues.filter((v) => v.active && v.exclusive && cleanCity(v.city))
 }
 
 /** City keys with an active exclusive partner venue (Surabaya for Startomic): the cities where team matches are played. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORMATS, bookableVenues, exclusiveCities, expiresAt, freeStarts, liveStatus, monthRecap, newBooking, slotsOf, startAt, teamModeOpen, whatsappLink } from '../src/lib/booking.js'
+import { FORMATS, bookableVenues, exclusiveCities, teamVenues, expiresAt, freeStarts, liveStatus, monthRecap, newBooking, slotsOf, startAt, teamModeOpen, whatsappLink } from '../src/lib/booking.js'
 
 const venue = { id: 'v1', name: 'Padel Club', courts: 3, open: 7, close: 23, tz: 7, formats: ['duo', 'trio', 'quatro', 'sextet'], active: true, whatsapp: '0812-3456' }
 const H = 3600000
@@ -95,5 +95,19 @@ describe('team mode only in exclusive cities (2.43.0)', () => {
   })
   it('administrators always see it', () => {
     expect(teamModeOpen({ city: 'Malang', venues, admin: true })).toBe(true)
+  })
+})
+
+describe('team bookings only at exclusive venues (2.43.1)', () => {
+  const v = (id, city, x = {}) => ({ id, city, active: true, exclusive: false, ...x })
+  it('offers only active exclusive venues, in every city', () => {
+    const list = [v('s1', 'Surabaya', { exclusive: true }), v('s2', 'Surabaya'), v('j1', 'Jakarta'), v('m1', 'Malang', { exclusive: true, active: false }), v('b1', 'Bandung', { exclusive: true })]
+    expect(teamVenues(list).map((x) => x.id)).toEqual(['s1', 'b1'])
+  })
+  it('offers nothing where no city has an exclusive venue', () => {
+    expect(teamVenues([v('j1', 'Jakarta'), v('j2', 'Jakarta')])).toEqual([])
+  })
+  it('skips an exclusive venue without a city', () => {
+    expect(teamVenues([v('x', '', { exclusive: true })])).toEqual([])
   })
 })

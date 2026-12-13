@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.43.1', date: '2026-12-13', title: 'Team matches at exclusive venues', changes: [
+    ['better', 'Team matches are booked only at exclusive partner venues: the booking form and the list of partner courts no longer show other venues'],
+  ] },
   { version: '2.43.0', date: '2026-12-13', title: 'Startomic in screens', changes: [
     ['better', 'Startomic / Ranked Team opens on a short overview: tap Teams, Challenges, Booking, Ranking, League or Matches and that part opens on its own screen instead of scrolling down one long page'],
     ['better', 'The overview shows what waits in each part (invitations, challenges waiting for you, coming bookings); on a screen the row at the top switches parts, and the back button returns to the overview'],

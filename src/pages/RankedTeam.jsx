@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { answerInvite, createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
-import { ALL_FORMATS, STATUS, bookableVenues, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, venueToday, whatsappLink } from '../lib/booking.js'
+import { ALL_FORMATS, STATUS, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, teamVenues, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
 import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
 import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
@@ -498,8 +498,8 @@ function MyTeam({ team, n, uid, pool, byId, ratings, tr }) {
 /** The home captain books a partner court: the format decides courts and hours; payment goes to the venue outside the app. */
 function BookCourt({ mineList, teams, venues, sizeOf, id, startOpen = false }) {
   const formats = useFormats()
-  // with a city brand (Startomic) only the partner courts of that city
-  const active = brandVenues(bookableVenues(venues), formats.brand)
+  // only the exclusive partner venues; with a city brand (Startomic) only those of that city
+  const active = brandVenues(teamVenues(venues), formats.brand)
   const [f, setF] = useState({ team: '', format: '', venue: '', date: '', opp: '' })
   // only teams with a format book, and only formats of the team's size
   const ready = mineList.filter((t) => sizeOf(t) > 0)
@@ -584,7 +584,7 @@ function BookCourt({ mineList, teams, venues, sizeOf, id, startOpen = false }) {
 /** Without an own team: where the partner courts are and that the captain books, so the booking is never just missing. */
 function BookingHowTo({ venues, id }) {
   const formats = useFormats()
-  const list = brandVenues(bookableVenues(venues), formats.brand)
+  const list = brandVenues(teamVenues(venues), formats.brand)
   return (
     <Fold id={id} title={_t('Book a partner court')} note={_t('Only a team captain can book')} open>
       <p className="muted">{_t('Only a team captain can book. Create your team under Teams: you become its captain, and this form appears here.')}</p>

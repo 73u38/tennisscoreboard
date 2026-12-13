@@ -24,6 +24,10 @@ Jangan mengubah aturan di bawah tanpa persetujuan pemilik proyek. Detail lengkap
   repo publik: lihat `viborix-bisnis.local.md` (catatan lokal pemilik).
 - **Sejak 2.43.0 (keputusan pemilik 2026-12-13)** Ranked Team/Startomic hanya tampil bagi pemain yang kota asalnya
   punya venue mitra eksklusif aktif; di kota lain disembunyikan (admin tetap melihat). Satu kota = satu brand.
+- **Ranked Team = modul venue eksklusif** (pemilik, 2026-12-13). Sejak 2.43.1 form booking dan daftar lapangan mitra
+  di Ranked Team hanya memuat venue eksklusif aktif (`teamVenues()` di `booking.js`), juga untuk admin dan kota
+  eksklusif tanpa brand. Aturan server (`cityAllows` di firestore.rules) belum diperketat: di kota tanpa dokumen
+  `cities/{kota}` server masih menerima booking di venue mitra biasa.
 - Halaman `#/team` = ringkasan; tiap bagian (Tim, Tantangan, Booking, Peringkat, Liga, Pertandingan) layar sendiri
   `#/team/<bagian>`.
 - Kota lain **tidak** memakai Startomic. Rencananya: aplikasi nasional terpisah (nama sementara "Arenix",
