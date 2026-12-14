@@ -1,5 +1,12 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.44.0', date: '2026-12-14', title: 'Auto calibration of levels', changes: [
+    ['new', 'Auto calibration: the starting level you choose is only a first guess. Until your results confirm it the level is provisional (calibrating) and moves faster; a result far from the expectation moves it more, one that fits the level settles it sooner (usually after 3 to 5 matches)'],
+    ['better', 'Every level has a reliability from its uncertainty: large for a new account, smaller with every result that fits the level, larger again after a surprising one'],
+    ['better', 'Ratings list: players still calibrating are listed after the official levels, without a place and with their provisional level'],
+    ['new', 'Admin panel: a smurf check flags accounts whose level climbs a full level within 5 matches, or that win big 3 times in a row against much stronger pairs; flagged and calibrating accounts are kept out of level-limited events'],
+    ['better', 'All levels are worked out again from every confirmed match; levels after calibration change as before'],
+  ] },
   { version: '2.43.2', date: '2026-12-13', title: 'Security fixes', changes: [
     ['fixed', 'Team matches: the captain of the other team joins the match by himself, without an invitation link that other players could see'],
     ['fixed', 'Map links of partner venues must be web links (https://); anything else is no longer shown as a link'],

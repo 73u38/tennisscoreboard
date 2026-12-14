@@ -35,6 +35,14 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   melawan tim jauh lebih kuat boleh naik sedikit. Anti-macet: K pemain 0,2 setelah kalibrasi, kenaikan ×1,03
   (`WIN_BONUS`, melawan deflasi Elo), setiap menang/kalah bergerak minimal ±0,01. Team rating tetap K 0,15.
   Uji: `node scripts/rating-compare.mjs 40 600 30 drift`.
+- **Auto calibration + anti smurf** (sejak 2.44.0, disetujui pemilik 2026-12-14): skala tetap 0,5–7. Level awal pilihan
+  pemain = tebakan; tiap pemain punya `uncertainty` (1,0 → min 0,15) yang mengecil ×0,72 bila porsi game sesuai
+  perkiraan dan membesar bila jauh (lebih dari 0,15). Selama kalibrasi K = 0,2…0,6 menurut uncertainty × boost hingga 3
+  untuk hasil mengejutkan (maks perubahan 1 level per match). Kalibrasi selesai saat uncertainty ≤ 0,4 dan ≥ 3 match,
+  atau setelah 10 match; setelah itu K 0,2 seperti sebelumnya. Pemain kalibrasi tampil di daftar Ratings setelah level
+  resmi, tanpa peringkat. `flags` (hanya admin): naik ≥ 1 level dalam 5 match, atau 3 menang telak beruntun (porsi game
+  ≥ 60%) melawan pasangan dengan peluang menang ≤ 25%; tanda aktif 10 match (`flagged`). `levelEligible(r)` = tidak
+  kalibrasi dan tidak ditandai: pakai ini bila nanti ada turnamen/liga yang dibatasi level (belum ada di aplikasi).
 - **Satu tim = satu format** (keputusan pemilik 2026-12-07, 2.36.0): format (`teams.n`, 2…10 per sisi) dipilih saat
   membuat tim dan tidak bisa diubah; tim lama tanpa `n` dipilih sekali oleh kapten (`teamSize()` di `team.js`).
   Tantangan, "Cari lawan" dan booking hanya untuk format tim itu (dijaga juga di `firestore.rules`). "Tim saya"

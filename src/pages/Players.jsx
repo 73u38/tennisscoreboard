@@ -1,4 +1,4 @@
-import { CALIBRATION, LEVELS, cachedRatings, levelName } from '../lib/rating.js'
+import { LEVELS, cachedRatings, levelName } from '../lib/rating.js'
 import { useState } from 'react'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
@@ -22,7 +22,7 @@ export function LevelSelect({ value, onChange }) {
 }
 
 export function Status({ r }) {
-  return r.calibrating ? <span className="tag">{_t('calibrating')} {r.steps ?? r.played}/{CALIBRATION}</span> : null
+  return r.calibrating ? <span className="tag" title={_t('Provisional level: it becomes official once the results confirm it.')}>{_t('calibrating')}</span> : null
 }
 
 export default function Players() {
@@ -37,7 +37,9 @@ export default function Players() {
   // a rating belongs to one Viborix account: only account profiles are listed (no players registered on a device);
   // private profiles and blocked players are left out (your own profile always shows)
   const shown = new Set(players.filter((p) => p.online && !p.deleted && !blocked.includes(p.id) && (p.visibility !== 'private' || p.id === viewer)).map((p) => p.id))
-  const ranked = Object.values(ratings).filter((r) => shown.has(r.id)).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
+  // calibrating players have a provisional level: they are listed after the official levels, without a place
+  const ranked = Object.values(ratings).filter((r) => shown.has(r.id))
+    .sort((a, b) => a.calibrating - b.calibrating || b.rating - a.rating || a.name.localeCompare(b.name))
   return (
     <div className="players">
       {!me.user && <div className="panel"><a href="#/account"><b>{_t('Log in or create an account')}</b></a> {_t('to get your own rating. Every account has exactly one rating — its own — built only from the ranked matches that player confirmed.')}</div>}
@@ -53,9 +55,9 @@ export default function Players() {
                 {ranked.map((r, i) => {
                   const last = r.history[r.history.length - 1]
                   return (
-                    <tr key={r.id}><td>{i + 1}</td>
+                    <tr key={r.id} className={r.calibrating ? 'provisional' : ''}><td>{r.calibrating ? '–' : i + 1}</td>
                       <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted">{levelName(r.rating)}{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' ? ` · ${byId.get(r.id).city}` : ''}</div></span></td>
-                      <td><b className="lvl">{r.rating.toFixed(2)}</b></td><td className={last ? tone(last.change) : ''}>{last ? signed(last.change) : '–'}</td>
+                      <td>{r.calibrating ? <span className="lvl muted" title={_t('Provisional level')}>~{r.rating.toFixed(2)}</span> : <b className="lvl">{r.rating.toFixed(2)}</b>}</td><td className={last ? tone(last.change) : ''}>{last ? signed(last.change) : '–'}</td>
                       <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td></tr>
                   )
                 })}

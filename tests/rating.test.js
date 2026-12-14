@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
-import { CALIBRATION, computeRatings, expected, expectedShare, levelName, matchStatus, newPlayer, recordTournament, signature } from '../src/lib/rating.js'
+import { CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, confidence, expected, expectedShare, levelEligible, levelName,
+  matchStatus, newPlayer, nextUncertainty, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
 const M = (i, result, score = [6, 3], a = ['a', 'b'], b = ['c', 'd']) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a, b, score, result })
@@ -52,11 +53,13 @@ describe('rating', () => {
       for (const p of Object.values(r)) expect(p.history.every((h) => Math.abs(h.change) >= 0.01)).toBe(true)
     }
   })
-  it(`the first ${CALIBRATION} matches are calibration and move faster`, () => {
+  it('calibration moves faster and ends once the results confirm the level', () => {
     const r = computeRatings(P(3, 3, 3, 3), Array.from({ length: 12 }, (_, i) => M(i, i % 2)))
     const size = r.a.history.map((h) => Math.abs(h.change))
     expect(size[0]).toBeGreaterThan(size[8])
     expect(r.a.calibrating).toBe(false)
+    expect(r.a.history[0].calibrating).toBe(true)
+    expect(r.a.history.at(-1).calibrating).toBeUndefined()
     expect(computeRatings(P(3, 3, 3, 3), [M(0, 0)]).a.calibrating).toBe(true)
   })
   it('never leaves 0.5 … 7', () => {
@@ -83,6 +86,100 @@ describe('rating', () => {
     expect(p.name).toBe('Rina')
     expect(() => newPlayer('rina', 2, [p])).toThrow('already registered')
     expect(() => newPlayer('X', 9)).toThrow()
+  })
+})
+
+describe('auto calibration', () => {
+  // a: registers at 2 but wins 6-0 6-0 every match, each time with a new level-2 partner against a new level-2 pair
+  const smurf = (n, start = 2) => {
+    const players = [{ id: 's', name: 'S', start }, ...Array.from({ length: 3 * n }, (_, i) => ({ id: `x${i}`, name: `X${i}`, start: 2 }))]
+    const ms = Array.from({ length: n }, (_, i) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a: ['s', `x${3 * i}`],
+      b: [`x${3 * i + 1}`, `x${3 * i + 2}`], score: [12, 0], sets: [[6, 0], [6, 0]], result: 0 }))
+    return computeRatings(players, ms).s
+  }
+  it('the uncertainty starts at 1.0, shrinks with normal results and grows with surprising ones', () => {
+    expect(computeRatings(P(3, 3, 3, 3), []).a.uncertainty).toBe(U_START)
+    expect(nextUncertainty(1, 0.1)).toBeCloseTo(0.72, 5)
+    expect(nextUncertainty(0.5, 0.5)).toBeGreaterThan(0.5)
+    expect(nextUncertainty(0.16, 0)).toBe(U_MIN)
+    expect(nextUncertainty(1, 0.5)).toBe(U_START)
+  })
+  it(`results as expected end calibration after ${CALIBRATION} matches`, () => {
+    const close = Array.from({ length: CALIBRATION }, (_, i) => M(i, i % 2, i % 2 ? [10, 12] : [12, 10]))
+    const r = computeRatings(P(3, 3, 3, 3), close)
+    expect(r.a.uncertainty).toBeLessThanOrEqual(U_DONE)
+    expect(r.a.calibrating).toBe(false)
+    expect(computeRatings(P(3, 3, 3, 3), close.slice(0, CALIBRATION - 1)).a.calibrating).toBe(true)
+    expect(confidence(r.a)).toBeGreaterThan(confidence(computeRatings(P(3, 3, 3, 3), close.slice(0, 1)).a))
+  })
+  it('a strong player registered too low reaches a much higher level in 2 to 3 matches', () => {
+    expect(smurf(1).rating).toBeGreaterThan(2.8)
+    expect(smurf(3).rating).toBeGreaterThan(3.8)
+    expect(smurf(3).calibrating).toBe(true)
+    // the old fixed K (0.6, 0.5, 0.4) gave about 2.9 after three such matches
+    expect(smurf(3).rating - smurf(1).rating).toBeGreaterThan(0.8)
+  })
+  it(`calibration always ends after ${CALIBRATION_MAX} matches`, () => {
+    expect(smurf(CALIBRATION_MAX - 1).calibrating).toBe(true)
+    expect(smurf(CALIBRATION_MAX).calibrating).toBe(false)
+  })
+  it('a surprising result moves a calibrating player more than an expected one', () => {
+    const big = computeRatings(P(3, 3, 3, 3), [M(0, 0, [12, 0])]).a.history[0].change
+    const small = computeRatings(P(3, 3, 3, 3), [M(0, 0, [12, 9])]).a.history[0].change
+    expect(big).toBeGreaterThan(small * 3)
+  })
+  it('one match never moves a rating more than one level', () => {
+    const r = computeRatings(P(0.5, 0.5, 6, 6), [M(0, 0, [12, 0])])
+    expect(Math.abs(r.a.history[0].change)).toBeLessThanOrEqual(1)
+    expect(Math.abs(r.c.history[0].change)).toBeLessThanOrEqual(1)
+  })
+  it('after calibration K is 0.2 again, however surprising the result', () => {
+    const warm = Array.from({ length: CALIBRATION }, (_, i) => M(i, 'draw', [6, 6]))
+    const r = computeRatings(P(3, 3, 3, 3), [...warm, { ...M(9, 0, [12, 0]), id: 'z', date: '2026-02-01' }])
+    // 0.2 × (½ × 1 + ½ × 1 − 0.5) × 1.03 = +0.10
+    expect(r.a.history.at(-1).change).toBeCloseTo(0.1, 2)
+  })
+})
+
+describe('anti smurf', () => {
+  it(`climbing ${CLIMB} level or more in a few matches flags the account for admins`, () => {
+    const s = (n) => {
+      const players = [{ id: 's', name: 'S', start: 2 }, ...Array.from({ length: 3 * n }, (_, i) => ({ id: `x${i}`, name: `X${i}`, start: 2 }))]
+      const ms = Array.from({ length: n }, (_, i) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a: ['s', `x${3 * i}`],
+        b: [`x${3 * i + 1}`, `x${3 * i + 2}`], score: [12, 0], result: 0 }))
+      return computeRatings(players, ms).s
+    }
+    expect(s(1).flagged).toBe(false)
+    expect(s(3).flagged).toBe(true)
+    expect(s(3).flags[0]).toMatchObject({ kind: 'climb', matchId: 'm1', step: 2 })
+    expect(s(3).flags).toHaveLength(1)
+    expect(levelEligible(s(3))).toBe(false)
+  })
+  // a and b: calibrated at level 2 (three close matches), then big wins against level 4.5 pairs
+  const players = [...P(2, 2, 2, 2), ...Array.from({ length: 6 }, (_, i) => ({ id: `y${i}`, name: `Y${i}`, start: 4.5 }))]
+  const warm = Array.from({ length: CALIBRATION }, (_, i) => M(i, i % 2, i % 2 ? [10, 12] : [12, 10]))
+  const ups = Array.from({ length: 3 }, (_, i) => ({ ...M(10 + i, 0, [12, 4]), b: [`y${2 * i}`, `y${2 * i + 1}`] }))
+  it('three big wins in a row against a much stronger pair flag the account', () => {
+    expect(computeRatings(players, warm).a.calibrating).toBe(false)
+    const r = computeRatings(players, [...warm, ...ups])
+    expect(r.a.flags).toMatchObject([{ kind: 'upsets', matchId: 'm12', value: 3 }])
+    expect(r.a.flagged).toBe(true)
+    expect(computeRatings(players, [...warm, ...ups.slice(0, 2)]).a.flagged).toBe(false)
+    // the same wins with a close loss in between do not
+    const broken = [...warm, ups[0], { ...ups[1], score: [10, 12], result: 1 }, ups[2]]
+    expect(computeRatings(players, broken).a.flags).toHaveLength(0)
+  })
+  it(`a flag stays active for ${FLAG_KEEP} matches`, () => {
+    const later = (n) => Array.from({ length: n }, (_, i) => ({ id: `l${i}`, date: `2026-03-${String(i + 1).padStart(2, '0')}`, a: ['a', 'b'],
+      b: ['c', 'd'], score: [10, 12], result: 1 }))
+    expect(computeRatings(players, [...warm, ...ups, ...later(FLAG_KEEP - 1)]).a.flagged).toBe(true)
+    expect(computeRatings(players, [...warm, ...ups, ...later(FLAG_KEEP)]).a.flagged).toBe(false)
+  })
+  it('only calibrated players without an active flag may enter a level-limited event', () => {
+    const r = computeRatings(P(3, 3, 3, 3), Array.from({ length: 4 }, (_, i) => M(i, i % 2, [12, 10])))
+    expect(levelEligible(r.a)).toBe(true)
+    expect(levelEligible(computeRatings(P(3, 3, 3, 3), [M(0, 0)]).a)).toBe(false)
+    expect(levelEligible(undefined)).toBe(false)
   })
 })
 

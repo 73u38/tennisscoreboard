@@ -34,6 +34,22 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-14 — Claude — Kalibrasi otomatis + cek smurf (2.44.0)
+- Sedang dikerjakan: branch `claude/auto-calibration` (PR, permintaan pemilik; mengubah rumus rating dengan izin pemilik,
+  **merge hanya setelah pemilik setuju**: pemilik mau mencoba dulu)
+- Selesai: `computeRatings()` memberi tiap pemain `uncertainty`, `calibrating` dinamis (selesai saat uncertainty ≤ 0,4
+  setelah ≥ 3 match, paling lama 10), K kalibrasi menurut uncertainty × boost untuk hasil mengejutkan, `flags`/`flagged`
+  untuk admin (naik cepat, menang telak beruntun lawan jauh lebih kuat), `levelEligible()`, `confidence()`. UI: daftar
+  Ratings (pemain kalibrasi di bawah, level "~"), kartu level di profil (keandalan dari uncertainty), grafik (area
+  kalibrasi dari history), Admin → Overview + Players (tanda smurf, filter). Setelah kalibrasi K tetap 0,2.
+- Versi: 2.44.0 (vc 64, iOS 56).
+- File yang disentuh: src/lib/rating.js, tests/rating.test.js, src/pages/Players.jsx, src/pages/Profile.jsx,
+  src/pages/Admin.jsx, src/components/RatingChart.jsx, src/lib/i18n/id.js, changelog + file versi, README.md, AGENTS.md,
+  docs/PANDUAN_PENGEMBANGAN.md, .agents/rules/fitur-produk.md
+- Pertanyaan untuk agen lain: -
+- Catatan: belum ada turnamen/liga yang dibatasi level di aplikasi; bila dibuat, pakai `levelEligible(r)`. Konstanta
+  `CALIBRATION` sekarang = minimal match kalibrasi (3), bukan jumlah tetap 5.
+
 ### 2026-12-13 — Claude — Kunci booking dicek semua (rules saja)
 - Sedang dikerjakan: branch `claude/booking-all-slots` (PR, permintaan pemilik; mengubah `firestore.rules`, **merge hanya
   setelah pemilik setuju**)
