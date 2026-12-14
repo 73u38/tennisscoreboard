@@ -75,7 +75,15 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 
 ## Player ratings (`src/lib/rating.js`)
 - Skill rating from **0.5 (first steps) to 7.0 (professional)**; players register with a self-assessed level.
-- The first 5 rated matches are **calibration** (fast changes), then the rating settles.
+- **Auto calibration** (2.44.0): the self-assessed level is only a first guess. Every player has an **uncertainty**
+  (1.0 at registration, at least 0.15) that shrinks with every result that fits the level and grows again after a
+  surprising one (games share far from the expected share). While calibrating, K goes from 0.6 down to 0.2 with the
+  uncertainty and is multiplied by up to 3 for a surprising result, so a strong player who registers too low reaches the
+  real level in 2 to 3 matches. Calibration ends when the uncertainty is at most 0.4 after at least 3 matches (always after
+  10); until then the level is provisional and listed after the official levels. After calibration K is 0.2, as before.
+- **Smurf check** (admins only, Admin panel → Players): an account is flagged when its level climbs a full level within
+  5 matches, or after 3 big wins in a row (games share ≥ 60%) against a pair it had at most a 25% chance to beat. A flag
+  stays for 10 matches. `levelEligible()` keeps calibrating and flagged accounts out of level-limited events.
 - Wins move it up and losses down, by how strong the opponents were and how clear the score was; draws count too.
 - **Rating chart**, best rating, win rate, last five results and full **match history** per player.
 - Rated tournaments only accept registered players. Ratings are replayed from all matches, so a corrected score corrects

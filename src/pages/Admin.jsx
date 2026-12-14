@@ -3,6 +3,7 @@ import { announceUpdate, banAccount, movePrivateProfiles, cancelTournament, clea
 import { FORMATS, bookingCode, cityKey, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
 import { FEE_PER_PLAYER } from '../lib/metrics.js'
 import { LAUNCHED } from '../lib/premium.js'
+import { CLIMB_WINDOW, cachedRatings } from '../lib/rating.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import AdminPanel, { Reports } from '../components/AdminPanel.jsx'
@@ -72,6 +73,7 @@ function PerVenue({ query, render, note }) {
 function Overview({ open }) {
   const venues = useVenues()
   const [players] = useShared('players', [])
+  const [matches] = useShared('matches', [])
   const [teams] = useShared('teams', [])
   const [bookings, setBookings] = useState(null)
   const [reports, setReports] = useState(null)
@@ -87,6 +89,8 @@ function Overview({ open }) {
   }, [ids, month])   // eslint-disable-line react-hooks/exhaustive-deps
   const now = Date.now()
   const people = players.filter((p) => !p.deleted)
+  const ratings = cachedRatings(players, matches)
+  const flagged = people.filter((p) => ratings[p.id]?.flagged)
   const pending = (bookings || []).filter((b) => liveStatus(b, now) === 'pending').sort((a, b) => a.start - b.start)
   const upcoming = (bookings || []).filter((b) => b.status === 'confirmed' && b.start > now)
   const played = monthRecap(bookings || []).total
@@ -114,12 +118,13 @@ function Overview({ open }) {
       <div className="panel">
         <h2>{_t('Needs attention')}</h2>
         {reports > 0 && <p>⚠️ {reports} {_t('open report')}{reports === 1 ? '' : _t('s')}{_t(': look at them within 24 hours.')} <button className="link" onClick={open('reports')}>{_t('Reports')}</button></p>}
+        {flagged.length > 0 && <p>🚩 {_t('{0} account(s) flagged by the smurf check: the level climbed very fast or won big several times in a row against much stronger pairs.', [flagged.length])} <button className="link" onClick={open('players')}>{_t('Players')}</button></p>}
         {requests.map((v) => <p key={v.id}>🏟️ {v.name} ({v.city}{_t(') registered as partner venue and waits for approval.')} <button className="link" onClick={open('venues')}>{_t('Venues')}</button></p>)}
         {loose.map((v) => <p key={v.id}>⚠️ {v.name} {_t('has no venue admin: nobody can confirm its bookings.')} <button className="link" onClick={open('venues')}>{_t('Venues')}</button></p>)}
         {pending.slice(0, 8).map((b) => (
           <p key={b.id}>⏳ <b>{bookingCode(b.id)}</b> {b.venueName}: {b.date} {hourLabel(b.hour)}, {FORMATS[b.format]?.label}{_t('. Lapses if the venue does not confirm by')} {new Date(b.expiresAt).toLocaleString(locale())}.</p>
         ))}
-        {bookings && !pending.length && !loose.length && !requests.length && !reports && <p className="muted">{_t('Nothing waiting.')}</p>}
+        {bookings && !pending.length && !loose.length && !requests.length && !reports && !flagged.length && <p className="muted">{_t('Nothing waiting.')}</p>}
       </div>
       <div className="panel">
         <h2>{_t('Ranked Team cities')}</h2>
@@ -209,11 +214,18 @@ function OnlineTournaments() {
   )
 }
 
+/** Why the smurf check flagged a player, in words (newest first). */
+const flagText = (f) => (f.kind === 'climb'
+  ? _t('+{0} level within {1} matches ({2})', [f.value.toFixed(2), CLIMB_WINDOW, f.date.slice(0, 10)])
+  : _t('{0} big wins in a row against much stronger pairs ({1})', [f.value, f.date.slice(0, 10)]))
+
 function Players() {
   const [players] = useShared('players', [])
+  const [matches] = useShared('matches', [])
   const venues = useVenues()
   const me = useAccount()
   const [q, setQ] = useState('')
+  const [onlyFlagged, setOnlyFlagged] = useState(false)
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
   const [bans, setBans] = useState({})
@@ -231,7 +243,10 @@ function Players() {
   }
   const now = Date.now()
   const all = players.filter((p) => p.online && !p.deleted)
-  const list = all.filter((p) => match(p.name, q) || match(p.city, q) || p.id === q.trim()).sort((a, b) => a.name.localeCompare(b.name))
+  const ratings = cachedRatings(players, matches)
+  const flaggedCount = all.filter((p) => ratings[p.id]?.flagged).length
+  const list = all.filter((p) => (match(p.name, q) || match(p.city, q) || p.id === q.trim()) && (!onlyFlagged || ratings[p.id]?.flagged))
+    .sort((a, b) => a.name.localeCompare(b.name))
   const clear = (p) => async () => {
     if (!(await ask(_t('Remove the photo, city and text of {0}?', [p.name]), { danger: true, ok: _t('Remove') }))) return
     setBusy(p.id); setMsg('')
@@ -241,14 +256,18 @@ function Players() {
     <div className="panel">
       <div className="row"><h2>{_t('Players (')}{all.length})</h2><button className="small" onClick={() => sync().catch((e) => setMsg(e.message))}>{_t('Refresh')}</button></div>
       <input type="search" value={q} placeholder={_t('Search name, city or account id')} onChange={(e) => setQ(e.target.value)} />
+      <label className="check"><input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> {_t('Only accounts flagged by the smurf check ({0})', [flaggedCount])}</label>
+      <p className="muted">{_t('Smurf check: an account is flagged when its level climbs a full level within 5 matches, or after 3 big wins in a row against pairs it had at most a 25% chance to beat. The flag stays for 10 matches and keeps the account out of level-limited events; it is not shown to players. Look at the match history before you act.')}</p>
       <p className="muted">{_t('E-mail addresses are not stored in the app: find an account by e-mail in Firebase Authentication. A venue admin is chosen under Venues. A banned account can still log in but cannot read or change anything online until the ban is lifted.')}</p>
       {msg && <div className="hint">{msg}</div>}
       {list.slice(0, 100).map((p) => {
         const runs = venues.filter((v) => v.admins.includes(p.id)).map((v) => v.name)
+        const r = ratings[p.id]
         return (
           <div key={p.id} className="t-item">
             <b><a href={`#/players/${p.id}`}>{p.name}</a> {p.planUntil > now && <PlanBadge plan={p.plan} />}</b>
-            <span className="muted">{_t('level')} {p.start}{p.city && ` · ${p.city}`}{p.visibility === 'private' && _t(' · private')}{runs.length > 0 && _t(' · venue admin: {0}', [runs.join(', ')])} {_t('· id')} {p.id}</span>
+            <span className="muted">{_t('level')} {r ? `${r.rating.toFixed(2)} (${_t('start')} ${p.start})` : p.start}{r?.calibrating ? _t(' · calibrating') : ''}{p.city && ` · ${p.city}`}{p.visibility === 'private' && _t(' · private')}{runs.length > 0 && _t(' · venue admin: {0}', [runs.join(', ')])} {_t('· id')} {p.id}</span>
+            {r?.flagged && <span className="tag status-rejected">🚩 {_t('smurf check')}: {[...r.flags].reverse().slice(0, 2).map(flagText).join('; ')}</span>}
             {bans[p.id] && <span className="tag status-rejected">{_t('banned')}{bans[p.id].reason ? `: ${bans[p.id].reason}` : ''}</span>}
             <span className="row">
               {(p.photo || p.city || p.bio) && <button className="link danger" disabled={busy === p.id} onClick={clear(p)}>{_t('clear photo and text')}</button>}

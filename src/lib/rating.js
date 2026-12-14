@@ -2,7 +2,8 @@ import { _t } from './i18n.js'
 // Padel skill rating, 0.5 (first time on court) … 7.0 (professional). Pure functions, no UI.
 //
 // Every rating is replayed from the list of finished matches, so correcting or clearing a score corrects all ratings.
-//  - The player registers with a self-assessed level. The first CALIBRATION matches move the rating fast.
+//  - The player registers with a self-assessed level. That level is only a first guess: the player is "calibrating"
+//    and the level is provisional until the results confirm it (auto calibration, 2.44.0).
 //  - Hybrid of win/loss (Elo) and points won (DUPR style), half each:
 //      performance = ½ × result (win 1, draw ½, loss 0) + ½ × share of the games (points in Americano) won
 //      expected    = ½ × chance to win + ½ × expected share of the games
@@ -12,17 +13,49 @@ import { _t } from './i18n.js'
 //    improve does not slowly sink (plain Elo only moves points around). Every match moves the rating: a win at least
 //    +0.01, a loss at least −0.01, unless the loser played clearly better than expected (a close loss against a much
 //    stronger pair), which then gains at least +0.01. Beating a stronger pair gives more, losing to a weaker pair costs more.
+//
+// Auto calibration (Glicko / Dota MMR style):
+//  - Every player has an uncertainty (in levels): U_START 1.0 at registration, never below U_MIN.
+//  - Surprise = how far the share of games is from the expected share (0 … 1). Up to NOISE it is a normal result and
+//    the uncertainty shrinks by SHRINK; a bigger surprise shrinks it less, and a big one makes it grow again.
+//  - While calibrating, K goes from K_START (uncertainty 1.0) down to K_PLAYER (uncertainty U_MIN), and a surprising
+//    result multiplies it by up to BOOST_MAX. A strong player who registers too low (a "smurf") reaches the real
+//    level in 2 to 3 matches; a player whose results match the guess leaves calibration after CALIBRATION matches.
+//  - Calibration ends when the uncertainty is at most U_DONE after at least CALIBRATION matches, or after
+//    CALIBRATION_MAX matches. After calibration K is K_PLAYER, as before 2.44.0.
+// Anti smurf (only for admins, never shown on public pages): a player is flagged when the rating climbs at least
+// CLIMB levels within CLIMB_WINDOW matches, or after UPSETS big wins in a row (games share at least UPSET_SHARE) against
+// a pair the player had at most UPSET_CHANCE to beat. A flag stays active for FLAG_KEEP matches. levelEligible() keeps
+// calibrating and flagged players out of anything limited to a level.
 
 export const MIN = 0.5
 export const MAX = 7
-export const CALIBRATION = 5
+/** Fewest matches before calibration can end (with results as expected, 3 matches are enough). */
+export const CALIBRATION = 3
+/** Calibration always ends after this many matches, however surprising the results. */
+export const CALIBRATION_MAX = 10
 const SPREAD = 1.25
 const GAME_SPREAD = 3.5
 const MIX = 0.5
-const K_CALIBRATION = [0.6, 0.5, 0.4, 0.35, 0.3]
+const K_START = 0.6
 const K_SETTLED = 0.15
 const K_PLAYER = 0.2
 const WIN_BONUS = 1.03
+export const U_START = 1
+export const U_MIN = 0.15
+export const U_DONE = 0.4
+const SHRINK = 0.72
+const NOISE = 0.15
+const GROW = 2
+const BOOST = 6
+const BOOST_MAX = 3
+const MAX_CHANGE = 1
+export const CLIMB = 1
+export const CLIMB_WINDOW = 5
+export const UPSETS = 3
+const UPSET_CHANCE = 0.25
+const UPSET_SHARE = 0.6
+export const FLAG_KEEP = 10
 
 export const LEVELS = [
   [0.5, _t('First steps'), _t('Never or hardly played')],
@@ -73,12 +106,23 @@ export function newPlayer(name, start, players = []) {
   return { id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, name: clean, start: s, createdAt: new Date().toISOString() }
 }
 
-/** Replays all matches. Returns { [id]: { rating, start, played, won, drawn, lost, calibrating, history: [...] } }.
+/** K while calibrating: K_START at uncertainty 1.0 down to K_PLAYER at U_MIN. */
+const kFor = (u) => K_PLAYER + (K_START - K_PLAYER) * Math.max(0, Math.min(1, (u - U_MIN) / (U_START - U_MIN)))
+/** Bigger K for a surprising result while calibrating (1 … BOOST_MAX). */
+const boost = (surprise) => Math.min(BOOST_MAX, 1 + BOOST * Math.max(0, surprise - NOISE))
+/** New uncertainty after a match with this surprise. */
+export const nextUncertainty = (u, surprise) => Math.max(U_MIN, Math.min(U_START, u * (SHRINK + GROW * Math.max(0, surprise - NOISE))))
+
+/** Replays all matches. Returns { [id]: { rating, start, played, won, drawn, lost, calibrating, uncertainty, flags, flagged,
+ *  history: [...] } }.
  *  The sets of one team match (same `group`) are one step: they are calculated from the ratings before the team match,
- *  count once for calibration and change the rating by `factor` (0.5) each. A super tie-break (`decider`) changes no rating. */
+ *  count once for calibration and change the rating by `factor` (0.5) each. A super tie-break (`decider`) changes no rating.
+ *  flags: [{ kind: 'climb' | 'upsets', matchId, date, step, value }] (for admins); flagged: a flag in the last FLAG_KEEP steps. */
 export function computeRatings(players, matches) {
   const out = Object.fromEntries(players.map((p) => [p.id, { id: p.id, name: p.name, start: p.start, rating: p.start, played: 0,
-    won: 0, drawn: 0, lost: 0, steps: 0, calibrating: true, history: [] }]))
+    won: 0, drawn: 0, lost: 0, steps: 0, calibrating: true, uncertainty: U_START, flags: [], flagged: false, history: [] }]))
+  const trail = Object.fromEntries(players.map((p) => [p.id, [p.start]]))   // rating after every step, start first
+  const streak = Object.fromEntries(players.map((p) => [p.id, 0]))          // big wins in a row against a much stronger pair
   const ordered = matches.filter((m) => counts(m) && !m.decider && [...m.a, ...m.b].every((id) => out[id]))
     .sort((x, y) => x.date.localeCompare(y.date) || (x.order ?? 0) - (y.order ?? 0) || x.id.localeCompare(y.id))
   // one unit = a single match, or all sets of one team match (placed where its first set is)
@@ -91,7 +135,8 @@ export function computeRatings(players, matches) {
   }
   for (const unit of units) {
     const changes = []
-    const k = Object.fromEntries([...new Set(unit.flatMap((m) => [...m.a, ...m.b]))].map((id) => [id, K_CALIBRATION[out[id].steps] ?? K_PLAYER]))
+    const ids = [...new Set(unit.flatMap((m) => [...m.a, ...m.b]))]
+    const surprises = Object.fromEntries(ids.map((id) => [id, []]))
     for (const m of unit) {
       const avg = (ids) => ids.reduce((s, id) => s + out[id].rating, 0) / ids.length
       const win = expected(avg(m.a), avg(m.b))
@@ -102,19 +147,26 @@ export function computeRatings(players, matches) {
         const result = m.result === 'draw' ? 0.5 : m.result === side ? 1 : 0
         const exp = side === 0 ? win : 1 - win
         const share = total ? m.score[side] / total : 0.5
+        const expShare = side === 0 ? games : 1 - games
+        const surprise = Math.abs(share - expShare)
         const perf = MIX * result + (1 - MIX) * share
-        const target = MIX * exp + (1 - MIX) * (side === 0 ? games : 1 - games)
+        const target = MIX * exp + (1 - MIX) * expShare
         for (const id of ids) {
+          const p = out[id]
+          surprises[id].push(surprise)
+          const k = p.calibrating ? kFor(p.uncertainty) * boost(surprise) : K_PLAYER
           const step = 0.01 * (m.factor ?? 1)
-          let d = k[id] * weight * (perf - target)
+          const cap = MAX_CHANGE * (m.factor ?? 1)
+          let d = k * weight * (perf - target)
           if (d > 0) d *= WIN_BONUS
+          d = Math.max(-cap, Math.min(cap, d))
           if (result === 1) d = Math.max(step, d)
           if (result === 0) d = d >= step / 2 ? Math.max(step, d) : Math.min(-step, d)
-          changes.push([m, id, side, result, exp, d])
+          changes.push([m, id, side, result, exp, share, d, p.calibrating])
         }
       }
     }
-    for (const [m, id, side, result, exp, d] of changes) {
+    for (const [m, id, side, result, exp, share, d, calibrating] of changes) {
       const p = out[id]
       const before = p.rating
       p.rating = r2(clamp(before + d))
@@ -122,15 +174,42 @@ export function computeRatings(players, matches) {
       if (result === 1) p.won++
       else if (result === 0) p.lost++
       else p.drawn++
+      // a big win against a pair the player had little chance to beat
+      streak[id] = result === 1 && exp <= UPSET_CHANCE && share >= UPSET_SHARE ? streak[id] + 1 : 0
+      if (streak[id] >= UPSETS) {
+        p.flags.push({ kind: 'upsets', matchId: m.id, date: m.date, step: p.steps + 1, value: streak[id] })
+        streak[id] = 0
+      }
       const [mine, theirs] = side === 0 ? [m.a, m.b] : [m.b, m.a]
       p.history.push({ matchId: m.id, date: m.date, event: m.event, round: m.round, result: ['L', 'D', 'W'][result * 2],
         partner: mine.filter((x) => x !== id), opponents: theirs, expected: exp, before, after: p.rating,
-        change: r2(p.rating - before), sets: (m.sets || [m.score]).map((s) => (side === 0 ? s : [s[1], s[0]])), ...(m.group ? { team: true } : {}) })
+        change: r2(p.rating - before), sets: (m.sets || [m.score]).map((s) => (side === 0 ? s : [s[1], s[0]])),
+        ...(calibrating ? { calibrating: true } : {}), ...(m.group ? { team: true } : {}) })
     }
-    for (const id of Object.keys(k)) { out[id].steps++; out[id].calibrating = out[id].steps < CALIBRATION }
+    for (const id of ids) {
+      const p = out[id]
+      const s = surprises[id].reduce((a, b) => a + b, 0) / surprises[id].length
+      p.steps++
+      p.uncertainty = r2(nextUncertainty(p.uncertainty, s))
+      if (p.calibrating && ((p.steps >= CALIBRATION && p.uncertainty <= U_DONE) || p.steps >= CALIBRATION_MAX)) p.calibrating = false
+      const t = trail[id]
+      t.push(p.rating)
+      const low = Math.min(...t.slice(-CLIMB_WINDOW - 1))
+      const last = p.flags.filter((f) => f.kind === 'climb').at(-1)
+      if (p.rating - low >= CLIMB - 1e-9 && !(last && p.steps - last.step < CLIMB_WINDOW)) {
+        p.flags.push({ kind: 'climb', matchId: unit.at(-1).id, date: unit.at(-1).date, step: p.steps, value: r2(p.rating - low) })
+      }
+      p.flagged = p.flags.some((f) => p.steps - f.step < FLAG_KEEP)
+    }
   }
   return out
 }
+
+/** May this player enter a match, tournament or league limited to a level? Not while calibrating or flagged. */
+export const levelEligible = (r) => !!r && !r.calibrating && !r.flagged
+
+/** How sure the level is, 0 … 100 (U_START → 0, U_MIN → 100). */
+export const confidence = (r) => Math.round((100 * (U_START - (r?.uncertainty ?? U_START))) / (U_START - U_MIN))
 
 // ---------------------------------------------------------------- Startomic (team matches in fixed formats)
 /** Standard sizes: Duo 2, Trio 3, Quatro 4, Sextet 6 a side (names in brand.js). A city brand may also use 5 and 7 to 10. */

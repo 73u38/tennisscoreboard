@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
-import { CALIBRATION, cachedRatings, counts, levelName } from '../lib/rating.js'
+import { cachedRatings, confidence, counts, levelName } from '../lib/rating.js'
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { canSeeDetails, teamsOf } from '../lib/social.js'
@@ -20,10 +20,10 @@ const short = (iso) => new Date(iso).toLocaleDateString(locale(), { day: 'numeri
 const signed = (v) => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2))
 export const initials = (name = '?') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
 
-/** How much the level can be trusted: low while calibrating, high after many confirmed matches. */
+/** How much the level can be trusted: from the uncertainty of the rating (large at registration, smaller with every
+ *  match whose result fits the level, larger again after a surprising result). */
 export function reliability(r) {
-  const steps = r.steps ?? r.played
-  const pct = steps < CALIBRATION ? Math.round((steps / CALIBRATION) * 45) : Math.min(100, 45 + (steps - CALIBRATION) * 5)
+  const pct = confidence(r)
   return { pct, label: pct < 40 ? _t('Low') : pct < 75 ? _t('Medium') : _t('High') }
 }
 
@@ -164,7 +164,7 @@ export function Player({ id, mine }) {
         <div className="lc-level">{_t('Level')} <b>{r.rating.toFixed(2)}</b></div>
         <div className="lc-rel">{_t('Level reliability:')} {rel.pct}% <span className={`lc-pill ${rel.label.toLowerCase()}`}>{rel.label}</span></div>
         <div className="lc-meter"><i style={{ width: `${rel.pct}%` }} /></div>
-        {r.calibrating && <div className="lc-note">{_t('Calibrating:')} {r.steps ?? r.played} {_t('of')} {CALIBRATION} {_t('matches. Your level moves faster until then.')}</div>}
+        {r.calibrating && <div className="lc-note">{_t('Calibrating: this level is still a provisional guess and moves faster. It becomes official once your results confirm it (usually after 3 to 5 matches); a result far from the expectation moves it more.')}</div>}
       </section>
 
       {waiting > 0 && <div className="hint">{waiting} {_t('result')}{waiting > 1 ? _t('s') : ''} {_t('not counted yet: waiting for the confirmation of all players.')} <a href="#/confirm">{_t('Confirm results')}</a></div>}

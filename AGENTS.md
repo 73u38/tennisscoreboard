@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-13: versi **2.43.2** (versionCode 63, iOS build 55; lihat HANDOFF untuk PR terbuka).
+Status per 2026-12-14: versi **2.44.0** (versionCode 64, iOS build 56; lihat HANDOFF untuk PR terbuka).
 
 ## Proyek dalam satu paragraf
 
@@ -88,7 +88,7 @@ Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
 ## Peta kode
 
 - `src/lib/*` = logika murni (ada tesnya di `tests/`): `scoring.js` (mesin skor), `padel.js` (Americano/Mexicano),
-  `cup.js` (grup + bracket), `rating.js` (rating, Ranked Team, `ROSTER_MAX`), `team.js`, `challenge.js` (matchmaking,
+  `cup.js` (grup + bracket), `rating.js` (rating + kalibrasi otomatis + cek smurf, Ranked Team, `ROSTER_MAX`), `team.js`, `challenge.js` (matchmaking,
   lineup tertutup), `booking.js` / `venues.js` (booking lapangan mitra), `brands.js` / `brandRules.js` / `league.js`
   (brand kota & liga), `cities.js`, `metrics.js` (metrik pilot + CSV tagihan, `FEE_PER_PLAYER`), `social.js` (profil,
   cari pemain, report/block), `ads.js` (AdMob), `premium.js` (Play Billing), `update.js` (splash update),

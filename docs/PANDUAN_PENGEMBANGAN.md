@@ -119,5 +119,15 @@ android/, ios/        proyek Capacitor; jangan diedit manual kecuali konfigurasi
 - **Turnamen selesai**: tombol **🏁 Finish tournament** (pemilik atau co-organiser) mengunci skor, ronde, dan pengaturan di semua HP.
   Hanya pemilik yang bisa **Open again**. Dijaga juga oleh aturan Firestore (field `finished` di dokumen turnamen): co-organiser
   tidak bisa menulis turnamen / pertandingan yang sudah selesai. Konfirmasi skor oleh pemain tetap bisa.
+- **Rating pemain, kalibrasi otomatis dan cek smurf** (2.44.0, `src/lib/rating.js`): level awal yang dipilih pemain hanya
+  tebakan. Setiap pemain punya angka ketidakpastian (`uncertainty`, mulai 1,0) yang mengecil setiap kali hasil sesuai
+  levelnya dan membesar lagi bila hasilnya jauh dari perkiraan. Selama status **kalibrasi**, level bergerak lebih cepat
+  (K 0,2–0,6, dikali sampai 3 untuk hasil yang mengejutkan), jadi pemain jago yang daftar terlalu rendah sampai ke level
+  aslinya dalam 2–3 match. Kalibrasi selesai bila ketidakpastian ≤ 0,4 setelah minimal 3 match (paling lama 10 match);
+  sebelum itu levelnya sementara dan di daftar Ratings tampil di bawah, tanpa nomor peringkat. **Cek smurf** hanya untuk
+  admin (Admin panel → Players, dan "Needs attention"): akun ditandai bila naik 1 level penuh dalam 5 match atau menang
+  telak 3 kali beruntun melawan pasangan yang jauh lebih kuat; tanda bertahan 10 match. Akun kalibrasi atau bertanda tidak
+  lolos `levelEligible()` (untuk acara yang dibatasi level). Semua dihitung ulang dari seluruh match, tidak ada data baru di
+  Firestore. Simulasi: `node scripts/rating-compare.mjs 40 600 10 drift`.
 - **Update APK Android**: sejak 2.6.0 semua APK ditandatangani kunci yang sama, jadi APK baru terpasang di atas yang lama
   (dari versi ≤ 2.5.0 harus uninstall sekali). Setiap rilis wajib menaikkan `versionCode`.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CALIBRATION, MAX, MIN } from '../lib/rating.js'
+import { MAX, MIN } from '../lib/rating.js'
 import { _t } from '../lib/i18n.js'
 
 // Rating after every match (one series, one axis). Hover / touch / arrow keys show the values;
@@ -19,7 +19,8 @@ export default function RatingChart({ player, date, last: only = 0 }) {
   const y = (v) => T + ((up - v) * (H - T - B)) / (up - lo)
   const ticks = []
   for (let v = lo; v <= up + 1e-9; v += 0.5) ticks.push(v)
-  const cal = Math.max(0, Math.min(CALIBRATION, all.length - 1) - from)
+  // the matches played while calibrating (always the first ones)
+  const cal = Math.max(0, player.history.filter((h) => h.calibrating).length - from)
   const move = (e) => {
     const box = e.currentTarget.getBoundingClientRect()
     const px = ((e.clientX - box.left) / box.width) * W
