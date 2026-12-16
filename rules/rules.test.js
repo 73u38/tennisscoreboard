@@ -105,6 +105,20 @@ describe('tournaments and matches', () => {
     await assertFails(setDoc(doc(db('a'), 'matches', 't1_0_1'), match('a', { json: 'x'.repeat(6000) })))
     await assertFails(deleteDoc(doc(db('a'), 'matches', 't1_0_0')))
   })
+  it('a tournament id is never read as a pattern: nobody takes the match id of another tournament (S-8)', async () => {
+    await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
+    for (const tid of ['.*', 't.', '[a-z0-9]+', 't1|x']) {
+      await setDoc(doc(db('x'), 'tournaments', tid), tour('x', { members: ['x', 'b', 'c', 'd'] }))
+      await assertFails(setDoc(doc(db('x'), 'matches', 't1_0_0'), match('x', { tournament: tid, players: ['x', 'b', 'c', 'd'] })))
+    }
+    await assertFails(setDoc(doc(db('a'), 'matches', 't1_0_0_1'), match('a')))
+    await assertFails(setDoc(doc(db('a'), 'matches', 't1_x_0'), match('a')))
+    await assertFails(setDoc(doc(db('a'), 'matches', 't1_'), match('a')))
+    // the owner still uploads, also when the tournament id itself holds an underscore
+    await assertSucceeds(setDoc(doc(db('a'), 'matches', 't1_12_3'), match('a')))
+    await setDoc(doc(db('a'), 'tournaments', 't_2'), tour('a'))
+    await assertSucceeds(setDoc(doc(db('a'), 'matches', 't_2_0_1'), match('a', { tournament: 't_2' })))
+  })
   it('visitors can read online tournaments but change nothing', async () => {
     await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
     await assertSucceeds(getDoc(doc(db(null), 'tournaments', 't1')))
