@@ -17,6 +17,9 @@ globs: firestore.rules, rules/**, src/lib/cloud.js
   pertandingan tim dipindah keluar dari `challenges`). Link dari input pengguna (`venues.maps`) hanya `https://`, di rules
   dan di UI (`safeLink()` di `booking.js`). Biaya brand hanya di `brands/{id}/private/billing`; rules menolaknya di
   dokumen publik.
+- Jangan pernah menyusun pola `matches()` dari data penulis (field atau ID dokumen lain): nilai seperti `.*` ikut dibaca
+  sebagai regex. Bandingkan sebagai teks (`id[0:n] == x + '_'`) dan pakai `matches()` hanya dengan pola tetap. Contoh:
+  ID `matches/{turnamen_babak_lapangan}` sejak 2026-12-16 dicek dengan `matchId()` (temuan audit S-8).
 - Booking lapangan: setiap lapangan dan setiap jam booking wajib punya kunci `slots/{venue_tanggal_jam_lapangan}` dalam
   satu batch. Rules memeriksanya berantai (sejak 2026-12-13): booking butuh kunci pertama, tiap kunci butuh kunci berikutnya
   (urutan `courts`, lalu jam), jadi tidak ada kunci yang bisa dilewati. `getAfter` ke dokumen dalam batch yang sama tidak
