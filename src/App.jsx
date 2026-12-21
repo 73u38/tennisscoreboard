@@ -31,6 +31,8 @@ import { useBanner } from './lib/ads.js'
 import { useOwnPhoto } from './components/Social.jsx'
 import { PageState } from './components/ui.jsx'
 import { guestLocked } from './lib/guest.js'
+import { featureClosed, featureLabel, featureOfPath, visibleItems } from './lib/features.js'
+import { useFeaturesOff } from './lib/useFeatures.js'
 import { _t } from './lib/i18n.js'
 import LangSwitch from './components/LangSwitch.jsx'
 
@@ -105,7 +107,8 @@ export function Nav() {
   // Ranked Team / Startomic only where the home city has an exclusive partner venue (admins always)
   const teamMode = useTeamMode()
   // [route, icon (name in components/Icon.jsx, or an image), label]
-  const items = [['/', 'home', _t('Home')], ['/control', 'ball', _t('Match control')], ['/ranked', 'swords', _t('Ranked')], ...(teamMode ? [['/team', brand?.logo ? <img className="menu-icon" src={brand.logo} alt="" /> : 'shield', MODE_NAME]] : []), ['/padel', 'repeat', _t('Casual')],
+  const features = useFeaturesOff()
+  const all = [['/', 'home', _t('Home')], ['/control', 'ball', _t('Match control')], ['/ranked', 'swords', _t('Ranked')], ...(teamMode ? [['/team', brand?.logo ? <img className="menu-icon" src={brand.logo} alt="" /> : 'shield', MODE_NAME]] : []), ['/padel', 'repeat', _t('Casual')],
     ...(partner ? [['/partner', 'pin', _t('Venue panel')]] : []),
     ...(admin ? [['/admin', 'wrench', _t('Admin')]] : []),
     ['/cup', 'trophy', _t('Tournament')], ['/live', 'live', _t('Live')], ['/me', 'star', _t('My level')], ['/players', 'chart', _t('Ratings')],
@@ -113,7 +116,9 @@ export function Nav() {
     ...(user ? [['/notifications', 'bell', open > 0 ? _t('Notifications ({0})', [open]) : _t('Notifications')]] : []),
     ['/account', ownPhoto ? <img className="menu-icon menu-photo" src={ownPhoto} alt="" /> : 'user', profile ? profile.name : user ? _t('Account') : unverified ? _t('Confirm e-mail') : _t('Log in')]]
   // website without an account: only Home, Live and Log in (the other pages need an account)
-  if (!isNative && !user) items.splice(0, items.length, ['/', 'home', _t('Home')], ['/live', 'live', _t('Live')], ['/account', 'user', unverified ? _t('Confirm e-mail') : _t('Log in')])
+  if (!isNative && !user) all.splice(0, all.length, ['/', 'home', _t('Home')], ['/live', 'live', _t('Live')], ['/account', 'user', unverified ? _t('Confirm e-mail') : _t('Log in')])
+  // features turned off in Admin panel → Features are not in the menu (administrators still see them)
+  const items = visibleItems(all, features, !!admin)
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
   return (
     <header className="nav">
@@ -203,8 +208,20 @@ function TeamModeClosed() {
   )
 }
 
+// a page of a feature that an administrator turned off (Admin panel → Features)
+function FeatureOff({ path }) {
+  return (
+    <div className="panel">
+      <h1>{_t('{0} is not available right now', [featureLabel(featureOfPath(path))])}</h1>
+      <p>{_t('Viborix has turned this part of the app off for now. Please try again later.')}</p>
+      <div className="row"><a className="btn primary" href="#/">{_t('Go to Home')}</a></div>
+    </div>
+  )
+}
+
 // website without an account: a locked page says why and links to log in / create an account
 function GuestGate({ home }) {
+  const live = !useFeaturesOff().includes('live')
   return (
     <div className="guest-gate">
       <div className="panel">
@@ -214,10 +231,10 @@ function GuestGate({ home }) {
         <div className="row">
           <a className="btn primary" href="#/account">{_t('Log in')}</a>
           <a className="btn" href="#/account?tab=register">{_t('Create account')}</a>
-          {!home && <a className="btn" href="#/live"><Icon name="live" size={18} /> {_t('Watch live tournaments')}</a>}
+          {!home && live && <a className="btn" href="#/live"><Icon name="live" size={18} /> {_t('Watch live tournaments')}</a>}
         </div>
       </div>
-      {home && <Live />}
+      {home && live && <Live />}
     </div>
   )
 }
@@ -226,6 +243,8 @@ export default function App() {
   const { path, query } = useRoute()
   const account = useAccount()
   const teamMode = useTeamMode()
+  const features = useFeaturesOff()
+  const off = featureClosed(path, features, !!account.admin)
   // #/team = overview, #/team/<section> = one section of the team mode on its own screen
   const team = path.match(/^\/team(?:\/([a-z]+))?$/)
   const [skipped] = useShared('welcome.skip', false)
@@ -235,6 +254,8 @@ export default function App() {
   const welcome = path === '/welcome' || (isNative && path === '/' && !(account.user && account.profile) && !skip)
   useBanner(fullScreen || welcome ? '/welcome' : path)
   // a page that fails to draw shows a message (or stays transparent / retries on screens) instead of a blank app
+  // overlay turned off: the OBS source stays transparent
+  if (path === '/overlay' && off) return null
   if (path === '/overlay') return <ErrorBoundary mode="overlay" resetKey={path}><Overlay query={query} /></ErrorBoundary>
   const m = path.match(/^\/padel\/([^/]+)(\/display)?$/)
   if (m && m[2]) return <ErrorBoundary mode="screen" resetKey={path}><Display id={m[1]} code={query.remote} /></ErrorBoundary>
@@ -265,7 +286,7 @@ export default function App() {
       <main className="page" key={path}>
         <ErrorBoundary resetKey={path}>
         <Suspense fallback={<PageState />}>
-        {checking ? <PageState /> : locked ? <GuestGate home={path === '/'} />
+        {checking ? <PageState /> : locked ? <GuestGate home={path === '/'} /> : off ? <FeatureOff path={path} />
           : path === '/control' ? <Control query={query} />
           : path === '/confirm' ? <Confirm /> : path === '/notifications' ? <Notifications /> : path === '/live' ? <Live />
           : path === '/account' ? <Account key={query.tab} initialTab={query.tab === 'register' ? 'register' : 'login'} /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />

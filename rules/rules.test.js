@@ -187,6 +187,17 @@ describe('app update', () => {
     await assertFails(setDoc(doc(db('boss'), 'config', 'other'), cfg))
     await assertSucceeds(setDoc(doc(db('boss'), 'config', 'app'), cfg))
   })
+  it('everybody reads config/features; only an administrator turns known features off', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'admins', 'boss'), {}))
+    const f = { off: ['overlay', 'team'], updatedAt: serverTimestamp() }
+    await assertSucceeds(getDoc(doc(db(null), 'config', 'features')))
+    await assertFails(setDoc(doc(db('a'), 'config', 'features'), f))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, off: ['admin'] }))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, off: 'overlay' }))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, latest: '2.0.0' }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'config', 'features'), f))
+    await assertSucceeds(setDoc(doc(db('boss'), 'config', 'features'), { off: [], updatedAt: serverTimestamp() }))
+  })
 })
 
 describe('banned accounts', () => {

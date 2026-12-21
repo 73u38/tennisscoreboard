@@ -34,6 +34,19 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-21 — Claude — Saklar fitur di Admin panel (2.45.0)
+- Sedang dikerjakan: branch `claude/project-thread-yav3g5` (PR, permintaan pemilik)
+- Selesai: Admin panel → tab **Features**: admin mematikan/menyalakan Match control, Overlay, Ranked, Ranked Team/Startomic,
+  Casual, Tournament, Live, My level, Ratings untuk semua orang. Disimpan di `config/features = { off: [keys] }`.
+  Fitur mati hilang dari menu + Beranda; link langsung menampilkan "belum tersedia"; overlay OBS jadi transparan.
+  Admin tetap melihat semuanya (ditandai "mati").
+- Versi: 2.45.0 (versionCode 65, iOS build 57)
+- File yang disentuh: `src/lib/features.js`, `src/lib/useFeatures.js`, `src/components/FeatureAdmin.jsx`, `src/App.jsx`,
+  `src/pages/Home.jsx`, `src/pages/Control.jsx`, `src/pages/Admin.jsx`, `firestore.rules` (config/features), `rules/rules.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: fitur baru yang punya menu sendiri → tambahkan ke `FEATURES` di `src/lib/features.js` **dan** ke daftar
+  `off.hasOnly([...])` di `firestore.rules` (tests/features.test.js memeriksa keduanya sama).
+
 ### 2026-12-14 — Claude — Kalibrasi otomatis + cek smurf (2.44.0)
 - Sedang dikerjakan: branch `claude/auto-calibration` (PR, permintaan pemilik; mengubah rumus rating dengan izin pemilik,
   **merge hanya setelah pemilik setuju**: pemilik mau mencoba dulu)

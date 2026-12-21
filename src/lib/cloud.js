@@ -1034,6 +1034,18 @@ export async function announceUpdate(latest, notes = '') {
   try { await F.setDoc(F.doc(db, 'config', 'app'), { latest, notes: String(notes).trim().slice(0, 300), updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
 }
 
+/** Feature switches (config/features): cb(list of feature keys that are off). Public, no account needed. */
+export async function watchFeatures(cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'config', 'features'), (s) => cb(s.exists() && Array.isArray(s.data().off) ? s.data().off.map(String) : []), () => {})
+}
+
+/** Viborix administrator: the features that are off for everybody (keys from FEATURES in features.js). */
+export async function saveFeatures(off) {
+  const { F, db } = await sdk()
+  try { await F.setDoc(F.doc(db, 'config', 'features'), { off, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+
 /** Announcements (meta/announcements): the saved list, refreshed once per start of a signed-in app. */
 export function useAnnouncements() {
   const { user } = useAccount()

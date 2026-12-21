@@ -1102,3 +1102,8 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
   font-size: 13px; font-weight: 600; background: var(--surface); color: var(--ink); text-decoration: none; }
 .jump-bar a.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 @media (prefers-reduced-motion: reduce) { .rt-menu a { animation: none; } }
+
+/* Admin panel → Features (2.45.0) */
+.feature-list { display: grid; gap: 10px; margin: 12px 0; }
+.feature-row { align-items: flex-start; gap: 10px; }
+.feature-row input { margin-top: 4px; }
