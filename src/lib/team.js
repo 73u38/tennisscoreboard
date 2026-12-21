@@ -132,19 +132,24 @@ export function rosterChange(wanted, team = null, owner = wanted[0]) {
 }
 
 /**
- * The one format (players a side) a team plays: fixed when the team is created (2.36.0). Teams from before that have
- * none; they count as the format they played most (tr: the team's entry of computeTeamRatings), else 0 = not chosen yet.
+ * Teams are flexible (2.47.0, owner 2026-12-21): a team has no format of its own. The format (players a side) is chosen
+ * per match, and the captain picks that many players of the roster for the lineup. A team can play a format when its
+ * roster has enough players.
  */
-export function teamSize(team, tr = null) {
-  if (Number.isInteger(team?.n) && team.n >= 2 && team.n <= 10) return team.n
-  const played = Object.values(tr?.formats || {}).filter((f) => f.played > 0).sort((a, b) => b.played - a.played || a.n - b.n)
-  return played[0]?.n || 0
+export const canPlay = (team, n) => (team?.members?.length || 0) >= n
+
+/**
+ * Team strength (owner 2026-12-21): there is no team rating of its own. A team is as strong as the average level of its
+ * players: of the whole roster, or of the lineup once it is known (players: account ids). ratings: { [id]: { rating } };
+ * a player without a rating counts as 3. NaN for a team without players.
+ */
+export function teamLevel(team, ratings, players = team?.members || []) {
+  if (!players.length) return NaN
+  return Math.round(players.reduce((s, id) => s + (ratings[id]?.rating ?? 3), 0) / players.length * 100) / 100
 }
 
-/** Teams grouped by format, in the order of `sizes`; teams without a format come last under 0. */
-export function teamsBySize(teams, sizes, sizeOf = teamSize) {
-  const out = sizes.map((n) => ({ n, teams: [] }))
-  const none = { n: 0, teams: [] }
-  for (const t of teams) (out.find((g) => g.n === sizeOf(t)) || none).teams.push(t)
-  return none.teams.length ? [...out, none] : out
+/** Matches, wins and losses of a team over all formats (tr: its entry of computeTeamRatings). */
+export function teamRecord(tr) {
+  const f = Object.values(tr?.formats || {})
+  return { played: f.reduce((s, x) => s + x.played, 0), won: f.reduce((s, x) => s + x.won, 0), lost: f.reduce((s, x) => s + x.lost, 0) }
 }

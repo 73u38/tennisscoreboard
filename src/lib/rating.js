@@ -219,7 +219,7 @@ export const TEAM_SIZES = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 export const TEAM_MIN = 2
 export const TEAM_MAX = 10
 /** Most accounts in a new or changed roster: 10 (a city brand may set fewer, Startomic 8 = Sextet 6 + 2 substitutes). */
-export const ROSTER_MAX = 10
+export const ROSTER_MAX = 100   // no real limit (owner 2026-12-21: unlimited); 100 only keeps a team document small
 export const TEAM_FACTOR = 0.5
 const TEAM_K = [0.4, 0.35, 0.3, 0.25, 0.2]
 

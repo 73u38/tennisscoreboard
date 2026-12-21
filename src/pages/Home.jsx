@@ -43,7 +43,7 @@ export default function Home() {
         </a>}
         {teamMode && on('team') && <a className="tile mode ranked" href="#/team">
           <T icon={brand?.logo ? <img className="tile-logo" src={brand.logo} alt="" /> : <Icon name="shield" size={22} />}>{MODE_NAME}</T>
-          <p>{_t('Team matches in four formats: Duo, Trio, Quatro and Sextet (2, 3, 4 or 6 a side). Pairs play one FIP set each, the team with the most games wins. A team rating per format plus your own level.')}</p>
+          <p>{_t('Team matches in four formats: Duo, Trio, Quatro and Sextet (2, 3, 4 or 6 a side). Pairs play one FIP set each, the team with the most games wins. One team for every format: the captain picks the players per match, and every set moves your own level.')}</p>
         </a>}
         {on('casual') && <a className="tile mode casual" href="#/padel">
           <T icon={<Icon name="repeat" size={22} />}>{_t('Casual play')}</T>

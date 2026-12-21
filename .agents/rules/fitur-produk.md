@@ -43,13 +43,16 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   resmi, tanpa peringkat. `flags` (hanya admin): naik ≥ 1 level dalam 5 match, atau 3 menang telak beruntun (porsi game
   ≥ 60%) melawan pasangan dengan peluang menang ≤ 25%; tanda aktif 10 match (`flagged`). `levelEligible(r)` = tidak
   kalibrasi dan tidak ditandai: pakai ini bila nanti ada turnamen/liga yang dibatasi level (belum ada di aplikasi).
-- **Satu tim = satu format** (keputusan pemilik 2026-12-07, 2.36.0): format (`teams.n`, 2…10 per sisi) dipilih saat
-  membuat tim dan tidak bisa diubah; tim lama tanpa `n` dipilih sekali oleh kapten (`teamSize()` di `team.js`).
-  Tantangan, "Cari lawan" dan booking hanya untuk format tim itu (dijaga juga di `firestore.rules`). "Tim saya"
-  dikelompokkan per format (buka-tutup) dengan tombol buat tim di tiap format.
-- **Team rating** = Elo tim sendiri dari hasil tim (awal = rata-rata level roster), satu rating per tim (format tim).
-  Rating pemain hanya berubah untuk yang bermain.
-- Matchmaking (`challenge.js`): tantang langsung (cari nama tim) + papan "Cari lawan"; selisih team rating > 0,5 hanya
+- **Tim fleksibel** (keputusan pemilik 2026-12-21, 2.47.0; membatalkan "satu tim = satu format" 2.36.0): tim tanpa
+  format, anggota tanpa batas (`ROSTER_MAX` 100 sebagai pengaman; `rosterMax` brand tidak dipakai lagi). Format dipilih per booking/pertandingan, kapten memilih N pemain untuk lineup
+  (`canPlay(team, n)` = roster cukup). `teams.n` lama diabaikan (rules masih menerimanya untuk aplikasi lama). "Tim saya"
+  satu daftar, satu tombol "+ Tim baru".
+- **Tidak ada team rating** (keputusan pemilik 2026-12-21): kekuatan tim = rata-rata level pemain (`teamLevel()`:
+  roster, atau lineup setelah dibuka). Rating pemain dihitung per set seperti biasa (hanya yang bermain).
+  `computeTeamRatings()` hanya dipakai untuk rekor main/menang/kalah (`teamRecord()`). Peringkat tim = rata-rata level.
+- **Pertandingan mendatang** (Matches → "Pertandingan mendatang", `upcomingMatches()`/`matchText()`): siapa vs siapa,
+  lineup setelah dibuka, tombol "Salin untuk poster". Poster dibuat desainer (outsource), **tidak** otomatis.
+- Matchmaking (`challenge.js`): tantang langsung (cari nama tim) + papan "Cari lawan"; selisih rata-rata level pemain > 0,5 hanya
   peringatan. Lineup dipilih tertutup oleh tiap kapten, dibuka setelah keduanya kunci; terikat ke booking yang sudah
   dikonfirmasi venue. Tidak ada batas waktu per set.
 - Setelah lineup dibuka, kapten yang membuka menjadi tuan rumah pertandingan tim; **kapten lawan bergabung sebagai

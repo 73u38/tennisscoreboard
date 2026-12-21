@@ -102,7 +102,7 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
 - Deploying never touches the data. An administrator (document `admins/{uid}` added in the Firebase console) uses the
   **Admin panel** (`#/admin`): venues, brands, bookings, teams, players (ban), reports, metrics and, under System, backup and reset.
   Venue staff use the **Venue panel** (`#/partner`).
-- **Ranked Team** (`#/team`): fixed teams (players join by invitation), team ratings, challenges and a "Find an opponent" board,
+- **Ranked Team** (`#/team`): flexible teams (players join by invitation; format and lineup chosen per match, team strength = average player level), upcoming matches (who vs who), challenges and a "Find an opponent" board,
   played on partner courts booked in the app (`src/lib/team.js`, `challenge.js`, `booking.js`). `#/team` is an overview;
   each part opens on its own screen: `#/team/teams`, `/challenges`, `/booking`, `/ranking`, `/league`, `/matches` (2.43.0).
   Only shown when the player's home city has an active exclusive partner venue (`teamModeOpen()` in `booking.js`,
