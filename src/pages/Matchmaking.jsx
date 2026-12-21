@@ -399,7 +399,7 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
   return (
     <div>
       {list.map((p, i) => (
-        <label key={i}>{i + 1}
+        <label key={i}>{c.n === 4 ? `${i + 1} · ${i % 2 ? _t('right') : _t('left')}` : i + 1}
           <select value={p} disabled={locked} onChange={(e) => pick(i, e.target.value)}>
             <option value="">–</option>
             {team.members.filter((id) => id === p || !list.includes(id)).map((id) => (
@@ -409,7 +409,7 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
           </select>
         </label>
       ))}
-      <p className="muted">{_t('Pairs:')} {c.n === 2 ? '1-2' : c.n === 4 ? (side === 'b' ? _t('1-2, 3-4, then 1-4, 2-3') : _t('1-2, 3-4, then 1-3, 2-4')) : `1-2, 2-3 … ${c.n}-1`}{_t('. Only your team sees this lineup until both teams locked.')}</p>
+      <p className="muted">{_t('Pairs:')} {c.n === 2 ? '1-2' : c.n === 4 ? _t('1 and 3 play left, 2 and 4 right; 1-2 and 3-4, then 1-4 and 3-2 (sets 3 and 4 swap the opponents)') : `1-2, 2-3 … ${c.n}-1`}{_t('. Only your team sees this lineup until both teams locked.')}</p>
       {locked ? (
         <div className="lock-banner" role="status">
           <Icon name="lock" size={22} />

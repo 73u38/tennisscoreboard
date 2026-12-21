@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { setSets } from '../src/lib/padel.js'
 import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
-import { addDecider, newTeamMatch, rosterChange, teamPlan, teamSize, teamStatus, teamsBySize } from '../src/lib/team.js'
+import { addDecider, newTeamMatch, rosterChange, teamPlan, teamResultText, teamSize, teamStandings, teamStatus, teamsBySize } from '../src/lib/team.js'
+import { teamSide } from '../src/lib/rating.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
 const make = (n, extra = {}) => {
@@ -39,15 +40,27 @@ describe('team pairs and waves', () => {
       for (const p of t.players) expect(all.filter((m) => [...m.a, ...m.b].includes(p))).toHaveLength(4)
     })
   }
-  it('Quatro ABCD x EFGH: AB-EF, CD-GH, then AC-EH, BD-FG, and round 2 repeats round 1', () => {
+  it('Quatro follows the poster: 1 and 3 left, 2 and 4 right, four different sets on 2 courts', () => {
     const t = make(4)
-    const [A, B, C, D] = t.team.lineups[0]
-    const [E, F, G, H] = t.team.lineups[1]
+    const [A1, A2, A3, A4] = t.team.lineups[0]
+    const [B1, B2, B3, B4] = t.team.lineups[1]
     const wave = (r) => r.matches.map((m) => [m.a, m.b])
-    const r1 = [[[A, B], [E, F]], [[C, D], [G, H]]]
-    const r2 = [[[A, C], [E, H]], [[B, D], [F, G]]]
-    expect(t.rounds.map(wave)).toEqual([r1, r2, r1, r2])
+    expect(t.rounds.map(wave)).toEqual([
+      [[[A1, A2], [B1, B2]], [[A3, A4], [B3, B4]]],
+      [[[A1, A4], [B1, B4]], [[A3, A2], [B3, B2]]],
+      [[[A1, A2], [B3, B2]], [[A3, A4], [B1, B4]]],
+      [[[A1, A4], [B1, B2]], [[A3, A2], [B3, B4]]],
+    ])
     expect(t.rounds.map((r) => r.leg)).toEqual([1, 1, 2, 2])
+    expect([0, 1, 2, 3].map((i) => teamSide(4, i))).toEqual(['left', 'right', 'left', 'right'])
+    expect(teamSide(6, 0)).toBe(null)
+    // every pair is one left + one right player
+    for (const m of t.rounds.flatMap((r) => r.matches)) for (const [side, pair] of [[0, m.a], [1, m.b]])
+      expect(pair.map((p) => teamSide(4, t.team.lineups[side].indexOf(p)))).toEqual(['left', 'right'])
+    // one deuce, then Star Point; the other formats keep the FIP Star Point
+    expect(t.rules.starPointAfter).toBe(2)
+    expect(make(6).rules.starPointAfter).toBe(3)
+    expect(make(4, { legs: 1 }).rounds.map(wave)).toEqual(t.rounds.slice(0, 2).map(wave))
   })
   it('2 to 10 players a side (5 and 7 to 10 for city brands)', () => {
     for (const n of [5, 7, 8, 10]) expect(make(n).team.n).toBe(n)
@@ -182,5 +195,40 @@ describe('one format per team (2.36.0)', () => {
     const g = teamsBySize([{ id: 'a', n: 3 }, { id: 'b', n: 2 }, { id: 'c' }, { id: 'd', n: 3 }], [2, 3, 4])
     expect(g.map((x) => [x.n, x.teams.map((t) => t.id)])).toEqual([[2, ['b']], [3, ['a', 'd']], [4, []], [0, ['c']]])
     expect(teamsBySize([{ id: 'a', n: 2 }], [2]).length).toBe(1)
+  })
+})
+
+describe('MVP and pair standings', () => {
+  it('the pair with most games won is the MVP of its team; the match MVP comes from the winner', () => {
+    // Quatro: sets in order (court 1, court 2) per wave
+    let t = make(4)
+    const sets = [[6, 2], [4, 6], [6, 3], [5, 7], [6, 1], [6, 6], [6, 4], [2, 6]]
+    let k = 0
+    t.rounds.forEach((r, ri) => r.matches.forEach((_, ci) => { const [x, y] = sets[k++]; t = setSets(t, ri, ci, x === y ? [[7, 6]] : [[x, y]]) }))
+    const s = teamStandings(t)
+    expect(teamStatus(t).winner).toBe(0)
+    const a = s.sides[0]
+    expect(a).toHaveLength(4)
+    expect(a[0]).toMatchObject({ players: ['A1', 'A2'], p: 2, w: 2, gf: 12, ga: 3, gd: 9, pts: 12, mvp: true })
+    expect(a.filter((x) => x.mvp)).toHaveLength(1)
+    expect(s.mvp).toEqual({ side: 0, players: ['A1', 'A2'] })
+    expect(s.sides[1].filter((x) => x.mvp)).toHaveLength(1)
+    const text = teamResultText(t)
+    expect(text).toContain('Champion: Startomic')
+    expect(text).toContain('MVP: A1 / A2')
+  })
+  it('equal games: game difference, then sets won decide', () => {
+    let t = make(6)
+    t = scoreAll(t, [[6, 4]])
+    const s = teamStandings(t)
+    expect(s.sides[0].every((x) => x.p === 2 && x.pts === 12)).toBe(true)
+    expect(s.sides[0].filter((x) => x.mvp)).toHaveLength(1)
+    expect(s.mvp.side).toBe(0)
+  })
+  it('no MVP before a winner, and no team MVP before a set is played', () => {
+    const t = make(3)
+    const s = teamStandings(t)
+    expect(s.mvp).toBe(null)
+    expect(s.sides.flat().some((x) => x.mvp)).toBe(false)
   })
 })
