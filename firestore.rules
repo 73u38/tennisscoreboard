@@ -460,12 +460,17 @@ service cloud.firestore {
         && d.perPlayer is int && d.perPlayer >= 0 && d.perPlayer <= 100000
         && d.exclusiveFee is int && d.exclusiveFee >= 0 && d.exclusiveFee <= 100000000 && d.updatedAt == request.time;
     }
-    // App settings, read by every app: config/app = { latest: newest Android version in the Play Store, notes } (Admin → System).
+    // App settings, read by every app: config/app = { latest: newest Android version in the Play Store, notes } (Admin → System);
+    // config/features = { off: features turned off for everybody } (Admin → Features; keys = FEATURES in src/lib/features.js).
     match /config/{id} {
       allow read: if true;
       allow write: if isAdmin() && id == 'app' && request.resource.data.keys().hasOnly(['latest', 'notes', 'updatedAt'])
         && request.resource.data.latest is string && request.resource.data.latest.matches('[0-9]+[.][0-9]+[.][0-9]+')
         && request.resource.data.notes is string && request.resource.data.notes.size() <= 300 && request.resource.data.updatedAt == request.time;
+      allow write: if isAdmin() && id == 'features' && request.resource.data.keys().hasOnly(['off', 'updatedAt'])
+        && request.resource.data.off is list && request.resource.data.off.size() <= 20
+        && request.resource.data.off.hasOnly(['control', 'overlay', 'ranked', 'team', 'casual', 'cup', 'live', 'level', 'ratings'])
+        && request.resource.data.updatedAt == request.time;
     }
     match /brands/{id} {
       allow read: if true;

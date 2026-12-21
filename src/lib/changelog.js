@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.46.0', date: '2026-12-21', title: 'Feature switches', changes: [
+    ['new', 'Admin panel → Features: Viborix can turn Match control, Overlay, Ranked, Ranked Team / Startomic, Casual, Tournament, Live, My level and Ratings off for everybody, and on again at any time'],
+    ['better', 'A feature that is off disappears from the menu and Home; a link to it shows that it is not available right now (data stays)'],
+  ] },
   { version: '2.45.0', date: '2026-12-21', title: 'MVP and the new Quatro schedule', changes: [
     ['new', 'Startomic MVP: in every team match the pair of each team with the most games won gets the MVP badge (then game difference, then sets won); the MVP pair of the winning team is the match MVP'],
     ['new', 'Team match results like a results poster: champion, match MVP and the pairs of both teams with sets played, sets won, game difference and games won, plus a results text to share'],

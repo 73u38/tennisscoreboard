@@ -34,6 +34,19 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-21 — Claude — Saklar fitur di Admin panel (2.46.0)
+- Sedang dikerjakan: branch `claude/project-thread-yav3g5` (PR, permintaan pemilik)
+- Selesai: Admin panel → tab **Features**: admin mematikan/menyalakan Match control, Overlay, Ranked, Ranked Team/Startomic,
+  Casual, Tournament, Live, My level, Ratings untuk semua orang. Disimpan di `config/features = { off: [keys] }`.
+  Fitur mati hilang dari menu + Beranda; link langsung menampilkan "belum tersedia"; overlay OBS jadi transparan.
+  Admin tetap melihat semuanya (ditandai "mati").
+- Versi: 2.46.0 (versionCode 66, iOS build 58)
+- File yang disentuh: `src/lib/features.js`, `src/lib/useFeatures.js`, `src/components/FeatureAdmin.jsx`, `src/App.jsx`,
+  `src/pages/Home.jsx`, `src/pages/Control.jsx`, `src/pages/Admin.jsx`, `firestore.rules` (config/features), `rules/rules.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: fitur baru yang punya menu sendiri → tambahkan ke `FEATURES` di `src/lib/features.js` **dan** ke daftar
+  `off.hasOnly([...])` di `firestore.rules` (tests/features.test.js memeriksa keduanya sama).
+
 ### 2026-12-21 — Claude — MVP + jadwal Quatro baru (2.45.0)
 - Sedang dikerjakan: branch `claude/project-thread-7fhgg7` (permintaan pemilik, merge setelah CI hijau)
 - Selesai: `QUATRO_SETS` + `teamSide()` di `rating.js` (1 & 3 kiri, 2 & 4 kanan; set 3-4 lawan ditukar; 4 set berbeda),
