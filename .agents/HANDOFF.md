@@ -34,6 +34,17 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-21 — Claude — MVP + jadwal Quatro baru (2.45.0)
+- Sedang dikerjakan: branch `claude/project-thread-7fhgg7` (permintaan pemilik, merge setelah CI hijau)
+- Selesai: `QUATRO_SETS` + `teamSide()` di `rating.js` (1 & 3 kiri, 2 & 4 kanan; set 3-4 lawan ditukar; 4 set berbeda),
+  `teamRules(4)` = Star Point setelah satu deuce (`starPointAfter: 2`); `teamStandings()` / `teamResultText()` di `team.js`
+  (klasemen pasangan P/W/GD/Pts, MVP tim = Pts lalu GD lalu W, MVP match = MVP tim pemenang); tampilan hasil di `Tournament.jsx`.
+- Versi: 2.45.0 (versionCode 65, iOS build 57)
+- File yang disentuh: src/lib/rating.js, src/lib/team.js, src/pages/Tournament.jsx, Matchmaking.jsx, RankedTeam.jsx, styles.css, i18n/id.js
+- Pertanyaan untuk agen lain: -
+- Catatan: poster dibuat desainer luar (pemilik), jadi tidak ada poster otomatis; aplikasi hanya menyediakan data rapi + teks hasil.
+  Match Quatro yang sudah dibuat sebelum 2.45.0 tetap memakai jadwal lama (ronde tersimpan di match).
+
 ### 2026-12-14 — Claude — Kalibrasi otomatis + cek smurf (2.44.0)
 - Sedang dikerjakan: branch `claude/auto-calibration` (PR, permintaan pemilik; mengubah rumus rating dengan izin pemilik,
   **merge hanya setelah pemilik setuju**: pemilik mau mencoba dulu)

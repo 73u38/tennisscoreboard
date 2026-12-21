@@ -1,6 +1,8 @@
 // Startomic (team mode): two teams of N players (Duo 2, Trio 3, Quatro 4, Sextet 6) play two rounds of doubles sets. Pairs (1,2) (2,3) … (N,1) of each team meet the
-// pair with the same numbers of the other team (Quatro ABCD x EFGH: AB x EF, CD x GH, then AC x EH, BD x FG); the second round
-// repeats the first. Every player plays 4 sets.
+// pair with the same numbers of the other team; the second round repeats the first. Quatro (2.45.0) follows the owner's
+// poster instead: 1 and 3 play left, 2 and 4 right, four different sets (QUATRO_SETS in rating.js). Every player plays 4 sets.
+// MVP (2.45.0): the pair of a team with the most games won (then game difference, then sets won); the match MVP is the
+// MVP pair of the winning team.
 // The team with the most games wins (then the most sets, then a super tie-break to 10). A team match is a tournament of
 // kind 'team': every set is a rated match of 4 accounts, so votes, upload and ratings work as for a ranked match.
 import { newId, stamp } from './padel.js'
@@ -10,6 +12,8 @@ import { _t } from './i18n.js'
 
 /** One official FIP set: race to 6 games, 5-5 → play to 7, tiebreak at 6-6, Star Point. */
 export const TEAM_RULES = { ...PRESETS.padel, bestOf: 1 }
+/** Quatro (owner's poster): one deuce with advantage, at the second deuce a Star Point. */
+export const teamRules = (n) => (n === 4 ? { ...TEAM_RULES, starPointAfter: 2 } : { ...TEAM_RULES })
 export const DECIDER_TO = 10
 
 export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue = '', date = '', time = '', legs = 2, winBy = 'games', label = '', brand = '' }) {
@@ -20,16 +24,15 @@ export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue =
   const all = [...lineupA, ...lineupB]
   if (all.some((x) => !x) || new Set(all).size !== all.length) throw new Error(_t('Choose different players for every place'))
   if (!all.every((x) => profiles[x])) throw new Error(_t('Every player needs a Viborix account'))
-  const waves = teamMatchups(n)
   const rounds = []
   for (let leg = 1; leg <= (legs === 1 ? 1 : 2); leg++) {
-    waves.forEach((wave, w) => rounds.push({ leg, wave: w + 1, byes: [],
+    teamMatchups(n, leg).forEach((wave, w) => rounds.push({ leg, wave: w + 1, byes: [],
       matches: wave.map(({ a: [i, j], b: [k, l] }, c) => ({ court: c + 1, a: [lineupA[i], lineupA[j]], b: [lineupB[k], lineupB[l]], score: null })) }))
   }
   return {
     id: newId('t'), name: `${teamA.name} vs ${teamB.name}`, format: 'team', kind: 'team', players: all,
     courts: teamCourts(n), scoring: 'games', compensation: 'none', rated: true, profiles: { ...profiles },
-    rules: { ...TEAM_RULES }, pointsPerMatch: 0, seed: 0, rounds, plannedRounds: rounds.length, createdAt: new Date().toISOString(),
+    rules: teamRules(n), pointsPerMatch: 0, seed: 0, rounds, plannedRounds: rounds.length, createdAt: new Date().toISOString(),
     team: { a: teamA.id, b: teamB.id, names: [teamA.name, teamB.name], n, lineups: [[...lineupA], [...lineupB]],
       ...(legs === 1 ? { legs: 1 } : {}), ...(winBy === 'sets' ? { winBy: 'sets' } : {}), ...(label ? { label } : {}), ...(brand ? { brand } : {}) },
     venue, date, time,
@@ -49,6 +52,54 @@ export function teamStatus(t) {
   const decider = t.rounds.find((r) => r.decider)?.matches[0] || null
   const res = teamResult(played, t.team.n, decider?.score ? decider : null, { legs: t.team.legs, winBy: t.team.winBy })
   return { ...res, played: played.length, total: sets.length, decider }
+}
+
+const pairKey = (p) => [...p].sort().join('\u0000')
+
+/**
+ * Standings of the pairs of each team (sets of both rounds, without the super tie-break), as in a results poster:
+ * P sets played, W sets won, GD game difference, Pts games won. Sorted by Pts, then GD, then W. The first pair of a team
+ * that played is its MVP; the match MVP is the MVP of the winning team (null while there is no winner).
+ * Returns { sides: [[{ players, p, w, l, gf, ga, gd, pts, mvp }], …], mvp: { side, players } | null, winner }.
+ */
+export function teamStandings(t) {
+  const s = teamStatus(t)
+  const sides = [{}, {}]
+  const row = (side, players) => (sides[side][pairKey(players)] ||= { players: [...players], p: 0, w: 0, l: 0, gf: 0, ga: 0 })
+  t.rounds.filter((r) => !r.decider).forEach((r) => r.matches.forEach((m) => {
+    row(0, m.a); row(1, m.b)
+    if (!m.score) return
+    for (const side of [0, 1]) {
+      const x = row(side, side ? m.b : m.a)
+      x.p++
+      x.gf += m.score[side]; x.ga += m.score[1 - side]
+      if (m.result === side) x.w++
+      else if (m.result === 1 - side) x.l++
+    }
+  }))
+  const order = (x, y) => y.pts - x.pts || y.gd - x.gd || y.w - x.w
+  const out = sides.map((rows) => {
+    const list = Object.values(rows).map((x) => ({ ...x, gd: x.gf - x.ga, pts: x.gf, mvp: false })).sort(order)
+    if (list[0]?.p) list[0].mvp = true
+    return list
+  })
+  const top = s.winner === null ? null : out[s.winner].find((x) => x.mvp)
+  return { sides: out, mvp: top ? { side: s.winner, players: top.players } : null, winner: s.winner }
+}
+
+/** Plain text of the result (champion, MVP, pair standings) for whoever designs the results poster. */
+export function teamResultText(t) {
+  const { sides, mvp, winner } = teamStandings(t)
+  const s = teamStatus(t)
+  const names = t.team.names
+  const lines = [`${names[0]} x ${names[1]}`, `${names[0]} ${s.games[0]} - ${s.games[1]} ${names[1]} (${_t('games')})`]
+  if (winner !== null) lines.push(`${_t('Champion')}: ${names[winner]}`)
+  if (mvp) lines.push(`MVP: ${mvp.players.join(' / ')}`)
+  sides.forEach((rows, side) => {
+    lines.push('', `${names[side]} — # · ${_t('Pair')} · P · W · GD · Pts`)
+    rows.forEach((x, i) => lines.push(`${i + 1}. ${x.players.join(' / ')} · ${x.p} · ${x.w} · ${x.gd > 0 ? '+' : ''}${x.gd} · ${x.pts}${x.mvp ? ' · MVP' : ''}`))
+  })
+  return lines.join('\n')
 }
 
 /** Adds the super tie-break (to 10) when games and sets are equal; each team chooses its pair. */

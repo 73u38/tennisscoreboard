@@ -231,17 +231,29 @@ export function teamWaves(n) {
   if (n === 2) return [[[0, 1]], [[0, 1]]]
   const pairs = Array.from({ length: n }, (_, i) => [i, (i + 1) % n])
   if (n === 3) return pairs.map((p) => [p])                          // one court: AB, BC, CA
-  if (n === 4) return [[[0, 1], [2, 3]], [[0, 2], [1, 3]]]           // Quatro: AB, CD, then AC, BD
+  if (n === 4) return [[[0, 1], [2, 3]], [[0, 3], [2, 1]]]           // Quatro: A1A2, A3A4, then A1A4, A3A2
   const odd = pairs.filter((_, i) => i % 2 === 0 && !(n % 2 && i === n - 1))
   const even = pairs.filter((_, i) => i % 2 === 1)
   return n % 2 ? [odd, even, [pairs[n - 1]]] : [odd, even]
 }
 
-/** Quatro (owner's rule, 2026-12-07): wave 2 is AC x EH and BD x FG, so the second team's pairs are 1-4 and 2-3. */
-const QUATRO_B = [[[0, 1], [2, 3]], [[0, 3], [1, 2]]]
+/** Quatro (owner's poster, 2026-12-21): places 1 and 3 play left, 2 and 4 right, so every pair is one left + one right
+ *  player. Set 1: A1A2 x B1B2, A3A4 x B3B4. Set 2: A1A4 x B1B4, A3A2 x B3B2. Set 3: A1A2 x B3B2, A3A4 x B1B4.
+ *  Set 4: A1A4 x B1B2, A3A2 x B3B4. Every player plays 4 sets against changing opponents. */
+export const QUATRO_SETS = [
+  [{ a: [0, 1], b: [0, 1] }, { a: [2, 3], b: [2, 3] }],
+  [{ a: [0, 3], b: [0, 3] }, { a: [2, 1], b: [2, 1] }],
+  [{ a: [0, 1], b: [2, 1] }, { a: [2, 3], b: [0, 3] }],
+  [{ a: [0, 3], b: [0, 1] }, { a: [2, 1], b: [2, 3] }],
+]
 
-/** Who meets whom: waves of { a, b } (places of each team's pair). The other team's pair has the same numbers, except in Quatro. */
-export const teamMatchups = (n) => teamWaves(n).map((wave, w) => wave.map((a, c) => ({ a, b: n === 4 ? QUATRO_B[w][c] : a })))
+/** Side of a lineup place in Quatro: 'left' (places 1, 3) or 'right' (2, 4); null in the other formats. */
+export const teamSide = (n, i) => (n === 4 ? (i % 2 ? 'right' : 'left') : null)
+
+/** Who meets whom in round `leg` (1 or 2): waves of { a, b } (places of each team's pair). The other team's pair has the
+ *  same numbers and round 2 repeats round 1, except in Quatro (sets 1-2, then 3-4 of QUATRO_SETS). */
+export const teamMatchups = (n, leg = 1) => (n === 4 ? QUATRO_SETS.slice((leg - 1) * 2, leg * 2).map((w) => w.map((x) => ({ a: [...x.a], b: [...x.b] })))
+  : teamWaves(n).map((wave) => wave.map((a) => ({ a, b: a }))))
 
 /** Sets of a complete team match (two rounds), and the courts it needs at the same time. */
 export const teamSets = (n, legs = 2) => (n === 2 ? 4 : 2 * n) * (legs === 1 ? 1 : 2) / 2

@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.45.0', date: '2026-12-21', title: 'MVP and the new Quatro schedule', changes: [
+    ['new', 'Startomic MVP: in every team match the pair of each team with the most games won gets the MVP badge (then game difference, then sets won); the MVP pair of the winning team is the match MVP'],
+    ['new', 'Team match results like a results poster: champion, match MVP and the pairs of both teams with sets played, sets won, game difference and games won, plus a results text to share'],
+    ['better', 'Quatro follows the new schedule: 1 and 3 play left, 2 and 4 right, every pair is one left and one right player; sets 1-2 are 1-2 and 3-4, then 1-4 and 3-2 against the same numbers, sets 3 and 4 swap the opponents'],
+    ['better', 'Quatro: after one deuce the next deuce is a Star Point; lineup places show left or right'],
+  ] },
   { version: '2.44.0', date: '2026-12-14', title: 'Auto calibration of levels', changes: [
     ['new', 'Auto calibration: the starting level you choose is only a first guess. Until your results confirm it the level is provisional (calibrating) and moves faster; a result far from the expectation moves it more, one that fits the level settles it sooner (usually after 3 to 5 matches)'],
     ['better', 'Every level has a reliability from its uncertainty: large for a new account, smaller with every result that fits the level, larger again after a surprising one'],
