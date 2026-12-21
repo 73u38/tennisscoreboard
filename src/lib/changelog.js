@@ -1,10 +1,15 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.46.0', date: '2026-12-21', title: 'Flexible teams, upcoming matches', changes: [
+  { version: '2.47.0', date: '2026-12-21', title: 'Flexible teams, upcoming matches', changes: [
+    ['better', 'No limit on team size: invite as many players as you like'],
     ['better', 'Teams are flexible: create one team (for example "PCR") with as many players as you like, without choosing a format. The format (Duo, Trio, Quatro or Six) is chosen per booking, and the captain picks that many players for the lineup'],
     ['better', 'No team rating any more: a team is as strong as the average level of its players (of the lineup once it is known), and every set still moves the levels of the players who played it'],
     ['better', 'My teams are one list again, no longer grouped per format; the ranking lists every team by the average level of its players'],
     ['new', 'Upcoming matches: every accepted team match shows who plays whom, when and where, with the lineups once they are revealed, and can be copied as text for a poster'],
+  ] },
+  { version: '2.46.0', date: '2026-12-21', title: 'Feature switches', changes: [
+    ['new', 'Admin panel → Features: Viborix can turn Match control, Overlay, Ranked, Ranked Team / Startomic, Casual, Tournament, Live, My level and Ratings off for everybody, and on again at any time'],
+    ['better', 'A feature that is off disappears from the menu and Home; a link to it shows that it is not available right now (data stays)'],
   ] },
   { version: '2.45.0', date: '2026-12-21', title: 'MVP and the new Quatro schedule', changes: [
     ['new', 'Startomic MVP: in every team match the pair of each team with the most games won gets the MVP badge (then game difference, then sets won); the MVP pair of the winning team is the match MVP'],

@@ -73,7 +73,7 @@ describe('matchmaking', () => {
   })
 })
 
-describe('upcoming matches: who vs who (2.46.0)', () => {
+describe('upcoming matches: who vs who (2.47.0)', () => {
   const ch = (id, status, date, time, b = 'b') => ({ id, a: 'a', b, names: ['PCR', 'Smash'], n: 6, venue: 'Court 1', date, time, status, locks: [false, false] })
   it('lists accepted and revealed matches that have not long started, soonest first', () => {
     const now = Date.parse('2026-12-21T12:00')

@@ -11,6 +11,7 @@ import { isNative, tap, useKeepAwake } from '../lib/native.js'
 import { useShared } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
 import { _t } from '../lib/i18n.js'
+import { useFeaturesOff } from '../lib/useFeatures.js'
 
 export default function Control({ query }) {
   const board = query.board || 'main'
@@ -22,6 +23,9 @@ export default function Control({ query }) {
   const overlayUrl = `${window.location.origin}${window.location.pathname}#/overlay?board=${encodeURIComponent(board)}`
 
   const me = useAccount()
+  // overlay turned off in Admin panel → Features: no overlay link or OBS help (administrators still see them)
+  const featuresOff = useFeaturesOff()
+  const overlayOn = !!me.admin || !featuresOff.includes('overlay')
   const [link, setLink] = useState(null)
   const [shareErr, setShareErr] = useState('')
   const [card, setCard] = useState(null)
@@ -104,12 +108,12 @@ export default function Control({ query }) {
             <button className="danger" onClick={clear}>{_t('🗑 Delete match & overlay')}</button>
             {state.hidden && <span className="muted">{_t('The overlay is hidden on the stream.')}</span>}
           </div>
-          {!isNative && <div className="row">
+          {!isNative && overlayOn && <div className="row">
             <input readOnly value={overlayUrl} onFocus={(e) => e.target.select()} />
             <button onClick={() => { navigator.clipboard?.writeText(overlayUrl); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? _t('Copied') : _t('Copy URL')}</button>
             <a className="btn" href={overlayUrl} target="_blank" rel="noreferrer">{_t('Open')}</a>
           </div>}
-          <p className="muted">{isNative ? _t('To show this score on a stream, set the same remote database below and in the web version, then add the web overlay to OBS.') : <>{_t('In OBS add this URL as a')} <b>{_t('Browser Source')}</b> {_t('(transparent background). To control from the same PC, open this control page as an OBS')} <b>{_t('Custom Browser Dock')}</b> {_t('— both share the same storage. For a phone or a second computer, set a remote database below: the overlay URL then includes it, so the OBS source syncs on its own.')}</>}</p>
+          {overlayOn && <p className="muted">{isNative ? _t('To show this score on a stream, set the same remote database below and in the web version, then add the web overlay to OBS.') : <>{_t('In OBS add this URL as a')} <b>{_t('Browser Source')}</b> {_t('(transparent background). To control from the same PC, open this control page as an OBS')} <b>{_t('Custom Browser Dock')}</b> {_t('— both share the same storage. For a phone or a second computer, set a remote database below: the overlay URL then includes it, so the OBS source syncs on its own.')}</>}</p>}
         </div>
       ) : <div className="panel muted">{_t('Set the names and rules, then press')} <b>{_t('Start match')}</b>.</div>}
 

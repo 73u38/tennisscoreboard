@@ -204,11 +204,11 @@ service cloud.firestore {
     // when the team is created.
     function validTeam(d) {
       return d.keys().hasOnly(['owner', 'name', 'members', 'invites', 'start', 'n', 'deleted', 'createdAt', 'updatedAt'])
-        // n: the format of teams from 2.36.0 to 2.45.0; no longer used (teams are flexible since 2.46.0, the format is per match)
+        // n: the format of teams from 2.36.0 to 2.46.0; no longer used (teams are flexible since 2.47.0, the format is per match)
         && d.get('n', 0) is int && (d.get('n', 0) == 0 || d.get('n', 0) >= 2 && d.get('n', 0) <= 10)
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 30
-        && d.members is list && d.members.size() >= 1 && d.members.size() <= 10 && d.members.toSet().size() == d.members.size()
-        && d.get('invites', []) is list && d.get('invites', []).size() <= 10 && d.get('invites', []).toSet().size() == d.get('invites', []).size()
+        && d.members is list && d.members.size() >= 1 && d.members.size() <= 100 && d.members.toSet().size() == d.members.size()
+        && d.get('invites', []) is list && d.get('invites', []).size() <= 100 && d.get('invites', []).toSet().size() == d.get('invites', []).size()
         && d.members.toSet().intersection(d.get('invites', []).toSet()).size() == 0
         && d.owner in d.members && d.deleted is bool
         && d.start is number && d.start >= 0.5 && d.start <= 7 && d.updatedAt == request.time;
@@ -454,12 +454,17 @@ service cloud.firestore {
         && d.perPlayer is int && d.perPlayer >= 0 && d.perPlayer <= 100000
         && d.exclusiveFee is int && d.exclusiveFee >= 0 && d.exclusiveFee <= 100000000 && d.updatedAt == request.time;
     }
-    // App settings, read by every app: config/app = { latest: newest Android version in the Play Store, notes } (Admin → System).
+    // App settings, read by every app: config/app = { latest: newest Android version in the Play Store, notes } (Admin → System);
+    // config/features = { off: features turned off for everybody } (Admin → Features; keys = FEATURES in src/lib/features.js).
     match /config/{id} {
       allow read: if true;
       allow write: if isAdmin() && id == 'app' && request.resource.data.keys().hasOnly(['latest', 'notes', 'updatedAt'])
         && request.resource.data.latest is string && request.resource.data.latest.matches('[0-9]+[.][0-9]+[.][0-9]+')
         && request.resource.data.notes is string && request.resource.data.notes.size() <= 300 && request.resource.data.updatedAt == request.time;
+      allow write: if isAdmin() && id == 'features' && request.resource.data.keys().hasOnly(['off', 'updatedAt'])
+        && request.resource.data.off is list && request.resource.data.off.size() <= 20
+        && request.resource.data.off.hasOnly(['control', 'overlay', 'ranked', 'team', 'casual', 'cup', 'live', 'level', 'ratings'])
+        && request.resource.data.updatedAt == request.time;
     }
     match /brands/{id} {
       allow read: if true;

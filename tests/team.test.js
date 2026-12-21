@@ -183,7 +183,7 @@ describe('roster changes need the player\'s yes', () => {
   })
 })
 
-describe('flexible teams (2.46.0)', () => {
+describe('flexible teams (2.47.0)', () => {
   it('a team plays any format its roster has enough players for', () => {
     expect(canPlay({ members: ['a', 'b', 'c'] }, 2)).toBe(true)
     expect(canPlay({ members: ['a', 'b', 'c'] }, 3)).toBe(true)

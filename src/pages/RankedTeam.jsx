@@ -91,7 +91,7 @@ function useFormats() {
 }
 
 /** Startomic: teams of up to 10 accounts (an account may be in several teams) play Duo, Trio, Quatro or Sextet with the
- *  official FIP rules. A team has no format and no rating of its own (2.46.0): the format is chosen per match, the
+ *  official FIP rules. A team has no format and no rating of its own (2.47.0): the format is chosen per match, the
  *  captain picks that many players, and the team is as strong as the average level of its players. */
 export default function RankedTeam({ section }) {
   const MODE_NAME = useModeName()
@@ -312,9 +312,8 @@ function Usage({ history, teams, byId }) {
 }
 
 /** My teams: one line each (name, average level, players) that opens to the roster and the captain's buttons, and one
- *  button to create a team. A team has no format: the format and the players are chosen per match (2.46.0). */
+ *  button to create a team. A team has no format: the format and the players are chosen per match (2.47.0). */
 function MyTeams({ mine, adding, setAdding, uid, pool, byId, ratings, teamRatings }) {
-  const max = useRosterMax()
   const list = [...mine].sort((a, b) => a.name.localeCompare(b.name))
   return (
     <div className="panel" id="rt-teams">
@@ -327,7 +326,7 @@ function MyTeams({ mine, adding, setAdding, uid, pool, byId, ratings, teamRating
           <details key={t.id} className="team-row">
             <summary>
               <span className="team-name"><b>{t.name}</b>
-                <span className="muted">{t.owner === uid ? _t('captain') : _t('player')} · {t.members.length}/{max} {_t('players')}{(t.invites || []).length && t.owner === uid ? ` · ${_t('{0} invited', [t.invites.length])}` : ''}</span></span>
+                <span className="muted">{t.owner === uid ? _t('captain') : _t('player')} · {t.members.length} {_t('players')}{(t.invites || []).length && t.owner === uid ? ` · ${_t('{0} invited', [t.invites.length])}` : ''}</span></span>
               {Number.isFinite(level) && <span className="team-rating"><b>{level.toFixed(2)}</b><small>{rec.played ? `${rec.won}-${rec.lost}` : _t('avg. level')}</small></span>}
             </summary>
             <MyTeam team={t} uid={uid} pool={pool} byId={byId} ratings={ratings} rec={rec} />
@@ -395,7 +394,7 @@ function useRoster(pool, uid, initial) {
 }
 
 /** Most players in one team: the city brand's limit (Startomic 8), else 10. */
-const useRosterMax = () => Math.min(ROSTER_MAX, useBrand()?.rosterMax || ROSTER_MAX)
+const useRosterMax = () => ROSTER_MAX   // no limit per brand any more (owner 2026-12-21)
 
 function NewTeam({ uid, pool, ratings, onDone }) {
   const max = useRosterMax()
@@ -416,7 +415,7 @@ function NewTeam({ uid, pool, ratings, onDone }) {
   return (
     <div className="team-card">
       <h3>{_t('New team')}</h3>
-      <p className="muted">{_t('You are the captain. The team has no fixed format: for every match you choose the format (for example 6 vs 6) and pick that many players of your roster. Invite up to {0} more players with their own Viborix account: they join once they accept in their own app. A player may be in several teams, and the captain can change the roster at any time.', [max - 1])}</p>
+      <p className="muted">{_t('You are the captain. The team has no fixed format: for every match you choose the format (for example 6 vs 6) and pick that many players of your roster. Invite as many players as you like with their own Viborix account: they join once they accept in their own app. A player may be in several teams, and the captain can change the roster at any time.')}</p>
       <label>{_t('Team name')}<input value={name} maxLength={30} placeholder={_t('e.g. Startomic')} onChange={(e) => setName(e.target.value)} /></label>
       <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={me?.name || _t('You')} max={max} />
       {err && <div className="error">{err}</div>}
@@ -451,7 +450,7 @@ function MyTeam({ team, uid, pool, byId, ratings, rec }) {
       <h3>{team.name}</h3>
       <div className="row team-stats">
         {team.members.length > 0 && <div><b>{teamLevel(team, ratings).toFixed(2)}</b><span>{_t('Avg. level')}{rec.played ? ` · ${rec.won}-${rec.lost}` : ''}</span></div>}
-        <div><b>{team.members.length}/{max}</b><span>{_t('Players')}</span></div>
+        <div><b>{team.members.length}</b><span>{_t('Players')}</span></div>
       </div>
       {team.members.length > max && <div className="hint">{_t('A team here has at most')} {max} {_t('players.')}{captain ? _t(' Remove players before you change the team.') : ''}</div>}
       {!edit && (

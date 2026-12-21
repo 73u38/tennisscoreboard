@@ -34,17 +34,31 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-21 — Claude — Tim fleksibel + pertandingan mendatang (2.46.0)
+### 2026-12-21 — Claude — Tim fleksibel + pertandingan mendatang (2.47.0)
 - Sedang dikerjakan: branch `claude/project-thread-4duzkc` (PR, permintaan pemilik; mengubah `firestore.rules`)
 - Selesai: tim tanpa format (format dipilih per booking, kapten pilih N pemain), tidak ada team rating (kekuatan =
   rata-rata level pemain, `teamLevel()`), "Tim saya" satu daftar, peringkat tim per rata-rata level, daftar
   "Pertandingan mendatang" (siapa vs siapa + lineup setelah dibuka + salin teks untuk poster). Rules: `playsFormat()`
   dan cek `n` di booking dihapus; `teams.n` masih diterima untuk aplikasi lama.
-- Versi: 2.46.0 (vc 66, iOS 58), di atas 2.45.0 (#68).
+- Versi: 2.47.0 (vc 67, iOS 59), di atas 2.46.0 (#69 saklar fitur).
+- Anggota tim tanpa batas (pemilik 2026-12-21): `ROSTER_MAX` = 100 (pengaman ukuran dokumen, juga di rules);
+  `rosterMax` brand tidak dipakai lagi dan inputnya dihapus dari Brand admin.
 - File yang disentuh: src/pages/RankedTeam.jsx, src/pages/Matchmaking.jsx, src/lib/team.js, src/lib/challenge.js,
   src/lib/cloud.js, firestore.rules, rules/rules.test.js, i18n/id.js, scripts/demo-seed.mjs, docs
 - Pertanyaan untuk agen lain: -
 - Catatan: `teamSize()`/`teamsBySize()` dihapus. Jangan buat team rating lagi tanpa izin pemilik.
+### 2026-12-21 — Claude — Saklar fitur di Admin panel (2.46.0)
+- Sedang dikerjakan: branch `claude/project-thread-yav3g5` (PR, permintaan pemilik)
+- Selesai: Admin panel → tab **Features**: admin mematikan/menyalakan Match control, Overlay, Ranked, Ranked Team/Startomic,
+  Casual, Tournament, Live, My level, Ratings untuk semua orang. Disimpan di `config/features = { off: [keys] }`.
+  Fitur mati hilang dari menu + Beranda; link langsung menampilkan "belum tersedia"; overlay OBS jadi transparan.
+  Admin tetap melihat semuanya (ditandai "mati").
+- Versi: 2.46.0 (versionCode 66, iOS build 58)
+- File yang disentuh: `src/lib/features.js`, `src/lib/useFeatures.js`, `src/components/FeatureAdmin.jsx`, `src/App.jsx`,
+  `src/pages/Home.jsx`, `src/pages/Control.jsx`, `src/pages/Admin.jsx`, `firestore.rules` (config/features), `rules/rules.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: fitur baru yang punya menu sendiri → tambahkan ke `FEATURES` di `src/lib/features.js` **dan** ke daftar
+  `off.hasOnly([...])` di `firestore.rules` (tests/features.test.js memeriksa keduanya sama).
 
 ### 2026-12-21 — Claude — MVP + jadwal Quatro baru (2.45.0)
 - Sedang dikerjakan: branch `claude/project-thread-7fhgg7` (permintaan pemilik, merge setelah CI hijau)

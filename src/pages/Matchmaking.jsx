@@ -41,7 +41,7 @@ export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenge
   const n = fi ? fi.size : 0
   const venueName = (b) => venues.find((v) => v.id === b.venue)?.name || ''
   const opp = !f.board && mine && teams.find((t) => t.id === f.opp && t.id !== mine.id)
-  // teams have no format (2.46.0): every team can be found; too small rosters are marked
+  // teams have no format (2.47.0): every team can be found; too small rosters are marked
   const found = mine && f.q.trim() ? searchTeams(teams, f.q, [mine.id]).slice(0, 8) : []
   const gap = opp ? ratingGap(rate(mine.id, n), rate(opp.id, n)) : null
   const plan = n ? teamPlan(n, 30, bookingLegs(bk)) : null

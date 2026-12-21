@@ -580,7 +580,7 @@ async function doSync() {
 /** Downloaded team: name, captain (owner) and roster of 1 … 10 accounts; the captain is always in the roster. */
 export function parseTeam(id, d) {
   const ok = typeof d.name === 'string' && d.name.length >= 2 && d.name.length <= 30 && typeof d.owner === 'string'
-    && Array.isArray(d.members) && d.members.length <= TEAM_MAX && d.members.every((x) => typeof x === 'string')
+    && Array.isArray(d.members) && d.members.length <= ROSTER_MAX && d.members.every((x) => typeof x === 'string')
     && Number.isFinite(d.start) && d.start >= 0.5 && d.start <= 7
   if (!ok) return null
   const invites = Array.isArray(d.invites) ? d.invites.filter((x) => typeof x === 'string') : []
@@ -592,7 +592,7 @@ const teamText = (name) => String(name || '').trim().replace(/\s+/g, ' ')
 
 /** The captain creates a team. members: account ids (the captain included), start: average level of the roster now
  *  (kept for the record; the team's strength is always the average level of its players). A team has no format: it
- *  is chosen per match (2.46.0). */
+ *  is chosen per match (2.47.0). */
 export async function saveTeam({ id = null, name, members, start, max = ROSTER_MAX }) {
   const { F, db } = await sdk()
   const uid = state.user?.uid
@@ -1030,6 +1030,18 @@ export async function watchAppConfig(cb) {
 export async function announceUpdate(latest, notes = '') {
   const { F, db } = await sdk()
   try { await F.setDoc(F.doc(db, 'config', 'app'), { latest, notes: String(notes).trim().slice(0, 300), updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+
+/** Feature switches (config/features): cb(list of feature keys that are off). Public, no account needed. */
+export async function watchFeatures(cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'config', 'features'), (s) => cb(s.exists() && Array.isArray(s.data().off) ? s.data().off.map(String) : []), () => {})
+}
+
+/** Viborix administrator: the features that are off for everybody (keys from FEATURES in features.js). */
+export async function saveFeatures(off) {
+  const { F, db } = await sdk()
+  try { await F.setDoc(F.doc(db, 'config', 'features'), { off, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
 }
 
 /** Announcements (meta/announcements): the saved list, refreshed once per start of a signed-in app. */

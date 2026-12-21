@@ -132,7 +132,7 @@ export function rosterChange(wanted, team = null, owner = wanted[0]) {
 }
 
 /**
- * Teams are flexible (2.46.0, owner 2026-12-21): a team has no format of its own. The format (players a side) is chosen
+ * Teams are flexible (2.47.0, owner 2026-12-21): a team has no format of its own. The format (players a side) is chosen
  * per match, and the captain picks that many players of the roster for the lineup. A team can play a format when its
  * roster has enough players.
  */

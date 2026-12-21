@@ -187,6 +187,17 @@ describe('app update', () => {
     await assertFails(setDoc(doc(db('boss'), 'config', 'other'), cfg))
     await assertSucceeds(setDoc(doc(db('boss'), 'config', 'app'), cfg))
   })
+  it('everybody reads config/features; only an administrator turns known features off', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'admins', 'boss'), {}))
+    const f = { off: ['overlay', 'team'], updatedAt: serverTimestamp() }
+    await assertSucceeds(getDoc(doc(db(null), 'config', 'features')))
+    await assertFails(setDoc(doc(db('a'), 'config', 'features'), f))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, off: ['admin'] }))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, off: 'overlay' }))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, latest: '2.0.0' }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'config', 'features'), f))
+    await assertSucceeds(setDoc(doc(db('boss'), 'config', 'features'), { off: [], updatedAt: serverTimestamp() }))
+  })
 })
 
 describe('banned accounts', () => {
@@ -271,15 +282,18 @@ describe('co-organisers', () => {
 describe('Ranked Team', () => {
   const team = (owner, extra = {}) => ({ owner, name: 'Startomic', members: [owner], invites: ['b', 'c'], start: 3.1, n: 3, deleted: false,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra })
-  it('a captain creates a team with only himself as member and invites up to 10 accounts', async () => {
+  it('a captain creates a team with only himself as member and invites as many accounts as he likes (up to 100)', async () => {
     await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x1'), team('a')))
+    const many = (k) => Array.from({ length: k }, (_, i) => `p${i}`)
+    await assertSucceeds(setDoc(doc(db('a'), 'teams', 'big'), team('a', { invites: many(99) })))
+    await assertFails(setDoc(doc(db('a'), 'teams', 'big2'), team('a', { invites: many(101) })))
     await assertSucceeds(getDoc(doc(db('z'), 'teams', 'x1')))
     await assertFails(getDoc(doc(db(null), 'teams', 'x1')))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('b')))
     // nobody is put in a roster without saying yes
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { members: ['a', 'b', 'c'], invites: [] })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { members: ['b'] })))
-    await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { invites: [...'bcdefghijkl'] })))
+    await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x5'), team('a', { invites: [...'bcdefghijkl'] })))
     await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x4'), team('a', { invites: [...'bcdefghijk'] })))
     await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x3'), team('a', { invites: [] })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { invites: ['b', 'b'] })))
@@ -288,7 +302,7 @@ describe('Ranked Team', () => {
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { name: 'X' })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { extra: 1 })))
   })
-  it('teams are flexible (2.46.0): no format needed; an old format may stay, change or go', async () => {
+  it('teams are flexible (2.47.0): no format needed; an old format may stay, change or go', async () => {
     const noFormat = team('a')
     delete noFormat.n
     await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x2'), noFormat))
@@ -377,7 +391,7 @@ describe('Startomic challenges', () => {
     await assertFails(set('p', { status: 'declined' }))
     await assertSucceeds(set('p', { status: 'cancelled' }))
   })
-  it('teams of any old format meet each other: the format is the booking\'s (2.46.0)', async () => {
+  it('teams of any old format meet each other: the format is the booking\'s (2.47.0)', async () => {
     const format = (id, n) => env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'teams', id), { n }))
     await format('x', 3)
     await format('y', 6)
@@ -578,7 +592,7 @@ describe('partner courts (Startomic)', () => {
     await assertFails(book('a', 'bk8', { format: 'quatro', courts: [1, 2], ...at(14) }))   // venue does not offer it any more
     await assertFails(book('a', 'bk9', { format: 'n10', hours: 2, courts: [1, 2, 3, 4, 5], ...at(16) }))   // only 3 courts
   })
-  it('a team books any format, whatever format it had before 2.46.0', async () => {
+  it('a team books any format, whatever format it had before', async () => {
     await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'teams', 'tA'), { n: 3 }))
     await assertSucceeds(book('a', 'bk1'))
   })

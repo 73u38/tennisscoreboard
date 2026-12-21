@@ -1103,7 +1103,11 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .jump-bar a.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 @media (prefers-reduced-motion: reduce) { .rt-menu a { animation: none; } }
 
-/* Startomic results (2.45.0): champion, MVP and pair standings per team, like a results poster */
+/* Admin panel → Features (2.46.0) */
+.feature-list { display: grid; gap: 10px; margin: 12px 0; }
+.feature-row { align-items: flex-start; gap: 10px; }
+.feature-row input { margin-top: 4px; }
+/* Startomic results (2.46.0): champion, MVP and pair standings per team, like a results poster */
 .team-results { text-align: left; margin-top: var(--s-3); display: grid; gap: var(--s-3); }
 .team-champ { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: center; }
 .team-champ-pill { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); }

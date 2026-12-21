@@ -43,8 +43,8 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   resmi, tanpa peringkat. `flags` (hanya admin): naik ≥ 1 level dalam 5 match, atau 3 menang telak beruntun (porsi game
   ≥ 60%) melawan pasangan dengan peluang menang ≤ 25%; tanda aktif 10 match (`flagged`). `levelEligible(r)` = tidak
   kalibrasi dan tidak ditandai: pakai ini bila nanti ada turnamen/liga yang dibatasi level (belum ada di aplikasi).
-- **Tim fleksibel** (keputusan pemilik 2026-12-21, 2.46.0; membatalkan "satu tim = satu format" 2.36.0): tim tanpa
-  format, anggota sebanyak batas roster. Format dipilih per booking/pertandingan, kapten memilih N pemain untuk lineup
+- **Tim fleksibel** (keputusan pemilik 2026-12-21, 2.47.0; membatalkan "satu tim = satu format" 2.36.0): tim tanpa
+  format, anggota tanpa batas (`ROSTER_MAX` 100 sebagai pengaman; `rosterMax` brand tidak dipakai lagi). Format dipilih per booking/pertandingan, kapten memilih N pemain untuk lineup
   (`canPlay(team, n)` = roster cukup). `teams.n` lama diabaikan (rules masih menerimanya untuk aplikasi lama). "Tim saya"
   satu daftar, satu tombol "+ Tim baru".
 - **Tidak ada team rating** (keputusan pemilik 2026-12-21): kekuatan tim = rata-rata level pemain (`teamLevel()`:

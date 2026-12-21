@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-14: versi **2.44.0** (versionCode 64, iOS build 56; lihat HANDOFF untuk PR terbuka).
+Status per 2026-12-21: versi **2.46.0** (versionCode 66, iOS build 58; lihat HANDOFF untuk PR terbuka).
 
 ## Proyek dalam satu paragraf
 
@@ -11,7 +11,7 @@ Status per 2026-12-14: versi **2.44.0** (versionCode 64, iOS build 56; lihat HAN
 big screen/TV/overlay OBS, rating pemain 0,5–7, dan **Ranked Team** (tim lawan tim 2vs2…10vs10) dengan booking lapangan
 mitra. Di Surabaya, Ranked Team memakai brand kota **Startomic** dengan venue mitra eksklusif; sejak 2.43.0 Ranked Team
 hanya tampil di kota yang punya venue mitra eksklusif (satu kota = satu brand); Ranked Team = **modul venue eksklusif**,
-sejak 2.43.1 booking tim hanya di venue eksklusif; sejak 2.46.0 tim fleksibel (tanpa format,
+sejak 2.43.1 booking tim hanya di venue eksklusif; sejak 2.47.0 tim fleksibel (anggota tanpa batas) (tanpa format,
 format dipilih per pertandingan) dan tanpa team rating (kekuatan = rata-rata level pemain). Tujuan saat ini:
 **rilis publik pertama di Google Play** (closed test berjalan; rilis publik target akhir Jan 2027).
 
@@ -35,7 +35,7 @@ format dipilih per pertandingan) dan tanpa team rating (kekuatan = rata-rata lev
    `rules/rules.test.js`.
 6. **Jangan pernah commit rahasia**: keystore (`*.jks`), `keystore.properties`, JSON service account, `.env`. Repo ini
    **PUBLIK**. Client ID Google dan konfigurasi Firebase web di `src/lib/cloud.js` memang bukan rahasia.
-7. Semua tindakan khusus admin hanya di **Admin panel** (`#/admin`); urusan pengelola lapangan di **Venue panel**
+7. Semua tindakan khusus admin hanya di **Admin panel** (`#/admin`; tab Features = saklar fitur, daftar di `src/lib/features.js` + `firestore.rules`); urusan pengelola lapangan di **Venue panel**
    (`#/partner`). Jangan menaruh fitur admin di halaman Account.
 8. Aturan bisnis: **tidak ada fitur gratis hari ini yang dijadikan berbayar**. Rumus rating jangan diubah tanpa izin pemilik.
 9. Keputusan produk besar (aturan Ranked, biaya, nama brand) diputuskan pemilik — tanyakan dulu, beri rekomendasi.

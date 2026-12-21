@@ -205,8 +205,6 @@ export default function BrandAdmin() {
       <label className="narrow">{_t('Counted matches against the same team per month (0 = no limit)')}
         <input type="number" min={0} max={10} value={f.maxVsSameTeam} onChange={(e) => setF({ ...f, maxVsSameTeam: Number(e.target.value) })} /></label>
       {f.maxVsSameTeam > 0 && <p className="muted">{_t('In the league table only the first')} {f.maxVsSameTeam} {_t('match')}{f.maxVsSameTeam === 1 ? '' : 'es'} {_t('between the same two teams in a month count (team ratings count every match).')}</p>}
-      <label className="narrow">{_t('Most players in one team (2 to 10; without a brand: 10)')}
-        <input type="number" min={2} max={10} value={f.rosterMax} onChange={(e) => setF({ ...f, rosterMax: Number(e.target.value) })} /></label>
 
       <h3>{_t('Who pays Viborix')}</h3>
       <p className="muted">{_t('The fees are private: only Viborix administrators can read them.')}</p>
