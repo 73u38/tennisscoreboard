@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.48.0', date: '2026-12-21', title: 'Live team board and results poster', changes: [
+    ['new', 'Team matches have a new board in the Viborix colours: total games and sets like a scoreboard, the MVP, every set per court and the pair standings (P, W, GD, Pts), all updated live while sets are scored'],
+    ['new', 'Live for everyone: the same board on the match screen, on the website link for spectators (Live) and on the big screen / TV, with the running sets marked LIVE and the MVP and standings marked so far'],
+    ['new', 'Download poster: when a team match is over, download or share a results poster (feed 4:5 or story 9:16) with the date, score, match MVP, sets and pair standings'],
+    ['better', 'The results view of team matches no longer uses the old champion and MVP boxes'],
+  ] },
   { version: '2.47.0', date: '2026-12-21', title: 'Flexible teams, upcoming matches', changes: [
     ['better', 'No limit on team size: invite as many players as you like'],
     ['better', 'Teams are flexible: create one team (for example "PCR") with as many players as you like, without choosing a format. The format (Duo, Trio, Quatro or Six) is chosen per booking, and the captain picks that many players for the lineup'],

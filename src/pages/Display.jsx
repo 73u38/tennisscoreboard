@@ -1,3 +1,4 @@
+import { TeamScreen } from '../components/TeamBoard.jsx'
 import { useEffect, useState } from 'react'
 import { roundComplete, num, standings } from '../lib/padel.js'
 import { pointLabels } from '../lib/scoring.js'
@@ -141,6 +142,7 @@ export default function Display({ id, code }) {
   useFollow(id, t)
   if (!t) return <div className="dx"><div className="dx-empty">{_t('Tournament not found')}</div></div>
   if (t.kind === 'cup') return <CupDisplay t={t} id={id} clock={clock} view={view} />
+  if (t.kind === 'team' && t.team) return <TeamScreen t={t} link={t.owner ? tournamentLink(id).replace(/^https?:\/\//, '') : ''} back={isNative ? <a className="btn small tb-exit" href={`#/padel/${id}`}>{'\u2039'}</a> : null} />
   const cur = t.rounds.findIndex((r) => !roundComplete(r))
   const ri = cur === -1 ? t.rounds.length - 1 : cur
   const round = t.rounds[ri]

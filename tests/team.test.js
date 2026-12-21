@@ -237,3 +237,37 @@ describe('MVP and pair standings', () => {
     expect(s.sides.flat().some((x) => x.mvp)).toBe(false)
   })
 })
+
+describe('team board (live view and poster)', () => {
+  it('counts live sets in the totals, marks them live and the MVP so far comes from the team that leads', async () => {
+    const { teamBoard } = await import('../src/lib/team.js')
+    let t = make(4)
+    t = setSets(t, 0, 0, [[6, 2]])
+    t = setSets(t, 0, 1, [[4, 6]])
+    t.rounds[1].matches[0].live = { winner: null, pointsPlayed: 12, games: [3, 2], sets: [] }
+    const b = teamBoard(t)
+    expect(b.games).toEqual([13, 10])
+    expect(b.finished).toBe(false)
+    expect(b.live).toBe(true)
+    expect(b.lead).toBe(0)
+    expect(b.now).toBe(1)
+    expect(b.waves).toBe(4)
+    expect(b.courts).toBe(2)
+    expect(b.sets[1].matches.map((m) => m.state)).toEqual(['live', 'next'])
+    expect(b.sets[1].label).toBe('Set 2')
+    expect(b.mvp).toMatchObject({ side: 0, players: ['A1', 'A2'], pts: 6 })
+    // pair standings only count finished sets
+    expect(b.sides[0].find((x) => x.players.join() === 'A1,A4').p).toBe(0)
+  })
+  it('the poster data of a finished match', async () => {
+    const { posterData } = await import('../src/lib/teamPoster.js')
+    const t = scoreAll(make(4), [[6, 3]])
+    const d = posterData(t, { date: 'Saturday', time: '19.00' })
+    expect(d.winner).toBe(0)
+    expect(d.games).toEqual([48, 24])
+    expect(d.mvp.side).toBe(0)
+    expect(d.sets).toHaveLength(4)
+    expect(d.sides[0]).toHaveLength(4)
+    expect(d.date).toBe('Saturday')
+  })
+})
