@@ -42,23 +42,23 @@ async function createAccounts() {
 }
 
 // ---------------------------------------------------------------- teams and courts
-// every team plays one format (n players a side); "kamu" captains one team per format
+// teams are flexible (2.46.0): no format of their own, the format and the lineup are chosen per match
 const teams = [
-  { id: 'demo-smash', name: 'Surabaya Smash', n: 6, owner: 'kamu', members: ['kamu', 'andi', 'budi', 'citra', 'dewi', 'eko', 'fajar'] },
-  { id: 'demo-smash4', name: 'Smash Quatro', n: 4, owner: 'kamu', members: ['kamu', 'andi', 'budi', 'citra', 'dewi'] },
-  { id: 'demo-smash3', name: 'Smash Trio', n: 3, owner: 'kamu', members: ['kamu', 'dewi', 'eko', 'fajar'] },
-  { id: 'demo-smash2', name: 'Smash Duo', n: 2, owner: 'kamu', members: ['kamu', 'fajar'] },
-  { id: 'demo-kings', name: 'Kenjeran Kings', n: 6, owner: 'gilang', members: ['gilang', 'hana', 'indra', 'joko', 'kiki', 'lina'] },
-  { id: 'demo-darmo', name: 'Darmo Drop', n: 4, owner: 'maya', members: ['maya', 'nanda', 'oka', 'putri'] },
-  { id: 'demo-rungkut', name: 'Rungkut Rally', n: 3, owner: 'rudi', members: ['rudi', 'sari', 'tono'] },
-  { id: 'demo-galaxy', name: 'Galaxy Duo', n: 2, owner: 'umar', members: ['umar', 'vina'] },
+  { id: 'demo-smash', name: 'Surabaya Smash', owner: 'kamu', members: ['kamu', 'andi', 'budi', 'citra', 'dewi', 'eko', 'fajar'] },
+  { id: 'demo-smash4', name: 'Smash Quatro', owner: 'kamu', members: ['kamu', 'andi', 'budi', 'citra', 'dewi'] },
+  { id: 'demo-smash3', name: 'Smash Trio', owner: 'kamu', members: ['kamu', 'dewi', 'eko', 'fajar'] },
+  { id: 'demo-smash2', name: 'Smash Duo', owner: 'kamu', members: ['kamu', 'fajar'] },
+  { id: 'demo-kings', name: 'Kenjeran Kings', owner: 'gilang', members: ['gilang', 'hana', 'indra', 'joko', 'kiki', 'lina'] },
+  { id: 'demo-darmo', name: 'Darmo Drop', owner: 'maya', members: ['maya', 'nanda', 'oka', 'putri'] },
+  { id: 'demo-rungkut', name: 'Rungkut Rally', owner: 'rudi', members: ['rudi', 'sari', 'tono'] },
+  { id: 'demo-galaxy', name: 'Galaxy Duo', owner: 'umar', members: ['umar', 'vina'] },
   // a player may be in several teams: Andi, Budi and Hana also play here
-  { id: 'demo-pakuwon', name: 'Pakuwon Padel', n: 6, owner: 'wawan', members: ['wawan', 'yudi', 'zahra', 'xena', 'andi', 'budi', 'hana'] },
+  { id: 'demo-pakuwon', name: 'Pakuwon Padel', owner: 'wawan', members: ['wawan', 'yudi', 'zahra', 'xena', 'andi', 'budi', 'hana'] },
   // bot teams: opponents for every format, from weak to strong
-  { id: 'demo-bot-tigers', name: 'Bot Tigers', n: 6, owner: 'bot01', members: ['bot01', 'bot02', 'bot03', 'bot04', 'bot05', 'bot06'] },
-  { id: 'demo-bot-sharks', name: 'Bot Sharks', n: 4, owner: 'bot07', members: ['bot07', 'bot08', 'bot09', 'bot10'] },
-  { id: 'demo-bot-trio', name: 'Bot Trio', n: 3, owner: 'bot11', members: ['bot11', 'bot12', 'bot03'] },
-  { id: 'demo-bot-duo', name: 'Bot Duo', n: 2, owner: 'bot09', members: ['bot09', 'bot06'] },
+  { id: 'demo-bot-tigers', name: 'Bot Tigers', owner: 'bot01', members: ['bot01', 'bot02', 'bot03', 'bot04', 'bot05', 'bot06'] },
+  { id: 'demo-bot-sharks', name: 'Bot Sharks', owner: 'bot07', members: ['bot07', 'bot08', 'bot09', 'bot10'] },
+  { id: 'demo-bot-trio', name: 'Bot Trio', owner: 'bot11', members: ['bot11', 'bot12', 'bot03'] },
+  { id: 'demo-bot-duo', name: 'Bot Duo', owner: 'bot09', members: ['bot09', 'bot06'] },
 ].map((t) => ({ ...t, owner: uid(t.owner), members: t.members.map(uid) }))
 const team = Object.fromEntries(teams.map((t) => [t.id, t]))
 const avg = (ids) => Math.round((ids.reduce((s, x) => s + start[x], 0) / ids.length) * 100) / 100
@@ -159,7 +159,7 @@ async function seed() {
     ] })
     const created = Timestamp.fromMillis(Date.parse('2026-11-01T00:00:00Z'))
     for (const t of teams) {
-      await put(`teams/${t.id}`, { owner: t.owner, name: t.name, n: t.n, members: t.members, start: avg(t.members), deleted: false, createdAt: created, updatedAt: serverTimestamp(),
+      await put(`teams/${t.id}`, { owner: t.owner, name: t.name, members: t.members, start: avg(t.members), deleted: false, createdAt: created, updatedAt: serverTimestamp(),
         ...(t.id === 'demo-kings' ? { invites: [uid('kamu')] } : {}) })
     }
     for (const v of venues) {

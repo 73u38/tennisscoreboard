@@ -115,3 +115,21 @@ export function lockSteps({ n, players = [], locked = false, picks = {}, side, c
   const keys = ['pick', 'confirm', 'lock', 'reveal']
   return { waiting, steps: keys.map((key, i) => ({ key, state: done[i] ? 'done' : i === first ? 'now' : 'todo' })) }
 }
+
+/** Upcoming matches for everybody (the "who vs who" list, also the source for posters): accepted or revealed
+ *  challenges that have not started more than `hours` ago, the soonest first. */
+export function upcomingMatches(challenges, now = Date.now(), hours = 3) {
+  return challenges.filter((c) => ['accepted', 'revealed'].includes(c.status) && c.b && startsAt(c) > now - hours * H)
+    .sort((x, y) => startsAt(x) - startsAt(y) || x.id.localeCompare(y.id))
+}
+
+/** Plain text of one upcoming match for a poster or a chat: format, day and time, venue, the two teams and, once
+ *  revealed, the lineups (lineups: { a: [names], b: [names] } or null). */
+export function matchText(c, { format = '', day = `${c.date} ${c.time}`, lineups = null } = {}) {
+  const head = [format, day, c.venue].filter(Boolean).join(' · ')
+  const lines = [head, `${c.names[0]} vs ${c.names[1]}`]
+  if (lineups?.a?.length && lineups?.b?.length) {
+    lines.push('', `${c.names[0]}: ${lineups.a.join(', ')}`, `${c.names[1]}: ${lineups.b.join(', ')}`)
+  }
+  return lines.join('\n')
+}

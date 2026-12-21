@@ -21,7 +21,7 @@ npm run demo
 
 | Account | What it is |
 |---|---|
-| kamu@demo.test | You: captain of one team per format: **Surabaya Smash** (Sextet, 7 players), **Smash Quatro**, **Smash Trio**, **Smash Duo**, Viborix admin, confirmed bookings for Duo, Trio, Quatro (2×) and Sextet. To try the lineup lock and the notifications (bell): Smash Trio vs Rungkut Rally waits for Eko’s “I play” before Kamu can lock (log in as eko@demo.test to tap it), Surabaya Smash vs Bot Tigers is locked and ready to reveal, Darmo Drop challenged Smash Quatro, and Kenjeran Kings invited Kamu |
+| kamu@demo.test | You: captain of several teams (teams have no format since 2.46.0): **Surabaya Smash** (Sextet, 7 players), **Smash Quatro**, **Smash Trio**, **Smash Duo**, Viborix admin, confirmed bookings for Duo, Trio, Quatro (2×) and Sextet. To try the lineup lock and the notifications (bell): Smash Trio vs Rungkut Rally waits for Eko’s “I play” before Kamu can lock (log in as eko@demo.test to tap it), Surabaya Smash vs Bot Tigers is locked and ready to reveal, Darmo Drop challenged Smash Quatro, and Kenjeran Kings invited Kamu |
 | lapangan@demo.test | Admin of **Demo Padel Surabaya** and **Demo Padel Jakarta**; one booking waits for confirmation |
 | gilang@demo.test | Captain of Kenjeran Kings (6) |
 | maya@demo.test | Captain of Darmo Drop (4) |
@@ -31,7 +31,7 @@ npm run demo
 | bot01 … bot12@demo.test | Bot players of the opponent teams Bot Tigers (6), Bot Sharks (4), Bot Trio (3) and Bot Duo (2), levels 2.0 to 4.8 |
 | andi, budi, citra, … @demo.test | The other players. Only kamu has a home city (Surabaya, exclusive); these have none, so Startomic is hidden for them, as for players outside an exclusive city |
 
-Eight team matches in November and December 2026 are already played and confirmed, so team ratings per format, player
+Eight team matches in November and December 2026 are already played and confirmed, so team records, player
 levels and the monthly Startomic recap have data.
 
 ## Trying a team match

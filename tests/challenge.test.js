@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardSlots, challengeState, clashes, lineupProblem, parseChallenge, ratingGap, searchTeams, startsAt } from '../src/lib/challenge.js'
+import { boardSlots, challengeState, clashes, lineupProblem, parseChallenge, ratingGap, searchTeams, startsAt, upcomingMatches, matchText } from '../src/lib/challenge.js'
 
 const H = 3600000
 const base = { id: 'c1', a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 3, booking: 'bk', venue: 'Club', date: '2026-12-20', time: '19:00', locks: [false, false], host: '', match: '', invite: '' }
@@ -70,5 +70,20 @@ describe('matchmaking', () => {
     expect(parseChallenge('c1', { ...d, n: 11 })).toBe(null)
     expect(parseChallenge('c1', { ...d, status: 'won' })).toBe(null)
     expect(parseChallenge('c1', { ...d, time: '7pm' })).toBe(null)
+  })
+})
+
+describe('upcoming matches: who vs who (2.46.0)', () => {
+  const ch = (id, status, date, time, b = 'b') => ({ id, a: 'a', b, names: ['PCR', 'Smash'], n: 6, venue: 'Court 1', date, time, status, locks: [false, false] })
+  it('lists accepted and revealed matches that have not long started, soonest first', () => {
+    const now = Date.parse('2026-12-21T12:00')
+    const list = [ch('x', 'accepted', '2026-12-23', '18:00'), ch('y', 'revealed', '2026-12-21', '10:00'), ch('z', 'sent', '2026-12-22', '10:00'),
+      ch('old', 'revealed', '2026-12-21', '08:00'), ch('open', 'accepted', '2026-12-22', '09:00', '')]
+    expect(upcomingMatches(list, now).map((c) => c.id)).toEqual(['y', 'x'])
+  })
+  it('writes the match as text, with the lineups once revealed', () => {
+    const c = ch('x', 'accepted', '2026-12-23', '18:00')
+    expect(matchText(c, { format: 'Six', day: 'Wed 23 Dec 18:00' })).toBe('Six · Wed 23 Dec 18:00 · Court 1\nPCR vs Smash')
+    expect(matchText(c, { lineups: { a: ['A', 'B'], b: ['C', 'D'] } })).toBe('2026-12-23 18:00 · Court 1\nPCR vs Smash\n\nPCR: A, B\nSmash: C, D')
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { setSets } from '../src/lib/padel.js'
 import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
-import { addDecider, newTeamMatch, rosterChange, teamPlan, teamResultText, teamSize, teamStandings, teamStatus, teamsBySize } from '../src/lib/team.js'
+import { addDecider, canPlay, newTeamMatch, rosterChange, teamLevel, teamPlan, teamRecord, teamResultText, teamStandings, teamStatus } from '../src/lib/team.js'
 import { teamSide } from '../src/lib/rating.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
@@ -183,18 +183,23 @@ describe('roster changes need the player\'s yes', () => {
   })
 })
 
-describe('one format per team (2.36.0)', () => {
-  it('a team plays the format it was created with; older teams the one they played most', () => {
-    expect(teamSize({ n: 3 })).toBe(3)
-    expect(teamSize({ n: 3 }, { formats: { 2: { n: 2, played: 5 } } })).toBe(3)
-    expect(teamSize({}, { formats: { 2: { n: 2, played: 1 }, 4: { n: 4, played: 3 } } })).toBe(4)
-    expect(teamSize({}, { formats: { 2: { n: 2, played: 0 } } })).toBe(0)
-    expect(teamSize({ n: 1 })).toBe(0)
+describe('flexible teams (2.46.0)', () => {
+  it('a team plays any format its roster has enough players for', () => {
+    expect(canPlay({ members: ['a', 'b', 'c'] }, 2)).toBe(true)
+    expect(canPlay({ members: ['a', 'b', 'c'] }, 3)).toBe(true)
+    expect(canPlay({ members: ['a', 'b', 'c'] }, 4)).toBe(false)
+    expect(canPlay(null, 2)).toBe(false)
   })
-  it('groups teams by format, teams without one last', () => {
-    const g = teamsBySize([{ id: 'a', n: 3 }, { id: 'b', n: 2 }, { id: 'c' }, { id: 'd', n: 3 }], [2, 3, 4])
-    expect(g.map((x) => [x.n, x.teams.map((t) => t.id)])).toEqual([[2, ['b']], [3, ['a', 'd']], [4, []], [0, ['c']]])
-    expect(teamsBySize([{ id: 'a', n: 2 }], [2]).length).toBe(1)
+  it('team strength is the average level of its players (roster or lineup); no team rating', () => {
+    const r = { a: { rating: 4 }, b: { rating: 3.5 }, c: { rating: 2 } }
+    expect(teamLevel({ members: ['a', 'b', 'c'] }, r)).toBe(3.17)
+    expect(teamLevel({ members: ['a', 'b', 'c'] }, r, ['a', 'b'])).toBe(3.75)
+    expect(teamLevel({ members: ['a', 'x'] }, r)).toBe(3.5)
+    expect(teamLevel({ members: [] }, r)).toBeNaN()
+  })
+  it('the record of a team counts every format', () => {
+    expect(teamRecord({ formats: { 2: { played: 2, won: 1, lost: 1 }, 6: { played: 1, won: 1, lost: 0 } } })).toEqual({ played: 3, won: 2, lost: 1 })
+    expect(teamRecord(undefined)).toEqual({ played: 0, won: 0, lost: 0 })
   })
 })
 

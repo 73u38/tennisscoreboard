@@ -34,6 +34,18 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-21 — Claude — Tim fleksibel + pertandingan mendatang (2.46.0)
+- Sedang dikerjakan: branch `claude/project-thread-4duzkc` (PR, permintaan pemilik; mengubah `firestore.rules`)
+- Selesai: tim tanpa format (format dipilih per booking, kapten pilih N pemain), tidak ada team rating (kekuatan =
+  rata-rata level pemain, `teamLevel()`), "Tim saya" satu daftar, peringkat tim per rata-rata level, daftar
+  "Pertandingan mendatang" (siapa vs siapa + lineup setelah dibuka + salin teks untuk poster). Rules: `playsFormat()`
+  dan cek `n` di booking dihapus; `teams.n` masih diterima untuk aplikasi lama.
+- Versi: 2.46.0 (vc 66, iOS 58), di atas 2.45.0 (#68).
+- File yang disentuh: src/pages/RankedTeam.jsx, src/pages/Matchmaking.jsx, src/lib/team.js, src/lib/challenge.js,
+  src/lib/cloud.js, firestore.rules, rules/rules.test.js, i18n/id.js, scripts/demo-seed.mjs, docs
+- Pertanyaan untuk agen lain: -
+- Catatan: `teamSize()`/`teamsBySize()` dihapus. Jangan buat team rating lagi tanpa izin pemilik.
+
 ### 2026-12-21 — Claude — MVP + jadwal Quatro baru (2.45.0)
 - Sedang dikerjakan: branch `claude/project-thread-7fhgg7` (permintaan pemilik, merge setelah CI hijau)
 - Selesai: `QUATRO_SETS` + `teamSide()` di `rating.js` (1 & 3 kiri, 2 & 4 kanan; set 3-4 lawan ditukar; 4 set berbeda),

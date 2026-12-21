@@ -288,23 +288,19 @@ describe('Ranked Team', () => {
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { name: 'X' })))
     await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { extra: 1 })))
   })
-  it('a new team plays one format, fixed for good; a team from before gets it once from its captain', async () => {
+  it('teams are flexible (2.46.0): no format needed; an old format may stay, change or go', async () => {
     const noFormat = team('a')
     delete noFormat.n
-    await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), noFormat))
-    await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { n: 1 })))
-    await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { n: 11 })))
-    await assertFails(setDoc(doc(db('a'), 'teams', 'x2'), team('a', { n: '3' })))
-    await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x1'), team('a')))
+    await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x2'), noFormat))
+    await assertFails(setDoc(doc(db('a'), 'teams', 'x3'), team('a', { n: 1 })))
+    await assertFails(setDoc(doc(db('a'), 'teams', 'x3'), team('a', { n: 11 })))
+    await assertFails(setDoc(doc(db('a'), 'teams', 'x3'), team('a', { n: '3' })))
+    await assertSucceeds(setDoc(doc(db('a'), 'teams', 'x1'), team('a')))   // an older app still sends one
     const up = (uid, id, x) => updateDoc(doc(db(uid), 'teams', id), { ...x, updatedAt: serverTimestamp() })
-    await assertFails(up('a', 'x1', { n: 2 }))
-    await assertSucceeds(up('a', 'x1', { n: 3, name: 'Startomic 2' }))
-    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'teams', 'old'),
-      { owner: 'a', name: 'Old', members: ['a', 'b'], start: 3, deleted: false, createdAt: Timestamp.now(), updatedAt: Timestamp.now() }))
-    await assertFails(up('b', 'old', { n: 2 }))
-    await assertFails(up('a', 'old', { n: 12 }))
-    await assertSucceeds(up('a', 'old', { n: 2 }))
-    await assertFails(up('a', 'old', { n: 4 }))
+    await assertSucceeds(up('a', 'x1', { name: 'Startomic 2' }))
+    await assertSucceeds(up('a', 'x1', { n: 2 }))
+    await assertFails(up('a', 'x1', { n: 12 }))
+    await assertFails(up('b', 'x1', { name: 'Mine' }))
   })
   it('an invited player joins or declines by himself; the captain never adds a member', async () => {
     await setDoc(doc(db('a'), 'teams', 'x1'), team('a', { invites: ['b', 'c', 'd'] }))
@@ -381,17 +377,12 @@ describe('Startomic challenges', () => {
     await assertFails(set('p', { status: 'declined' }))
     await assertSucceeds(set('p', { status: 'cancelled' }))
   })
-  it('teams only meet teams of their own format', async () => {
+  it('teams of any old format meet each other: the format is the booking\'s (2.46.0)', async () => {
     const format = (id, n) => env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'teams', id), { n }))
     await format('x', 3)
-    await assertFails(setDoc(at('a'), ch()))           // Trio team, Duo booking
-    await format('x', 2)
-    await format('y', 3)
-    await assertFails(setDoc(at('a'), ch()))           // Duo team challenges a Trio team
-    await assertSucceeds(setDoc(at('a'), ch({ status: 'open', b: '', names: ['Xen', ''] })))
-    await assertFails(set('p', { status: 'accepted', b: 'y', names: ['Xen', 'Yaw'] }))
-    await format('y', 2)
-    await assertSucceeds(set('p', { status: 'accepted', b: 'y', names: ['Xen', 'Yaw'] }))
+    await format('y', 6)
+    await assertSucceeds(setDoc(at('a'), ch()))           // old Trio team challenges an old Six team on a Duo booking
+    await assertSucceeds(set('p', { status: 'accepted' }))
   })
   it('a booking that was rejected cannot be used', async () => {
     await bookingStatus('rejected')
@@ -587,10 +578,8 @@ describe('partner courts (Startomic)', () => {
     await assertFails(book('a', 'bk8', { format: 'quatro', courts: [1, 2], ...at(14) }))   // venue does not offer it any more
     await assertFails(book('a', 'bk9', { format: 'n10', hours: 2, courts: [1, 2, 3, 4, 5], ...at(16) }))   // only 3 courts
   })
-  it('a team books only its own format', async () => {
+  it('a team books any format, whatever format it had before 2.46.0', async () => {
     await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'teams', 'tA'), { n: 3 }))
-    await assertFails(book('a', 'bk1'))
-    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'teams', 'tA'), { n: 4 }))
     await assertSucceeds(book('a', 'bk1'))
   })
   it('the captain books with the courts locked; nobody can take the same court and hour', async () => {

@@ -1123,3 +1123,10 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .team-pairs-table tr:last-child td { border-bottom: 0; }
 .team-pair-names span { display: block; }
 .mvp-badge { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-style: normal; font-weight: 800; font-size: 12px; }
+/* upcoming team matches: who vs who (2.46.0) */
+.upcoming { border-top: 1px solid var(--line); padding: 12px 0 4px; }
+.upcoming:first-of-type { border-top: 0; }
+.upcoming-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+.upcoming-teams { font-size: 18px; }
+.upcoming-teams .versus-vs { font-size: 16px; margin: 0 6px; }
+.upcoming-teams p { font-size: 14px; margin: 4px 0 0; }
