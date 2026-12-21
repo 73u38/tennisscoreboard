@@ -34,6 +34,15 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-21 — Claude — Live team board + poster (2.48.0)
+- Sedang dikerjakan: branch `claude/project-thread-7fhgg7` (permintaan pemilik, merge setelah CI hijau)
+- Selesai: `teamBoard()` di `team.js` (total + set live, MVP sementara/final), komponen `TeamBoard` / `TeamScreen`
+  (`src/components/TeamBoard.jsx`) dipakai di layar match, `#/view/<id>` (penonton) dan big screen (`Display.jsx`);
+  poster canvas `src/lib/teamPoster.js` + `TeamPoster.jsx` (feed 1080×1350, story 1080×1920).
+- Versi: 2.48.0 (versionCode 68, iOS build 60)
+- Catatan: gaya wajib milik Viborix sendiri (keputusan pemilik): latar terang, header hanya logo + tanggal + jam, tabel
+  P/W/GD/Pts. Jangan meniru tampilan aplikasi lain.
+
 ### 2026-12-21 — Claude — Tim fleksibel + pertandingan mendatang (2.47.0)
 - Sedang dikerjakan: branch `claude/project-thread-4duzkc` (PR, permintaan pemilik; mengubah `firestore.rules`)
 - Selesai: tim tanpa format (format dipilih per booking, kapten pilih N pemain), tidak ada team rating (kekuatan =

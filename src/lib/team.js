@@ -87,6 +87,37 @@ export function teamStandings(t) {
   return { sides: out, mvp: top ? { side: s.winner, players: top.players } : null, winner: s.winner }
 }
 
+/** Games of a set that is being scored live right now ([a, b]), else null. */
+export const liveGames = (m) => (!m.score && m.live && m.live.winner === null && m.live.pointsPlayed > 0 ? [...m.live.games] : null)
+
+/**
+ * Everything the results / live view and the poster show (2.48.0): status, totals with the live sets counted, the sets
+ * by wave (each { label, decider, matches: [{ court, a, b, score, state: 'done' | 'live' | 'next' }] }), the pair
+ * standings and the MVP. `mvp` is the match MVP once there is a winner, before that the MVP of the team that leads.
+ */
+export function teamBoard(t) {
+  const s = teamStatus(t)
+  const { sides } = teamStandings(t)
+  const games = [...s.games]
+  let wave = 0
+  const sets = t.rounds.map((r) => {
+    const matches = r.matches.map((m) => {
+      const lg = liveGames(m)
+      if (lg) { games[0] += lg[0]; games[1] += lg[1] }
+      return { court: m.court, a: m.a, b: m.b, score: m.score || lg, state: m.score ? 'done' : lg ? 'live' : 'next' }
+    })
+    return { label: r.decider ? _t('Super tie-break') : _t('Set {0}', [++wave]), decider: !!r.decider, matches }
+  })
+  const live = sets.some((x) => x.matches.some((m) => m.state === 'live'))
+  const now = sets.findIndex((x) => x.matches.some((m) => m.state !== 'done'))
+  const finished = s.winner !== null
+  const lead = finished ? s.winner : games[0] === games[1] ? null : games[0] > games[1] ? 0 : 1
+  const top = lead === null ? null : sides[lead].find((x) => x.mvp) || null
+  return { ...s, games, finished, live, lead, now, sets, sides, waves: wave,
+    courts: Math.max(1, ...t.rounds.filter((r) => !r.decider).map((r) => r.matches.length)),
+    mvp: top ? { side: lead, ...top } : null }
+}
+
 /** Plain text of the result (champion, MVP, pair standings) for whoever designs the results poster. */
 export function teamResultText(t) {
   const { sides, mvp, winner } = teamStandings(t)

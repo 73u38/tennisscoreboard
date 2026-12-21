@@ -8,6 +8,9 @@ import { activePlayers, roundComplete, standings } from '../lib/padel.js'
 import { resultText, rulesSummary } from './Tournament.jsx'
 import { CupView } from './Cup.jsx'
 import { _t } from '../lib/i18n.js'
+import TeamBoard, { TeamScreen } from '../components/TeamBoard.jsx'
+import TeamPoster from '../components/TeamPoster.jsx'
+import { teamStatus } from '../lib/team.js'
 
 function useWatch(watch, id) {
   const [value, setValue] = useState(undefined)
@@ -50,6 +53,7 @@ export function ViewTournament({ id, r, c }) {
         <Match m={m} title={_t('Court {0}', [m.court])} /><a className="btn" href={`#/view/${id}`}>{_t('Whole tournament')}</a></div>
     )
   }
+  if (t.kind === 'team' && t.team) return <TeamView t={t} id={id} />
   const cur = t.rounds.findIndex((x) => !roundComplete(x))
   const i = Math.min(sel ?? (cur === -1 ? t.rounds.length - 1 : cur), t.rounds.length - 1)
   return (
@@ -62,6 +66,26 @@ export function ViewTournament({ id, r, c }) {
       {t.rounds[i].byes.length > 0 && <p className="muted">{_t('Sitting out:')} {t.rounds[i].byes.join(', ')}</p>}
       <h2>{_t('Standings')}</h2>
       <Standings t={t} rows={standings(t)} full={false} />
+    </div>
+  )
+}
+
+/** Team match for spectators (2.48.0): live scoreboard, MVP so far, sets and pair standings; the poster once it is over. */
+function TeamView({ t, id }) {
+  const [poster, setPoster] = useState(false)
+  const [tv, setTv] = useState(false)
+  const done = teamStatus(t).winner !== null
+  if (tv) return <TeamScreen t={t} link={tournamentLink(id).replace(/^https?:\/\//, '')} back={<button className="small tb-exit" onClick={() => { setTv(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }}>{_t('✕ Close big screen')}</button>} />
+  return (
+    <div className="viewer team-view">
+      <h1>{t.name}</h1>
+      {t.venue && <div className="muted">{t.venue}</div>}
+      <TeamBoard t={t} />
+      <div className="tb-actions">
+        {done && <button className="primary" onClick={() => setPoster(true)}>{_t('⬇ Download poster')}</button>}
+        <button onClick={() => { setTv(true); document.documentElement.requestFullscreen?.().catch(() => {}) }}>{_t('📺 Big screen')}</button>
+      </div>
+      {poster && <TeamPoster t={t} onClose={() => setPoster(false)} />}
     </div>
   )
 }
