@@ -1,4 +1,4 @@
-// Feature switches (2.45.0): a Viborix administrator turns whole parts of the app on or off for everybody in
+// Feature switches (2.46.0): a Viborix administrator turns whole parts of the app on or off for everybody in
 // Admin panel → Features. Stored in config/features = { off: [keys] } (firestore.rules checks the keys below).
 // A feature that is off disappears from the menu and Home; opening its page by a link shows a short message instead.
 // Administrators keep seeing everything, so they can still check a feature before turning it on again.

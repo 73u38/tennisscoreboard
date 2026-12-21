@@ -1103,7 +1103,27 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .jump-bar a.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 @media (prefers-reduced-motion: reduce) { .rt-menu a { animation: none; } }
 
-/* Admin panel → Features (2.45.0) */
+/* Admin panel → Features (2.46.0) */
 .feature-list { display: grid; gap: 10px; margin: 12px 0; }
 .feature-row { align-items: flex-start; gap: 10px; }
 .feature-row input { margin-top: 4px; }
+/* Startomic results (2.46.0): champion, MVP and pair standings per team, like a results poster */
+.team-results { text-align: left; margin-top: var(--s-3); display: grid; gap: var(--s-3); }
+.team-champ { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: center; }
+.team-champ-pill { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); }
+.team-champ-pill span { text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 700; }
+.team-champ-pill b { font-size: 22px; }
+.team-mvp-box { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-4); border-radius: var(--r-lg); border: 2px solid var(--accent); background: var(--surface); }
+.team-mvp-box > span { font-weight: 800; color: var(--accent); }
+.team-mvp-box b { display: grid; }
+.team-pairs { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.team-pairs-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-3); }
+.team-pairs-card h4 { margin: 0 0 var(--s-2); }
+.team-pairs-card h4 small { color: var(--muted); font-weight: 600; }
+.team-pairs-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.team-pairs-table th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: center; padding: 4px; border-bottom: 1px solid var(--line); }
+.team-pairs-table td { text-align: center; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.team-pairs-table th:nth-child(2), .team-pairs-table td.team-pair-names { text-align: left; }
+.team-pairs-table tr:last-child td { border-bottom: 0; }
+.team-pair-names span { display: block; }
+.mvp-badge { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-style: normal; font-weight: 800; font-size: 12px; }

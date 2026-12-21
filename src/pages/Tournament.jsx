@@ -15,7 +15,8 @@ import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/na
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { matchStatus, recordTournament } from '../lib/rating.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
-import { addDecider, roundLabel, teamStatus } from '../lib/team.js'
+import { addDecider, roundLabel, teamResultText, teamStandings, teamStatus } from '../lib/team.js'
+import { toast } from '../lib/toast.js'
 import { formatName } from '../lib/brand.js'
 import { ask } from '../lib/dialog.js'
 import { Tabs } from '../components/ui.jsx'
@@ -300,6 +301,7 @@ function TeamPanel({ t, edit, onSave }) {
         <div className={s.winner === 1 ? 'win' : ''}><span>{nb}</span><b>{s.games[1]}</b><small>{s.won[1]} {_t('sets')}</small></div>
       </div>
       <div className={s.winner !== null ? 'up' : 'muted'}>{status}</div>
+      {s.played > 0 && <TeamResults t={t} />}
       {edit && s.needsDecider && !s.decider && (
         <div className="hint">
           <p>{_t('Each captain chooses a pair for the super tie-break.')}</p>
@@ -308,6 +310,50 @@ function TeamPanel({ t, edit, onSave }) {
           {err && <div className="error">{err}</div>}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Startomic results like a results poster: champion, match MVP, and the pairs of each team with P, W, GD and Pts. */
+function TeamResults({ t }) {
+  const { sides, mvp, winner } = teamStandings(t)
+  const names = t.team.names
+  const sign = (x) => (x > 0 ? `+${x}` : String(x))
+  const copy = async () => {
+    const how = await shareText(t.name, teamResultText(t))
+    if (how === 'copied') toast(_t('Results copied'))
+  }
+  return (
+    <div className="team-results">
+      {winner !== null && (
+        <div className="team-champ">
+          <div className="team-champ-pill"><span>{_t('Champion')}</span><b>{names[winner]}</b></div>
+          {mvp && <div className="team-mvp-box"><span>MVP</span><b>{mvp.players.map((p) => <span key={p}>{p}</span>)}</b></div>}
+        </div>
+      )}
+      <div className="team-pairs">
+        {sides.map((rows, side) => (
+          <section key={side} className="team-pairs-card" aria-label={names[side]}>
+            <h4>{names[side]}{winner === side && <small> · {_t('winner')}</small>}</h4>
+            <table className="team-pairs-table">
+              <thead><tr><th scope="col">#</th><th scope="col">{_t('Pair')}</th>
+                <th scope="col" title={_t('Sets played')}>P</th><th scope="col" title={_t('Sets won')}>W</th>
+                <th scope="col" title={_t('Game difference')}>GD</th><th scope="col" title={_t('Games won')}>Pts</th></tr></thead>
+              <tbody>
+                {rows.map((x, i) => (
+                  <tr key={x.players.join('|')} className={x.mvp ? 'mvp' : ''}>
+                    <td>{i + 1}</td>
+                    <td className="team-pair-names">{x.players.map((p) => <span key={p}>{p}</span>)}{x.mvp && <em className="mvp-badge">MVP</em>}</td>
+                    <td>{x.p}</td><td>{x.w}</td><td>{sign(x.gd)}</td><td><b>{x.pts}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))}
+      </div>
+      <p className="muted">{_t('MVP: the pair with the most games won (then game difference, then sets won). The match MVP is the MVP pair of the winning team.')}</p>
+      <button className="small" onClick={copy}>{_t('Share results text')}</button>
     </div>
   )
 }
