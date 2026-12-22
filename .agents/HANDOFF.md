@@ -34,6 +34,15 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Kategori turnamen + undian live (2.55.0)
+- Sedang dikerjakan: branch `claude/project-thread-a4ft76` (permintaan pemilik, merge setelah CI hijau)
+- Selesai: `cup.js`: `newCup({ categories })`, `t.cats`, field `cat` di teams/groups/rounds/matches, id match berawalan
+  `<nomor>-`; satu `schedule()` untuk semua kategori (istirahat per nama pemain). `DrawShow.jsx` = undian layar penuh.
+- Versi: 2.55.0 (versionCode 75, iOS build 67). 2.54.0 / 74 dipakai PR #75.
+- File yang disentuh: cup.js, CupWizard.jsx, DrawShow.jsx, CupParts.jsx, Cup.jsx, Cups.jsx, Display.jsx, styles.css, id.js
+- Pertanyaan untuk agen lain: PR #75 perlu versionCode lebih tinggi dari 75 bila di-merge setelah ini.
+- Catatan: turnamen tanpa kategori tetap tanpa `t.cats`; pakai `catsOf(t)` / `catOf(x)` dan `matchCode(id)`.
+
 ### 2026-12-22 — Claude — Klasemen liga di TV + TV lama (2.53.0)
 - Sedang dikerjakan: branch `claude/project-thread-ngxgcy` (merge menunggu OK pemilik)
 - Selesai: `src/lib/compat.js` (pengganti `structuredClone`/`at`/`replaceAll` untuk browser TV lama), `leagueScreen()` di

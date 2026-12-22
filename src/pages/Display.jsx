@@ -7,7 +7,7 @@ import { useShared } from '../lib/store.js'
 import { followTournament, tournamentLink, useAccount } from '../lib/cloud.js'
 import { useFlip } from '../lib/motion.js'
 import { rulesSummary } from './Tournament.jsx'
-import { matchLabel, playable, podium, resolve, teamName, timeline } from '../lib/cup.js'
+import { catOf, catsOf, matchLabel, playable, podium, resolve, teamName, timeline } from '../lib/cup.js'
 import { Bracket, GroupTables } from '../components/CupParts.jsx'
 import { useScreen } from '../components/ScreenRemote.jsx'
 import { useBrands } from '../lib/brands.js'
@@ -197,24 +197,28 @@ const BOARD_SECONDS = 15
 function CupDisplay({ t, id, clock, view: pick = 'auto' }) {
   const rt = resolve(t)
   const tl = timeline(t)
-  const hasGroups = t.groups.length > 0
+  const cats = catsOf(t)
+  // the boards to show: group tables and bracket of every category
+  const boards = cats.flatMap((c, ci) => ['groups', 'bracket'].filter((v) => rt.rounds.some((r) => catOf(r) === ci && (r.stage === 'group') === (v === 'groups'))).map((v) => ({ v, ci })))
   const koKnown = rt.rounds.some((r) => r.stage !== 'group' && r.matches.some((m) => playable(m)))
-  const views = [hasGroups && 'groups', rt.rounds.some((r) => r.stage !== 'group') && 'bracket'].filter(Boolean)
   const [tick, setTick] = useState(0)
   useEffect(() => { const i = setInterval(() => setTick((x) => x + 1), BOARD_SECONDS * 1000); return () => clearInterval(i) }, [])
-  // groups first; once the knockout pairs are known the bracket is shown more often
-  const auto = views.length < 2 ? views[0] : koKnown ? (tick % 3 === 0 ? 'groups' : 'bracket') : (tick % 3 === 2 ? 'bracket' : 'groups')
-  const view = pick === 'groups' && hasGroups ? 'groups' : pick === 'bracket' && views.includes('bracket') ? 'bracket' : auto
+  // one category: groups first; once the knockout pairs are known the bracket is shown more often. Several: one after the other
+  const picked = boards.filter((b) => b.v === pick)
+  const auto = cats.length === 1 && boards.length === 2 ? (koKnown ? [boards[0], boards[1], boards[1]] : [boards[0], boards[0], boards[1]]) : boards
+  const turn = picked.length ? picked : auto
+  const board = turn[tick % turn.length]
   const live = tl.filter((x) => x.m.live && x.m.live.winner === null)
   const next = tl.filter((x) => !x.m.score && !(x.m.live && x.m.live.winner === null) && playable(x.m))
   const courts = [...live, ...next].slice(0, Math.max(2, Math.min(6, t.courts || 2)))
   const upcoming = tl.filter((x) => !x.m.score).slice(courts.length, courts.length + 8)
   const done = tl.filter((x) => x.m.score).length
   const stage = (rt.rounds.find((r) => r.matches.some((m) => !m.bye && !m.score)) || rt.rounds.at(-1))?.name
-  const top = podium(t)
+  const podiums = cats.map((c, ci) => ({ c, top: podium(t, ci) })).filter((x) => x.top.length)
+  const { c: winners, top = [] } = podiums[tick % podiums.length] || {}
   const cols = courts.length <= 2 ? 1 : 2
   return (
-    <div className={`dx dx-cup ${t.finished ? 'final' : ''}`}>
+    <div className={`dx dx-cup ${t.cats ? 'has-cats' : ''} ${t.finished ? 'final' : ''}`}>
       <header className="dx-top">
         {isNative && <a className="dx-back" href={`#/padel/${id}`}>{'\u2039'}</a>}
         <img className="dx-logo" src="./icon-light-192.png" alt="" />
@@ -230,16 +234,16 @@ function CupDisplay({ t, id, clock, view: pick = 'auto' }) {
         {pick === 'schedule' ? <Schedule t={t} rows={tl.filter((x) => !x.m.score).slice(0, 14)} />
           : pick === 'groups' || pick === 'bracket' ? null
           : pick === 'podium' && !top.length ? <div className="dx-court next"><div className="dx-court-head"><span>{_t('The podium appears when the final is played')}</span></div></div>
-          : t.finished || pick === 'podium' || (top.length && !courts.length) ? <Podium rows={top.map((x) => ({ player: x.name, rank: x.rank }))} sub={(s) => (s.rank === 1 ? _t('Champions') : s.rank === 2 ? _t('Runner-up') : _t('Third place'))} />
+          : t.finished || pick === 'podium' || (top.length && !courts.length) ? <Podium rows={top.map((x) => ({ player: x.name, rank: x.rank }))} sub={(s) => [winners?.name, s.rank === 1 ? _t('Champions') : s.rank === 2 ? _t('Runner-up') : _t('Third place')].filter(Boolean).join(' · ')} />
           : (
             <section className="dx-courts" style={{ '--cols': cols }}>
-              {courts.map(({ m }) => <Court key={m.id} m={m} label={`${matchLabel(t, m)}${m.court ? _t(' · Court {0}', [m.court]) : ''}${m.time && !(m.live && m.live.winner === null) ? ` \u00B7 ${m.time}` : ''}`} />)}
+              {courts.map(({ m }) => <Court key={m.id} m={m} label={[m.court && _t('Court {0}', [m.court]), m.time && !(m.live && m.live.winner === null) && m.time, matchLabel(t, m)].filter(Boolean).join(' \u00B7 ')} />)}
               {!courts.length && <div className="dx-court next"><div className="dx-court-head"><span>{_t('Waiting for the next pairs')}</span></div></div>}
             </section>
           )}
-        {(pick === 'auto' || pick === 'groups' || pick === 'bracket') && <section className="dx-board dx-cupboard" key={view}>
-          <div className="dx-tabs">{views.map((v) => <span key={v} className={v === view ? 'on' : ''}>{v === 'groups' ? _t('Groups') : _t('Bracket')}</span>)}</div>
-          {view === 'groups' ? <GroupTables t={rt} compact={pick === 'auto'} /> : <Bracket t={rt} />}
+        {(pick === 'auto' || pick === 'groups' || pick === 'bracket') && board && <section className="dx-board dx-cupboard" key={`${board.ci}${board.v}`}>
+          <div className="dx-tabs">{cats[board.ci].name && <b>{cats[board.ci].name}</b>}{boards.filter((b) => b.ci === board.ci).map(({ v }) => <span key={v} className={v === board.v ? 'on' : ''}>{v === 'groups' ? _t('Groups') : _t('Bracket')}</span>)}</div>
+          {board.v === 'groups' ? <GroupTables t={rt} cat={board.ci} compact={pick === 'auto'} /> : <Bracket t={rt} cat={board.ci} />}
         </section>}
       </main>
       <footer className="dx-foot dx-ticker">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cupChecks, cupWhen, drawGroups, drawPairs, editCup, findTeams, groupTable, newCup, nowAndNext, parsePairs, parsePlayers, planSummary, podium, resolve, roundRobin, schedule, seedOrder, setMatchPlan, swapPairs, timeline, playable } from '../src/lib/cup.js'
+import { cupChecks, cupWhen, catOf, drawGroups, drawOrder, drawPairs, editCup, findTeams, groupTable, matchLabel, newCup, nowAndNext, parsePairs, parsePlayers, planSummary, podium, resolve, roundRobin, schedule, seedOrder, setMatchPlan, sourceLabel, swapPairs, timeline, playable } from '../src/lib/cup.js'
 import { setSets, finishTournament, mergeTournament } from '../src/lib/padel.js'
 
 const pairs = (n) => Array.from({ length: n }, (_, i) => [`A${i + 1}`, `B${i + 1}`])
@@ -133,12 +133,19 @@ describe('organisers & finish', () => {
 
 describe('draw', () => {
   it('seeded as a snake, random with a seed; two pairs can be swapped', () => {
-    expect(drawGroups(8, 2)).toEqual([[0, 3, 4, 7], [1, 2, 5, 6]])
-    expect(drawGroups(4, 0)).toEqual([[0, 1, 2, 3]])
-    const r = drawGroups(8, 2, { random: true, seed: 5 })
-    expect(r).toEqual(drawGroups(8, 2, { random: true, seed: 5 }))
-    expect(r.flat().sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(drawGroups([0, 1, 2, 3, 4, 5, 6, 7], 2)).toEqual([[0, 3, 4, 7], [1, 2, 5, 6]])
+    expect(drawGroups([2, 0, 1], 0)).toEqual([[2, 0, 1]])
+    const r = drawOrder(8, { seed: 5 })
+    expect(r).toEqual(drawOrder(8, { seed: 5 }))
+    expect([...r].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(drawOrder(8, { random: false })).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
     expect(swapPairs([[0, 3], [1, 2]], 3, 1)).toEqual([[0, 1], [3, 2]])
+  })
+  it('seeded pairs never meet in a group', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const split = drawGroups(drawOrder(12, { top: 3, seed }), 3)
+      for (const g of split) expect(g.filter((i) => i < 3)).toHaveLength(1)
+    }
   })
   it('the tournament has exactly the groups that were confirmed', () => {
     const split = [[0, 1, 2, 3], [4, 5, 6, 7]]
@@ -214,5 +221,61 @@ describe('lists and visitors', () => {
     expect(nowAndNext(setSets(t, 0, 0, [[6, 0]])).next.map((x) => x.m.id)).toEqual(['F', 'SF2'].reverse())
     expect(findTeams(t, 'b3')).toEqual([2])
     expect(findTeams(t, ' ')).toEqual([])
+  })
+})
+
+describe('categories', () => {
+  const named = (p, n) => Array.from({ length: n }, (_, i) => [`${p}${i + 1}a`, `${p}${i + 1}b`])
+  const opt = { name: 'Open', date: '2026-12-26', start: '08:00', until: '22:00', minutes: 30, courts: 3, rest: 30 }
+  const cup = () => newCup({ ...opt, categories: [
+    { name: 'Men Rookie', teams: named('R', 8), groups: 2, advance: 2, third: true },
+    { name: 'Men Beginner', teams: named('B', 6), groups: 2, advance: 1 },
+    { name: 'Men Gold Open', teams: [['R1a', 'G1b'], ...named('G', 5).slice(1)], groups: 0, third: true },
+  ] })
+  const at = (m) => Number(m.day.slice(-2)) * 1440 + Number(m.time.slice(0, 2)) * 60 + Number(m.time.slice(3))
+
+  it('each category has its own groups, bracket and champion', () => {
+    let t = cup()
+    expect(t.cats.map((c) => c.name)).toEqual(['Men Rookie', 'Men Beginner', 'Men Gold Open'])
+    expect(t.groups.map((g) => [g.cat, g.name])).toEqual([[0, 'A'], [0, 'B'], [1, 'A'], [1, 'B']])
+    const ids = t.rounds.flatMap((r) => r.matches.map((m) => m.id))
+    expect(new Set(ids).size).toBe(ids.length)
+    t = playAll(t)
+    expect([0, 1, 2].map((c) => podium(t, c)[0].name)).toEqual(['R1a & R1b', 'B1a & B1b', 'R1a & G1b'])
+    expect(podium(t, 1).map((x) => x.rank)).toEqual([1, 2])
+    expect(groupTable(t, 2).filter((r) => r.through)).toHaveLength(1)
+    for (const { m } of timeline(t)) for (const i of [m.ta, m.tb]) expect(t.teams[i].cat).toBe(catOf(m))
+  })
+  it('one schedule for all: no court twice, and a player of two categories gets the rest everywhere', () => {
+    for (const courts of [1, 2, 3, 6]) {
+      const t = schedule(cup(), { courts })
+      expect(cupChecks(t)).toEqual([])
+      const done = playAll(t)
+      expect(cupChecks({ ...done, rounds: done.rounds.map((r) => ({ ...r, matches: r.matches.map((m) => ({ ...m, score: null })) })) })).toEqual([])
+      const mine = timeline(done).filter(({ m }) => [...m.a, ...m.b].includes('R1a')).map(({ m }) => at(m)).sort((x, y) => x - y)
+      expect(mine.length).toBeGreaterThan(5)
+      mine.slice(1).forEach((x, i) => expect(x - mine[i]).toBeGreaterThanOrEqual(60))
+    }
+  })
+  it('categories run side by side instead of one after the other', () => {
+    const t = schedule(cup(), { courts: 6 })
+    expect(new Set(timeline(t).filter(({ m }) => m.time === '08:00').map(({ m }) => catOf(m))).size).toBeGreaterThan(1)
+  })
+  it('labels name the category; codes do not show its number', () => {
+    const t = cup()
+    const sf = timeline(t).find(({ m }) => m.stage === 'SF' && catOf(m) === 0).m
+    expect(matchLabel(t, sf)).toBe('Men Rookie · Semi-final 1')
+    expect(matchLabel(t, sf, { cat: false })).toBe('Semi-final 1')
+    const f = t.rounds.flatMap((r) => r.matches).find((m) => m.stage === 'F')
+    expect(sourceLabel(t, f.src[0])).toBe('Winner SF1')
+  })
+  it('names must be there and differ; one tournament without categories stays as it was', () => {
+    const c = (name) => ({ name, teams: named(name || 'x', 3), groups: 1 })
+    expect(() => newCup({ categories: [c('A'), c('')] })).toThrow(/needs a name/)
+    expect(() => newCup({ categories: [c('A'), c('a')] })).toThrow(/same name/)
+    expect(() => newCup({ categories: [c('A'), { name: 'B', teams: [['q', 'w']] }] })).toThrow(/^B: At least 2/)
+    const t = newCup({ teams: named('x', 4), groups: 0 })
+    expect(t.cats).toBeUndefined()
+    expect(t.rounds[0].matches[0].id).toBe('SF1')
   })
 })
