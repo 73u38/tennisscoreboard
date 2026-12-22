@@ -1826,4 +1826,6 @@ export default {
   "Sets {0}–{1} · games {2}–{3}": "Set {0}–{1} · game {2}–{3}",
   "Games {0}–{1} · sets {2}–{3}": "Game {0}–{1} · set {2}–{3}",
   "Final score": "Skor akhir",
+  "Add a photo of the match, or keep the profile photos of the players. A private profile shows initials.": "Tambahkan foto match, atau pakai foto profil para pemain. Profil privat tampil sebagai inisial.",
+  "Every set": "Semua set",
 }

@@ -187,6 +187,7 @@ export function teamCard(t) {
     subtitle: [winner !== null && _t('Final'), t.team.label || sizeName(t.team.n), t.venue].filter(Boolean).join(' · '),
     verdict: winner === null ? _t('Score so far') : _t('{0} wins', [t.team.names[winner]]), detail,
     tag: t.team.label || sizeName(t.team.n), venue: t.venue || '', players: t.team.lineups.map((x) => [...x]),
+    duo: t.team.n === 2, ids: t.team.lineups.map((x) => x.map((p) => t.profiles?.[p] || null)),
     when: [day.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }), t.time && `${t.time.replace(':', '.')}`].filter(Boolean).join(' | '),
     teams: [...t.team.names], lineups: t.team.lineups.map((x) => (x.length > 2 ? first(x).join(', ') : x.join(' & '))), games, won, winner,
     sets: b.sets.map((s, i) => s.matches.map((m) => ({ label: s.decider ? _t('Tie-break') : s.label, short: s.decider ? 'TB' : `S${i + 1}`, score: m.score,

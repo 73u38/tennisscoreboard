@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resultCard } from '../src/lib/card.js'
+import { photoOnCard } from '../src/lib/social.js'
 import { newTournament, setSets, standings } from '../src/lib/padel.js'
 import { addDecider, newTeamMatch } from '../src/lib/team.js'
 
@@ -42,5 +43,18 @@ describe('result card', () => {
     expect(resultCard(t, standings(t)).kind).toBe('tournament')
     expect(resultCard({ ...t, kind: 'ranked', rounds: t.rounds.slice(0, 1) }, [])).toMatchObject({ kind: 'match', sets: [[6, 3]], winner: 0 })
     expect(resultCard({ ...base, kind: 'ranked' }, standings(base)).kind).toBe('tournament')
+  })
+  it('a team match knows the account of every player for the profile photos', () => {
+    expect(resultCard(make(2), [])).toMatchObject({ duo: true, ids: [['A1 Last', 'A2 Last'], ['B1 Last', 'B2 Last']] })
+    expect(resultCard(make(4), []).duo).toBe(false)
+  })
+  it('the photo of a private, deleted or blocked player never stands on a card', () => {
+    const p = { id: 'x', photo: true, visibility: 'public' }
+    expect(photoOnCard(p)).toBe(true)
+    expect(photoOnCard({ ...p, visibility: 'private' })).toBe(false)
+    expect(photoOnCard({ ...p, deleted: true })).toBe(false)
+    expect(photoOnCard({ ...p, photo: false })).toBe(false)
+    expect(photoOnCard(p, ['x'])).toBe(false)
+    expect(photoOnCard(undefined)).toBe(false)
   })
 })
