@@ -116,3 +116,23 @@ export function TeamScreen({ t, back = null, link = '' }) {
     </div>
   )
 }
+
+/** Big screen / TV with the league table of the season, sent by the phone that shows it (see ScreenRemote). */
+export function LeagueScreen({ league }) {
+  return (
+    <div className="tb-screen lg-screen">
+      <header className="lg-head"><img className="tb-logo" src="./logo.png" alt="Viborix" />
+        <div><h1>{_t('{0} league', [league.brand])}</h1><span>{league.label}</span></div></header>
+      {!league.rows.length ? <p className="lg-empty">{_t('No league matches yet this season.')}</p> : (
+        <table className="tb-table lg-table" style={{ '--rows': Math.max(league.rows.length, 8) }}>
+          <thead><tr><th scope="col">#</th><th scope="col" className="pl">{_t('Team')}</th><th scope="col">{_t('Points')}</th><th scope="col">{_t('Played')}</th>
+            <th scope="col">W</th><th scope="col">L</th><th scope="col">{_t('Games')}</th></tr></thead>
+          <tbody>{league.rows.map(([name, points, played, won, lost, gf, ga], i) => (
+            <tr key={i} className={i === 0 ? 'top' : ''}><td className="n">{i + 1}</td><td className="pl">{name}</td><td className="pts">{points}</td><td>{played}</td><td>{won}</td><td>{lost}</td><td>{gf}-{ga}</td></tr>
+          ))}</tbody>
+        </table>
+      )}
+      <footer className="tb-screen-foot"><span>{league.total > league.rows.length ? _t('Top {0} of {1} teams', [league.rows.length, league.total]) : ''}</span><span>viborix.kakatoa.my.id</span></footer>
+    </div>
+  )
+}
