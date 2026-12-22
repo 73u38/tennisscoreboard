@@ -4,7 +4,7 @@ import { fit } from './card.js'
 import { _t } from './i18n.js'
 
 export const POST_SIZES = { feed: [1080, 1350], story: [1080, 1920] }
-const C = { navy: '#132d46', deep: '#0c1f31', teal: '#265f58', gold: '#d29d2b', dim: '#c9d6e3', white: '#fff' }
+const C = { navy: '#132d46', deep: '#0c1f31', teal: '#265f58', gold: '#d29d2b', dim: '#c9d6e3', muted: '#5f6b78', white: '#fff' }
 const M = 60          // side margin of the panel
 const STRIP = 54      // upright strip with "Final score"
 const FOOT = 58       // date, time and venue
@@ -83,26 +83,18 @@ export function drawScorePost(canvas, d, { photo = null, kind = 'feed', logo = n
   const tag = String(d.tag || '').toUpperCase()
   if (tag) {
     const tw = Math.min(ctx.measureText(tag).width + 56 + tag.length, PW - STRIP)
-    ctx.fillStyle = C.white
+    ctx.fillStyle = C.gold
     ctx.fillRect(M + PW - tw, y0 - 52, tw, 52)
     write(ctx, tag, M + PW - tw / 2, y0 - 16, 27, { color: C.navy, weight: 800, align: 'center', max: tw - 40, spacing: 1 })
   }
 
-  // panel
-  ctx.save()
-  ctx.beginPath(); ctx.rect(M, y0, PW, 2 * rowH); ctx.clip()
+  // panel: the winner's box is teal, the other one white (both navy while nobody has won)
   ctx.fillStyle = C.navy
   ctx.fillRect(M, y0, PW, 2 * rowH)
-  ctx.strokeStyle = 'rgba(255,255,255,.05)'
-  ctx.lineWidth = 34
-  for (const r of [250, 370, 490]) { ctx.beginPath(); ctx.arc(M + PW * 0.45, y0 + 2 * rowH + 120, r, 0, Math.PI * 2); ctx.stroke() }
-  ctx.fillStyle = C.gold
-  ctx.fillRect(M, y0, STRIP, 2 * rowH)
-  ctx.restore()
   ctx.save()
   ctx.translate(M + STRIP / 2 + 9, y0 + rowH)
   ctx.rotate(-Math.PI / 2)
-  write(ctx, (d.winner === null ? _t('Score so far') : _t('Final score')).toUpperCase(), 0, 0, 25, { color: C.navy, weight: 800, align: 'center', max: 2 * rowH - 24, spacing: 2 })
+  write(ctx, (d.winner === null ? _t('Score so far') : _t('Final score')).toUpperCase(), 0, 0, 25, { color: C.gold, weight: 800, align: 'center', max: 2 * rowH - 24, spacing: 2 })
   ctx.restore()
 
   // Duo: one number per set; larger teams play too many sets for that, so sets won and total games
@@ -119,27 +111,35 @@ export function drawScorePost(canvas, d, { photo = null, kind = 'feed', logo = n
     const y = y0 + i * rowH
     const mid = y + rowH / 2
     const won = d.winner === i
-    if (i) { ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(textX, y - 1, M + PW - textX, 2) }
+    const lost = d.winner === 1 - i
+    const ink = lost ? C.navy : C.white
+    const soft = lost ? C.muted : C.dim
+    if (won || lost) { ctx.fillStyle = won ? C.teal : C.white; ctx.fillRect(M + STRIP, y, PW - STRIP, rowH) }
+    else if (i) { ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(textX, y - 1, M + PW - textX, 2) }
+    if (won) { ctx.fillStyle = C.gold; ctx.fillRect(M + STRIP, y, 8, rowH) }
     ctx.beginPath(); ctx.arc(M + STRIP + 64, mid, 40, 0, Math.PI * 2)
-    ctx.fillStyle = won ? C.gold : 'rgba(255,255,255,.14)'; ctx.fill()
+    ctx.fillStyle = won ? C.gold : lost ? C.navy : 'rgba(255,255,255,.14)'; ctx.fill()
     write(ctx, initials(name), M + STRIP + 64, mid + 11, 31, { align: 'center', weight: 800, color: won ? C.navy : C.white })
     const max = cupX - 34 - textX
     if (duo) {
-      write(ctx, name, textX, mid - 36, 22, { color: C.gold, weight: 700, max })
-      d.players[i].forEach((p, k) => write(ctx, p.toUpperCase(), textX, mid + 3 + k * 38, 30, { weight: won ? 800 : 600, max }))
+      write(ctx, name, textX, mid - 36, 22, { color: lost ? C.muted : won ? '#f2d38f' : C.gold, weight: 700, max })
+      d.players[i].forEach((p, k) => write(ctx, p.toUpperCase(), textX, mid + 3 + k * 38, 30, { color: ink, weight: won ? 800 : 600, max }))
     } else {
-      write(ctx, name.toUpperCase(), textX, mid + 2, 36, { weight: 800, max })
-      write(ctx, d.lineups[i], textX, mid + 38, 23, { weight: 500, color: C.dim, max })
+      write(ctx, name.toUpperCase(), textX, mid + 2, 36, { color: ink, weight: 800, max })
+      write(ctx, d.lineups[i], textX, mid + 38, 23, { weight: 500, color: soft, max })
     }
     if (won) trophy(ctx, cupX, mid, 1.15)
     cells(i).forEach((c, k) => {
-      write(ctx, c, colX(k), mid + 25, 70, { align: 'center', weight: 800, color: won || c === '-' ? C.white : C.dim, max: cw - 6 })
-      if (heads && !i) write(ctx, heads[k], colX(k), y + 27, 18, { align: 'center', color: C.gold, spacing: 1, max: cw })
+      // every number shows whether that set (or total) was won
+      const better = c > cells(1 - i)[k]
+      const color = won ? (better ? C.white : 'rgba(255,255,255,.65)') : lost ? (better ? C.teal : C.muted) : C.white
+      write(ctx, c, colX(k), mid + 25, 70, { align: 'center', weight: 800, color, max: cw - 6 })
+      if (heads && !i) write(ctx, heads[k], colX(k), y + 27, 18, { align: 'center', color: lost ? C.muted : won ? '#f2d38f' : C.gold, spacing: 1, max: cw })
     })
   })
 
   // date, time and venue
-  ctx.fillStyle = C.teal
+  ctx.fillStyle = C.navy
   ctx.fillRect(0, end - FOOT, W, FOOT)
   write(ctx, d.when.toUpperCase(), M, end - 20, 25, { weight: 600, max: PW * 0.55, spacing: 0.5 })
   write(ctx, (d.venue || 'viborix.kakatoa.my.id').toUpperCase(), W - M, end - 20, 25, { weight: 600, align: 'right', max: PW * 0.42, spacing: 0.5 })
