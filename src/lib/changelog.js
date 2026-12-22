@@ -3,6 +3,7 @@ export const CHANGELOG = [
   { version: '2.62.0', date: '2026-12-22', title: 'Match posters', changes: [
     ['new', 'Posters of upcoming team matches on the main Startomic / Ranked Team page: swipe through them, tap one to see it large, save it or share it. A poster disappears by itself after the match'],
     ['new', 'Venue admins (Venue panel → Posters) and Viborix administrators (Admin panel → Posters) upload the finished poster of a match, replace it or remove it'],
+    ['new', 'Big screen on a TV: a Full screen button hides the address bar of the browser. After typing the screen code the TV goes to full screen by itself'],
   ] },
   { version: '2.61.0', date: '2026-12-22', title: 'Team matches fill the TV', changes: [
     ['better', 'The big screen of a team match always fits the TV without scrolling, from 2 vs 2 to 6 vs 6, also with the address bar of the TV browser or another zoom'],

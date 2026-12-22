@@ -16,6 +16,7 @@ import Tournament from './pages/Tournament.jsx'
 import { ViewBoard, ViewTournament } from './pages/View.jsx'
 import { useAccount } from './lib/cloud.js'
 import Display from './pages/Display.jsx'
+import FullscreenButton from './components/FullscreenButton.jsx'
 import Players from './pages/Players.jsx'
 import { MyLevel, Player } from './pages/Profile.jsx'
 import Ranked from './pages/Ranked.jsx'
@@ -259,12 +260,12 @@ export default function App() {
   if (path === '/overlay' && off) return null
   if (path === '/overlay') return <ErrorBoundary mode="overlay" resetKey={path}><Overlay query={query} /></ErrorBoundary>
   const m = path.match(/^\/padel\/([^/]+)(\/display)?$/)
-  if (m && m[2]) return <ErrorBoundary mode="screen" resetKey={path}><Display id={m[1]} code={query.remote} /></ErrorBoundary>
+  if (m && m[2]) return <ErrorBoundary mode="screen" resetKey={path}><Display id={m[1]} code={query.remote} /><FullscreenButton /></ErrorBoundary>
   if (path === '/tv') return <ErrorBoundary mode="screen" resetKey={path}><Suspense fallback={<div className="dx" />}><TvCode /></Suspense></ErrorBoundary>
   const wall = path.match(/^\/wall\/([a-f0-9]{16,})$/)
   if (wall) return <ErrorBoundary mode="screen" resetKey={path}><Suspense fallback={<div className="dx" />}><Wall key={wall[1]} id={wall[1]} /></Suspense></ErrorBoundary>
   const tv = path.match(/^\/tv\/([A-Z0-9]{6})$/)
-  if (tv) return <ErrorBoundary mode="screen" resetKey={path}><Suspense fallback={<div className="dx" />}><Tv key={tv[1]} code={tv[1]} /></Suspense></ErrorBoundary>
+  if (tv) return <ErrorBoundary mode="screen" resetKey={path}><Suspense fallback={<div className="dx" />}><Tv key={tv[1]} code={tv[1]} /><FullscreenButton /></Suspense></ErrorBoundary>
   const v = path.match(/^\/view\/([A-Za-z0-9]+)(?:\/(\d+)\/(\d+))?$/)
   const lv = path.match(/^\/live\/([A-Za-z0-9]+)$/)
   const pl = path.match(/^\/players\/([^/]+)$/)

@@ -42,7 +42,7 @@ _(kosong)_
 - File yang disentuh: `MatchPosters.jsx`, `RankedTeam.jsx`, `Partner.jsx`, `Admin.jsx`, `challenge.js`, `cloud.js`, `firestore.rules`, PRIVACY.md, id.js, tes
 - Pertanyaan untuk agen lain: -
 - Catatan: gambar di `posters/{id challenge}` (maks. 400.000 karakter, tetap paket Spark, bukan Storage); `challenges.poster` = waktu
-  gambar, ditulis dalam satu batch. HP menyimpan gambar di Cache API agar tidak diunduh ulang. Gambar lama belum dihapus otomatis.
+  gambar, ditulis dalam satu batch. PR ini juga menambah tombol layar penuh di TV (`FullscreenButton.jsx`, `lib/fullscreen.js`). HP menyimpan gambar di Cache API agar tidak diunduh ulang. Gambar lama belum dihapus otomatis.
 
 ### 2026-12-22 — Claude — Layar TV pertandingan tim selalu pas (2.61.0)
 - Sedang dikerjakan: branch `claude/project-thread-sjuyyf`
