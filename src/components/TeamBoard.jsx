@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { matchCourt, matchCourts, teamBoard } from '../lib/team.js'
 import { _t, locale } from '../lib/i18n.js'
 
@@ -52,7 +53,7 @@ export default function TeamBoard({ t, tv = false, logo = false }) {
               return (
                 <div key={k} className={`tb-m ${m.state}`}>
                   <span className={m.state === 'done' && ga > gb ? 'w' : ''}>{firstNames(m.a)}</span>
-                  <em>{m.state === 'next' ? _t('not played yet') : <>{m.state === 'live' && <i className="tb-live">● {_t('LIVE')}</i>}<i className={m.state === 'done' && ga > gb ? 'w' : ''}>{ga}</i>–<i className={m.state === 'done' && gb > ga ? 'w' : ''}>{gb}</i></>}</em>
+                  <em>{m.state === 'next' ? (tv && b.courts > 1 ? '–' : _t('not played yet')) : <>{m.state === 'live' && <i className="tb-live">● {_t('LIVE')}</i>}<i className={m.state === 'done' && ga > gb ? 'w' : ''}>{ga}</i>–<i className={m.state === 'done' && gb > ga ? 'w' : ''}>{gb}</i></>}</em>
                   <span className={`r ${m.state === 'done' && gb > ga ? 'w' : ''}`}>{firstNames(m.b)}</span>
                 </div>
               )
@@ -90,7 +91,7 @@ export default function TeamBoard({ t, tv = false, logo = false }) {
     </section>
   )
   return (
-    <div className={`tb ${tv ? 'tb-tv' : ''}`}>
+    <div className={`tb ${tv ? `tb-tv courts-${Math.min(b.courts, 3)}` : ''}`}>
       <div className="tb-top">
         {logo && <img className="tb-logo" src="./logo.png" alt="Viborix" />}
         {state && <div className="tb-state">
@@ -106,13 +107,48 @@ export default function TeamBoard({ t, tv = false, logo = false }) {
   )
 }
 
+/** Narrowest page (CSS px) the two columns still look good on, by courts played at the same time (sets table). */
+const MIN_WIDTH = [1240, 1520, 1720]
+/**
+ * Scales the page so that the whole board fills the TV without scrolling, whatever the window (browser bars, zoom) and the
+ * number of pairs: the largest scale whose content still fits. Upright and small screens (phones) scroll as usual.
+ */
+function useFit(courts) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const fit = () => {
+      const w = window.innerWidth
+      const h = window.innerHeight
+      el.style.cssText = ''
+      if (w < 900 || w < h) return
+      const max = Math.min(1.8, w / (MIN_WIDTH[courts - 1] || MIN_WIDTH[2]))
+      for (let s = Math.max(max, 0.5); ; s -= 0.04) {
+        const last = s - 0.04 < 0.45
+        el.style.cssText = `width:${w / s}px;min-height:${h / s}px;transform:scale(${s});transform-origin:0 0;position:absolute;left:0;top:0`
+        if (el.scrollHeight <= h / s + 1) return
+        if (last) { el.style.cssText = ''; return }      // far too much for this window: normal size, scrolling
+      }
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    let gone = false
+    document.fonts?.ready?.then(() => { if (!gone) fit() })
+    return () => { gone = true; window.removeEventListener('resize', fit) }
+  })
+  return ref
+}
+
 /** Big screen / TV of a team match: the board in two columns on a light page. */
 export function TeamScreen({ t, back = null, link = '' }) {
+  const ref = useFit(Math.max(...t.rounds.map((r) => r.matches.length)))
   return (
-    <div className="tb-screen">
+    <div className="tb-page">
+    <div className="tb-screen" ref={ref}>
       {back}
       <TeamBoard t={t} tv logo />
       <footer className="tb-screen-foot"><span><b>{t.name}</b>{t.venue ? ` · ${t.venue}` : ''}{matchCourts(t) && ` · ${matchCourts(t)}`}</span><span>{link ? <>{_t('Follow live:')} <b>{link}</b></> : 'viborix.kakatoa.my.id'}</span></footer>
+    </div>
     </div>
   )
 }

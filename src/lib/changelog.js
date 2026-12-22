@@ -1,10 +1,14 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.62.0', date: '2026-12-22', title: 'Move a match, name the courts', changes: [
+  { version: '2.63.0', date: '2026-12-22', title: 'Move a match, name the courts', changes: [
     ['new', 'Venue panel: move a booking to another free court, also while the match is being played (leaking roof, broken light). Time, lineups and scores stay as they are, and the old court can be closed at once'],
     ['new', 'Players of both teams get a message on their phone when the venue changes their court'],
     ['new', 'Venue panel → Venue: give every court its own name instead of Court 1, 2, 3. Players see it in their bookings, on the score page and on the TV'],
     ['better', 'Bookings and challenges now show the court'],
+  ] },
+  { version: '2.61.0', date: '2026-12-22', title: 'Team matches fill the TV', changes: [
+    ['better', 'The big screen of a team match always fits the TV without scrolling, from 2 vs 2 to 6 vs 6, also with the address bar of the TV browser or another zoom'],
+    ['better', 'Quatro and Sextet: both names of a pair on one line, more room for the sets per court, and the set being played stands out'],
   ] },
   { version: '2.60.0', date: '2026-12-22', title: 'Duo is played over 3 sets', changes: [
     ['better', 'Duo (2 vs 2) team matches have 3 sets instead of 4. The team with the most games still wins'],

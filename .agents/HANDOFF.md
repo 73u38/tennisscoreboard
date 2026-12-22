@@ -44,6 +44,13 @@ _(kosong)_
 - Pertanyaan untuk agen lain: -
 - Catatan: tampilkan lapangan lewat `courtName()` / `courtList()` (booking) atau `matchCourt()` (match tim, dari `t.onCourts`)
 
+### 2026-12-22 — Claude — Layar TV pertandingan tim selalu pas (2.61.0)
+- Sedang dikerjakan: branch `claude/project-thread-sjuyyf`
+- Selesai: `useFit()` di `TeamBoard.jsx` menskalakan `TeamScreen` ke ukuran jendela TV (2v2 sampai 6v6, tanpa scroll)
+- Versi: 2.61.0 (versionCode 81, iOS build 73). PR #80 perlu nomor di atas ini
+- File yang disentuh: src/components/TeamBoard.jsx, src/styles.css
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-22 — Claude — Duo jadi 3 set (2.60.0)
 - Sedang dikerjakan: branch `claude/project-thread-sjuyyf` (permintaan pemilik)
 - Selesai: `DUO_SETS = 3`; match Duo lama yang belum selesai juga tampil 3 set (`spareRound()`), yang sudah 4 set tetap
