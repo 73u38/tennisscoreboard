@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { setSets } from '../src/lib/padel.js'
 import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
-import { addDecider, canPlay, newTeamMatch, rosterChange, teamLevel, teamPlan, teamRecord, teamResultText, teamStandings, teamStatus } from '../src/lib/team.js'
+import { addDecider, canPlay, teamBoard, newTeamMatch, rosterChange, teamLevel, teamPlan, teamRecord, teamResultText, teamStandings, teamStatus } from '../src/lib/team.js'
 import { teamSide } from '../src/lib/rating.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
@@ -29,15 +29,15 @@ describe('team pairs and waves', () => {
       expect(waves.length).toBe(n === 3 ? 3 : n % 2 ? 3 : 2)
     })
   }
-  for (const [n, sets, courts, hours] of [[2, 4, 1, 2], [3, 6, 1, 3], [4, 8, 2, 2], [6, 12, 3, 2]]) {
-    it(`format ${n} vs ${n}: ${sets} sets on ${courts} court(s), ${hours} hours at 30 minutes a set, every player 4 sets`, () => {
+  for (const [n, sets, courts, hours] of [[2, 3, 1, 1.5], [3, 6, 1, 3], [4, 8, 2, 2], [6, 12, 3, 2]]) {
+    it(`format ${n} vs ${n}: ${sets} sets on ${courts} court(s), ${hours} hours at 30 minutes a set, every player ${n === 2 ? 3 : 4} sets`, () => {
       expect(teamPlan(n)).toMatchObject({ sets, courts, minutes: hours * 60 })
       const t = make(n)
       const all = t.rounds.flatMap((r) => r.matches)
       expect(all).toHaveLength(sets)
       expect(t.courts).toBe(courts)
       for (const r of t.rounds) expect(new Set(r.matches.flatMap((m) => [...m.a, ...m.b])).size).toBe(r.matches.length * 4)
-      for (const p of t.players) expect(all.filter((m) => [...m.a, ...m.b].includes(p))).toHaveLength(4)
+      for (const p of t.players) expect(all.filter((m) => [...m.a, ...m.b].includes(p))).toHaveLength(n === 2 ? 3 : 4)
     })
   }
   it('Quatro follows the poster: 1 and 3 left, 2 and 4 right, four different sets on 2 courts', () => {
@@ -77,6 +77,49 @@ describe('team pairs and waves', () => {
     expect(() => newTeamMatch({ teamA: { id: 'x' }, teamB: { id: 'y' }, lineupA: ['a', 'b'], lineupB: ['c', 'd'], profiles: {} })).toThrow()
     expect(() => newTeamMatch({ teamA: { id: 'x' }, teamB: { id: 'y' }, lineupA: ['a', 'b', 'c'], lineupB: ['a', 'e', 'f'], profiles: {} })).toThrow('different')
   })
+})
+
+describe('Duo is 3 sets (2.60.0)', () => {
+  // a match made before 2.60.0 stores 4 sets
+  const old = () => {
+    const t = make(2)
+    t.rounds.push({ ...structuredClone(t.rounds[2]), wave: 2 })
+    return { ...t, plannedRounds: 4 }
+  }
+  const play = (t, ...sets) => { sets.forEach((s, i) => { t = setSets(t, i, 0, [s]) }); return t }
+  it('a planned 4-set match shows 3 sets and has a winner, MVP and board after set 3', () => {
+    let t = old()
+    expect(teamStatus(t)).toMatchObject({ total: 3, complete: false })
+    expect(teamBoard(t)).toMatchObject({ waves: 3, now: 0 })
+    expect(teamBoard(t).sets).toHaveLength(3)
+    t = play(t, [6, 3], [4, 6])
+    expect(teamStatus(t)).toMatchObject({ played: 2, winner: null })
+    t = setSets(t, 2, 0, [[6, 4]])
+    expect(teamStatus(t)).toMatchObject({ played: 3, total: 3, winner: 0, by: 'games' })
+    expect(teamStandings(t).mvp).toEqual({ side: 0, players: ['A1', 'A2'] })
+    expect(t.rounds).toHaveLength(4)      // the stored rounds stay as they are
+    const tr = computeTeamRatings([{ id: 'ta', name: 'A', start: 3 }, { id: 'tb', name: 'B', start: 3 }], confirm(recordTournament([], t)))
+    expect(tr.ta.formats[2]).toMatchObject({ played: 1, won: 1 })
+  })
+  it('a match played over 4 sets keeps its result; a 4th set being scored still counts', () => {
+    const t = play(old(), [6, 4], [6, 4], [2, 6], [2, 6])
+    expect(teamStatus(t)).toMatchObject({ played: 4, total: 4, games: [16, 20], winner: 1 })
+    const live = play(old(), [6, 4], [6, 4], [2, 6])
+    live.rounds[3].matches[0].live = { winner: null, pointsPlayed: 3, games: [0, 0] }
+    expect(teamStatus(live)).toMatchObject({ total: 4, winner: null })
+    expect(teamBoard(live).sets).toHaveLength(4)
+  })
+  it('a super tie-break after a tie comes right after set 3, also in an old match', () => {
+    for (const t0 of [make(2), old()]) {
+      const t = play(t0, [6, 3], [3, 6], [4, 4])
+      expect(teamStatus(t).needsDecider).toBe(true)
+      let d = addDecider(t, ['A1', 'A2'], ['B1', 'B2'])
+      d = setSets(d, d.rounds.length - 1, 0, [[10, 7]])
+      expect(teamStatus(d)).toMatchObject({ winner: 0, by: 'decider', total: 3 })
+      expect(teamBoard(d).sets.map((x) => x.decider)).toEqual([false, false, false, true])
+    }
+  })
+  it('one round stays 2 sets', () => { expect(make(2, { legs: 1 }).rounds).toHaveLength(2); expect(teamPlan(2, 30, 1).sets).toBe(2) })
 })
 
 describe('team result', () => {
