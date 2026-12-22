@@ -99,8 +99,10 @@ export async function matchEvents(id, before, after) {
   if (!m) return []
   const old = before && !before.deleted ? readJson(before) : null
   if (old && scoreText(old) === scoreText(m) && before.players.join() === after.players.join()) return []
-  const voted = old ? [] : Object.keys(after.votes || {})
-  return [{ to: uniq(after.players, [after.owner, ...voted]), by: after.owner, key: 'match.confirm', values: { event: m.event || 'Viborix', score: scoreText(m) }, cat: 'result', tag: 'confirm', href: '#/confirm' }]
+  // who already confirmed this score (the organiser who plays and entered it himself) needs no message
+  const sig = `ok:${JSON.stringify([m.a, m.b, m.sets || m.score, m.result])}`
+  const voted = Object.keys(after.votes || {}).filter((x) => after.votes[x] === sig)
+  return [{ to: uniq(after.players, voted), by: after.owner, key: m.group ? 'match.confirm24' : 'match.confirm', values: { event: m.event || 'Viborix', score: scoreText(m) }, cat: 'result', tag: 'confirm', href: '#/confirm' }]
 }
 
 /** tournaments/{id}: players put on the list of a match or tournament. Team matches (tc…) have their own messages. */

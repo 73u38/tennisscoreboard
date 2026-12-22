@@ -9,6 +9,7 @@ import { resultText, rulesSummary } from './Tournament.jsx'
 import { CupView } from './Cup.jsx'
 import { _t } from '../lib/i18n.js'
 import TeamBoard, { TeamScreen } from '../components/TeamBoard.jsx'
+import { enterFullscreen, leaveFullscreen } from '../lib/fullscreen.js'
 import TeamPoster from '../components/TeamPoster.jsx'
 import { teamStatus } from '../lib/team.js'
 
@@ -76,7 +77,7 @@ function TeamView({ t, id }) {
   const [tv, setTv] = useState(false)
   const [card, setCard] = useState(null)
   const done = teamStatus(t).winner !== null
-  if (tv) return <TeamScreen t={t} link={tournamentLink(id).replace(/^https?:\/\//, '')} back={<button className="small tb-exit" onClick={() => { setTv(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }}>{_t('✕ Close big screen')}</button>} />
+  if (tv) return <TeamScreen t={t} link={tournamentLink(id).replace(/^https?:\/\//, '')} back={<button className="small tb-exit" onClick={() => { setTv(false); leaveFullscreen() }}>{_t('✕ Close big screen')}</button>} />
   return (
     <div className="viewer team-view">
       <h1>{t.name}</h1>
@@ -85,7 +86,7 @@ function TeamView({ t, id }) {
       <div className="tb-actions">
         {done && <button className="primary" onClick={() => setPoster(true)}>{_t('⬇ Download poster')}</button>}
         {teamStatus(t).played > 0 && <button onClick={() => setCard(resultCard(t))}>{_t('🖼 Result card')}</button>}
-        <button onClick={() => { setTv(true); document.documentElement.requestFullscreen?.().catch(() => {}) }}>{_t('📺 Big screen')}</button>
+        <button onClick={() => { setTv(true); enterFullscreen() }}>{_t('📺 Big screen')}</button>
       </div>
       {card && <ResultCard data={card} url={tournamentLink(id)} onClose={() => setCard(null)} />}
       {poster && <TeamPoster t={t} onClose={() => setPoster(false)} />}

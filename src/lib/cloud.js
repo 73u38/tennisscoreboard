@@ -20,7 +20,7 @@
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
-import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
+import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, missingResults, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
 import { FORMATS, cityKey, cleanCity, cleanMaps, cleanVenueRequest, hourLabel, slotId, slotsOf } from './booking.js'
@@ -425,6 +425,8 @@ async function upload(id) {
   let t = local
   let gone = false
   let joined = false
+  let locked = false   // finished online by somebody else: the rules refuse every write of a co-organiser
+  let hold = false     // a co-organiser finishes: the lock comes after the results, or the rules refuse the last ones
   await F.runTransaction(db, async (tx) => {
     const s = await tx.get(ref)
     // deleted online (by the owner on another device, or cancelled by a Viborix administrator): never bring it back
@@ -432,12 +434,13 @@ async function upload(id) {
     const remote = s.exists() && !s.data().deleted ? parseTournament(id, s.data()) : null
     t = mergeTournament(local, remote)
     // finished online: only the owner may still write (to open it again); the others take the online version
-    if (remote?.finished && s.data().finished && t.owner !== state.user.uid) { t = remote; return }
+    if (remote?.finished && s.data().finished && t.owner !== state.user.uid) { t = remote; locked = true; return }
+    hold = !!t.finished && !!t.rated && t.owner !== state.user.uid
     const members = [...new Set([...Object.values(t.profiles || {}), ...Object.values(sent).flatMap((x) => { const m = JSON.parse(x); return [...m.a, ...m.b] })])]
     const had = s.exists() ? s.data().members || [] : []
     joined = members.some((x) => x !== state.user.uid && !had.includes(x))
     tx.set(ref, { owner: t.owner, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared,
-      ...(t.finished ? { finished: true } : {}), updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
+      ...(t.finished && !hold ? { finished: true } : {}), updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
   })
   if (gone) {
     removeLocal(`tournament:${id}`)
@@ -448,7 +451,7 @@ async function upload(id) {
   if (JSON.stringify(t) !== JSON.stringify(local) && JSON.stringify(readLocal(`tournament:${id}`)) === JSON.stringify(local)) writeLocal(`tournament:${id}`, t)
   const s = await F.getDoc(ref)
   writeLocal('cloud.stamps', { ...readLocal('cloud.stamps', {}), [id]: s.data().updatedAt.toMillis() })
-  if (!t || !t.rated) return          // a deleted tournament keeps its matches: ratings do not change
+  if (!t || !t.rated || locked) return          // a deleted tournament keeps its matches: ratings do not change
   const uid = state.user.uid
   const mine = recordTournament(readLocal('matches', []).filter((m) => m.tournament === id), t)
   const now = {}
@@ -473,6 +476,38 @@ async function upload(id) {
     if ((await F.getDoc(mref)).exists()) await F.updateDoc(mref, { players: [...old.a, ...old.b], deleted: true, updatedAt: F.serverTimestamp() })
   }
   writeLocal(`cloud.sent:${id}`, now)
+  if (hold) await F.updateDoc(ref, { finished: true, updatedAt: F.serverTimestamp() })
+}
+
+const REPAIR_DAYS = 14
+/** The owner's phone adds results of his finished matches that never reached the match list: before 2.65.0 the last set
+ *  was refused when somebody else (venue admin, other captain) entered it and finished at once. Checked once per finish. */
+async function repairResults(uid) {
+  const { F, db } = await sdk()
+  const done = readLocal('cloud.repaired', {})
+  for (const { id } of readLocal('tournaments', [])) {
+    const t = readLocal(`tournament:${id}`)
+    if (!t?.rated || !t.finished || t.owner !== uid || done[id] === t.finished || readLocal('cloud.pending', {})[id]) continue
+    if (Date.now() - Date.parse(t.finished) > REPAIR_DAYS * 86400000) continue
+    const docs = (await F.getDocs(F.query(F.collection(db, 'matches'), F.where('tournament', '==', id)))).docs
+    const there = new Set(docs.map((s) => s.id))
+    const stored = docs.filter((s) => !s.data().deleted).map((s) => parseMatch(`${id}:${s.id.slice(id.length + 1).replaceAll('_', ':')}`, s.data())).filter(Boolean)
+    const add = missingResults(t, stored)
+    for (const m of add) {
+      const mref = F.doc(db, 'matches', m.id.replaceAll(':', '_'))
+      const body = { owner: uid, tournament: id, players: [...m.a, ...m.b], deleted: false, updatedAt: F.serverTimestamp(),
+        json: JSON.stringify({ ...m, online: undefined, votes: undefined }) }
+      if (there.has(mref.id)) await F.updateDoc(mref, body)
+      else await F.setDoc(mref, { ...body, votes: {} })
+      tell('matches', mref.id)
+    }
+    if (add.length) {
+      const ids = new Set(add.map((m) => m.id))
+      writeLocal('matches', [...readLocal('matches', []).filter((m) => !ids.has(m.id)), ...add])
+    }
+    done[id] = t.finished
+    writeLocal('cloud.repaired', done)
+  }
 }
 
 /** A player confirms (or rejects) the score of one of his matches. */
@@ -507,6 +542,7 @@ export function parseMatch(id, d) {
       if (!ok) return null
       Object.assign(out, { group: d.tournament, team: { a: tm.a, b: tm.b, n: tm.n, ...(tm.legs === 1 ? { legs: 1 } : {}), ...(tm.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(typeof tm.brand === 'string' && /^[a-z0-9-]{2,40}$/.test(tm.brand) ? { brand: tm.brand } : {}) }, factor: m.decider ? 0 : TEAM_FACTOR, ...(m.decider ? { decider: true } : {}) })
       if (typeof m.venue === 'string' && m.venue.trim()) out.venue = m.venue.trim().slice(0, 60)
+      if (typeof m.scoredAt === 'string' && !Number.isNaN(Date.parse(m.scoredAt))) out.scoredAt = m.scoredAt
       if (typeof m.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.day)) out.day = m.day
     }
     return out
@@ -628,6 +664,7 @@ async function doSync() {
   }
   writeLocal('cloud.stamps', stamps)
   writeLocal('tournaments', list)
+  await repairResults(uid).catch(() => {})   // tried again at the next sync
   await joinRevealed(uid)
 }
 
@@ -1153,22 +1190,81 @@ export async function saveAnnouncements(list) {
 }
 
 /** A picture for an announcement: wide, at most 900 px, JPEG or WebP small enough for the announcement document. */
-export async function posterFromFile(file) {
+export const posterFromFile = (file) => shrinkImage(file, [900, 720, 560, 420], [0.82, 0.7, 0.6], IMAGE_MAX)
+
+/** The picture as a WebP or JPEG data URL of at most max characters: the biggest size (longest side) that fits. */
+async function shrinkImage(file, sizes, qualities, max) {
   if (!file || !/^image\//.test(file.type)) throw new Error(_t('Choose an image'))
   const url = URL.createObjectURL(file)
   try {
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(_t('This image cannot be opened'))); i.src = url })
-    for (const size of [900, 720, 560, 420]) {
+    for (const size of sizes) {
       const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight))
       const c = document.createElement('canvas')
       c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k))
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
-      for (const q of [0.82, 0.7, 0.6]) {
-        for (const data of [c.toDataURL('image/webp', q), c.toDataURL('image/jpeg', q)]) if (data.length <= IMAGE_MAX && /^data:image\/(webp|jpeg)/.test(data)) return data
+      for (const q of qualities) {
+        for (const data of [c.toDataURL('image/webp', q), c.toDataURL('image/jpeg', q)]) if (data.length <= max && /^data:image\/(webp|jpeg)/.test(data)) return data
       }
     }
     throw new Error(_t('This picture is too big'))
   } finally { URL.revokeObjectURL(url) }
+}
+
+// ---------------------------------------------------------------- match posters
+// posters/{challenge id}: the picture; challenges/{id}.poster: the time of the picture, which every device already syncs.
+// So only matches with a poster cost a read, and a picture is downloaded once per device (Cache API) until it is replaced.
+const POSTER_MAX = 400_000   // characters, also in firestore.rules
+const posterMemory = new Map()
+const posterKey = (id, at) => `/match-poster/${id}/${at}`
+
+const posterRefused = (e) => (/permission/i.test(e?.code || e?.message || '')
+  ? new Error(_t('The poster could not be saved. Check that the match is still planned and that you are an admin of its venue.')) : fail(e))
+
+/** The poster of a match as a data URL, or null. at: challenge.poster */
+export async function loadMatchPoster(id, at) {
+  const key = posterKey(id, at)
+  if (posterMemory.has(key)) return posterMemory.get(key)
+  const store = await globalThis.caches?.open('match-posters').catch(() => null)
+  let data = await store?.match(key).then((r) => r?.text(), () => null)
+  if (!data) {
+    const { F, db } = await sdk()
+    try { const s = await F.getDoc(F.doc(db, 'posters', id)); data = s.exists() ? s.data().data : null } catch (e) { throw fail(e) }
+    if (data) await store?.put(key, new Response(data)).catch(() => {})
+  }
+  if (data) posterMemory.set(key, data)
+  return data || null
+}
+
+/** Forget the saved pictures of matches that no longer show a poster. list: the challenges with a poster now. */
+export async function tidyMatchPosters(list) {
+  const keep = new Set(list.map((c) => posterKey(c.id, c.poster)))
+  try {
+    const store = await globalThis.caches?.open('match-posters')
+    for (const r of await store?.keys() || []) if (!keep.has(new URL(r.url).pathname)) await store.delete(r)
+  } catch { /* no cache on this device */ }
+}
+
+/** Viborix or venue administrator: upload (or replace) the finished poster of an upcoming team match. */
+export async function saveMatchPoster(c, file) {
+  const data = await shrinkImage(file, [1600, 1350, 1100, 900], [0.86, 0.76, 0.66], POSTER_MAX)
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error(_t('Log in first'))
+  const b = F.writeBatch(db)
+  b.set(F.doc(db, 'posters', c.id), { data, by: state.user.uid, ...ts(F) })
+  b.update(chDoc(F, db, c.id), { poster: F.serverTimestamp(), ...ts(F) })
+  try { await b.commit() } catch (e) { throw posterRefused(e) }
+  await sync()
+}
+
+/** Viborix or venue administrator: take the poster of a match away. */
+export async function removeMatchPoster(c) {
+  const { F, db } = await sdk()
+  const b = F.writeBatch(db)
+  b.delete(F.doc(db, 'posters', c.id))
+  b.update(chDoc(F, db, c.id), { poster: F.deleteField(), ...ts(F) })
+  try { await b.commit() } catch (e) { throw posterRefused(e) }
+  await sync()
 }
 
 /** Live list of city brands ("<name> powered by Viborix"); public, no account needed. cb(brands) */
@@ -1478,7 +1574,8 @@ export function followTournament(id) {
     const merged = mergeTournament(local, remote)
     if (JSON.stringify(merged) === JSON.stringify(local)) return
     writeLocal(`tournament:${id}`, merged)
-    if (merged.rated) writeLocal('matches', recordTournament(readLocal('matches', []), merged))
+    // scores of another organiser: the owner still has to confirm them
+    if (merged.rated) writeLocal('matches', recordTournament(readLocal('matches', []), merged, undefined, { autoVote: false }))
   })
 }
 
@@ -1615,7 +1712,7 @@ export function autoSync() {
 export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
-  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'venues', 'bookings', 'slots', 'reports']) {
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'posters', 'venues', 'bookings', 'slots', 'reports']) {
     progress(_t('Reading {0}…', [name]))
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }
@@ -1628,7 +1725,7 @@ export async function resetOnline(withPlayers, progress) {
   const meta = F.doc(db, 'meta', 'app')
   const old = await F.getDoc(meta)
   await F.setDoc(meta, { epoch: (old.exists() ? old.data().epoch : 0) + 1, at: F.serverTimestamp() })
-  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', ...(withPlayers ? ['names', 'users'] : [])]) {
+  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', 'posters', ...(withPlayers ? ['names', 'users'] : [])]) {
     const docs = (await F.getDocs(F.collection(db, name))).docs
     for (let i = 0; i < docs.length; i += 400) {
       progress(_t('Deleting {0} {1}/{2}…', [name, i, docs.length]))

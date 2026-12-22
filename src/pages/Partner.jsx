@@ -6,6 +6,7 @@ import { monthsBetween } from '../lib/metrics.js'
 import { readLocal, useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { Dashboard } from './Metrics.jsx'
+import { PosterAdmin } from '../components/MatchPosters.jsx'
 import VenueRequest from '../components/VenueRequest.jsx'
 import { ask } from '../lib/dialog.js'
 import { DataTable, PageState, Tabs } from '../components/ui.jsx'
@@ -13,7 +14,7 @@ import { _t } from '../lib/i18n.js'
 
 const statusText = (s) => (s === 'expired' ? _t('Expired (not confirmed in time)') : STATUS[s])
 const TZ = { 7: 'WIB', 8: 'WITA', 9: 'WIT' }
-export const VENUE_TABS = [['bookings', _t('Bookings')], ['scores', _t('Scores')], ['schedule', _t('Court hours')], ['metrics', _t('Metrics & invoice')], ['venue', _t('Venue')]]
+export const VENUE_TABS = [['bookings', _t('Bookings')], ['scores', _t('Scores')], ['posters', _t('Posters')], ['schedule', _t('Court hours')], ['metrics', _t('Metrics & invoice')], ['venue', _t('Venue')]]
 
 /** Venue panel (court admin): only the venues this account runs. Bookings, closed court hours, metrics and invoice, venue details.
  *  A Viborix administrator can look in as well (read only), from the Admin panel. */
@@ -61,6 +62,7 @@ export default function Partner({ query = {} }) {
       <Tabs label={_t('Venue panel')} wrap value={tab} onChange={(k) => open({ tab: k })()} items={VENUE_TABS} />
       {tab === 'bookings' && <Bookings key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'scores' && <Scores key={venue.id} venue={venue} canAct={mine} />}
+      {tab === 'posters' && <PosterAdmin key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'schedule' && <Closed key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'metrics' && <Dashboard key={venue.id} venue={venue} />}
       {tab === 'venue' && <VenueInfo venue={venue} />}
@@ -175,7 +177,7 @@ export function Bookings({ venue, canAct = true }) {
 }
 
 /** The team matches on this venue's courts: the venue admin opens one and enters its scores, without an invitation from
- *  the captains. The players still confirm every score before levels change. */
+ *  the captains. The players confirm the scores; undisputed ones count after 24 hours. */
 export function Scores({ venue, canAct = true }) {
   const [bookings, setBookings] = useState(null)
   const [challenges] = useShared('challenges', [])
@@ -220,7 +222,7 @@ export function Scores({ venue, canAct = true }) {
   if (!bookings) return <PageState />
   return (
     <>
-      <p className="muted">{_t('Enter the scores of the team matches on your courts. The players still confirm every score before their levels change.')} <button className="link" onClick={load}>{_t('Refresh')}</button></p>
+      <p className="muted">{_t('Enter the scores of the team matches on your courts. The players confirm the scores; levels change then, or after 24 hours when nobody disputes them.')} <button className="link" onClick={load}>{_t('Refresh')}</button></p>
       {err && <div className="error" role="alert">{err}</div>}
       {group(_t('Ready to score'), rows.filter((x) => x.state === 'ready'), _t('No match to score yet. A match appears here once both captains have revealed their lineups.'))}
       {group(_t('Waiting for the captains'), rows.filter((x) => ['lineups', 'opponent'].includes(x.state)))}

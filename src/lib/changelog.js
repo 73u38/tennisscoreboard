@@ -1,8 +1,23 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.64.0', date: '2026-12-22', title: 'The score on the result card', changes: [
-    ['fixed', 'The result card of a team match shows the score: both teams, the winner, total games and every set. Before, it listed the players as in a Mexicano'],
-    ['better', 'The result card of a ranked match shows the score of the match too, and team matches have a result card on their shared page'],
+  { version: '2.69.0', date: '2026-12-22', title: 'Score card for Instagram', changes: [
+    ['new', 'Team matches: the result card is a score card for Instagram, as a feed post or a story. Add a photo of the match, or keep the profile photos of the players; the winners wear a crown'],
+    ['new', 'Duo shows the score of every set. Larger teams show sets and games, and "Every set" lists all the scores'],
+    ['fixed', 'The result card of a team match no longer lists the players as in a Mexicano'],
+    ['better', 'The result card of a ranked match shows the score of the match, and team matches have a result card on their shared page'],
+    ['better', 'A player with a private profile is shown with initials, never with the photo'],
+  ] },
+  { version: '2.66.0', date: '2026-12-22', title: 'Match posters', changes: [
+    ['new', 'Posters of upcoming team matches on the main Startomic / Ranked Team page: swipe through them, tap one to see it large, save it or share it. A poster disappears by itself after the match'],
+    ['new', 'Venue admins (Venue panel → Posters) and Viborix administrators (Admin panel → Posters) upload the finished poster of a match, replace it or remove it'],
+    ['new', 'Big screen on a TV: a Full screen button hides the address bar of the browser. After typing the screen code the TV goes to full screen by itself'],
+  ] },
+  { version: '2.65.0', date: '2026-12-22', title: 'See matches that wait for confirmation', changes: [
+    ['new', 'Your level page shows ranked and team matches right after they are played: the score, who still has to confirm, and the level change to expect'],
+    ['new', 'Team matches count by themselves 24 hours after the score was entered, unless a player disputes it. Confirming earlier still changes the levels at once'],
+    ['new', 'Confirm all sets of a team match with one tap; a wrong set can still be rejected on its own'],
+    ['fixed', 'The last set of a team match could miss from the results to confirm when the venue admin or the other captain entered it and finished the match. Recent matches are completed when the player who started them opens the app'],
+    ['fixed', 'The player who started the match is also asked to confirm scores somebody else entered'],
   ] },
   { version: '2.61.0', date: '2026-12-22', title: 'Team matches fill the TV', changes: [
     ['better', 'The big screen of a team match always fits the TV without scrolling, from 2 vs 2 to 6 vs 6, also with the address bar of the TV browser or another zoom'],

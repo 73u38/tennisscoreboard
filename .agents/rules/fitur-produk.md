@@ -101,3 +101,5 @@ melihat di Reports), block (`blocks/{uid}`). Belum: follow, feed. Notifikasi HP:
 
 ## Celah keamanan yang diketahui
 Tidak ditulis di repo publik. Lihat catatan lokal pemilik (`viborix-bisnis.local.md`).
+- **Konfirmasi skor (2.65.0, keputusan pemilik 2026-12-22):** set pertandingan tim dihitung setelah keempat pemain setuju, atau otomatis
+  24 jam setelah skor diisi bila tidak ada yang menolak (`autoAt()` di `rating.js`). Ranked 4 pemain tetap butuh keempatnya.
