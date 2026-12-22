@@ -52,8 +52,34 @@ function court(ctx, W, H, floor) {
   ctx.beginPath(); ctx.moveTo(W / 2, at(0.07)[2]); ctx.lineTo(W / 2, at(0.42)[2]); ctx.stroke()
 }
 
-/** d: teamCard() data; photo: image or canvas (null: a drawn court); logo: the light Viborix logo (or null). */
-export function drawScorePost(canvas, d, { photo = null, kind = 'feed', logo = null } = {}) {
+/** Duo without a match photo: the four players as circles, each pair on its own side; initials for a player without a
+ *  photo. The winners get a gold ring. faces: [[image | null, …], […]] as d.players. */
+function drawFaces(ctx, W, mid, d, faces) {
+  const R = 116
+  const step = 176
+  d.players.forEach((pair, i) => {
+    const won = d.winner === i
+    const cx = i ? W - 60 - R - step : 60 + R
+    pair.forEach((p, k) => {
+      const x = cx + k * step
+      const y = mid + (k ? 44 : -44)
+      ctx.beginPath(); ctx.arc(x, y, R + 8, 0, Math.PI * 2); ctx.fillStyle = won ? C.gold : C.white; ctx.fill()
+      ctx.save()
+      ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.clip()
+      ctx.fillStyle = won ? C.teal : C.navy
+      ctx.fillRect(x - R, y - R, 2 * R, 2 * R)
+      const face = faces?.[i]?.[k]
+      if (face) ctx.drawImage(face, x - R, y - R, 2 * R, 2 * R)
+      ctx.restore()
+      if (!face) write(ctx, initials(p), x, y + 28, 80, { align: 'center', weight: 800, max: 2 * R - 40 })
+    })
+  })
+  ctx.beginPath(); ctx.arc(W / 2, mid, 44, 0, Math.PI * 2); ctx.fillStyle = C.deep; ctx.fill()
+  write(ctx, 'VS', W / 2, mid + 13, 36, { align: 'center', weight: 800, color: C.gold })
+}
+
+/** d: teamCard() data; faces: profile photos for a Duo card without a match photo; photo: image or canvas (null: a drawn court); logo: the light Viborix logo (or null). */
+export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null } = {}) {
   const [W, H] = POST_SIZES[kind] || POST_SIZES.feed
   canvas.width = W
   canvas.height = H
@@ -76,6 +102,8 @@ export function drawScorePost(canvas, d, { photo = null, kind = 'feed', logo = n
   shade(0, story ? 520 : 330, 0.8, 0)
   shade(y0 - 260, H, 0, 0.9)
   if (logo) { const h = story ? 190 : 150; const w = h * (logo.width / logo.height); ctx.drawImage(logo, (W - w) / 2, story ? 170 : 36, w, h) }
+
+  if (!photo && d.players.every((x) => x.length === 2)) drawFaces(ctx, W, story ? 850 : 520, d, faces)
 
   // label of the match, standing on the panel
   const PW = W - 2 * M
