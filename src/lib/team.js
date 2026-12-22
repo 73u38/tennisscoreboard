@@ -39,6 +39,24 @@ export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue =
   }
 }
 
+/**
+ * The courts of the venue this match is booked on, for the score page, the TV and spectators without an account:
+ * onCourts[i] = { n: number at the venue, name: '' or the venue's name for it } for court i + 1 of the match. Returns t
+ * itself when nothing changed. onCourtsAt (not editedAt): a move never competes with scores or settings when phones merge.
+ */
+export function setCourts(t, courts, names = []) {
+  const onCourts = courts.map((n) => ({ n, name: names[n - 1] || '' }))
+  if (JSON.stringify(onCourts) === JSON.stringify(t.onCourts || [])) return t
+  return { ...t, onCourts, onCourtsAt: stamp() }
+}
+/** Name of court n (1 …) of a match: as the venue calls it once known, else 'Court n'. */
+export function matchCourt(t, n) {
+  const c = t.onCourts?.[n - 1]
+  return c?.name || _t('Court {0}', [c?.n || n])
+}
+/** All courts of a team match in one line, '' while they are not known. */
+export const matchCourts = (t) => (t.onCourts || []).map((_, i) => matchCourt(t, i + 1)).join(', ')
+
 /** Sets and courts of a format, and the time it takes when one set lasts `minutes`. */
 export function teamPlan(n, minutes = 30, legs = 2) {
   const waves = n === 2 ? teamSets(n, legs) : (legs === 1 ? 1 : 2) * teamWaves(n).length

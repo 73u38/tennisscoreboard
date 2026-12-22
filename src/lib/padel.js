@@ -208,6 +208,9 @@ export function mergeTournament(local, remote) {
   // finished or not: the later finish / reopen decides, also when the other phone changed something afterwards
   const lock = (remote.lockAt || 0) > (local.lockAt || 0) ? remote : local
   if (lock.finished) { out.finished = lock.finished; out.lockAt = lock.lockAt } else { delete out.finished; if (lock.lockAt) out.lockAt = lock.lockAt }
+  // team match: the courts it is really played on; the venue may move it during the match (see setCourts in team.js)
+  const moved = (remote.onCourtsAt || 0) > (local.onCourtsAt || 0) ? remote : local
+  if (moved.onCourts) { out.onCourts = structuredClone(moved.onCourts); out.onCourtsAt = moved.onCourtsAt }
   // after finishing only scores entered before the finish still count
   const until = out.finished ? out.lockAt || 0 : Infinity
   const ok = (x) => (x.at || 0) <= until

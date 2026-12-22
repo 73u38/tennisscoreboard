@@ -11,7 +11,7 @@ import { _t } from '../lib/i18n.js'
 import TeamBoard, { TeamScreen } from '../components/TeamBoard.jsx'
 import { enterFullscreen, leaveFullscreen } from '../lib/fullscreen.js'
 import TeamPoster from '../components/TeamPoster.jsx'
-import { teamStatus } from '../lib/team.js'
+import { matchCourt, matchCourts, teamStatus } from '../lib/team.js'
 
 function useWatch(watch, id) {
   const [value, setValue] = useState(undefined)
@@ -51,7 +51,7 @@ export function ViewTournament({ id, r, c }) {
     if (!m) return <Missing value={null} />
     return (
       <div className="viewer"><h1>{t.name}</h1><div className="muted">{_t('Round')} {Number(r) + 1} · {rulesSummary(t)}</div>
-        <Match m={m} title={_t('Court {0}', [m.court])} /><a className="btn" href={`#/view/${id}`}>{_t('Whole tournament')}</a></div>
+        <Match m={m} title={matchCourt(t, m.court)} /><a className="btn" href={`#/view/${id}`}>{_t('Whole tournament')}</a></div>
     )
   }
   if (t.kind === 'team' && t.team) return <TeamView t={t} id={id} />
@@ -80,7 +80,7 @@ function TeamView({ t, id }) {
   return (
     <div className="viewer team-view">
       <h1>{t.name}</h1>
-      {t.venue && <div className="muted">{t.venue}</div>}
+      {t.venue && <div className="muted">{[t.venue, matchCourts(t)].filter(Boolean).join(' · ')}</div>}
       <TeamBoard t={t} />
       <div className="tb-actions">
         {done && <button className="primary" onClick={() => setPoster(true)}>{_t('⬇ Download poster')}</button>}

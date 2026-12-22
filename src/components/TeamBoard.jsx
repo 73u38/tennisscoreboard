@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { teamBoard } from '../lib/team.js'
+import { matchCourt, matchCourts, teamBoard } from '../lib/team.js'
 import DuoBoard from './DuoBoard.jsx'
 import { _t, locale } from '../lib/i18n.js'
 
@@ -45,7 +45,7 @@ export default function TeamBoard({ t, tv = false, logo = false }) {
     <section>
       <h3 className="tb-h">{_t('Results per set')}</h3>
       <div className="tb-setlist" style={{ '--courts': b.courts }}>
-        {b.courts > 1 && <div className="tb-set tb-set-head" aria-hidden="true"><span />{Array.from({ length: b.courts }, (_, c) => <span key={c}>{_t('Court {0}', [c + 1])}</span>)}</div>}
+        {b.courts > 1 && <div className="tb-set tb-set-head" aria-hidden="true"><span />{Array.from({ length: b.courts }, (_, c) => <span key={c}>{matchCourt(t, c + 1)}</span>)}</div>}
         {b.sets.map((x, i) => (
           <div key={i} className="tb-set">
             <b className="tb-setno">{x.label}</b>
@@ -148,7 +148,7 @@ export function TeamScreen({ t, back = null, link = '' }) {
     <div className="tb-screen" ref={ref}>
       {back}
       <TeamBoard t={t} tv logo />
-      <footer className="tb-screen-foot"><span><b>{t.name}</b>{t.venue ? ` · ${t.venue}` : ''}</span><span>{link ? <>{_t('Follow live:')} <b>{link}</b></> : 'viborix.kakatoa.my.id'}</span></footer>
+      <footer className="tb-screen-foot"><span><b>{t.name}</b>{t.venue ? ` · ${t.venue}` : ''}{matchCourts(t) && ` · ${matchCourts(t)}`}</span><span>{link ? <>{_t('Follow live:')} <b>{link}</b></> : 'viborix.kakatoa.my.id'}</span></footer>
     </div>
     </div>
   )

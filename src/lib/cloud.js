@@ -23,7 +23,7 @@ import { mergeTournament } from './padel.js'
 import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, missingResults, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
-import { FORMATS, cityKey, cleanCity, cleanMaps, cleanVenueRequest, hourLabel, slotId, slotsOf } from './booking.js'
+import { FORMATS, cityKey, cleanCity, cleanMaps, cleanVenueRequest, hourLabel, slotId, slotsOf, canMove, checkCourtNames, cleanCourtNames, hoursLeft } from './booking.js'
 import { PHOTO_MAX, leaksPrivate, publicFields, reportBody, splitProfile, toggleBlock } from './social.js'
 import { rosterChange } from './team.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
@@ -1048,7 +1048,8 @@ export function parseVenue(id, d) {
   if (typeof d.name !== 'string' || !Number.isInteger(d.courts)) return null
   return { id, name: d.name, city: d.city || '', address: d.address || '', maps: d.maps || '', whatsapp: d.whatsapp || '',
     courts: d.courts, open: d.open, close: d.close, tz: d.tz, formats: [...(d.formats || [])], priceNote: d.priceNote || '',
-    admins: [...(d.admins || [])], active: !!d.active, exclusive: !!d.exclusive, pending: !!d.pending, requestedBy: d.requestedBy || '' }
+    admins: [...(d.admins || [])], active: !!d.active, exclusive: !!d.exclusive, pending: !!d.pending, requestedBy: d.requestedBy || '',
+    courtNames: cleanCourtNames(d.courtNames, d.courts) }
 }
 
 export function parseBooking(id, d) {
@@ -1091,7 +1092,8 @@ export async function saveVenue(v) {
   const body = { name: String(v.name).trim(), city: cleanCity(v.city), address: String(v.address || '').trim(), maps,
     whatsapp: String(v.whatsapp || '').trim(), courts: int(v.courts), open: int(v.open), close: int(v.close), tz: int(v.tz), formats: [...v.formats],
     priceNote: String(v.priceNote || '').trim(), admins: [...new Set(v.admins)], active: !!v.active, exclusive: !!v.exclusive, updatedAt: F.serverTimestamp(),
-    ...(v.pending ? { pending: true } : {}), ...(v.requestedBy ? { requestedBy: v.requestedBy } : {}) }
+    ...(v.pending ? { pending: true } : {}), ...(v.requestedBy ? { requestedBy: v.requestedBy } : {}),
+    ...(v.courtNames?.some(Boolean) ? { courtNames: cleanCourtNames(v.courtNames, int(v.courts)) } : {}) }
   try {
     await F.setDoc(ref, body)
     // exclusive cities follow the venues: one document per city that has an active exclusive venue
@@ -1106,6 +1108,13 @@ export async function saveVenue(v) {
   } catch (e) { throw fail(e) }
   tell('venues', ref.id)
   return ref.id
+}
+
+/** Venue admin (or Viborix administrator): the names of the courts, index 0 = court 1. */
+export async function saveCourtNames(venue, names) {
+  const courtNames = checkCourtNames(names, venue.courts)
+  const { F, db } = await sdk()
+  try { await F.updateDoc(F.doc(db, 'venues', venue.id), { courtNames, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
 }
 
 /** "Register your venue": a signed-in owner or staff member sends (id null) or changes a pending request. Returns the id. */
@@ -1390,9 +1399,51 @@ export async function setBookingStatus(b, status, reason = '') {
   const captain = b.captain === uid && status === 'cancelled' && b.status === 'pending'
   w.update(ref, captain ? { status, updatedAt: F.serverTimestamp() }
     : { status, reason: String(reason).slice(0, 200), decidedBy: uid, updatedAt: F.serverTimestamp() })
-  if (['cancelled', 'rejected'].includes(status)) for (const id of slotsOf(b)) w.delete(F.doc(db, 'slots', id))
+  if (['cancelled', 'rejected'].includes(status)) {
+    // only its own locks: after a move during the match the hours before it were never locked on the new court
+    const locks = await Promise.all(slotsOf(b).map((id) => F.getDoc(F.doc(db, 'slots', id)))).catch((e) => { throw fail(e) })
+    for (const x of locks) if (x.exists() && x.data().booking === b.id) w.delete(x.ref)
+  }
   try { await w.commit() } catch (e) { throw fail(e) }
   tell('bookings', b.id)
+}
+
+/**
+ * Venue admin: move a booking from one of its courts to another (leaking roof, broken light), also while the match is
+ * being played. The booking keeps its time, teams, lineups and scores; only the hours that are left need the new court.
+ * close: the old court is closed for those hours, so that nobody books it. Free courts: moveTargets().
+ */
+export async function moveCourt(b, from, to, close = false) {
+  const { F, db } = await sdk()
+  const uid = state.user?.uid
+  const ref = F.doc(db, 'bookings', b.id)
+  const taken = () => new Error(_t('That court was just taken. Choose another court.'))
+  try {
+    await F.runTransaction(db, async (tx) => {
+      const s = await tx.get(ref)
+      const now = s.exists() ? parseBooking(b.id, s.data()) : null
+      if (!now || !canMove(now) || !now.courts.includes(from) || now.courts.includes(to)) throw new Error(_t('This booking was changed meanwhile. Look again.'))
+      const left = hoursLeft(now)
+      const slot = (hour, court) => F.doc(db, 'slots', slotId(now.venue, now.date, hour, court))
+      const next = await Promise.all(left.map((h) => tx.get(slot(h, to))))
+      if (next.some((x) => x.exists())) throw taken()
+      const old = await Promise.all(Array.from({ length: now.hours }, (_, i) => tx.get(slot(now.hour + i, from))))
+      tx.update(ref, { courts: now.courts.map((c) => (c === from ? to : c)), updatedAt: F.serverTimestamp() })
+      for (const h of left) tx.set(slot(h, to), { venue: now.venue, date: now.date, hour: h, court: to, booking: b.id, by: uid })
+      for (const x of old) {
+        if (!x.exists() || x.data().booking !== b.id) continue
+        if (close && left.includes(x.data().hour)) tx.update(x.ref, { booking: '', by: uid })
+        else tx.delete(x.ref)
+      }
+    })
+  } catch (e) { throw /permission/i.test(e?.code || e?.message || '') ? taken() : fail(e) }
+  tell('bookings', b.id)
+}
+
+/** The courts of a booking, live: cb([court numbers]). */
+export async function watchBookingCourts(id, cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'bookings', id), (s) => { if (s.exists()) cb({ venue: s.data().venue, courts: [...(s.data().courts || [])] }) }, () => {})
 }
 
 /** Venue admin: close (booking '') or open one court hour. */
