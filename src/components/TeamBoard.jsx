@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { teamBoard } from '../lib/team.js'
+import DuoBoard from './DuoBoard.jsx'
 import { _t, locale } from '../lib/i18n.js'
 
 const sign = (x) => (x > 0 ? `+${x}` : String(x))
@@ -91,7 +92,7 @@ export default function TeamBoard({ t, tv = false, logo = false }) {
     </section>
   )
   return (
-    <div className={`tb ${tv ? `tb-tv courts-${Math.min(b.courts, 3)}` : ''}`}>
+    <div className={`tb ${tv ? `tb-tv courts-${Math.min(b.courts, 3)} ${t.team.n === 2 ? 'tb-duo' : ''}` : ''}`}>
       <div className="tb-top">
         {logo && <img className="tb-logo" src="./logo.png" alt="Viborix" />}
         {state && <div className="tb-state">
@@ -100,7 +101,7 @@ export default function TeamBoard({ t, tv = false, logo = false }) {
         </div>}
         <div className="tb-when"><b>{when.date}</b>{when.time && <span>{when.time}</span>}</div>
       </div>
-      {tv ? (
+      {t.team.n === 2 ? <DuoBoard b={b} names={names} /> : tv ? (
         <div className="tb-cols"><div className="tb-col">{board}{mvp}{sets}</div><div className="tb-col">{pairs}</div></div>
       ) : <>{board}{mvp}{sets}{pairs}</>}
     </div>

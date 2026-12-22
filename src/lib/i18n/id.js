@@ -185,6 +185,7 @@ export default {
   "Name in the app": "Nama di aplikasi",
   "Rounds": "Ronde",
   "Winner": "Pemenang",
+  "Tie-break": "Tie-break",
   "Courts · hours": "Lapangan · jam",
   "Brand": "Brand",
   " · {0} vs {1}": " · {0} vs {1}",
