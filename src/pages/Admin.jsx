@@ -10,6 +10,7 @@ import AdminPanel, { Reports } from '../components/AdminPanel.jsx'
 import VenueAdmin from '../components/VenueAdmin.jsx'
 import BrandAdmin from '../components/BrandAdmin.jsx'
 import AnnouncementAdmin from '../components/AnnouncementAdmin.jsx'
+import { PosterAdmin } from '../components/MatchPosters.jsx'
 import FeatureAdmin from '../components/FeatureAdmin.jsx'
 import { Bookings } from './Partner.jsx'
 import { Dashboard } from './Metrics.jsx'
@@ -19,7 +20,7 @@ import { ask, askText } from '../lib/dialog.js'
 import { DataTable, PageState, Tabs } from '../components/ui.jsx'
 import { _t, locale } from '../lib/i18n.js'
 
-export const ADMIN_TABS = [['overview', _t('Overview')], ['venues', _t('Venues')], ['brands', _t('Brands')], ['bookings', _t('Bookings')], ['teams', _t('Teams')],
+export const ADMIN_TABS = [['overview', _t('Overview')], ['venues', _t('Venues')], ['brands', _t('Brands')], ['bookings', _t('Bookings')], ['posters', _t('Posters')], ['teams', _t('Teams')],
   ['players', _t('Players')], ['tournaments', _t('Tournaments')], ['reports', _t('Reports')], ['announce', _t('Announcements')], ['features', _t('Features')], ['metrics', _t('Metrics')], ['system', _t('System')]]
 const rp = (n) => _t('Rp{0}', [n.toLocaleString('id-ID')])
 const match = (text, q) => !q || String(text || '').toLowerCase().includes(q.trim().toLowerCase())
@@ -44,6 +45,7 @@ export default function Admin({ query = {} }) {
       {tab === 'brands' && <BrandAdmin />}
       {tab === 'bookings' && <PerVenue query={query} render={(v) => <Bookings key={v.id} venue={v} canAct={v.admins.includes(me.user.uid)} />}
         note={_t('Read only, unless you are also an admin of this venue: the venue admin confirms payments and marks matches as played.')} />}
+      {tab === 'posters' && <PosterAdmin />}
       {tab === 'teams' && <Teams />}
       {tab === 'players' && <Players />}
       {tab === 'tournaments' && <OnlineTournaments />}

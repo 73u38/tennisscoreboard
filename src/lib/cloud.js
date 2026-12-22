@@ -1190,22 +1190,81 @@ export async function saveAnnouncements(list) {
 }
 
 /** A picture for an announcement: wide, at most 900 px, JPEG or WebP small enough for the announcement document. */
-export async function posterFromFile(file) {
+export const posterFromFile = (file) => shrinkImage(file, [900, 720, 560, 420], [0.82, 0.7, 0.6], IMAGE_MAX)
+
+/** The picture as a WebP or JPEG data URL of at most max characters: the biggest size (longest side) that fits. */
+async function shrinkImage(file, sizes, qualities, max) {
   if (!file || !/^image\//.test(file.type)) throw new Error(_t('Choose an image'))
   const url = URL.createObjectURL(file)
   try {
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(_t('This image cannot be opened'))); i.src = url })
-    for (const size of [900, 720, 560, 420]) {
+    for (const size of sizes) {
       const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight))
       const c = document.createElement('canvas')
       c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k))
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
-      for (const q of [0.82, 0.7, 0.6]) {
-        for (const data of [c.toDataURL('image/webp', q), c.toDataURL('image/jpeg', q)]) if (data.length <= IMAGE_MAX && /^data:image\/(webp|jpeg)/.test(data)) return data
+      for (const q of qualities) {
+        for (const data of [c.toDataURL('image/webp', q), c.toDataURL('image/jpeg', q)]) if (data.length <= max && /^data:image\/(webp|jpeg)/.test(data)) return data
       }
     }
     throw new Error(_t('This picture is too big'))
   } finally { URL.revokeObjectURL(url) }
+}
+
+// ---------------------------------------------------------------- match posters
+// posters/{challenge id}: the picture; challenges/{id}.poster: the time of the picture, which every device already syncs.
+// So only matches with a poster cost a read, and a picture is downloaded once per device (Cache API) until it is replaced.
+const POSTER_MAX = 400_000   // characters, also in firestore.rules
+const posterMemory = new Map()
+const posterKey = (id, at) => `/match-poster/${id}/${at}`
+
+const posterRefused = (e) => (/permission/i.test(e?.code || e?.message || '')
+  ? new Error(_t('The poster could not be saved. Check that the match is still planned and that you are an admin of its venue.')) : fail(e))
+
+/** The poster of a match as a data URL, or null. at: challenge.poster */
+export async function loadMatchPoster(id, at) {
+  const key = posterKey(id, at)
+  if (posterMemory.has(key)) return posterMemory.get(key)
+  const store = await globalThis.caches?.open('match-posters').catch(() => null)
+  let data = await store?.match(key).then((r) => r?.text(), () => null)
+  if (!data) {
+    const { F, db } = await sdk()
+    try { const s = await F.getDoc(F.doc(db, 'posters', id)); data = s.exists() ? s.data().data : null } catch (e) { throw fail(e) }
+    if (data) await store?.put(key, new Response(data)).catch(() => {})
+  }
+  if (data) posterMemory.set(key, data)
+  return data || null
+}
+
+/** Forget the saved pictures of matches that no longer show a poster. list: the challenges with a poster now. */
+export async function tidyMatchPosters(list) {
+  const keep = new Set(list.map((c) => posterKey(c.id, c.poster)))
+  try {
+    const store = await globalThis.caches?.open('match-posters')
+    for (const r of await store?.keys() || []) if (!keep.has(new URL(r.url).pathname)) await store.delete(r)
+  } catch { /* no cache on this device */ }
+}
+
+/** Viborix or venue administrator: upload (or replace) the finished poster of an upcoming team match. */
+export async function saveMatchPoster(c, file) {
+  const data = await shrinkImage(file, [1600, 1350, 1100, 900], [0.86, 0.76, 0.66], POSTER_MAX)
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error(_t('Log in first'))
+  const b = F.writeBatch(db)
+  b.set(F.doc(db, 'posters', c.id), { data, by: state.user.uid, ...ts(F) })
+  b.update(chDoc(F, db, c.id), { poster: F.serverTimestamp(), ...ts(F) })
+  try { await b.commit() } catch (e) { throw posterRefused(e) }
+  await sync()
+}
+
+/** Viborix or venue administrator: take the poster of a match away. */
+export async function removeMatchPoster(c) {
+  const { F, db } = await sdk()
+  const b = F.writeBatch(db)
+  b.delete(F.doc(db, 'posters', c.id))
+  b.update(chDoc(F, db, c.id), { poster: F.deleteField(), ...ts(F) })
+  try { await b.commit() } catch (e) { throw posterRefused(e) }
+  await sync()
 }
 
 /** Live list of city brands ("<name> powered by Viborix"); public, no account needed. cb(brands) */
@@ -1653,7 +1712,7 @@ export function autoSync() {
 export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
-  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'venues', 'bookings', 'slots', 'reports']) {
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'posters', 'venues', 'bookings', 'slots', 'reports']) {
     progress(_t('Reading {0}…', [name]))
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }
@@ -1666,7 +1725,7 @@ export async function resetOnline(withPlayers, progress) {
   const meta = F.doc(db, 'meta', 'app')
   const old = await F.getDoc(meta)
   await F.setDoc(meta, { epoch: (old.exists() ? old.data().epoch : 0) + 1, at: F.serverTimestamp() })
-  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', ...(withPlayers ? ['names', 'users'] : [])]) {
+  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', 'posters', ...(withPlayers ? ['names', 'users'] : [])]) {
     const docs = (await F.getDocs(F.collection(db, name))).docs
     for (let i = 0; i < docs.length; i += 400) {
       progress(_t('Deleting {0} {1}/{2}…', [name, i, docs.length]))
