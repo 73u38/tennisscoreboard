@@ -1183,13 +1183,14 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .duo-row + .duo-row { border-top: 1px solid var(--line); }
 .duo-head { padding-top: var(--s-2); padding-bottom: var(--s-2); background: var(--navy); color: var(--on-dark-muted); font-size: 12px; font-weight: 700; }
 .duo-head span + span { text-align: center; } .duo-head .on { color: var(--yellow); }
-.duo-row.won { background: var(--teal-soft-2); border-left-color: var(--yellow); }
+.duo-row.won { background: var(--teal); border-left-color: var(--yellow); }
 .duo-who { position: relative; min-width: 0; padding-right: 36px; }
 .duo-who small { display: block; color: var(--orange); font-weight: 700; font-size: 12px; margin-bottom: 2px; }
 .duo-who b { display: block; font-size: 16px; line-height: 1.25; color: var(--navy); overflow-wrap: break-word; }
 .duo-cup { position: absolute; right: 6px; top: 50%; width: 26px; height: 26px; transform: translateY(-50%); color: var(--yellow); }
 .duo-n { text-align: center; font-size: 34px; line-height: 1; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .duo-n.w { color: var(--teal); font-weight: 900; } .duo-n.live { color: var(--orange); font-weight: 900; animation: none; background: none; padding: 0; } .duo-n.next { color: var(--line-strong, #9aa5b1); font-weight: 500; }
+.won .duo-who small { color: #f0cf86; } .won .duo-who b, .won .duo-n.w { color: #fff; } .won .duo-n { color: rgba(255, 255, 255, .68); }
 .tb-tv.tb-duo { display: flex; flex-direction: column; }
 .tb-duo .duo { flex: 1; display: grid; grid-template-rows: auto 1fr 1fr; margin-top: var(--s-2); }
 .tb-duo .duo-row { grid-template-columns: minmax(0, 1fr) repeat(var(--sets), 170px); padding: 20px 32px 20px 40px; border-left-width: 12px; }
