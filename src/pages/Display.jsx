@@ -1,4 +1,4 @@
-import { TeamScreen } from '../components/TeamBoard.jsx'
+import { LeagueScreen, TeamScreen } from '../components/TeamBoard.jsx'
 import { useEffect, useState } from 'react'
 import { roundComplete, num, standings } from '../lib/padel.js'
 import { pointLabels } from '../lib/scoring.js'
@@ -9,7 +9,7 @@ import { useFlip } from '../lib/motion.js'
 import { rulesSummary } from './Tournament.jsx'
 import { matchLabel, playable, podium, resolve, teamName, timeline } from '../lib/cup.js'
 import { Bracket, GroupTables } from '../components/CupParts.jsx'
-import { useScreenView } from '../components/ScreenRemote.jsx'
+import { useScreen } from '../components/ScreenRemote.jsx'
 import { useBrands } from '../lib/brands.js'
 import { brandTitle } from '../lib/brandRules.js'
 import { _t, locale } from '../lib/i18n.js'
@@ -136,12 +136,14 @@ export function useFollow(id, t) {
 export default function Display({ id, code }) {
   const [t] = useShared(`tournament:${id}`, null)
   // what to show: chosen from the organiser's phone (Remote screen), otherwise automatic
-  const view = useScreenView(id, code)
+  const screen = useScreen(id, code)
+  const view = screen.view
   const clock = useClock()
   useKeepAwake()
   useFollow(id, t)
   if (!t) return <div className="dx"><div className="dx-empty">{_t('Tournament not found')}</div></div>
   if (t.kind === 'cup') return <CupDisplay t={t} id={id} clock={clock} view={view} />
+  if (t.kind === 'team' && view === 'league' && screen.league) return <LeagueScreen league={screen.league} />
   if (t.kind === 'team' && t.team) return <TeamScreen t={t} link={t.owner ? tournamentLink(id).replace(/^https?:\/\//, '') : ''} back={isNative ? <a className="btn small tb-exit" href={`#/padel/${id}`}>{'\u2039'}</a> : null} />
   const cur = t.rounds.findIndex((r) => !roundComplete(r))
   const ri = cur === -1 ? t.rounds.length - 1 : cur
