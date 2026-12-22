@@ -1,4 +1,4 @@
-// Posters of upcoming team matches (2.62.0): finished pictures (made by a designer) that a venue admin or a Viborix
+// Posters of upcoming team matches (2.66.0): finished pictures (made by a designer) that a venue admin or a Viborix
 // administrator uploads, shown on the main page of the team mode until the match is over.
 import { useEffect, useState } from 'react'
 import { loadMatchPoster, loadVenueBookings, removeMatchPoster, saveMatchPoster, sync, tidyMatchPosters } from '../lib/cloud.js'

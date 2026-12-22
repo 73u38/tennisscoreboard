@@ -450,7 +450,7 @@ describe('Startomic challenges', () => {
     await assertSucceeds(setDoc(at('a'), ch()))           // old Trio team challenges an old Six team on a Duo booking
     await assertSucceeds(set('p', { status: 'accepted' }))
   })
-  describe('match posters (2.62.0)', () => {
+  describe('match posters (2.66.0)', () => {
     const PIC = 'data:image/webp;base64,AAAA'
     const save = (uid, { data = PIC, by = uid, link = true, poster = serverTimestamp(), extra = {} } = {}) => {
       const d = db(uid)

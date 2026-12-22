@@ -302,7 +302,7 @@ function League({ brand, history, teams }) {
       {remote && <ScreenRemote t={{ id: `league:${brand.id}`, kind: 'league', brand: brand.id, name: _t('{0} league', [brand.name]), owner: me.user.uid }} onClose={() => setRemote(false)} />}
       {list.length > 1 && <div className="row">{list.slice(0, 12).map((x) => (
         <button key={x.key} className={x.key === season.key ? 'primary small' : 'small'} onClick={() => setKey(x.key)}>{x.label}</button>))}</div>}
-      {!season.rows.length ? <p className="muted">{_t('No league matches yet this season. Every team match at a')} {brand.name} {_t('venue counts once all sets are confirmed.')}</p> : (
+      {!season.rows.length ? <p className="muted">{_t('No league matches yet this season. Every team match at a')} {brand.name} {_t('venue counts once all sets are confirmed, or after 24 hours when nobody disputes them.')}</p> : (
         <DataTable label={_t('League table')}><table className="standings">
           <thead><tr><th>#</th><th>{_t('Team')}</th><th>{_t('Points')}</th><th>{_t('Played')}</th><th>W</th><th>L</th><th>{_t('Games')}</th></tr></thead>
           <tbody>{season.rows.map((r, i) => (

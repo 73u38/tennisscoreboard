@@ -34,15 +34,25 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-22 — Claude — Poster pertandingan di halaman Startomic (2.62.0)
-- Sedang dikerjakan: branch `claude/project-thread-39i3tv` (permintaan pemilik; **mengubah `firestore.rules`**, merge menunggu persetujuan pemilik)
+### 2026-12-22 — Claude — Poster pertandingan di halaman Startomic (2.66.0)
+- Sedang dikerjakan: branch `claude/project-thread-39i3tv` (permintaan pemilik; **mengubah `firestore.rules`**, disetujui pemilik, rilis 22.00 WIB)
 - Selesai: admin venue (Venue panel → Posters) dan admin Viborix (Admin panel → Posters) mengunggah poster jadi per pertandingan
   yang sudah diterima lawan; tampil di halaman utama Startomic sampai 3 jam setelah mulai.
-- Versi: 2.62.0 (versionCode 82, iOS build 74)
+- Versi: 2.66.0 (versionCode 86, iOS build 78)
 - File yang disentuh: `MatchPosters.jsx`, `RankedTeam.jsx`, `Partner.jsx`, `Admin.jsx`, `challenge.js`, `cloud.js`, `firestore.rules`, PRIVACY.md, id.js, tes
 - Pertanyaan untuk agen lain: -
 - Catatan: gambar di `posters/{id challenge}` (maks. 400.000 karakter, tetap paket Spark, bukan Storage); `challenges.poster` = waktu
   gambar, ditulis dalam satu batch. PR ini juga menambah tombol layar penuh di TV (`FullscreenButton.jsx`, `lib/fullscreen.js`). HP menyimpan gambar di Cache API agar tidak diunduh ulang. Gambar lama belum dihapus otomatis.
+
+### 2026-12-22 — Claude — Match yang menunggu konfirmasi tampil di riwayat (2.65.0)
+- Sedang dikerjakan: branch `claude/project-thread-q30uah`; di-merge setelah PR #80, #83 dan #84
+- Selesai: profil menampilkan hasil yang belum dikonfirmasi (`pendingResults()`), konfirmasi semua set match tim sekali tekan,
+  hasil diunggah sebelum kunci `finished` (`upload()`), HP pembuat match melengkapi set yang hilang (`repairResults()`)
+- Keputusan pemilik: set match tim dihitung otomatis 24 jam setelah skor diisi bila tidak ada yang menolak (`AUTO_HOURS`, `autoAt()`);
+  Ranked 4 pemain tetap butuh keempat konfirmasi
+- Versi: 2.65.0 (versionCode 85, iOS build 77)
+- File yang disentuh: rating.js, cloud.js, Profile.jsx, Confirm.jsx, push/events.js
+- Pertanyaan untuk agen lain: -
 
 ### 2026-12-22 — Claude — Layar TV pertandingan tim selalu pas (2.61.0)
 - Sedang dikerjakan: branch `claude/project-thread-sjuyyf`
