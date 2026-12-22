@@ -210,6 +210,9 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
     }
     setLink({ title, url })
   }
+  // a set is a part of a team match: its card is the one of the whole match, with every set
+  const cardOf = (m, c) => (teamMode ? { data: resultCard(t, st), url: t.owner ? tournamentLink(t.id) : null }
+    : { data: matchCard({ title: t.name, subtitle: _t('Round {0} · Court {1}', [r + 1, m.court]), ...m, result: matchResult(m) }), url: t.owner ? matchLink(t.id, r, c) : null })
   const share = async () => {
     const lines = st.map((s) => `${s.rank}. ${s.player} — ${s.won}W ${s.drawn}D ${s.lost}L, ${s.points} ${games ? 'games' : 'pts'} (${s.diff > 0 ? '+' : ''}${s.diff})${s.missing ? _t(' + comp. {0}{1}', [games ? `${num(s.compWon)}W ` : '', num(s.comp)]) : ''}`)
     const res = await shareText(t.name, `${t.name} — standings\n${lines.join('\n')}`)
@@ -274,7 +277,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
                     </span>
                   </div>
                 )}
-                {m.score && <button className="link" onClick={() => setCard({ data: matchCard({ title: t.name, subtitle: _t('Round {0} · Court {1}', [r + 1, m.court]), ...m, result: matchResult(m) }), url: t.owner ? matchLink(t.id, r, c) : null })}>{_t('🖼 Result card')}</button>}
+                {m.score && <button className="link" onClick={() => setCard(cardOf(m, c))}>{_t('🖼 Result card')}</button>}
                 <button className="link" onClick={() => openLink(`${t.name}: ${team(m.a)} vs ${team(m.b)}`, matchLink(t.id, r, c))}>{_t('🔗 Share match')}</button>
                 {t.rated && t.owner && m.score && <ConfirmState rec={results.find((x) => x.id === `${t.id}:${r}:${c}`)} names={names} />}
               </div>

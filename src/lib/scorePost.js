@@ -111,8 +111,22 @@ function drawFaces(ctx, W, mid, d, faces) {
   })
 }
 
-/** d: teamCard() data; faces: profile photos for a card without a match photo; photo: image or canvas (null: a drawn court); logo: the light Viborix logo (or null). */
-export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null } = {}) {
+/** Logos side by side in the middle, all `h` high, with a thin line between them. */
+function drawLogos(ctx, W, y, h, logos) {
+  const gap = 44
+  const widths = logos.map((l) => Math.min(h * (l.width / l.height), 380))
+  let x = (W - widths.reduce((a, b) => a + b, 0) - 2 * gap * (logos.length - 1)) / 2
+  logos.forEach((l, i) => {
+    if (i) { ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x + gap - 1, y + h * 0.12, 2, h * 0.76); x += 2 * gap }
+    const lh = widths[i] * (l.height / l.width)
+    ctx.drawImage(l, x, y + (h - lh) / 2, widths[i], lh)
+    x += widths[i]
+  })
+}
+
+/** d: teamCard() data; faces: profile photos for a card without a match photo; photo: image or canvas (null: a drawn court); logo: the light Viborix logo; brandLogo:
+ *  the logo of the city brand of the match (or null). */
+export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null } = {}) {
   const [W, H] = POST_SIZES[kind] || POST_SIZES.feed
   canvas.width = W
   canvas.height = H
@@ -134,7 +148,7 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
   }
   shade(0, story ? 520 : 330, 0.8, 0)
   shade(y0 - 260, H, 0, 0.9)
-  if (logo) { const h = story ? 190 : 150; const w = h * (logo.width / logo.height); ctx.drawImage(logo, (W - w) / 2, story ? 170 : 36, w, h) }
+  drawLogos(ctx, W, story ? 170 : 34, story ? 210 : 172, [logo, brandLogo].filter(Boolean))
 
   if (!photo) drawFaces(ctx, W, story ? 850 : d.duo ? 520 : 560, d, faces)
 
