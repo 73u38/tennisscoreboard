@@ -63,6 +63,10 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   `viaVenue()` di rules: lineup sudah dibuka + booking dikonfirmasi/selesai di venuenya). Kapten tetap bisa mengisi, dan
   pemain tetap mengonfirmasi setiap skor (admin tidak bisa mengonfirmasi atas nama pemain).
 
+- **Duo = 3 set** (keputusan pemilik 2026-12-22, 2.60.0; dulu 4): `DUO_SETS` di `rating.js`, ketiga set dimainkan, game
+  terbanyak menang. Match Duo lama masih menyimpan set ke-4; `spareRound()` / `matchRounds()` di `team.js` menyembunyikannya
+  selama belum dimainkan (data tidak diubah). Jangan menghitung `t.rounds` langsung untuk match tim.
+
 ## Startomic, booking & brand kota
 - **Startomic** = brand kota **Surabaya** untuk Ranked Team: hanya di venue mitra eksklusif (`venues.exclusive` +
   `cities/surabaya`), format Duo/Trio/Quatro/Sextet (2/3/4/6 per tim). Sidoarjo/Gresik tidak termasuk.

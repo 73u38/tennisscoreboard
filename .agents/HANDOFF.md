@@ -34,6 +34,13 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Duo jadi 3 set (2.60.0)
+- Sedang dikerjakan: branch `claude/project-thread-sjuyyf` (permintaan pemilik)
+- Selesai: `DUO_SETS = 3`; match Duo lama yang belum selesai juga tampil 3 set (`spareRound()`), yang sudah 4 set tetap
+- Versi: 2.60.0 (versionCode 80, iOS build 72). PR #80 memegang 2.59.0: bila di-merge setelah ini, naikkan lagi
+- File yang disentuh: rating.js, team.js, brandRules.js, brands.js, Tournament.jsx, RankedTeam.jsx, BrandAdmin.jsx
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-22 — Claude — Notifikasi HP dinyalakan (2.58.0)
 - Sedang dikerjakan: branch `claude/project-thread-iuq2sk`; merge hanya setelah worker `push/` berhasil di-deploy
 - Selesai: `android/app/google-services.json` (pengenal publik) menyalakan `__PUSH__`; kode notifikasi sudah ada sejak 2.57.0

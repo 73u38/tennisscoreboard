@@ -203,7 +203,7 @@ export default function RankedTeam({ section }) {
           <p className="hero-formats">{formats.list.map((x) => <span key={x.id}>{x.label} {x.size}{_t('vs')}{x.size}</span>)}</p>
           <details className="hero-more">
             <summary>{_t('How team matches work')}</summary>
-            <p>{_t('Formats:')} {formats.list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<b>{x.label} {x.size} {_t('vs')} {x.size}</b>{x.legs === 1 ? _t(' (1 round)') : ''}{x.winBy === 'sets' ? _t(' (most sets wins)') : ''}</span>)}{_t('. The pairs (1-2, 2-3 … last-1) play one official FIP set against the pair with the same numbers (Quatro: 1 and 3 play left, 2 and 4 right, every pair is one left and one right player, the opponents change in sets 3 and 4, and after one deuce comes the Star Point):')} <b>{_t('race to 6, 7-5, tiebreak at 6-6, Star Point')}</b>{_t(', and a second round repeats it (every player plays 4 sets).')} <b>{_t('The team with the most games wins')}</b> {_t('(then the most sets, then a super tie-break to 10), unless the format says otherwise. Every set changes the players’ own levels by half a ranked match. A team has no rating of its own: it is as strong as the average level of its players.')}</p>
+            <p>{_t('Formats:')} {formats.list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<b>{x.label} {x.size} {_t('vs')} {x.size}</b>{x.legs === 1 ? _t(' (1 round)') : ''}{x.winBy === 'sets' ? _t(' (most sets wins)') : ''}</span>)}{_t('. The pairs (1-2, 2-3 … last-1) play one official FIP set against the pair with the same numbers (Quatro: 1 and 3 play left, 2 and 4 right, every pair is one left and one right player, the opponents change in sets 3 and 4, and after one deuce comes the Star Point):')} <b>{_t('race to 6, 7-5, tiebreak at 6-6, Star Point')}</b>{_t(', and a second round repeats it (every player plays 4 sets; in Duo the pairs play 3 sets).')} <b>{_t('The team with the most games wins')}</b> {_t('(then the most sets, then a super tie-break to 10), unless the format says otherwise. Every set changes the players’ own levels by half a ranked match. A team has no rating of its own: it is as strong as the average level of its players.')}</p>
             <p><b>{_t('Played only at partner courts:')}</b> {_t('the home captain books a court here, pays the venue directly, and the match can start once the venue has confirmed the booking.')}</p>
           </details>
         </section>
@@ -571,7 +571,7 @@ function BookCourt({ mineList, teams, venues, id, startOpen = false }) {
             {own.map((x) => <option key={x.id} value={x.id}>{x.label}{x.label.includes(`${x.size}vs${x.size}`) ? '' : _t(' · {0}vs{1}', [x.size, x.size])}</option>)}</select></label>
         )}
       </div>
-      <p className="muted">{fmt.label}: <b>{fmt.courts} {_t('court')}{fmt.courts > 1 ? _t('s') : ''} {_t('for')} {fmt.hours} {_t('hours')}</b>, {fmt.legs === 1 ? _t('1 round') : _t('2 rounds')}, {WIN_BY.find(([k]) => k === fmt.winBy)[1].toLowerCase()} {_t('wins.')}</p>
+      <p className="muted">{fmt.label}: <b>{fmt.courts} {_t('court')}{fmt.courts > 1 ? _t('s') : ''} {_t('for')} {fmt.hours} {_t('hours')}</b>, {fmt.size === 2 ? _t('{0} sets', [fmt.sets]) : fmt.legs === 1 ? _t('1 round') : _t('2 rounds')}, {WIN_BY.find(([k]) => k === fmt.winBy)[1].toLowerCase()} {_t('wins.')}</p>
       {!offered.length ? <div className="hint">{_t('No partner court offers')} {fmt.label} {_t('yet.')}</div> : (
         <>
           <div className="row">
