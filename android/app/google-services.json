@@ -1,0 +1,86 @@
+{
+  "project_info": {
+    "project_number": "417903230923",
+    "project_id": "viborix-9a6c6",
+    "storage_bucket": "viborix-9a6c6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:417903230923:android:f7f8cb51211b2acbfe804e",
+        "android_client_info": {
+          "package_name": "com.kakatoanetwork.viborix"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "417903230923-0rlnccsth8le5ilmntv45memd8p569oi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kakatoanetwork.viborix",
+            "certificate_hash": "ed4e3cf922f6383ab9049c5873ff72fe840765fc"
+          }
+        },
+        {
+          "client_id": "417903230923-1oprnt0d1nh1bh6h7s31k5i3o1h6qscs.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kakatoanetwork.viborix",
+            "certificate_hash": "d95849f796bba0332d7237ab480fc19888938354"
+          }
+        },
+        {
+          "client_id": "417903230923-5kn9l3rvqf2bjdj3sn9ub0q87nnoasm6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kakatoanetwork.viborix",
+            "certificate_hash": "f26f0199f14a88bde9b4ec8f9e0b92f409431069"
+          }
+        },
+        {
+          "client_id": "417903230923-kpfht7qjc3qst2f1437uhdf3dq75ttau.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kakatoanetwork.viborix",
+            "certificate_hash": "0f5e1fe434e476094c163aa1db47c929f7910453"
+          }
+        },
+        {
+          "client_id": "417903230923-n8hhah0j4snpofl0k8mr7cukqfm2h7od.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kakatoanetwork.viborix",
+            "certificate_hash": "a430dc7778577ef2a5c3a51d3708b54fb25a45db"
+          }
+        },
+        {
+          "client_id": "417903230923-kkoes3i4trbh3apbpg53qlra653ar7nk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBAqr9CxAqG8b0I4Rve0-fxNyRELJCbaGM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "417903230923-kkoes3i4trbh3apbpg53qlra653ar7nk.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "417903230923-nl40hejc9bvtl2s4k1d4uds9b2knrqi4.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.kakatoanetwork.viborix"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
