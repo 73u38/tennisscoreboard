@@ -2,6 +2,7 @@
 export const CHANGELOG = [
   { version: '2.70.0', date: '2026-12-22', title: 'One score card for the whole team match', changes: [
     ['fixed', 'Team matches: the Result card button under a set opens the new score card with every set, not the old card with one set'],
+    ['new', 'The score card of a city brand match, for example Startomic, shows the logo of the brand next to the Viborix logo'],
   ] },
   { version: '2.69.0', date: '2026-12-22', title: 'Score card for Instagram', changes: [
     ['new', 'Team matches: the result card is a score card for Instagram, as a feed post or a story. Add a photo of the match, or keep the profile photos of the players; the winners wear a crown'],
