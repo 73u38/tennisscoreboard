@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Poster hasil Duo dengan skor tiap set
+- Sedang dikerjakan: -
+- Selesai: poster hasil Duo (Feed dan Story) memakai tata letak sendiri: skor tiap set besar, kotak pemenang hijau. Poster semua format menampilkan logo brand kota di sebelah logo Viborix. Layar besar pertandingan tim di HP/tablet/layar tegak dirapikan (kelas `.narrow` dari `useFit`)
+- Versi: 2.71.0 (versionCode 91, iOS build 83)
+- File yang disentuh: `src/lib/teamPoster.js`, `src/components/TeamPoster.jsx`, `src/components/TeamBoard.jsx`, `src/styles.css`, `tests/team.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: tampilan disetujui pemilik; isi poster Trio, Quatro dan Sextet tidak berubah
+
 ### 2026-12-22 — Claude — Tombol kartu hasil per set memakai score card baru (2.70.0)
 - Sedang dikerjakan: branch `claude/project-thread-nugl9x` (laporan pemilik)
 - Selesai: di match tim, tombol "Kartu hasil" di bawah tiap set membuka kartu seluruh match (`cardOf()` di Tournament.jsx)

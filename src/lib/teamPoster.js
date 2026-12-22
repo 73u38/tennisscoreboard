@@ -1,10 +1,12 @@
 // Results poster of a team match (2.48.0), drawn on a canvas in the Viborix palette: feed 1080 × 1350 (Instagram,
 // WhatsApp) or story 1080 × 1920. Same content as the team board: totals, match MVP, sets per court, pair standings.
 import { matchCourt, teamBoard } from './team.js'
+import { sizeName } from './brand.js'
 import { _t } from './i18n.js'
 
 export const POSTER_SIZES = { feed: [1080, 1350], story: [1080, 1920] }
 const C = { bg: '#f4f6f8', navy: '#132d46', teal: '#265f58', gold: '#d29d2b', orange: '#b14a21', ink: '#14202e', muted: '#5f6b78', line: '#dde3ea', soft: '#e3efed', top: '#fbf3e0', live: '#fdf1ea', white: '#fff', dim: '#c9d6e3' }
+const CUP = 'M7 3h10v2h3.5v3.2a4.3 4.3 0 0 1-4 4.3 5 5 0 0 1-3.4 2.9V18H16v2.5H8V18h2.9v-2.6a5 5 0 0 1-3.4-2.9 4.3 4.3 0 0 1-4-4.3V5H7zm0 4H5.5v1.2c0 1 .6 1.8 1.5 2.1zm10 0v3.3c.9-.3 1.5-1.1 1.5-2.1V7z'
 const FONT = 'Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
 const sign = (x) => (x > 0 ? `+${x}` : String(x))
 const initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
@@ -13,11 +15,12 @@ const firstNames = (pair) => pair.map((p) => String(p).split(/\s+/)[0]).join(' /
 /** What the poster shows, from the team match and its day/time (see teamWhen in components/TeamBoard.jsx). */
 export function posterData(t, when) {
   const b = teamBoard(t)
-  return { names: t.team.names, games: b.games, won: b.won, winner: b.winner, mvp: b.mvp, sets: b.sets, courts: b.courts, courtNames: Array.from({ length: b.courts }, (_, c) => matchCourt(t, c + 1)), sides: b.sides, date: when.date, time: when.time }
+  return { names: t.team.names, games: b.games, won: b.won, winner: b.winner, mvp: b.mvp, sets: b.sets, courts: b.courts, courtNames: Array.from({ length: b.courts }, (_, c) => matchCourt(t, c + 1)), sides: b.sides, date: when.date, time: when.time,
+    duo: t.team.n === 2, tag: t.team.label || sizeName(t.team.n), venue: t.venue || '' }
 }
 
-/** Draws the poster; logo: a loaded image of the dark Viborix logo (or null). */
-export function drawTeamPoster(canvas, d, kind = 'feed', logo = null) {
+/** Draws the poster; logo: a loaded image of the dark Viborix logo, brandLogo: the logo of the city brand (or null). */
+export function drawTeamPoster(canvas, d, kind = 'feed', logo = null, brandLogo = null) {
   const [W, H] = POSTER_SIZES[kind] || POSTER_SIZES.feed
   canvas.width = W
   canvas.height = H
@@ -26,15 +29,18 @@ export function drawTeamPoster(canvas, d, kind = 'feed', logo = null) {
   ctx.fillRect(0, 0, W, H)
   const story = kind === 'story'
   const foot = story ? 120 : 64
-  // lay out once without drawing to know the height, then draw scaled down when it does not fit
-  const avail = H - foot - 24
-  const end = layout(ctx, d, W, story, false)
-  const k = end > avail ? avail / end : 1
-  ctx.save()
-  ctx.translate((W - W * k) / 2, 0)
-  ctx.scale(k, k)
-  layout(ctx, d, W, story, true, logo)
-  ctx.restore()
+  if (d.duo) duo(ctx, d, W, H - foot, story, logo, brandLogo)
+  else {
+    // lay out once without drawing to know the height, then draw scaled down when it does not fit
+    const avail = H - foot - 24
+    const end = layout(ctx, d, W, story, false)
+    const k = end > avail ? avail / end : 1
+    ctx.save()
+    ctx.translate((W - W * k) / 2, 0)
+    ctx.scale(k, k)
+    layout(ctx, d, W, story, true, logo, brandLogo)
+    ctx.restore()
+  }
   ctx.fillStyle = C.navy
   ctx.fillRect(0, H - foot, W, foot)
   const fy = H - foot + 39
@@ -71,14 +77,89 @@ function box(ctx, x, y, w, h, r, fill, stroke) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke() }
 }
 
-function layout(ctx, d, W, story, draw, logo = null) {
+/** Viborix logo and, for a match of a city brand, its logo behind a thin line; h high, from x, y. Returns the end. */
+function logos(ctx, x, y, h, list, max = 300) {
+  list.filter(Boolean).forEach((l, i) => {
+    if (i) { ctx.fillStyle = C.line; ctx.fillRect(x + 23, y + h * 0.1, 2, h * 0.8); x += 48 }
+    const w = Math.min(h * (l.width / l.height), max)
+    const lh = w * (l.height / l.width)
+    ctx.drawImage(l, x, y + (h - lh) / 2, w, lh)
+    x += w
+  })
+  return x
+}
+
+function trophy(ctx, x, y, k) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(k, k)
+  ctx.translate(-12, -12)
+  ctx.fillStyle = C.gold
+  ctx.fill(new Path2D(CUP), 'evenodd')
+  ctx.restore()
+}
+
+/** Duo: the two pairs as large boxes with the score of every set, over the whole poster; the winner's box is teal, as on
+ *  the scoreboard (components/DuoBoard.jsx). No totals, MVP or standings. */
+function duo(ctx, d, W, end, story, logo, brandLogo) {
+  const M = 56
+  const CW = W - 2 * M
+  let y = story ? 150 : 44
+  const h = story ? 170 : 140
+  logos(ctx, M, y, h, [logo, brandLogo], 270)
+  text(ctx, d.date, W - M, y + h / 2 - 4, 32, { color: C.navy, weight: 800, align: 'right', max: 440 })
+  text(ctx, [d.time, d.venue].filter(Boolean).join(' · '), W - M, y + h / 2 + 38, 26, { color: C.orange, align: 'right', max: 440 })
+  y += h + (story ? 70 : 36)
+  const headH = 84
+  const bottom = end - (story ? 110 : 44)
+  const rowH = (bottom - y - headH) / 2
+  const n = d.sets.length
+  const cw = n > 3 ? 116 : 144
+  const right = M + CW - 26
+  const colX = (k) => right - (n - k - 0.5) * cw
+  const x = M + 48
+  const max = right - n * cw - x - 16
+  ctx.save()
+  box(ctx, M, y, CW, headH + 2 * rowH, 32, C.white, C.line)
+  ctx.clip()
+  ctx.fillStyle = C.navy
+  ctx.fillRect(M, y, CW, headH)
+  text(ctx, d.tag, x, y + 54, 32, { color: C.gold, weight: 800, max })
+  d.sets.forEach((s, k) => text(ctx, s.decider ? 'TB' : s.label, colX(k), y + 54, 30, { color: C.white, align: 'center', max: cw - 8 }))
+  ;[0, 1].forEach((side) => {
+    const top = y + headH + side * rowH
+    const mid = top + rowH / 2
+    const won = d.winner === side
+    if (won) { ctx.fillStyle = C.teal; ctx.fillRect(M, top, CW, rowH); ctx.fillStyle = C.gold; ctx.fillRect(M, top, 14, rowH) }
+    else if (side && d.winner === null) { ctx.fillStyle = C.line; ctx.fillRect(M, top, CW, 2) }
+    const players = d.sides[side][0].players
+    // one word a line, so that long names stay large
+    const lines = players.flatMap((p) => { font(ctx, 46, 800); return ctx.measureText(p).width <= max ? [p] : String(p).split(/\s+/).reduce((o, w) => (o.length < 2 ? [...o, w] : [o[0], `${o[1]} ${w}`]), []) })
+    const step = 56
+    const cup = won ? 104 : 0
+    let ly = mid - (cup + 46 + lines.length * step) / 2
+    if (won) trophy(ctx, x + 42, ly + 40, 4)
+    ly += cup
+    text(ctx, d.names[side], x, ly + 28, 28, { color: won ? '#f0cf86' : C.orange, max })
+    lines.forEach((l, i) => text(ctx, l, x, ly + 46 + 42 + i * step, 46, { color: won ? C.white : C.navy, weight: 800, max }))
+    d.sets.forEach(({ matches: [m] }, k) => {
+      const better = m.score && m.score[side] > m.score[1 - side]
+      const color = won ? (better ? C.white : 'rgba(255,255,255,.65)') : better ? C.teal : C.muted
+      const size = n > 3 ? 120 : 156
+      text(ctx, m.score ? m.score[side] : '–', colX(k), mid + size * 0.36, size, { color, weight: better ? 900 : 700, align: 'center', max: cw - 4 })
+    })
+  })
+  ctx.restore()
+}
+
+function layout(ctx, d, W, story, draw, logo = null, brandLogo = null) {
   const M = 56
   const CW = W - 2 * M
   let y = story ? 120 : 30
   // header: logo, day and time
-  if (draw && logo) { const h = 110; ctx.drawImage(logo, M, y, h * (logo.width / logo.height), h) }
+  if (draw) logos(ctx, M, y, 110, [logo, brandLogo])
   if (draw) {
-    text(ctx, d.date, W - M, y + 45, 30, { color: C.navy, weight: 800, align: 'right', max: CW - 160 })
+    text(ctx, d.date, W - M, y + 45, 30, { color: C.navy, weight: 800, align: 'right', max: brandLogo ? 460 : CW - 160 })
     if (d.time) text(ctx, d.time, W - M, y + 88, 26, { color: C.orange, weight: 700, align: 'right', max: 300 })
   }
   y += story ? 150 : 140
