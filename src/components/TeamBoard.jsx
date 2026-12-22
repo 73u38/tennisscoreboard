@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 import { matchCourt, matchCourts, teamBoard } from '../lib/team.js'
 import DuoBoard from './DuoBoard.jsx'
+import { useBrands } from '../lib/brands.js'
+import { paletteClass, paletteOf, paletteStyle } from '../lib/palettes.js'
 import { _t, locale } from '../lib/i18n.js'
 
 const sign = (x) => (x > 0 ? `+${x}` : String(x))
@@ -16,7 +18,15 @@ export function teamWhen(t) {
 
 /** Team match (Startomic / Ranked Team) as a scoreboard: totals, MVP, the sets per court and the pair standings.
  *  Live while sets are played; the same look as the results poster. tv: two columns for the big screen. */
+/** The brand of a team match (not of the viewer): its palette colours the board, big screen and poster. */
+export function useMatchBrand(t) {
+  const list = useBrands()
+  const id = t?.team?.brand
+  return id ? list.find((x) => x.id === id) || null : null
+}
+
 export default function TeamBoard({ t, tv = false, logo = false }) {
+  const brand = useMatchBrand(t)
   const b = teamBoard(t)
   const names = t.team.names
   const when = teamWhen(t)
@@ -92,7 +102,7 @@ export default function TeamBoard({ t, tv = false, logo = false }) {
     </section>
   )
   return (
-    <div className={`tb ${tv ? `tb-tv courts-${Math.min(b.courts, 3)} ${t.team.n === 2 ? 'tb-duo' : ''}` : ''}`}>
+    <div className={`tb ${tv ? `tb-tv courts-${Math.min(b.courts, 3)} ${t.team.n === 2 ? 'tb-duo' : ''}` : ''} ${paletteClass(brand)}`} style={paletteStyle(paletteOf(brand))}>
       <div className="tb-top">
         {logo && <img className="tb-logo" src="./logo.png" alt="Viborix" />}
         {state && <div className="tb-state">
@@ -146,8 +156,9 @@ function useFit(courts, duo) {
 /** Big screen / TV of a team match: the board in two columns on a light page. */
 export function TeamScreen({ t, back = null, link = '' }) {
   const ref = useFit(Math.max(...t.rounds.map((r) => r.matches.length)), t.team.n === 2)
+  const brand = useMatchBrand(t)
   return (
-    <div className="tb-page">
+    <div className={`tb-page ${paletteClass(brand)}`} style={paletteStyle(paletteOf(brand))}>
     <div className="tb-screen" ref={ref}>
       {back}
       <TeamBoard t={t} tv logo />

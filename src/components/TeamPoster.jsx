@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { drawTeamPoster, posterBlob, posterData } from '../lib/teamPoster.js'
 import { shareImage, useBackButton } from '../lib/native.js'
 import { useBrands } from '../lib/brands.js'
+import { paletteOf } from '../lib/palettes.js'
 import { teamWhen } from './TeamBoard.jsx'
 import { Tabs } from './ui.jsx'
 import { _t } from '../lib/i18n.js'
@@ -22,13 +23,15 @@ export default function TeamPoster({ t, onClose }) {
   const [kind, setKind] = useState('feed')
   const [msg, setMsg] = useState('')
   // the brand of the match, not of the viewer (as on the result card)
-  const brandSrc = useBrands().find((b) => b.id === t.team.brand)?.logo || ''
+  const brand = useBrands().find((b) => b.id === t.team.brand)
+  const brandSrc = brand?.logo || ''
+  const palette = paletteOf(brand)
   useEffect(() => {
     let live = true
     const data = posterData(t, teamWhen(t))
-    Promise.all([loadLogo(), brandSrc ? image(brandSrc) : null]).then(([logo, brandLogo]) => { if (live && ref.current) drawTeamPoster(ref.current, data, kind, logo, brandLogo) })
+    Promise.all([loadLogo(), brandSrc ? image(brandSrc) : null]).then(([logo, brandLogo]) => { if (live && ref.current) drawTeamPoster(ref.current, data, kind, logo, brandLogo, palette) })
     return () => { live = false }
-  }, [t, kind, brandSrc])
+  }, [t, kind, brandSrc, palette])
   const file = `viborix-${String(t.name || 'match').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${kind}.png`
   const share = async (how) => {
     try {

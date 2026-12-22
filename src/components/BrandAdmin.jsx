@@ -7,6 +7,7 @@ import { setBrandPreview, useBrandPreview, useBrands } from '../lib/brands.js'
 import { useVenues } from '../lib/venues.js'
 import { ask } from '../lib/dialog.js'
 import { _t } from '../lib/i18n.js'
+import { PALETTES, paletteOf } from '../lib/palettes.js'
 
 const rp = (n) => _t('Rp{0}', [Number(n).toLocaleString('id-ID')])
 const LATER = <span className="tag">{_t('saved, used in a later version')}</span>
@@ -122,13 +123,14 @@ export default function BrandAdmin() {
   }
 
   const here = venues.filter((v) => f.cities.includes(cityKey(v.city)))
+  const look = paletteOf(f)?.colors || f.colors
   return (
     <div className="panel venue-form brand-form">
       <h2>{f.id ? _t('Edit {0}', [f.name]) : _t('New city brand')}</h2>
-      <div className="brand-preview" style={{ background: f.colors.nav }}>
+      <div className="brand-preview" style={{ background: look.nav }}>
         {f.logo ? <img src={f.logo} alt="" /> : <span>🛡️</span>}
         <span><b>{f.name || _t('Brand name')}</b>{f.poweredBy && <small>{_t('powered by Viborix')}</small>}</span>
-        <i style={{ background: f.colors.accent }}>{_t('Menu')}</i><i style={{ background: f.colors.primary, color: '#fff' }}>{_t('Button')}</i>
+        <i style={{ background: look.accent }}>{_t('Menu')}</i><i style={{ background: look.primary, color: '#fff' }}>{_t('Button')}</i>
       </div>
 
       <h3>{_t('Identity')}</h3>
@@ -142,11 +144,16 @@ export default function BrandAdmin() {
         <label>{_t('Logo (PNG with transparency is best, made smaller automatically)')}<input type="file" accept="image/*" onChange={pickLogo} /></label>
         {f.logo && <button className="link danger" onClick={() => setF({ ...f, logo: '' })}>{_t('remove logo')}</button>}
       </div>
+      <label>{_t('Colour palette')}<select value={f.colors.palette || ''} onChange={sub('colors', 'palette')}>
+        <option value="">{_t('Own colours (below)')}</option>
+        {Object.entries(PALETTES).map(([k, p]) => <option key={k} value={k}>{_t(p.label)}</option>)}
+      </select></label>
+      {f.colors.palette ? <p className="muted">{_t('The whole app, the big screen, the result card and the poster of this brand use the palette.')}</p> : (
       <div className="row">
         <label className="narrow">{_t('Main colour')}<input type="color" value={f.colors.primary} onChange={sub('colors', 'primary')} /></label>
         <label className="narrow">{_t('Highlight')}<input type="color" value={f.colors.accent} onChange={sub('colors', 'accent')} /></label>
         <label className="narrow">{_t('Top bar')}<input type="color" value={f.colors.nav} onChange={sub('colors', 'nav')} /></label>
-      </div>
+      </div>)}
 
       <h3>{_t('Cities and exclusive venues')}</h3>
       <p className="muted">{_t('Players whose profile city is one of these see this brand (no GPS). A city belongs to one brand only.')}</p>

@@ -4,7 +4,10 @@ import { fit } from './card.js'
 import { _t } from './i18n.js'
 
 export const POST_SIZES = { feed: [1080, 1350], story: [1080, 1920] }
-const C = { navy: '#132d46', deep: '#0c1f31', teal: '#265f58', gold: '#d29d2b', dim: '#c9d6e3', muted: '#5f6b78', white: '#fff' }
+const BASE = { navy: '#132d46', deep: '#0c1f31', top: '#1d4263', teal: '#265f58', gold: '#d29d2b', crown: '#f0c04a', wonName: '#f2d38f',
+  dim: '#c9d6e3', muted: '#5f6b78', white: '#fff', shade: '12,31,49' }
+// the colours of the card being drawn: Viborix, or the palette of the match's brand (palettes.js)
+let C = BASE
 const M = 60          // side margin of the panel
 const STRIP = 54      // upright strip with "Final score"
 const FOOT = 58       // date, time and venue
@@ -39,7 +42,7 @@ function trophy(ctx, x, y, k = 1) {
 /** Without a photo: an empty court seen from behind the back line; no lines where names stand on it. */
 function court(ctx, W, H, floor, lines) {
   const g = ctx.createLinearGradient(0, 0, 0, H)
-  g.addColorStop(0, '#1d4263'); g.addColorStop(1, C.deep)
+  g.addColorStop(0, C.top); g.addColorStop(1, C.deep)
   ctx.fillStyle = g
   ctx.fillRect(0, 0, W, H)
   const top = floor * 0.52
@@ -64,9 +67,9 @@ function crown(ctx, x, y, turn, k) {
   ctx.moveTo(-54, 0); ctx.lineTo(-62, -62); ctx.lineTo(-30, -34); ctx.lineTo(0, -80); ctx.lineTo(30, -34); ctx.lineTo(62, -62); ctx.lineTo(54, 0)
   ctx.closePath()
   ctx.strokeStyle = C.deep; ctx.lineWidth = 12; ctx.stroke()
-  ctx.fillStyle = '#f0c04a'; ctx.fill()
+  ctx.fillStyle = C.crown; ctx.fill()
   ctx.fillStyle = C.gold; ctx.fillRect(-54, -16, 108, 16)
-  for (const [bx, by] of [[-62, -66], [0, -84], [62, -66]]) { ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2); ctx.fillStyle = '#f0c04a'; ctx.fill() }
+  for (const [bx, by] of [[-62, -66], [0, -84], [62, -66]]) { ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2); ctx.fillStyle = C.crown; ctx.fill() }
   ctx.restore()
 }
 
@@ -126,7 +129,8 @@ function drawLogos(ctx, W, y, h, logos) {
 
 /** d: teamCard() data; faces: profile photos for a card without a match photo; photo: image or canvas (null: a drawn court); logo: the light Viborix logo; brandLogo:
  *  the logo of the city brand of the match (or null). */
-export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null } = {}) {
+export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null, palette = null } = {}) {
+  C = { ...BASE, ...(palette?.post || {}) }
   const [W, H] = POST_SIZES[kind] || POST_SIZES.feed
   canvas.width = W
   canvas.height = H
@@ -142,7 +146,7 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
   } else court(ctx, W, H, y0, d.duo)
   const shade = (from, to, a, b) => {
     const g = ctx.createLinearGradient(0, from, 0, to)
-    g.addColorStop(0, `rgba(12,31,49,${a})`); g.addColorStop(1, `rgba(12,31,49,${b})`)
+    g.addColorStop(0, `rgba(${C.shade},${a})`); g.addColorStop(1, `rgba(${C.shade},${b})`)
     ctx.fillStyle = g
     ctx.fillRect(0, Math.min(from, to), W, Math.abs(to - from))
   }
@@ -197,7 +201,7 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
     write(ctx, initials(name), M + STRIP + 64, mid + 11, 31, { align: 'center', weight: 800, color: won ? C.navy : C.white })
     const max = cupX - 34 - textX
     if (duo) {
-      write(ctx, name, textX, mid - 36, 22, { color: lost ? C.muted : won ? '#f2d38f' : C.gold, weight: 700, max })
+      write(ctx, name, textX, mid - 36, 22, { color: lost ? C.muted : won ? C.wonName : C.gold, weight: 700, max })
       d.players[i].forEach((p, k) => write(ctx, p.toUpperCase(), textX, mid + 3 + k * 38, 30, { color: ink, weight: won ? 800 : 600, max }))
     } else {
       // the names stand under the faces already
@@ -210,7 +214,7 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
       const better = c > cells(1 - i)[k] || (won && c === cells(1 - i)[k])
       const color = won ? (better ? C.white : 'rgba(255,255,255,.65)') : lost ? (better ? C.teal : C.muted) : C.white
       write(ctx, c, colX(k), mid + 25, 70, { align: 'center', weight: 800, color, max: cw - 6 })
-      if (heads && !i) write(ctx, heads[k], colX(k), y + 27, 18, { align: 'center', color: lost ? C.muted : won ? '#f2d38f' : C.gold, spacing: 1, max: cw })
+      if (heads && !i) write(ctx, heads[k], colX(k), y + 27, 18, { align: 'center', color: lost ? C.muted : won ? C.wonName : C.gold, spacing: 1, max: cw })
     })
   })
 

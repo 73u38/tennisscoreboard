@@ -5,7 +5,10 @@ import { sizeName } from './brand.js'
 import { _t } from './i18n.js'
 
 export const POSTER_SIZES = { feed: [1080, 1350], story: [1080, 1920] }
-const C = { bg: '#f4f6f8', navy: '#132d46', teal: '#265f58', gold: '#d29d2b', orange: '#b14a21', ink: '#14202e', muted: '#5f6b78', line: '#dde3ea', soft: '#e3efed', top: '#fbf3e0', live: '#fdf1ea', white: '#fff', dim: '#c9d6e3' }
+const BASE = { bg: '#f4f6f8', navy: '#132d46', teal: '#265f58', gold: '#d29d2b', orange: '#b14a21', ink: '#14202e', muted: '#5f6b78', line: '#dde3ea', soft: '#e3efed', top: '#fbf3e0', live: '#fdf1ea', white: '#fff', dim: '#c9d6e3',
+  winName: '#f0cf86', ring: 'rgba(210,157,43,.3)', head: '#f5f7fa' }
+// the colours of the poster being drawn: Viborix, or the palette of the match's brand (palettes.js)
+let C = BASE
 const CUP = 'M7 3h10v2h3.5v3.2a4.3 4.3 0 0 1-4 4.3 5 5 0 0 1-3.4 2.9V18H16v2.5H8V18h2.9v-2.6a5 5 0 0 1-3.4-2.9 4.3 4.3 0 0 1-4-4.3V5H7zm0 4H5.5v1.2c0 1 .6 1.8 1.5 2.1zm10 0v3.3c.9-.3 1.5-1.1 1.5-2.1V7z'
 const FONT = 'Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
 const sign = (x) => (x > 0 ? `+${x}` : String(x))
@@ -20,7 +23,8 @@ export function posterData(t, when) {
 }
 
 /** Draws the poster; logo: a loaded image of the dark Viborix logo, brandLogo: the logo of the city brand (or null). */
-export function drawTeamPoster(canvas, d, kind = 'feed', logo = null, brandLogo = null) {
+export function drawTeamPoster(canvas, d, kind = 'feed', logo = null, brandLogo = null, palette = null) {
+  C = { ...BASE, ...(palette?.poster || {}) }
   const [W, H] = POSTER_SIZES[kind] || POSTER_SIZES.feed
   canvas.width = W
   canvas.height = H
@@ -140,7 +144,7 @@ function duo(ctx, d, W, end, story, logo, brandLogo) {
     let ly = mid - (cup + 46 + lines.length * step) / 2
     if (won) trophy(ctx, x + 42, ly + 40, 4)
     ly += cup
-    text(ctx, d.names[side], x, ly + 28, 28, { color: won ? '#f0cf86' : C.orange, max })
+    text(ctx, d.names[side], x, ly + 28, 28, { color: won ? C.winName : C.orange, max })
     lines.forEach((l, i) => text(ctx, l, x, ly + 46 + 42 + i * step, 46, { color: won ? C.white : C.navy, weight: 800, max }))
     d.sets.forEach(({ matches: [m] }, k) => {
       const better = m.score && m.score[side] > m.score[1 - side]
@@ -201,7 +205,7 @@ function layout(ctx, d, W, story, draw, logo = null, brandLogo = null) {
     const mh = 118
     if (draw) {
       box(ctx, M, y, CW, mh, 18, C.navy)
-      ctx.beginPath(); ctx.arc(M + 63, y + mh / 2, 43, 0, Math.PI * 2); ctx.fillStyle = 'rgba(210,157,43,.3)'; ctx.fill()
+      ctx.beginPath(); ctx.arc(M + 63, y + mh / 2, 43, 0, Math.PI * 2); ctx.fillStyle = C.ring; ctx.fill()
       ctx.beginPath(); ctx.arc(M + 63, y + mh / 2, 37, 0, Math.PI * 2); ctx.fillStyle = C.gold; ctx.fill()
       text(ctx, '★', M + 63, y + mh / 2 + 15, 40, { color: C.navy, align: 'center' })
       text(ctx, _t('MATCH MVP'), M + 128, y + 34, 15, { color: C.gold, weight: 800, spacing: 3 })
@@ -223,7 +227,7 @@ function layout(ctx, d, W, story, draw, logo = null, brandLogo = null) {
     box(ctx, M, y, CW, th, 14, C.white, C.line)
     ctx.clip()
     if (head) {
-      ctx.fillStyle = '#f5f7fa'; ctx.fillRect(M, y, CW, head)
+      ctx.fillStyle = C.head; ctx.fillRect(M, y, CW, head)
       for (let c = 0; c < d.courts; c++) text(ctx, d.courtNames[c], M + lw + c * cw + 12, y + 21, 13, { color: C.muted, weight: 700, max: cw - 20 })
     }
     d.sets.forEach((x, i) => {

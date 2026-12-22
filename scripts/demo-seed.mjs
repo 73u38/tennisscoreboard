@@ -174,7 +174,7 @@ async function seed() {
     const brandBase = { tagline: '', logo: '', tournaments: true, league, bookingRequired: true, confirmBy: 'venue', maxVsSameTeam: 0, updatedAt: serverTimestamp() }
     await put('brands/startomic', { ...brandBase, name: 'Startomic', poweredBy: false, status: 'live', cities: ['surabaya'], formats: ['duo', 'trio', 'quatro', 'sextet', 'n5'],
       formatRules: { n5: { name: 'Startomic Lima', legs: 1, winBy: 'sets' } },
-      colors: { primary: '#265f58', accent: '#d29d2b', nav: '#132d46' }, billing: { type: 'venue', perPlayer: 2500, exclusiveFee: 1500000, freeRankedPerMonth: 0, captainPremium: false } })
+      colors: { primary: '#2f6e68', accent: '#e8d3b0', nav: '#7a2a1e', palette: 'vintage' }, billing: { type: 'venue', perPlayer: 2500, exclusiveFee: 1500000, freeRankedPerMonth: 0, captainPremium: false } })
     await put('brands/jakarta-padel-league', { ...brandBase, name: 'Jakarta Padel League', poweredBy: true, status: 'beta', cities: ['jakarta'], formats: ['duo', 'quatro'],
       colors: { primary: '#7a2e8c', accent: '#f2b705', nav: '#2b1035' }, bookingRequired: false, confirmBy: 'captains', maxVsSameTeam: 2,
       billing: { type: 'premium', perPlayer: 0, exclusiveFee: 0, freeRankedPerMonth: 4, captainPremium: true } })

@@ -5,6 +5,7 @@ import { loadPhoto as profilePhoto } from '../lib/cloud.js'
 import { photoOnCard } from '../lib/social.js'
 import { readLocal } from '../lib/store.js'
 import { useBrands } from '../lib/brands.js'
+import { paletteOf } from '../lib/palettes.js'
 import { Tabs } from './ui.jsx'
 import { shareImage, useBackButton } from '../lib/native.js'
 import { _t } from '../lib/i18n.js'
@@ -41,7 +42,9 @@ export default function ResultCard({ data, url, onClose }) {
   const [kind, setKind] = useState('feed')
   const [extra, setExtra] = useState({ faces: null, logo: null, brandLogo: null })
   // the brand of the match, not of the viewer (Startomic: the logo of its venue)
-  const brandSrc = useBrands().find((b) => b.id === data.brand)?.logo || ''
+  const brand = useBrands().find((b) => b.id === data.brand)
+  const brandSrc = brand?.logo || ''
+  const palette = paletteOf(brand)
   const post = team && kind !== 'sets'
   useEffect(() => {
     if (!team) return undefined
@@ -58,9 +61,9 @@ export default function ResultCard({ data, url, onClose }) {
     return () => { live = false }
   }, [team, brandSrc])
   useEffect(() => {
-    if (post) drawScorePost(ref.current, data, { photo, kind, ...extra })
+    if (post) drawScorePost(ref.current, data, { photo, kind, ...extra, palette })
     else drawCard(ref.current, data, photo)
-  }, [data, photo, post, kind, extra])
+  }, [data, photo, post, kind, extra, palette])
   const pick = async (e) => {
     const f = e.target.files[0]
     if (!f) return
