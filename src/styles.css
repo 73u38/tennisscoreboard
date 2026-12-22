@@ -1334,3 +1334,23 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 @media (max-width: 800px) { .ds-main { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; } .ds-groups.one ol { columns: 1; } }
 @media (prefers-reduced-motion: reduce) { .ds-reel.landed .ds-result, .ds-group li.new { animation: none; } }
 .dx-cup.has-cats .dx-court-head { align-items: flex-start; } .dx-cup.has-cats .dx-court-head > span:first-child { white-space: normal; line-height: 1.15; }
+
+/* posters of upcoming team matches (2.66.0) */
+.mp-strip { display: flex; gap: var(--s-3); overflow-x: auto; scroll-snap-type: x proximity; padding: 4px 4px var(--s-2); margin: 0 -4px; list-style: none; }
+.mp-strip li { flex: 0 0 min(66vw, 240px); scroll-snap-align: start; }
+.mp-card { width: 100%; height: 100%; padding: 0; flex-direction: column; align-items: stretch; gap: 0; overflow: hidden; border-radius: var(--r-lg); text-align: left; }
+.mp-card:hover { border-color: var(--accent); }
+.mp-pic { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; background: var(--surface-2); overflow: hidden; color: var(--muted); font-size: 13px; text-align: center; }
+.mp-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.mp-text { padding: var(--s-2) var(--s-3) var(--s-3); display: grid; gap: 2px; } .mp-text b { overflow-wrap: anywhere; }
+.mp-full { display: block; max-width: 100%; max-height: 72vh; margin: 0 auto; border-radius: var(--r-md); }
+.mp-row { display: flex; gap: var(--s-3); align-items: center; padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.mp-row:last-child { border-bottom: 0; } .mp-row > .mp-pic { flex: 0 0 84px; border-radius: var(--r-sm); border: 1px solid var(--line); padding: 0; }
+.mp-info { flex: 1; min-width: 0; display: grid; gap: var(--s-1); } .mp-info .row { margin: var(--s-1) 0 0; align-items: center; }
+.mp-info .btn.file { position: relative; min-height: var(--touch); } .mp-info .btn.file:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mp-info .btn.file.busy { opacity: .5; } .mp-info button { min-height: var(--touch); }
+
+/* big screen: hide the browser bars (2.66.0) */
+.fs-button { position: fixed; left: 50%; bottom: calc(16px + var(--sab)); transform: translateX(-50%); z-index: 6; min-height: 52px; padding: 10px 24px; border-radius: var(--r-pill);
+  background: var(--navy); color: var(--on-dark); border: 2px solid var(--on-dark); font-size: 18px; font-weight: 700; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+.fs-button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }

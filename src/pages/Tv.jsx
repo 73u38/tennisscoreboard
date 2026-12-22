@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { watchScreen, watchTournament } from '../lib/cloud.js'
+import { enterFullscreen } from '../lib/fullscreen.js'
 import { useKeepAwake } from '../lib/native.js'
 import { mergeTournament } from '../lib/padel.js'
 import { readLocal, writeLocal } from '../lib/store.js'
@@ -15,7 +16,7 @@ export function TvCode() {
   return (
     <div className="dx tv-pair">
       <img src="./logo-light.webp" alt={_t('Viborix')} />
-      <form onSubmit={(e) => { e.preventDefault(); if (code.length === 6) window.location.hash = `/tv/${code}` }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (code.length === 6) { enterFullscreen(); window.location.hash = `/tv/${code}` } }}>
         <label>{_t('Screen code')}<input autoFocus value={code} onChange={(e) => setCode(clean(e.target.value))} placeholder={_t('ABC123')} autoComplete="off" /></label>
         <button className="primary" disabled={code.length !== 6}>{_t('Show')}</button>
       </form>

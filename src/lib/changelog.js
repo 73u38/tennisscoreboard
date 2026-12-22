@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.66.0', date: '2026-12-22', title: 'Match posters', changes: [
+    ['new', 'Posters of upcoming team matches on the main Startomic / Ranked Team page: swipe through them, tap one to see it large, save it or share it. A poster disappears by itself after the match'],
+    ['new', 'Venue admins (Venue panel → Posters) and Viborix administrators (Admin panel → Posters) upload the finished poster of a match, replace it or remove it'],
+    ['new', 'Big screen on a TV: a Full screen button hides the address bar of the browser. After typing the screen code the TV goes to full screen by itself'],
+  ] },
   { version: '2.65.0', date: '2026-12-22', title: 'See matches that wait for confirmation', changes: [
     ['new', 'Your level page shows ranked and team matches right after they are played: the score, who still has to confirm, and the level change to expect'],
     ['new', 'Team matches count by themselves 24 hours after the score was entered, unless a player disputes it. Confirming earlier still changes the levels at once'],
