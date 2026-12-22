@@ -1825,4 +1825,5 @@ export default {
   "Super tie-break {0}–{1} · games and sets equal": "Super tie-break {0}–{1} · game dan set sama",
   "Sets {0}–{1} · games {2}–{3}": "Set {0}–{1} · game {2}–{3}",
   "Games {0}–{1} · sets {2}–{3}": "Game {0}–{1} · set {2}–{3}",
+  "Final score": "Skor akhir",
 }
