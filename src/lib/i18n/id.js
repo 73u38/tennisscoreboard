@@ -823,6 +823,8 @@ export default {
   "· round": "· ronde",
   "✓ Score is correct": "✓ Skor benar",
   "✗ Score is wrong": "✗ Skor salah",
+  "{0} after confirmation": "{0} setelah konfirmasi",
+  "✓ All {0} scores are correct": "✓ Semua {0} skor benar",
   "A rated match counts when all four players confirm the same score. If the organiser corrects it, everybody confirms again.": "Pertandingan ber-rating dihitung kalau keempat pemain mengonfirmasi skor yang sama. Kalau penyelenggara memperbaikinya, semua orang mengonfirmasi lagi.",
   "Nothing to confirm.": "Tidak ada yang perlu dikonfirmasi.",
   "Waiting for the other players": "Menunggu pemain lain",

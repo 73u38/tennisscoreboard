@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
-import { cachedRatings, confidence, counts, levelName } from '../lib/rating.js'
+import { cachedRatings, confidence, levelName, matchStatus, pendingResults } from '../lib/rating.js'
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { canSeeDetails, teamsOf } from '../lib/social.js'
@@ -13,6 +13,7 @@ import { ask } from '../lib/dialog.js'
 import { SOCIAL } from '../lib/social.js'
 import { PageState } from '../components/ui.jsx'
 import { useTeamMode } from '../lib/venues.js'
+import { Votes } from './Confirm.jsx'
 import { _t, locale } from '../lib/i18n.js'
 
 const date = (iso) => new Date(iso).toLocaleDateString(locale())
@@ -34,6 +35,14 @@ export function Avatar({ name, level, size = '', photo = null }) {
       {level !== undefined && <b>{level.toFixed(1)}</b>}
     </span>
   )
+}
+
+const RESULT = { W: () => _t('Won'), D: () => _t('Tie'), L: () => _t('Lost') }
+
+/** The four players of a match in the history: this player's pair above, the opponents below. */
+function Sides({ h, id, name, level }) {
+  const pair = (ids) => <div>{ids.map((x) => <span key={x} className="pf-pl"><Avatar name={name(x)} level={level(x)} /><small>{name(x).split(' ')[0]}</small></span>)}</div>
+  return <div className="pf-teams">{pair([id, ...h.partner])}{pair(h.opponents)}</div>
 }
 
 /** #/me: the logged-in player's own level page. */
@@ -71,6 +80,7 @@ export function Player({ id, mine }) {
   const photo = usePhoto(account)
   const all = cachedRatings(players, matches)
   const r = all[id]
+  const pending = useMemo(() => pendingResults(players, matches, id), [players, matches, id])
   if (!r) {
     return (
       <div className="panel">{mine ? <>{_t('Your level appears after your account is synced.')} <a href="#/account">{_t('Account')}</a></>
@@ -91,7 +101,7 @@ export function Player({ id, mine }) {
   const badge = planOf(account)
   const name = (x) => all[x]?.name || players.find((p) => p.id === x)?.name || '?'
   const level = (x) => all[x]?.rating
-  const waiting = matches.filter((m) => [...m.a, ...m.b].includes(id) && !counts(m)).length
+  const waiting = pending.length
   const best = Math.max(r.start, ...r.history.map((h) => h.after))
   const rate = r.played ? Math.round((100 * r.won) / r.played) : 0
   const rel = reliability(r)
@@ -191,18 +201,31 @@ export function Player({ id, mine }) {
 
       <section className="pf-section">
         <div className="pf-title"><h2>{_t('Matches')}</h2>{hist.length > 4 && <button className="link" onClick={() => setAllMatches(!allMatches)}>{allMatches ? _t('Show less') : _t('See all ({0})', [hist.length])}</button>}</div>
-        {!hist.length && <p className="muted">{_t('No ranked matches yet.')} <a href="#/ranked">{_t('Play a ranked match')}</a></p>}
+        {!hist.length && !waiting && <p className="muted">{_t('No ranked matches yet.')} <a href="#/ranked">{_t('Play a ranked match')}</a></p>}
+        {waiting > 0 && (
+          <div className="pf-matches pf-waiting">
+            {pending.map((h) => (
+              <div key={h.matchId} className="pf-match">
+                <Sides h={h} id={id} name={name} level={level} />
+                <div className="pf-score">
+                  <div className="muted">{h.event}<br />{short(h.date)}</div>
+                  <div className="pf-row">{h.sets.map((s, i) => <b key={i} className={s[0] > s[1] ? 'w' : ''}>{s[0]}</b>)}</div>
+                  <div className="pf-res">{RESULT[h.result]()} {h.change !== null && <span className={h.change > 0 ? 'up' : h.change < 0 ? 'down' : ''}>{_t('{0} after confirmation', [signed(h.change)])}</span>}</div>
+                  <div className="pf-row">{h.sets.map((s, i) => <b key={i} className={s[1] > s[0] ? 'w' : ''}>{s[1]}</b>)}</div>
+                  <Votes s={matchStatus(h.match)} names={Object.fromEntries([...h.match.a, ...h.match.b].map((x) => [x, name(x)]))} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="pf-matches">
           {(allMatches ? hist : hist.slice(0, 4)).map((h) => (
             <div key={h.matchId} className={`pf-match ${h.result}`}>
-              <div className="pf-teams">
-                <div>{[id, ...h.partner].map((x) => <span key={x} className="pf-pl"><Avatar name={name(x)} level={level(x)} /><small>{name(x).split(' ')[0]}</small></span>)}</div>
-                <div>{h.opponents.map((x) => <span key={x} className="pf-pl"><Avatar name={name(x)} level={level(x)} /><small>{name(x).split(' ')[0]}</small></span>)}</div>
-              </div>
+              <Sides h={h} id={id} name={name} level={level} />
               <div className="pf-score">
                 <div className="muted">{short(h.date)}</div>
                 <div className="pf-row">{h.sets.map((s, i) => <b key={i} className={s[0] > s[1] ? 'w' : ''}>{s[0]}</b>)}</div>
-                <div className="pf-res">{{ W: _t('Won'), D: _t('Tie'), L: _t('Lost') }[h.result]} <span className={h.change > 0 ? 'up' : h.change < 0 ? 'down' : ''}>{signed(h.change)}</span></div>
+                <div className="pf-res">{RESULT[h.result]()} <span className={h.change > 0 ? 'up' : h.change < 0 ? 'down' : ''}>{signed(h.change)}</span></div>
                 <div className="pf-row">{h.sets.map((s, i) => <b key={i} className={s[1] > s[0] ? 'w' : ''}>{s[1]}</b>)}</div>
               </div>
             </div>

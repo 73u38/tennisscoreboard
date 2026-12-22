@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Match yang menunggu konfirmasi tampil di riwayat (2.65.0)
+- Sedang dikerjakan: branch `claude/project-thread-q30uah`; di-merge setelah PR #80, #83 dan #84
+- Selesai: profil menampilkan hasil yang belum dikonfirmasi (`pendingResults()`), konfirmasi semua set match tim sekali tekan,
+  hasil diunggah sebelum kunci `finished` (`upload()`), HP pembuat match melengkapi set yang hilang (`repairResults()`)
+- Versi: 2.65.0 (versionCode 85, iOS build 77)
+- File yang disentuh: rating.js, cloud.js, Profile.jsx, Confirm.jsx, push/events.js
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-22 — Claude — Layar TV pertandingan tim selalu pas (2.61.0)
 - Sedang dikerjakan: branch `claude/project-thread-sjuyyf`
 - Selesai: `useFit()` di `TeamBoard.jsx` menskalakan `TeamScreen` ke ukuran jendela TV (2v2 sampai 6v6, tanpa scroll)

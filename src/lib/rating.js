@@ -346,9 +346,10 @@ export function teamUsage(matches) {
   return Object.values(months).sort((x, y) => y.month.localeCompare(x.month))
 }
 
-/** Copies the finished matches of a rated tournament into the match list (adds, updates, and removes cleared scores). */
-export function recordTournament(matches, t, now = new Date().toISOString()) {
-  const owner = t.owner && Object.values(t.profiles || {}).includes(t.owner) ? t.owner : null
+/** Copies the finished matches of a rated tournament into the match list (adds, updates, and removes cleared scores).
+ *  autoVote: the owner confirms by entering the score himself; false when the scores came from somebody else's phone. */
+export function recordTournament(matches, t, now = new Date().toISOString(), { autoVote = true } = {}) {
+  const owner = autoVote && t.owner && Object.values(t.profiles || {}).includes(t.owner) ? t.owner : null
   if (!t.rated || !t.profiles) return matches
   const old = Object.fromEntries(matches.map((m) => [m.id, m]))
   const rest = matches.filter((m) => m.tournament !== t.id)
@@ -380,6 +381,31 @@ export function recordTournament(matches, t, now = new Date().toISOString()) {
     mine.push(rec)
   }))
   return [...rest, ...mine]
+}
+
+/** Results of a tournament that are missing, deleted or different in the stored match list (stored: what is online). The
+ *  owner did not enter them on this phone, so nobody has confirmed them yet. */
+export function missingResults(t, stored) {
+  const have = Object.fromEntries(stored.map((m) => [m.id, signature(m)]))
+  return recordTournament(stored, t, t.finished || undefined, { autoVote: false })
+    .filter((m) => m.tournament === t.id && have[m.id] !== signature(m))
+}
+
+/** Results of a player that do not count yet, newest first, each as a history entry with `match` (the record) and `change`:
+ *  the change to expect once everybody confirmed (null while the score is disputed). */
+export function pendingResults(players, matches, id) {
+  const mine = matches.filter((m) => [...m.a, ...m.b].includes(id) && !counts(m))
+  if (!mine.length) return []
+  const open = new Set(mine.filter((m) => matchStatus(m).state === 'waiting').map((m) => m.id))
+  const history = computeRatings(players, matches.map((m) => (open.has(m.id) ? { ...m, online: false } : m)))[id]?.history || []
+  const change = Object.fromEntries(history.map((h) => [h.matchId, h.change]))
+  return mine.map((m) => {
+    const side = m.a.includes(id) ? 0 : 1
+    const [us, them] = side === 0 ? [m.a, m.b] : [m.b, m.a]
+    return { match: m, matchId: m.id, date: m.date, event: m.event, result: m.result === 'draw' ? 'D' : m.result === side ? 'W' : 'L',
+      partner: us.filter((x) => x !== id), opponents: them, change: change[m.id] ?? null,
+      sets: (m.sets || [m.score]).map((s) => (side === 0 ? s : [s[1], s[0]])) }
+  }).sort((x, y) => y.date.localeCompare(x.date) || (y.match.order ?? 0) - (x.match.order ?? 0))
 }
 
 // Pages call computeRatings on every render (typing in a form re-draws the page). The same players and matches lists
