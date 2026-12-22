@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.59.0', date: '2026-12-22', title: 'Match posters', changes: [
+    ['new', 'Posters of upcoming team matches on the main Startomic / Ranked Team page: swipe through them, tap one to see it large, save it or share it. A poster disappears by itself after the match'],
+    ['new', 'Venue admins (Venue panel → Posters) and Viborix administrators (Admin panel → Posters) upload the finished poster of a match, replace it or remove it'],
+  ] },
   { version: '2.58.0', date: '2026-12-22', title: 'Notifications on your phone', changes: [
     ['new', 'Players: a message on your phone for team invitations, challenges, new, confirmed or cancelled matches, revealed lineups, tournaments you are added to and results to confirm. Tap it to open the right screen'],
     ['new', 'Venue admins: a message for every new court booking and every booking the captain withdraws'],

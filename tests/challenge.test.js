@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardSlots, challengeState, clashes, lineupProblem, parseChallenge, ratingGap, searchTeams, startsAt, upcomingMatches, matchText, venueMatches } from '../src/lib/challenge.js'
+import { boardSlots, challengeState, clashes, lineupProblem, parseChallenge, ratingGap, searchTeams, startsAt, upcomingMatches, matchPosters, matchText, venueMatches } from '../src/lib/challenge.js'
 
 const H = 3600000
 const base = { id: 'c1', a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 3, booking: 'bk', venue: 'Club', date: '2026-12-20', time: '19:00', locks: [false, false], host: '', match: '', invite: '' }
@@ -101,6 +101,18 @@ describe('upcoming matches: who vs who (2.47.0)', () => {
     const list = [ch('x', 'accepted', '2026-12-23', '18:00'), ch('y', 'revealed', '2026-12-21', '10:00'), ch('z', 'sent', '2026-12-22', '10:00'),
       ch('old', 'revealed', '2026-12-21', '08:00'), ch('open', 'accepted', '2026-12-22', '09:00', '')]
     expect(upcomingMatches(list, now).map((c) => c.id)).toEqual(['y', 'x'])
+  })
+  it('shows posters only of coming matches that have one', () => {
+    const now = Date.parse('2026-12-23T12:00')
+    const p = (id, status, date, time, poster) => ({ ...base, id, status, date, time, poster })
+    const list = [p('late', 'accepted', '2026-12-24', '10:00', 5), p('soon', 'revealed', '2026-12-23', '18:00', 6), p('none', 'accepted', '2026-12-23', '19:00', 0),
+      p('off', 'cancelled', '2026-12-24', '10:00', 7), p('over', 'revealed', '2026-12-23', '08:00', 8)]
+    expect(matchPosters(list, now).map((c) => c.id)).toEqual(['soon', 'late'])
+  })
+  it('reads the time of the poster from the challenge, 0 without one', () => {
+    const { id, ...d } = { ...base, status: 'accepted' }
+    expect(parseChallenge(id, d).poster).toBe(0)
+    expect(parseChallenge(id, { ...d, poster: { toMillis: () => 9 } }).poster).toBe(9)
   })
   it('writes the match as text, with the lineups once revealed', () => {
     const c = ch('x', 'accepted', '2026-12-23', '18:00')

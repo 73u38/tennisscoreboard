@@ -6,6 +6,7 @@ import { monthsBetween } from '../lib/metrics.js'
 import { readLocal, useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { Dashboard } from './Metrics.jsx'
+import { PosterAdmin } from '../components/MatchPosters.jsx'
 import VenueRequest from '../components/VenueRequest.jsx'
 import { ask } from '../lib/dialog.js'
 import { DataTable, PageState, Tabs } from '../components/ui.jsx'
@@ -13,7 +14,7 @@ import { _t } from '../lib/i18n.js'
 
 const statusText = (s) => (s === 'expired' ? _t('Expired (not confirmed in time)') : STATUS[s])
 const TZ = { 7: 'WIB', 8: 'WITA', 9: 'WIT' }
-export const VENUE_TABS = [['bookings', _t('Bookings')], ['scores', _t('Scores')], ['schedule', _t('Court hours')], ['metrics', _t('Metrics & invoice')], ['venue', _t('Venue')]]
+export const VENUE_TABS = [['bookings', _t('Bookings')], ['scores', _t('Scores')], ['posters', _t('Posters')], ['schedule', _t('Court hours')], ['metrics', _t('Metrics & invoice')], ['venue', _t('Venue')]]
 
 /** Venue panel (court admin): only the venues this account runs. Bookings, closed court hours, metrics and invoice, venue details.
  *  A Viborix administrator can look in as well (read only), from the Admin panel. */
@@ -61,6 +62,7 @@ export default function Partner({ query = {} }) {
       <Tabs label={_t('Venue panel')} wrap value={tab} onChange={(k) => open({ tab: k })()} items={VENUE_TABS} />
       {tab === 'bookings' && <Bookings key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'scores' && <Scores key={venue.id} venue={venue} canAct={mine} />}
+      {tab === 'posters' && <PosterAdmin key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'schedule' && <Closed key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'metrics' && <Dashboard key={venue.id} venue={venue} />}
       {tab === 'venue' && <VenueInfo venue={venue} />}

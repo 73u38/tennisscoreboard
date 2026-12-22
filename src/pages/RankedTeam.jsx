@@ -19,6 +19,7 @@ import { ask } from '../lib/dialog.js'
 import { DataTable } from '../components/ui.jsx'
 import PlayerPicker from '../components/PlayerPicker.jsx'
 import Icon from '../components/Icon.jsx'
+import { MatchPosters } from '../components/MatchPosters.jsx'
 import GettingReady from '../components/GettingReady.jsx'
 import { _t, locale } from '../lib/i18n.js'
 
@@ -208,6 +209,7 @@ export default function RankedTeam({ section }) {
           </details>
         </section>
         {!me.user && login}
+        {me.user && <MatchPosters challenges={challenges} />}
         {guideCard}
         {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
         <SectionMenu items={me.user ? items : items.filter(([id]) => !['teams', 'challenges', 'booking'].includes(id))} />

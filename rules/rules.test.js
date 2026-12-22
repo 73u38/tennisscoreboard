@@ -450,6 +450,63 @@ describe('Startomic challenges', () => {
     await assertSucceeds(setDoc(at('a'), ch()))           // old Trio team challenges an old Six team on a Duo booking
     await assertSucceeds(set('p', { status: 'accepted' }))
   })
+  describe('match posters (2.59.0)', () => {
+    const PIC = 'data:image/webp;base64,AAAA'
+    const save = (uid, { data = PIC, by = uid, link = true, poster = serverTimestamp(), extra = {} } = {}) => {
+      const d = db(uid)
+      const b = writeBatch(d)
+      b.set(doc(d, 'posters', 'c1'), { data, by, updatedAt: serverTimestamp() })
+      if (link) b.update(doc(d, 'challenges', 'c1'), { poster, updatedAt: serverTimestamp(), ...extra })
+      return b.commit()
+    }
+    const drop = (uid) => {
+      const d = db(uid)
+      const b = writeBatch(d)
+      b.delete(doc(d, 'posters', 'c1'))
+      b.update(doc(d, 'challenges', 'c1'), { poster: deleteField(), updatedAt: serverTimestamp() })
+      return b.commit()
+    }
+    beforeEach(async () => {
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const d = ctx.firestore()
+        await setDoc(doc(d, 'admins', 'boss'), {})
+        await setDoc(doc(d, 'venues', 'v1'), { admins: ['court'] })
+        await setDoc(doc(d, 'venues', 'v2'), { admins: ['rival'] })
+        await updateDoc(doc(d, 'bookings', 'bk'), { venue: 'v1' })
+      })
+      await setDoc(at('a'), ch())
+      await set('p', { status: 'accepted' })
+    })
+    it('the admin of the venue and a Viborix administrator upload, replace and remove; players only look', async () => {
+      await assertSucceeds(save('court'))
+      await assertSucceeds(getDoc(doc(db('z'), 'posters', 'c1')))
+      await assertFails(getDoc(doc(db(null), 'posters', 'c1')))
+      await assertFails(getDocs(collection(db('z'), 'posters')))
+      await assertSucceeds(save('boss'))
+      for (const uid of ['a', 'p', 'z', 'rival']) { await assertFails(save(uid)); await assertFails(drop(uid)) }
+      await assertSucceeds(drop('court'))
+      await assertSucceeds(save('court'))
+      await assertSucceeds(drop('boss'))
+    })
+    it('only a picture of a limited size, together with its time on the match and nothing else', async () => {
+      await assertSucceeds(save('court', { data: `data:image/jpeg;base64,${'A'.repeat(399_900)}` }))
+      await assertFails(save('court', { data: `data:image/jpeg;base64,${'A'.repeat(400_100)}` }))
+      await assertFails(save('court', { data: 'data:image/svg+xml;base64,AAAA' }))
+      await assertFails(save('court', { data: 'https://example.com/x.jpg' }))
+      await assertFails(save('court', { by: 'boss' }))
+      await assertFails(save('court', { link: false }))
+      await assertFails(save('court', { poster: Timestamp.fromMillis(1) }))
+      await assertFails(save('court', { extra: { status: 'cancelled' } }))
+      await assertFails(set('court', { poster: serverTimestamp() }))
+    })
+    it('no poster before the opponent accepted; the match goes on normally with a poster', async () => {
+      await save('court')
+      await assertSucceeds(set('p', { status: 'cancelled' }))
+      await assertFails(save('court'))
+      await assertSucceeds(drop('court'))
+      await assertFails(setDoc(at('a'), ch({ poster: serverTimestamp() })))
+    })
+  })
   it('a booking that was rejected cannot be used', async () => {
     await bookingStatus('rejected')
     await assertFails(setDoc(at('a'), ch()))

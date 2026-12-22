@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Poster pertandingan di halaman Startomic (2.59.0)
+- Sedang dikerjakan: branch `claude/project-thread-39i3tv` (permintaan pemilik; **mengubah `firestore.rules`**, merge menunggu persetujuan pemilik)
+- Selesai: admin venue (Venue panel → Posters) dan admin Viborix (Admin panel → Posters) mengunggah poster jadi per pertandingan
+  yang sudah diterima lawan; tampil di halaman utama Startomic sampai 3 jam setelah mulai.
+- Versi: 2.59.0 (versionCode 79, iOS build 71)
+- File yang disentuh: `MatchPosters.jsx`, `RankedTeam.jsx`, `Partner.jsx`, `Admin.jsx`, `challenge.js`, `cloud.js`, `firestore.rules`, PRIVACY.md, id.js, tes
+- Pertanyaan untuk agen lain: -
+- Catatan: gambar di `posters/{id challenge}` (maks. 400.000 karakter, tetap paket Spark, bukan Storage); `challenges.poster` = waktu
+  gambar, ditulis dalam satu batch. HP menyimpan gambar di Cache API agar tidak diunduh ulang. Gambar lama belum dihapus otomatis.
+
 ### 2026-12-22 — Claude — Notifikasi HP dinyalakan (2.58.0)
 - Sedang dikerjakan: branch `claude/project-thread-iuq2sk`; merge hanya setelah worker `push/` berhasil di-deploy
 - Selesai: `android/app/google-services.json` (pengenal publik) menyalakan `__PUSH__`; kode notifikasi sudah ada sejak 2.57.0
