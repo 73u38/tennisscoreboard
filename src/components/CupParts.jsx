@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { DataTable } from './ui.jsx'
-import { groupTable, matchLabel, planSummary, playable, sourceLabel, teamName, timeline } from '../lib/cup.js'
+import { advanceOf, catOf, catsOf, groupTable, matchCode, matchLabel, planSummary, playable, sourceLabel, teamName, timeline } from '../lib/cup.js'
 import { _t, locale } from '../lib/i18n.js'
 
 const sets = (m, p) => (m.sets || (m.score ? [m.score] : [])).map((s) => s[p])
@@ -26,15 +26,15 @@ export function BracketMatch({ t, m, onOpen }) {
   const live = m.live && m.live.winner === null
   return (
     <div className={`bk-match ${live ? 'live' : ''} ${m.score ? 'done' : ''}`} onClick={onOpen} role={onOpen ? 'button' : undefined}>
-      <div className="bk-head"><span>{m.id === '3RD' ? _t('3rd place') : m.id}</span><span>{live ? 'LIVE' : m.time ? `${m.time}${m.court ? ` · C${m.court}` : ''}` : ''}</span></div>
+      <div className="bk-head"><span>{m.stage === '3RD' ? _t('3rd place') : matchCode(m.id)}</span><span>{live ? 'LIVE' : m.time ? `${m.time}${m.court ? ` · C${m.court}` : ''}` : ''}</span></div>
       {side(0)}{side(1)}
     </div>
   )
 }
 
-/** Knockout bracket: one column per round, the final (and 3rd place) last. */
-export function Bracket({ t, onOpen }) {
-  const rounds = t.rounds.map((r, ri) => ({ r, ri })).filter(({ r }) => r.stage !== 'group')
+/** Knockout bracket of a category: one column per round, the final (and 3rd place) last. */
+export function Bracket({ t, onOpen, cat = 0 }) {
+  const rounds = t.rounds.map((r, ri) => ({ r, ri })).filter(({ r }) => r.stage !== 'group' && catOf(r) === cat)
   if (!rounds.length) return <p className="muted">{_t('No knockout stage.')}</p>
   return (
     <div className="bracket" style={{ '--cols': rounds.length }}>
@@ -51,11 +51,12 @@ export function Bracket({ t, onOpen }) {
   )
 }
 
-/** Tables of all groups. */
-export function GroupTables({ t, compact = false }) {
+/** Tables of the groups of a category. */
+export function GroupTables({ t, compact = false, cat = 0 }) {
   return (
     <div className={`groups ${compact ? 'compact' : ''}`}>
       {t.groups.map((g, gi) => {
+        if (catOf(g) !== cat) return null
         const rows = groupTable(t, gi)
         return (
           <div key={g.name} className="group">
@@ -64,7 +65,7 @@ export function GroupTables({ t, compact = false }) {
               <thead><tr><th>#</th><th>{_t('Pair')}</th><th>P</th><th>W</th><th>L</th><th>{_t('Sets')}</th><th>{_t('Games')}</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.team} className={r.rank <= t.advance ? (r.through ? 'through' : 'zone') : ''}>
+                  <tr key={r.team} className={r.rank <= advanceOf(t, gi) ? (r.through ? 'through' : 'zone') : ''}>
                     <td>{r.rank}</td><td className="gname">{r.name}</td><td>{r.played}</td><td>{r.won}</td><td>{r.lost}</td>
                     <td>{r.setDiff > 0 ? '+' : ''}{r.setDiff}</td><td>{r.gameDiff > 0 ? '+' : ''}{r.gameDiff}</td>
                   </tr>
@@ -78,6 +79,24 @@ export function GroupTables({ t, compact = false }) {
   )
 }
 
+
+/** Buttons to show all categories or one; nothing for a tournament without categories. value: number or null (all). */
+export function CategoryChips({ t, value, onChange }) {
+  if (!t.cats || t.cats.length < 2) return null
+  return (
+    <div className="chips" role="group" aria-label={_t('Categories')}>
+      <button type="button" className={value === null ? 'active' : ''} aria-pressed={value === null} onClick={() => onChange(null)}>{_t('All categories')}</button>
+      {t.cats.map((c, i) => <button key={c.name} type="button" className={value === i ? 'active' : ''} aria-pressed={value === i} onClick={() => onChange(i)}>{c.name}</button>)}
+    </div>
+  )
+}
+
+/** The same part (tables, bracket) for every category shown, each under its name. children(ci); has(ci): is there something. */
+export function PerCategory({ t, value = null, has = () => true, children }) {
+  return catsOf(t).map((c, i) => (value === null || value === i) && has(i) && (
+    <section key={i}>{c.name && <h3 className="cat-title">{c.name}</h3>}{children(i)}</section>
+  ))
+}
 
 export const dayText = (d, o = { weekday: 'long', day: 'numeric', month: 'long' }) => (d ? new Date(`${d}T00:00`).toLocaleDateString(locale(), o) : '')
 
@@ -100,8 +119,8 @@ export function PlanStats({ t }) {
 }
 
 /** Court board: one row per time, one column per court. t: resolved tournament; teams: pairs to highlight. */
-export function CourtBoard({ t, onOpen, teams = [] }) {
-  const list = timeline(t).filter(({ m }) => m.time)
+export function CourtBoard({ t, onOpen, teams = [], cat = null }) {
+  const list = timeline(t).filter(({ m }) => m.time && (cat === null || catOf(m) === cat))
   const days = [...new Set(list.map(({ m }) => m.day || ''))]
   const [chosen, setDay] = useState(null)
   const day = days.includes(chosen) ? chosen : days.find((d) => list.some(({ m }) => (m.day || '') === d && !m.score)) ?? days[0]

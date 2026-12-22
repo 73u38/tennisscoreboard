@@ -17,7 +17,7 @@ function CupRow({ x, t, onRemove }) {
     <div className="cup-row">
       <a href={`#/padel/${x.id}`}>
         <b>{x.name}</b>
-        {t && <span className="muted">{[dayText(t.date, { day: 'numeric', month: 'short', year: 'numeric' }), t.venue, _t('{0} pairs', [t.teams.length])].filter(Boolean).join(' · ')}</span>}
+        {t && <span className="muted">{[dayText(t.date, { day: 'numeric', month: 'short', year: 'numeric' }), t.venue, _t('{0} pairs', [t.teams.length]), t.cats && _t('{0} categories', [t.cats.length])].filter(Boolean).join(' · ')}</span>}
         {t && <span className="cup-progress"><span aria-hidden="true"><i style={{ width: `${matches.length ? (done / matches.length) * 100 : 0}%` }} /></span>
           <small>{t.finished ? _t('Finished') : _t('{0} of {1} matches played', [done, matches.length])}</small></span>}
         {x.owner && <small className="muted">{isMine(x) ? _t('Online') : _t('Organised by another player')}</small>}

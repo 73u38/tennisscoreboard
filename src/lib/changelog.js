@@ -1,5 +1,13 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.55.0', date: '2026-12-22', title: 'Tournament categories and a live draw', changes: [
+    ['new', 'Tournament: several categories in one tournament (for example Men Rookie, Men Bronze Open, Men Gold Open), with names you type yourself. Each has its own pairs, groups, bracket and champion'],
+    ['new', 'One schedule for all categories on the same courts. A player in two categories is never planned on two courts at once and gets the rest time in between'],
+    ['new', 'Live draw for the technical meeting: full screen, the names roll, stop at a pair and it takes its place in the group. Draw one by one or let it run; it goes on where it was after a break'],
+    ['new', 'Seeded pairs: the top pairs of the list are kept apart, the others are drawn'],
+    ['better', 'Schedule, courts, groups and bracket can be shown per category for organisers, players and guests; the big screen shows the categories in turn'],
+    ['fixed', 'The time field in the tournament schedule is wide enough for times with AM / PM'],
+  ] },
   { version: '2.53.0', date: '2026-12-22', title: 'League table on the TV', changes: [
     ['new', 'League table on the big screen: open League → Remote screen and type the code on the TV. From a team match the same code switches the TV between the scoreboard and the league table'],
     ['fixed', 'Older smart TVs (about 2022 and 2023) showed the first score and then stopped following; they now stay live'],

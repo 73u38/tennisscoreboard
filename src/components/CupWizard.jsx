@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import DrawShow from './DrawShow.jsx'
 import Icon from './Icon.jsx'
 import RulesForm from './RulesForm.jsx'
 import { Bracket, CourtBoard, PlanStats, dayText } from './CupParts.jsx'
 import { useAccount } from '../lib/cloud.js'
-import { drawGroups, drawPairs, newCup, parsePairs, parsePlayers, resolve, suggestGroups, swapPairs, teamName } from '../lib/cup.js'
+import { catOf, drawGroups, drawOrder, drawPairs, newCup, parsePairs, parsePlayers, resolve, suggestGroups, swapPairs, teamName } from '../lib/cup.js'
+import { ask } from '../lib/dialog.js'
 import { PRESETS } from '../lib/scoring.js'
 import { useShared } from '../lib/store.js'
 import { _t } from '../lib/i18n.js'
@@ -13,10 +15,26 @@ const newSeed = () => Math.floor(Math.random() * 1e9)
 /** Today on this device (not in UTC: before 7 in the morning that is still yesterday in Indonesia). */
 export const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
 
-const blank = () => ({ step: 1, name: '', date: today(), venue: '', address: '', online: true, rules: { ...PRESETS.padelSuper },
-  entry: 'pairs', text: '', pairDraw: 'random', pairSeed: newSeed(),
-  groups: 'auto', advance: 2, third: true, draw: 'random', seed: newSeed(), split: null,
+const SUGGESTED = ['Men Rookie', 'Men Beginner', 'Men Bronze Open', 'Men Silver Open', 'Men Gold Open', 'Women Beginner', 'Women Open', 'Mixed Open']
+
+// show: pairs drawn so far in the draw show (after the seeded ones); split: the draw once it was changed or shown
+const blankCat = (name = '') => ({ name, entry: 'pairs', text: '', pairDraw: 'random', pairSeed: newSeed(),
+  groups: 'auto', advance: 2, third: true, draw: 'random', top: 0, seed: newSeed(), split: null, show: [] })
+const blank = () => ({ step: 1, name: '', date: today(), venue: '', address: '', online: true, rules: { ...PRESETS.padelSuper }, cur: 0, cats: [blankCat()],
   start: '09:00', until: '21:00', minutes: 60, courts: 2, rest: 30 })
+
+/** Drafts from 2.50 had the pairs and draw of their only category at the top. */
+const fromDraft = (d) => (d && !d.cats && d.entry
+  ? { ...d, cats: [{ ...blankCat(), ...Object.fromEntries(Object.keys(blankCat()).filter((k) => k !== 'name' && d[k] !== undefined).map((k) => [k, d[k]])) }] } : d)
+
+/** Pairs, groups and draw of one category as newCup needs them; problem: what is wrong with the names. */
+function readCat(c) {
+  const teams = c.entry === 'pairs' ? parsePairs(c.text) : drawPairs(parsePlayers(c.text), c.pairDraw, c.pairSeed)
+  const groups = c.groups === 'auto' ? suggestGroups(teams.length) : Math.min(Number(c.groups), Math.floor(teams.length / 2))
+  const top = c.draw === 'random' ? Math.min(c.top || 0, teams.length) : 0
+  const split = c.split || drawGroups(drawOrder(teams.length, { top, random: c.draw === 'random', seed: c.seed }), groups)
+  return { name: c.name.trim(), teams, groups, top, split, pending: !c.split && c.show.length > 0, advance: c.advance, third: c.third, problem: namesProblem(c, teams) || (teams.length < 2 ? _t('At least 2 pairs are needed') : null) }
+}
 
 /** What is wrong with the names, or null. */
 function namesProblem(f, teams) {
@@ -36,10 +54,13 @@ export default function CupWizard({ onCreate, onClose }) {
   const me = useAccount()
   const [draft, setDraft] = useShared('cup.draft', null)
   const [first] = useState(blank)
-  const f = { ...first, ...draft }
+  const f = { ...first, ...fromDraft(draft) }
   const put = (x) => setDraft({ ...f, ...x })
+  const cur = Math.min(f.cur, f.cats.length - 1)
+  const c = f.cats[cur]
+  const putCat = (x) => put({ cats: f.cats.map((y, i) => (i === cur ? { ...y, ...x } : y)) })
   // whatever changes the pairs or the groups makes the drawn groups invalid
-  const redraw = (x) => put({ ...x, split: null })
+  const redraw = (x) => putCat({ ...x, split: null, show: [] })
   const set = (k) => (e) => put({ [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const [err, setErr] = useState('')
   const top = useRef(null)
@@ -51,25 +72,31 @@ export default function CupWizard({ onCreate, onClose }) {
     top.current?.focus({ preventScroll: true })
   }, [f.step])
 
-  const teams = useMemo(() => (f.entry === 'pairs' ? parsePairs(f.text) : drawPairs(parsePlayers(f.text), f.pairDraw, f.pairSeed)), [f.text, f.entry, f.pairDraw, f.pairSeed])
-  const problem = namesProblem(f, teams)
-  const groups = f.groups === 'auto' ? suggestGroups(teams.length) : Math.min(Number(f.groups), Math.floor(teams.length / 2))
-  const split = f.split || drawGroups(teams.length, groups, { random: f.draw === 'random', seed: f.seed })
-  const input = JSON.stringify([teams, split, groups, f.advance, f.third, f.date, f.start, f.until, f.minutes, f.courts, f.rest])
+  const many = f.cats.length > 1 || !!f.cats[0].name.trim()
+  const catsKey = JSON.stringify(f.cats)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cats = useMemo(() => f.cats.map(readCat), [catsKey])
+  const { teams, groups, split, top: seeded } = cats[cur]
+  const label = (x, text) => (many && x.name ? `${x.name}: ${text}` : text)
+  const lower = cats.map((x) => x.name.toLowerCase())
+  const catsProblem = f.cats.length > 1 && lower.some((x) => !x) ? _t('Every category needs a name')
+    : new Set(lower).size !== lower.length ? _t('Two categories have the same name') : null
+  const bad = cats.find((x) => x.problem)
+  const undrawn = cats.find((x) => x.pending)
+  const input = JSON.stringify([catsKey, f.date, f.start, f.until, f.minutes, f.courts, f.rest])
   const plan = useMemo(() => {
-    if (teams.length < 2 || problem) return {}
-    const cup = (x) => newCup({ ...f, teams, groups, split, ...x })
+    if (bad || catsProblem) return {}
     try {
-      const drawn = cup({ start: '09:00', until: '', minutes: 60 })
-      try { return { drawn, t: cup() } } catch (e) { return { drawn, timeError: e.message } }
+      const drawn = newCup({ ...f, categories: cats, start: '09:00', until: '', minutes: 60, courts: 30, rest: 0 })
+      try { return { drawn, t: newCup({ ...f, categories: cats }) } } catch (e) { return { drawn, timeError: e.message } }
     } catch (e) { return { drawError: e.message } }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [input, problem])
+  }, [input])
 
   const steps = [
-    { title: _t('Create the tournament'), text: _t('Name, date and place, so the players know when and where to come.'), ok: !!f.name.trim() && !!f.date, why: _t('Fill in the name and date first.') },
-    { title: _t('Add the pairs'), text: _t('Type a pair and tap Add, or paste a whole list.'), ok: teams.length >= 2 && !problem, why: problem || _t('At least 2 pairs are needed') },
-    { title: _t('Draw the groups'), text: _t('The app draws the groups. Draw again as often as you like, or tap two pairs to swap them.'), ok: !!plan.drawn, why: plan.drawError },
+    { title: _t('Create the tournament'), text: _t('Name, date and place, so the players know when and where to come.'), ok: !!f.name.trim() && !!f.date && !catsProblem, why: catsProblem || _t('Fill in the name and date first.') },
+    { title: _t('Add the pairs'), text: _t('Type a pair and tap Add, or paste a whole list.'), ok: !bad, why: bad && label(bad, bad.problem) },
+    { title: _t('Draw the groups'), text: _t('Draw live in front of everybody or let the app draw at once. Tap two pairs to swap them.'), ok: !!plan.drawn && !undrawn, why: undrawn ? label(undrawn, _t('The live draw is not finished: continue it or use Quick draw.')) : plan.drawError },
     { title: _t('Make the schedule'), text: _t('Opening hours, courts and rest time: the app plans every match.'), ok: !!plan.t, why: plan.timeError },
   ]
   const reachable = (n) => steps.slice(0, n - 1).every((s) => s.ok)
@@ -77,7 +104,7 @@ export default function CupWizard({ onCreate, onClose }) {
   const now = steps[step - 1]
   const create = () => {
     try {
-      const t = newCup({ ...f, name: f.name.trim(), teams, groups, split, seed: f.seed })
+      const t = newCup({ ...f, name: f.name.trim(), categories: cats, seed: newSeed() })
       if (me.user && f.online) t.owner = me.user.uid
       setDraft(null)
       onCreate(t)
@@ -102,11 +129,17 @@ export default function CupWizard({ onCreate, onClose }) {
       <p className="muted">{now.text}</p>
 
       {step === 1 && <Details f={f} set={set} put={put} account={!!me.user} />}
-      {step === 2 && <Names f={f} teams={teams} redraw={redraw} problem={problem} />}
-      {step === 3 && <Draw f={f} teams={teams} groups={groups} split={split} drawn={plan.drawn} put={put} redraw={redraw} />}
+      {many && (step === 2 || step === 3) && (
+        <div className="chips wz-cats" role="group" aria-label={_t('Categories')}>{cats.map((x, i) => (
+          <button key={i} type="button" className={i === cur ? 'active' : ''} aria-pressed={i === cur} onClick={() => put({ cur: i })}>
+            {step === 2 ? !x.problem && <Icon name="check" size={16} /> : f.cats[i].split && <Icon name="check" size={16} />}{x.name} <small>{x.teams.length}</small></button>
+        ))}</div>
+      )}
+      {step === 2 && <Names key={cur} f={c} teams={teams} redraw={redraw} problem={cats[cur].problem} many={many} />}
+      {step === 3 && <Draw key={cur} f={c} pending={cats[cur].pending} cat={cur} title={f.name} teams={teams} groups={groups} seeded={seeded} split={split} drawn={plan.drawn} put={putCat} redraw={redraw} />}
       {step === 4 && <Plan f={f} set={set} t={plan.t} />}
 
-      {!now.ok && now.why && (step > 1 || f.name) && <div className={step === 2 && !problem ? 'hint' : 'error'} role="status">{now.why}</div>}
+      {!now.ok && now.why && (step > 1 || f.name || catsProblem) && <div className={step === 2 && !namesProblem(f.cats[cats.indexOf(bad)], bad.teams) ? 'hint' : 'error'} role="status">{now.why}</div>}
       {err && <div className="error" role="alert">{err}</div>}
       <div className="wz-foot">
         {step > 1 ? <button type="button" onClick={() => put({ step: step - 1 })}>{_t('Back')}</button> : onClose && <button type="button" onClick={onClose}>{_t('Close')}</button>}
@@ -130,6 +163,7 @@ function Details({ f, set, put, account }) {
       </div>
       {account && <label className="check"><input type="checkbox" checked={f.online} onChange={set('online')} />
         {_t('Online — everybody can follow the schedule, scores and bracket, also without an account')}</label>}
+      <Categories f={f} put={put} />
       <details className="wz-more">
         <summary>{_t('Match rules')}</summary>
         <RulesForm value={f.rules} onChange={(rules) => put({ rules })} />
@@ -138,7 +172,41 @@ function Details({ f, set, put, account }) {
   )
 }
 
-function Names({ f, teams, redraw, problem }) {
+/** Categories of the tournament, names typed by the organiser. One without a name = a tournament without categories. */
+function Categories({ f, put }) {
+  const [name, setName] = useState('')
+  const plain = f.cats.length === 1 && !f.cats[0].name.trim()
+  const has = (x) => f.cats.some((c) => c.name.trim().toLowerCase() === x.toLowerCase())
+  const add = (x) => {
+    const text = x.trim()
+    if (!text || has(text)) return
+    // the first category takes over the pairs that were already entered
+    put({ cats: plain ? [{ ...f.cats[0], name: text }] : [...f.cats, blankCat(text)] })
+    setName('')
+  }
+  const remove = async (i) => {
+    if (f.cats[i].text.trim() && f.cats.length > 1 && !(await ask(_t('Remove {0} and its pairs?', [f.cats[i].name]), { danger: true, ok: _t('Remove') }))) return
+    put({ cur: 0, cats: f.cats.length === 1 ? [{ ...f.cats[0], name: '' }] : f.cats.filter((_, k) => k !== i) })
+  }
+  return (
+    <fieldset className="wz-categories">
+      <legend>{_t('Categories (optional)')}</legend>
+      <p className="muted">{_t('One tournament with several categories, each with its own pairs, draw and champion. They share the courts and the schedule.')}</p>
+      {!plain && <ol className="wz-list">{f.cats.map((c, i) => (
+        <li key={i}><span className="wz-seed">{i + 1}</span>
+          <input value={c.name} maxLength={40} aria-label={_t('Name of category {0}', [i + 1])} onChange={(e) => put({ cats: f.cats.map((y, k) => (k === i ? { ...y, name: e.target.value } : y)) })} />
+          <button type="button" className="wz-icon danger" aria-label={_t('Remove {0}', [c.name])} onClick={() => remove(i)}><Icon name="close" size={18} /></button></li>
+      ))}</ol>}
+      <form className="wz-add" onSubmit={(e) => { e.preventDefault(); add(name) }}>
+        <label>{_t('New category')}<input value={name} maxLength={40} placeholder={_t('e.g. Men Bronze Open')} onChange={(e) => setName(e.target.value)} /></label>
+        <button className="primary" disabled={!name.trim() || has(name.trim())}><Icon name="plus" size={18} />{_t('Add')}</button>
+      </form>
+      <div className="chips wz-suggest">{SUGGESTED.filter((x) => !has(x)).map((x) => <button key={x} type="button" onClick={() => add(x)}><Icon name="plus" size={16} />{x}</button>)}</div>
+    </fieldset>
+  )
+}
+
+function Names({ f, teams, redraw, problem, many }) {
   const [name, setName] = useState('')
   const [bad, setBad] = useState('')
   const box = useRef(null)
@@ -179,6 +247,7 @@ function Names({ f, teams, redraw, problem }) {
       {bad && <div className="error" role="alert">{bad}</div>}
       <div className="names-head"><b>{single ? _t('{0} players, {1} pairs', [lines.length, teams.length]) : _t('{0} pairs', [teams.length])}</b>
         {!lines.length && <button type="button" className="link" onClick={sample}>{_t('Sample names')}</button>}</div>
+      {many && <p className="muted">{_t('A player may enter several categories: write the name the same way, then the schedule never puts them on two courts at once.')}</p>}
       <ol className="wz-list">
         {lines.map((l, i) => (
           <li key={`${l}${i}`}>
@@ -206,13 +275,14 @@ function Names({ f, teams, redraw, problem }) {
   )
 }
 
-function Draw({ f, teams, groups, split, drawn, put, redraw }) {
+function Draw({ f, pending, cat, title, teams, groups, seeded, split, drawn, put, redraw }) {
+  const [show, setShow] = useState(false)
   const [pick, setPick] = useState(null)
   const max = Math.max(1, Math.floor(teams.length / 2))
   const auto = suggestGroups(teams.length)
   const tap = (i) => {
     if (pick === null) { setPick(i); return }
-    if (pick !== i) put({ split: swapPairs(split, pick, i) })
+    if (pick !== i) put({ split: swapPairs(split, pick, i), show: [] })
     setPick(null)
   }
   const mode = (x) => { setPick(null); redraw(x) }
@@ -227,14 +297,23 @@ function Draw({ f, teams, groups, split, drawn, put, redraw }) {
           </select></label>
         {groups > 0 && <label className="narrow">{_t('Through per group')}
           <select value={f.advance} onChange={(e) => put({ advance: Number(e.target.value) })}>{[1, 2, 3, 4].map((k) => <option key={k} value={k}>{k}</option>)}</select></label>}
+        {f.draw === 'random' && <label>{_t('Seeded pairs (top of the list)')}
+          <select value={seeded} onChange={(e) => mode({ top: Number(e.target.value) })}>
+            {[...new Set([0, ...(groups ? [groups] : [2, 4, 8]), seeded])].filter((n) => n < teams.length || n === seeded).sort((x, y) => x - y)
+              .map((n) => <option key={n} value={n}>{!n ? _t('None: everybody is drawn') : groups ? _t('Top {0}: one in each group', [n]) : _t('Top {0}: kept apart in the bracket', [n])}</option>)}
+          </select></label>}
         <label className="check"><input type="checkbox" checked={f.third} onChange={(e) => put({ third: e.target.checked })} />{_t('Match for 3rd place')}</label>
       </div>
       <div className="wz-actions">
-        <button type="button" className="primary" onClick={() => mode({ draw: 'random', seed: newSeed() })}><Icon name="shuffle" size={18} />{_t('Draw again')}</button>
-        <button type="button" aria-pressed={f.draw === 'order'} onClick={() => mode({ draw: 'order' })}>{_t('Seeded: order of the list, best first')}</button>
+        <button type="button" className="primary" onClick={() => { setPick(null); if (f.draw === 'order') redraw({ draw: 'random' }); setShow(true) }}><Icon name="monitor" size={18} />{pending ? _t('Continue the live draw') : _t('Live draw for the technical meeting')}</button>
+        <button type="button" onClick={() => mode({ draw: 'random', seed: newSeed() })}><Icon name="shuffle" size={18} />{_t('Quick draw')}</button>
+        <button type="button" aria-pressed={f.draw === 'order'} onClick={() => mode({ draw: 'order' })}>{_t('No draw: order of the list, best first')}</button>
       </div>
+      <p className="muted">{_t('Live draw: the names roll on the big screen and every pair takes its place in front of everybody.')}</p>
+      {show && <DrawShow title={title} category={f.name} teams={teams} groups={groups} top={seeded} order={[...Array(seeded).keys(), ...f.show]}
+        onOrder={(order) => put({ show: order.slice(seeded), split: order.length === teams.length ? drawGroups(order, groups) : null })} onClose={() => setShow(false)} />}
       {pick !== null && <div className="hint" role="status">{_t('Now tap the pair that swaps places with {0}.', [teamName(teams[pick])])}</div>}
-      <div className="wz-groups">
+      {!pending && <div className="wz-groups">
         {split.map((g, gi) => (
           <div key={gi} className="group">
             <div className="group-title">{groups ? `${_t('Group')} ${String.fromCharCode(65 + gi)}` : _t('Order in the bracket')}</div>
@@ -244,11 +323,11 @@ function Draw({ f, teams, groups, split, drawn, put, redraw }) {
             ))}
           </div>
         ))}
-      </div>
-      {drawn && drawn.rounds.some((r) => r.stage !== 'group') && (
+      </div>}
+      {!pending && drawn && drawn.rounds.some((r) => r.stage !== 'group' && catOf(r) === cat) && (
         <details className="wz-more" open={!groups}>
-          <summary>{_t('Bracket')}: {drawn.rounds.filter((r) => r.stage !== 'group').map((r) => r.name).join(' → ')}</summary>
-          <div className="scroll wz-bracket"><Bracket t={resolve(drawn)} /></div>
+          <summary>{_t('Bracket')}: {drawn.rounds.filter((r) => r.stage !== 'group' && catOf(r) === cat).map((r) => r.name).join(' → ')}</summary>
+          <div className="scroll wz-bracket"><Bracket t={resolve(drawn)} cat={cat} /></div>
         </details>
       )}
     </>
