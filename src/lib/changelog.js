@@ -1,5 +1,14 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.50.0', date: '2026-12-22', title: 'Tournament ready in four steps', changes: [
+    ['new', 'Tournament: create it in four steps (create, add the pairs, draw the groups, make the schedule). The draft stays on your phone until you create it'],
+    ['new', 'Draw: see the groups before you confirm, draw again as often as you like, or tap two pairs to swap them'],
+    ['new', 'Schedule: set opening hours and the rest time between two matches of a pair. The app shows when it ends and the longest break; what does not fit goes on the next day'],
+    ['new', 'Courts tab: a board with every match per time and court. Organisers also see overlaps and other mistakes in the schedule'],
+    ['new', 'Organisers and players now have their own view: players and guests see what is played now, what is next, the schedule and results, and can find their own matches by name. Organisers can look at the player view too'],
+    ['better', 'The tournament list is grouped in today, coming up and past, with the progress of each tournament'],
+    ['fixed', 'Changing the date of a tournament now moves its matches to the new date too'],
+  ] },
   { version: '2.49.0', date: '2026-12-22', title: 'Getting ready, step by step', changes: [
     ['new', 'Startomic / Ranked Team: a Getting ready card shows how many steps are left until you can play (log in, team, players, court, opponent, lineup). Steps tick themselves off, and the next one has a button to the right screen'],
     ['new', 'Tournament: the same card leads the organiser from the name and venue to the pairs, creating it, sharing it and the first score'],

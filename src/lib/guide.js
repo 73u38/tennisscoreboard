@@ -4,6 +4,7 @@
 //   'done' · 'now' (the next thing this person does) · 'wait' (the next thing, but somebody else does it) · 'todo'
 import { challengeState } from './challenge.js'
 import { liveStatus } from './booking.js'
+import { cupChecks } from './cup.js'
 import { _t } from './i18n.js'
 
 /** steps: [{ key, done, wait, title, text }] in order; the first one that is not done is the current one. */
@@ -76,19 +77,18 @@ export function teamGuide({ uid, teams = [], bookings = [], challenges = [], pic
   return mine.map(of).sort((x, y) => y.done - x.done || mineFirst(y) - mineFirst(x) || (x.start ?? Infinity) - (y.start ?? Infinity))[0]
 }
 
-/** Tournament: from an empty form to the first score. t: the created tournament; before that `form` { name, date, venue } and
- *  the number of valid `pairs`. */
-export function cupGuide({ t = null, form = {}, pairs = 0, loggedIn = false }) {
-  const f = t || form
-  const played = !!t && t.rounds.some((r) => r.matches.some((m) => m.score || m.live))
+/** Tournament (t, created in the four steps of CupWizard): from the details to the first score. */
+export function cupGuide({ t, loggedIn = false }) {
+  const matches = t.rounds.flatMap((r) => r.matches).filter((m) => !m.bye)
   return guide([
-    { key: 'details', done: !!(String(f.name || '').trim() && f.date && String(f.venue || '').trim()), title: _t('Name, date and venue'),
+    { key: 'details', done: !!(String(t.name || '').trim() && t.date && String(t.venue || '').trim()), title: _t('Name, date and venue'),
       text: _t('So the players know when and where to come.') },
-    { key: 'pairs', done: !!t || pairs >= 2, title: _t('Enter the pairs'),
-      text: _t('One pair per line, or single players and the app makes the pairs. Groups, times and courts are planned for you.') },
-    { key: 'create', done: !!t, title: _t('Create the tournament'), text: _t('Check the groups and match rules, then tap Create tournament.') },
-    { key: 'online', done: !!t?.owner, title: _t('Put it online'),
+    { key: 'pairs', done: true, title: _t('Add the pairs'), text: '' },
+    { key: 'draw', done: true, title: _t('Draw the groups'), text: '' },
+    { key: 'schedule', done: matches.every((m) => m.time && m.court) && !cupChecks(t).length, title: _t('Make the schedule'),
+      text: _t('Some matches have no time or overlap. Change them below, or let the app plan all times again.') },
+    { key: 'online', done: !!t.owner, title: _t('Put it online'),
       text: loggedIn ? _t('Share the link: everybody can follow the schedule, scores and bracket.') : _t('Log in, then share the link with the players.') },
-    { key: 'play', done: played, title: _t('Score the first match'), text: _t('In the schedule: type the score or tap Score live.') },
+    { key: 'play', done: matches.some((m) => m.score || m.live), title: _t('Score the first match'), text: _t('In the schedule: type the score or tap Score live.') },
   ])
 }

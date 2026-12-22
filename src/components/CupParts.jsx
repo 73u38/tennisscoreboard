@@ -1,5 +1,7 @@
-import { groupTable, matchLabel, sourceLabel, teamName } from '../lib/cup.js'
-import { _t } from '../lib/i18n.js'
+import { useState } from 'react'
+import { DataTable } from './ui.jsx'
+import { groupTable, matchLabel, planSummary, playable, sourceLabel, teamName, timeline } from '../lib/cup.js'
+import { _t, locale } from '../lib/i18n.js'
 
 const sets = (m, p) => (m.sets || (m.score ? [m.score] : [])).map((s) => s[p])
 
@@ -76,4 +78,65 @@ export function GroupTables({ t, compact = false }) {
   )
 }
 
-export { matchLabel }
+
+export const dayText = (d, o = { weekday: 'long', day: 'numeric', month: 'long' }) => (d ? new Date(`${d}T00:00`).toLocaleDateString(locale(), o) : '')
+
+/** 90 -> "1 h 30 min" */
+export const durationText = (min) => (min < 60 ? _t('{0} min', [min]) : min % 60 ? _t('{0} h {1} min', [Math.floor(min / 60), min % 60]) : _t('{0} h', [min / 60]))
+
+/** The schedule in numbers: matches, end of every day, longest break of a pair. */
+export function PlanStats({ t }) {
+  const s = planSummary(t)
+  return (
+    <div className="stat-grid plan-stats">
+      <div className="stat"><span>{_t('Matches')}</span><b>{s.matches}</b></div>
+      {s.days.slice(0, 4).map((d) => (
+        <div key={d.day} className="stat"><span>{d.day ? dayText(d.day) : _t('Matches')}</span><b>{d.from} – {d.to}</b><span>{_t('{0} matches', [d.matches])}</span></div>
+      ))}
+      {s.days.length > 4 && <div className="stat"><span>{_t('Days')}</span><b>{s.days.length}</b></div>}
+      {s.wait > 0 && <div className="stat"><span>{_t('Longest break of a pair')}</span><b>{durationText(s.wait)}</b></div>}
+    </div>
+  )
+}
+
+/** Court board: one row per time, one column per court. t: resolved tournament; teams: pairs to highlight. */
+export function CourtBoard({ t, onOpen, teams = [] }) {
+  const list = timeline(t).filter(({ m }) => m.time)
+  const days = [...new Set(list.map(({ m }) => m.day || ''))]
+  const [chosen, setDay] = useState(null)
+  const day = days.includes(chosen) ? chosen : days.find((d) => list.some(({ m }) => (m.day || '') === d && !m.score)) ?? days[0]
+  const shown = list.filter(({ m }) => (m.day || '') === day)
+  if (!shown.length) return <p className="muted">{_t('No match has a time yet.')}</p>
+  const times = [...new Set(shown.map(({ m }) => m.time))].sort()
+  const used = [...new Set(shown.map(({ m }) => String(m.court ?? '')))]
+  const courts = [...new Set([...Array.from({ length: t.courts }, (_, i) => String(i + 1)), ...used.filter(Boolean)])].concat(used.includes('') ? [''] : [])
+  const side = (m, p) => (p === 0 ? m.a : m.b) ? teamName(p === 0 ? m.a : m.b) : sourceLabel(t, m.src?.[p])
+  const cell = ({ m, ri, ci }) => {
+    const live = m.live && m.live.winner === null
+    const mine = teams.includes(m.ta) || teams.includes(m.tb)
+    const body = <>
+      <small>{matchLabel(t, m)}{live && <span className="live">{_t('LIVE')}</span>}</small>
+      <span className={m.score && m.result === 0 ? 'win' : ''}>{side(m, 0)}</span>
+      <span className={m.score && m.result === 1 ? 'win' : ''}>{side(m, 1)}</span>
+      {m.score && <b>{(m.sets || [m.score]).map((s) => s.join('-')).join(', ')}</b>}
+    </>
+    const cls = `cb-match ${m.group !== undefined ? 'is-group' : 'is-ko'} ${m.score ? 'done' : ''} ${live ? 'is-live' : ''} ${mine ? 'is-mine' : ''}`
+    return onOpen && playable(m) ? <button key={m.id} type="button" className={cls} onClick={() => onOpen(ri, ci)}>{body}</button> : <div key={m.id} className={cls}>{body}</div>
+  }
+  return (
+    <div className="court-board">
+      {days.length > 1 && <div className="chips">{days.map((d) => (
+        <button key={d} type="button" className={d === day ? 'active' : ''} aria-pressed={d === day} onClick={() => setDay(d)}>{dayText(d, { weekday: 'short', day: 'numeric', month: 'short' }) || '–'}</button>
+      ))}</div>}
+      <DataTable label={_t('Court board')}>
+        <table style={{ minWidth: 64 + courts.length * 150 }}>
+          <thead><tr><th scope="col">{_t('Time')}</th>{courts.map((c) => <th key={c} scope="col">{c ? _t('Court {0}', [c]) : _t('No court')}</th>)}</tr></thead>
+          <tbody>{times.map((time) => (
+            <tr key={time}><th scope="row">{time}</th>
+              {courts.map((c) => <td key={c}>{shown.filter(({ m }) => m.time === time && String(m.court ?? '') === c).map(cell)}</td>)}</tr>
+          ))}</tbody>
+        </table>
+      </DataTable>
+    </div>
+  )
+}

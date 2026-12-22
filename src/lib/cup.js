@@ -62,36 +62,49 @@ export function drawPairs(players, how = 'random', seed = 1) {
 }
 
 /**
+ * Draw of n pairs: one list of pair numbers per group, or with 0 groups one list in bracket order (seed 1 first).
+ * Seeded (in the order entered) or random; the groups are filled as a snake: A B C D D C B A ...
+ */
+export function drawGroups(n, groups, { random = false, seed = 1 } = {}) {
+  const ids = Array.from({ length: n }, (_, i) => i)
+  const order = random ? shuffle(ids, rng(seed)) : ids
+  if (!groups) return [order]
+  const split = Array.from({ length: groups }, () => [])
+  order.forEach((id, i) => {
+    const lap = Math.floor(i / groups)
+    split[lap % 2 ? groups - 1 - (i % groups) : i % groups].push(id)
+  })
+  return split
+}
+
+/** The same draw with pairs x and y in each other's place. */
+export const swapPairs = (split, x, y) => split.map((g) => g.map((i) => (i === x ? y : i === y ? x : i)))
+
+/**
  * New tournament.
- * teams: [[p1, p2], ...] in seeding order (best first) unless draw = 'random'.
+ * teams: [[p1, p2], ...] in seeding order (best first). split: the draw from drawGroups (left out: seeded).
  * groups: 0 = knockout only. advance: pairs per group that reach the knockout stage.
  */
 export function newCup({ name = _t('Padel tournament'), teams, entry = 'pairs', groups = null, advance = 2, third = false,
-  draw = 'order', rules = PRESETS.padelSuper, venue = '', address = '', date = '', start = '09:00', minutes = 60, courts = 2,
+  split = null, rules = PRESETS.padelSuper, venue = '', address = '', date = '', start = '09:00', until = '', minutes = 60, courts = 2, rest = 0,
   seed = Date.now() % 1e9 }) {
   const list = teams.map((p) => p.map((x) => String(x).trim()))
   if (list.length < 2) throw new Error(_t('At least 2 pairs are needed'))
   if (list.some((p) => p.length !== 2 || p.some((x) => !x))) throw new Error(_t('Every pair needs two players'))
   const players = list.flat()
   if (new Set(players.map((p) => p.toLowerCase())).size !== players.length) throw new Error(_t('Player names must be unique'))
-  const rand = rng(seed)
-  const order = draw === 'random' ? shuffle(list, rand) : list
-  const G = groups === null ? suggestGroups(order.length) : Math.max(0, Math.min(Number(groups) || 0, Math.floor(order.length / 2)))
+  const G = groups === null ? suggestGroups(list.length) : Math.max(0, Math.min(Number(groups) || 0, Math.floor(list.length / 2)))
+  const drawn = split || drawGroups(list.length, G)
   const K = Math.max(1, Number(advance) || 1)
   const t = {
-    id: newId('c'), kind: 'cup', name, format: 'cup', entry, players, teams: order.map((p) => ({ name: teamName(p), players: p })),
+    id: newId('c'), kind: 'cup', name, format: 'cup', entry, players, teams: list.map((p) => ({ name: teamName(p), players: p })),
     groups: [], advance: K, third: !!third, scoring: 'games', rules: { ...rules }, pointsPerMatch: 0, compensation: 'none',
-    venue, address, date, start, minutes: Number(minutes) || 60, courts: Math.max(1, Number(courts) || 1),
+    venue, address, date, start, until, rest: Number(rest) || 0, minutes: Number(minutes) || 60, courts: Math.max(1, Number(courts) || 1),
     seed, rounds: [], createdAt: new Date().toISOString(), rated: false, profiles: null,
   }
-  // ---- groups: snake seeding A B C D D C B A ...
+  // ---- groups
   if (G > 0) {
-    t.groups = Array.from({ length: G }, (_, g) => ({ name: GROUP_NAMES[g], teams: [] }))
-    order.forEach((_, i) => {
-      const lap = Math.floor(i / G)
-      const g = lap % 2 ? G - 1 - (i % G) : i % G
-      t.groups[g].teams.push(i)
-    })
+    t.groups = drawn.map((g, i) => ({ name: GROUP_NAMES[i], teams: [...g] }))
     if (t.groups.some((g) => g.teams.length <= K)) throw new Error(_t('Every group needs more than {0} pairs — use fewer groups or let fewer pairs advance', [K]))
     const days = t.groups.map((g) => roundRobin(g.teams.length))
     const most = Math.max(...days.map((d) => d.length))
@@ -100,7 +113,7 @@ export function newCup({ name = _t('Padel tournament'), teams, entry = 'pairs', 
       t.groups.forEach((g, gi) => (days[gi][d] || []).forEach(([x, y], k) => {
         const a = g.teams[x]
         const b = g.teams[y]
-        matches.push({ id: `G${g.name}${d + 1}.${k + 1}`, group: gi, ta: a, tb: b, a: order[a], b: order[b], score: null })
+        matches.push({ id: `G${g.name}${d + 1}.${k + 1}`, group: gi, ta: a, tb: b, a: list[a], b: list[b], score: null })
       }))
       t.rounds.push({ stage: 'group', name: _t('Groups · round {0}', [d + 1]), matches, byes: [] })
     }
@@ -108,7 +121,7 @@ export function newCup({ name = _t('Padel tournament'), teams, entry = 'pairs', 
   // ---- knockout
   const sources = G > 0
     ? [...Array(K).keys()].flatMap((pos) => t.groups.map((_, g) => ({ g, pos })))   // all winners, then all runners-up ...
-    : order.map((_, i) => ({ team: i }))
+    : drawn[0].map((i) => ({ team: i }))
   const Q = sources.length
   if (Q >= 2) {
     let size = 2
@@ -143,7 +156,7 @@ export function newCup({ name = _t('Padel tournament'), teams, entry = 'pairs', 
     }
   }
   t.plannedRounds = t.rounds.length
-  return schedule(t, { date, start, minutes: t.minutes, courts: t.courts })
+  return schedule(t)
 }
 
 const decided = (m) => m.score && (m.result === 0 || m.result === 1)
@@ -238,28 +251,88 @@ export function podium(t) {
 const toMin = (hhmm) => { const [h, m] = String(hhmm || '09:00').split(':').map(Number); return (h || 0) * 60 + (m || 0) }
 const toHHMM = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
+const DAY = 1440
+const addDays = (date, n) => (n ? new Date(Date.parse(`${date}T00:00Z`) + n * 86400000).toISOString().slice(0, 10) : date)
+const daysFrom = (date, day) => (date && day ? Math.round((Date.parse(`${day}T00:00Z`) - Date.parse(`${date}T00:00Z`)) / 86400000) : 0)
+
+/** Opening hours in minutes. No closing time: until midnight. Without a date the schedule cannot go on the next day. */
+function hours({ date, start, until, minutes }) {
+  const open = toMin(start)
+  const close = until ? toMin(until) || DAY : DAY
+  if (until && open + minutes > close) throw new Error(_t('No match fits between {0} and {1}', [start, until]))
+  return { open, close: !date || open + minutes > close ? Infinity : close }
+}
+
 /**
- * Automatic schedule: matches in order, on `courts` courts, `minutes` each; every round starts after the previous one.
- * A match keeps the time / court typed by hand (m.fixed) unless `all` is set.
+ * Automatic schedule on `courts` courts, `minutes` per match, between `start` and `until` (what does not fit goes on the
+ * next day). A pair gets at least `rest` minutes between two matches; a knockout round starts after the round before it.
+ * A match keeps the time / court typed by hand (m.fixed) unless `all` is set; the others are planned around it.
  */
-export function schedule(t, { date = t.date, start = t.start, minutes = t.minutes, courts = t.courts, all = false } = {}) {
+export function schedule(t, { date = t.date, start = t.start, until = t.until, minutes = t.minutes, courts = t.courts, rest = t.rest, all = false } = {}) {
   if (t.finished) throw new Error(FINISHED)
   const n = structuredClone(t)
-  Object.assign(n, { date, start, minutes: Number(minutes) || 60, courts: Math.max(1, Number(courts) || 1) })
-  let slot = 0
-  for (const r of n.rounds) {
-    let used = 0
-    for (const m of r.matches) {
-      if (m.bye) { delete m.time; delete m.court; continue }
-      if (m.fixed && !all) continue
-      if (all) delete m.fixed
-      if (used === n.courts) { slot++; used = 0 }
-      m.court = used + 1
-      m.time = toHHMM(toMin(start) + slot * n.minutes)
-      m.day = date || ''
-      used++
+  Object.assign(n, { date, start, until: until || '', minutes: Number(minutes) || 60, courts: Math.max(1, Number(courts) || 1), rest: Math.max(0, Number(rest) || 0) })
+  const len = n.minutes
+  const { open, close } = hours(n)
+  // times are minutes since midnight of the first day
+  const fit = (x) => {
+    if (close === Infinity) return Math.max(x, open)
+    const day = Math.floor(x / DAY) * DAY
+    return x - day < open ? day + open : x - day + len > close ? day + DAY + open : x
+  }
+  const matches = n.rounds.flatMap((r) => r.matches)
+  if (all) for (const m of matches) delete m.fixed
+  const fixed = matches.filter((m) => m.fixed && m.time && !m.bye).map((m) => {
+    const from = daysFrom(date, m.day) * DAY + toMin(m.time)
+    return { m, from, to: from + len }
+  })
+  const ends = Object.fromEntries(fixed.map((x) => [x.m.id, x.to]))
+  const free = Array(n.courts).fill(open)
+  const ready = {}   // team -> when it can play again
+  const afterSource = (s) => {
+    const before = s.g !== undefined ? matches.filter((m) => m.group === s.g).map((m) => ends[m.id] || 0) : [ends[s.w || s.l] || 0]
+    const last = Math.max(0, ...before)
+    return last && last + n.rest
+  }
+  const slot = (m, from, court) => {
+    let x = fit(Math.max(from, free[court]))
+    for (;;) {
+      const gap = (f) => (m.ta !== undefined && [f.m.ta, f.m.tb].some((i) => i === m.ta || i === m.tb) ? n.rest : null)
+      const hit = fixed.find((f) => {
+        const g = gap(f)
+        return (g !== null || Number(f.m.court) === court + 1) && x < f.to + (g || 0) && f.from < x + len + (g || 0)
+      })
+      if (!hit) return x
+      x = fit(hit.to + (gap(hit) || 0))
     }
-    if (used) slot++
+  }
+  // all group rounds together (a pair is never on two courts), then one knockout round after the other
+  const stages = [n.rounds.filter((r) => r.stage === 'group'), ...n.rounds.filter((r) => r.stage !== 'group').map((r) => [r])]
+  let floor = 0
+  for (const rounds of stages) {
+    const inStage = rounds.flatMap((r) => r.matches)
+    const todo = inStage.filter((m) => !m.bye && !(m.fixed && m.time))
+    while (todo.length) {
+      const soonest = fit(Math.max(floor, Math.min(...free)))
+      let best = null
+      for (let i = 0; i < todo.length && best?.x !== soonest; i++) {
+        const m = todo[i]
+        const from = Math.max(floor, ready[m.ta] || 0, ready[m.tb] || 0, ...(m.src || []).map(afterSource))
+        for (let c = 0; c < n.courts && best?.x !== soonest; c++) {
+          const x = slot(m, from, c)
+          if (!best || x < best.x) best = { x, c, i }
+        }
+      }
+      const [m] = todo.splice(best.i, 1)
+      const day = close === Infinity ? 0 : Math.floor(best.x / DAY)
+      m.court = best.c + 1
+      m.time = toHHMM(best.x - day * DAY)
+      m.day = date ? addDays(date, day) : ''
+      delete m.fixed
+      ends[m.id] = free[best.c] = best.x + len
+      if (m.ta !== undefined) ready[m.ta] = ready[m.tb] = best.x + len + n.rest
+    }
+    for (const m of inStage) { if (m.bye) { delete m.time; delete m.court } else floor = Math.max(floor, ends[m.id]) }
   }
   n.editedAt = stamp()
   return n
@@ -278,10 +351,12 @@ export function setMatchPlan(t, ri, ci, { time, court, day }) {
   return n
 }
 
-/** Venue, date and name. */
+/** Venue, date and name. Another date moves the days of all matches with it. */
 export function editCup(t, changes) {
   if (t.finished) throw new Error(FINISHED)
   const n = { ...structuredClone(t), ...changes }
+  const move = changes.date ? daysFrom(t.date, changes.date) : 0
+  if (move) for (const m of n.rounds.flatMap((r) => r.matches)) if (m.day) m.day = addDays(m.day, move)
   n.editedAt = stamp()
   return n
 }
@@ -295,10 +370,88 @@ export function timeline(t) {
     || (x.ri - y.ri) || ((Number(x.m.court) || 0) - (Number(y.m.court) || 0)))
 }
 
+const clock = (m) => toMin(m.time)
+
+/** The schedule in numbers: { matches, days: [{ day, matches, from, to }], wait } (wait: longest break of a pair, minutes). */
+export function planSummary(t) {
+  const list = timeline(t).map((x) => x.m).filter((m) => m.time)
+  const days = []
+  const last = {}
+  let wait = 0
+  for (const m of list) {
+    const day = m.day || ''
+    let d = days.at(-1)
+    if (!d || d.day !== day) days.push(d = { day, matches: 0, from: m.time, end: 0 })
+    d.matches++
+    d.end = Math.max(d.end, clock(m) + t.minutes)
+    for (const i of [m.ta, m.tb]) {
+      if (i === null || i === undefined) continue
+      const key = `${day}:${i}`
+      if (last[key] !== undefined) wait = Math.max(wait, clock(m) - last[key])
+      last[key] = clock(m) + t.minutes
+    }
+  }
+  return { matches: list.length, days: days.map(({ end, ...d }) => ({ ...d, to: toHHMM(end) })), wait }
+}
+
+/** Mistakes in the schedule of the matches still to play, as sentences for the organiser. */
+export function cupChecks(t) {
+  const all = timeline(t)
+  const at = (m) => daysFrom(t.date || m.day, m.day) * DAY + clock(m)
+  const label = (m) => `${matchLabel(t, m)}${m.group !== undefined ? ` ${t.teams[m.ta].name} – ${t.teams[m.tb].name}` : ''} (${m.time})`
+  const byId = Object.fromEntries(all.map((x) => [x.m.id, x.m]))
+  const out = []
+  const open = all.map((x) => x.m).filter((m) => !m.score)
+  const planned = open.filter((m) => m.time)
+  const missing = open.filter((m) => !m.time || !m.court).length
+  if (missing) out.push(_t('Matches without a time or court: {0}', [missing]))
+  planned.forEach((m, i) => {
+    for (const o of planned.slice(i + 1)) {
+      if (Math.abs(at(o) - at(m)) >= t.minutes) continue
+      if (m.court && String(m.court) === String(o.court)) out.push(_t('Court {0}: {1} and {2} overlap', [m.court, label(m), label(o)]))
+      const twice = [m.ta, m.tb].find((x) => x !== null && x !== undefined && (x === o.ta || x === o.tb))
+      if (twice !== undefined) out.push(_t('{0} plays two matches at the same time: {1} and {2}', [t.teams[twice].name, label(m), label(o)]))
+    }
+    const late = (m.src || []).flatMap((s) => (s.g !== undefined ? open.filter((x) => x.group === s.g) : [byId[s.w || s.l]]))
+      .find((x) => x && !x.score && x.time && at(x) + t.minutes > at(m))
+    if (late) out.push(_t('{0} starts before {1} is over', [label(m), label(late)]))
+    if (t.until && (clock(m) < toMin(t.start) || clock(m) + t.minutes > (toMin(t.until) || DAY))) out.push(_t('{0} is outside the hours {1} – {2}', [label(m), t.start, t.until]))
+  })
+  return [...new Set(out)]
+}
+
+/** Where a tournament belongs in the list on `today` (YYYY-MM-DD): 'today' | 'upcoming' | 'past'. */
+export function cupWhen(t, today) {
+  const days = t.rounds.flatMap((r) => r.matches.map((m) => m.day)).concat(t.date).filter(Boolean).sort()
+  if (t.finished || (days.length && days.at(-1) < today)) return 'past'
+  return days.length && days[0] <= today ? 'today' : 'upcoming'
+}
+
+/** What visitors want to know first: the matches being played now and the next ones (first unscored match per court). */
+export function nowAndNext(t) {
+  const open = timeline(t).filter(({ m }) => !m.score)
+  const live = open.filter(({ m }) => m.live && m.live.winner === null)
+  const next = open.filter((x) => !live.includes(x))
+  const seen = new Set()
+  return { live, next: next.filter(({ m }) => !seen.has(String(m.court)) && seen.add(String(m.court))).slice(0, t.courts) }
+}
+
+/** Numbers of the pairs with this text in a player's name. */
+export function findTeams(t, text) {
+  const q = text.trim().toLowerCase()
+  return q ? t.teams.map((x, i) => (x.players.some((p) => p.toLowerCase().includes(q)) ? i : -1)).filter((i) => i >= 0) : []
+}
+
+/** "Andi & Budi", "Andi / Budi", "Andi, Budi" or "Andi - Budi" on one line = one pair. */
+export function parsePairs(text) {
+  return text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split(/\s*(?:&|\/|,|\+|\s-\s|\t)\s*/).filter(Boolean))
+}
+export const parsePlayers = (text) => text.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean)
+
 /** Label of a match: "Group A", "Quarter-final 2", "Final" ... */
 export function matchLabel(t, m) {
   if (m.group !== undefined) return _t('Group {0}', [t.groups[m.group].name])
-  if (m.stage === '3RD') return '3rd place'
+  if (m.stage === '3RD') return _t('3rd place')
   if (m.stage === 'F') return _t('Final')
   const nr = m.id.replace(/^\D+/, '')
   return `${m.stage === 'SF' ? _t('Semi-final') : m.stage === 'QF' ? _t('Quarter-final') : _t('Round of {0}', [m.stage.slice(1)])} ${nr}`
@@ -309,7 +462,7 @@ export function sourceLabel(t, s) {
   if (!s) return 'TBD'
   if (s.bye) return 'bye'
   if (s.team !== undefined) return t.teams[s.team].name
-  if (s.g !== undefined) return _t('{0} group {1}', [s.pos === 0 ? 'Winner' : s.pos === 1 ? 'Runner-up' : `${s.pos + 1}th`, t.groups[s.g].name])
+  if (s.g !== undefined) return _t('{0} group {1}', [s.pos === 0 ? _t('Winner') : s.pos === 1 ? _t('Runner-up') : _t('{0}. place', [s.pos + 1]), t.groups[s.g].name])
   if (s.w) return _t('Winner {0}', [s.w])
   if (s.l) return _t('Loser {0}', [s.l])
   return 'TBD'

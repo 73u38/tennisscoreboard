@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Turnamen dalam 4 langkah + tampilan pemain (2.50.0)
+- Sedang dikerjakan: branch `claude/project-thread-a4ft76` (permintaan pemilik, merge setelah CI hijau)
+- Selesai: `CupWizard.jsx` (buat → pasangan → undi grup → jadwal, draf di `cup.draft`), `CourtBoard`/`PlanStats` di
+  `CupParts.jsx`, `cup.js`: `drawGroups`/`swapPairs`, `schedule()` dengan `until` + `rest` (lanjut hari berikutnya),
+  `cupChecks` (bentrok), `nowAndNext`. `CupView` = tampilan pemain/tamu (juga untuk pengikut), `Cup` = pelaksana saja.
+- Versi: 2.50.0 (versionCode 70, iOS build 62)
+- File yang disentuh: Cups.jsx, Cup.jsx, cup.js, guide.js, styles.css, i18n/id.js, tests/cup.test.js, tests/guide.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: belum ada: beberapa kategori dalam satu turnamen, pendaftaran + pembayaran pemain, sponsor.
+
 ### 2026-12-22 — Claude — Kartu "Persiapan main" (2.49.0)
 - Sedang dikerjakan: branch `claude/project-thread-0ip2u6` (permintaan pemilik, merge setelah CI hijau)
 - Selesai: `src/lib/guide.js` (`teamGuide`, `cupGuide`: langkah + status done/now/wait/todo dari data yang sudah ada) dan

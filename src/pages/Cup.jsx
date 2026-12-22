@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { Bracket, GroupTables } from '../components/CupParts.jsx'
+import { Bracket, CourtBoard, GroupTables, PlanStats } from '../components/CupParts.jsx'
+import { PlanFields } from '../components/CupWizard.jsx'
 import GettingReady from '../components/GettingReady.jsx'
+import Icon from '../components/Icon.jsx'
 import Organisers from '../components/Organisers.jsx'
 import ScreenRemote from '../components/ScreenRemote.jsx'
 import ShareLink from '../components/ShareLink.jsx'
 import { flush, isMine, isOwner, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
-import { editCup, matchLabel, playable, podium, resolve, schedule, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
+import { cupChecks, editCup, findTeams, matchLabel, nowAndNext, playable, podium, resolve, schedule, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
 import { cupGuide } from '../lib/guide.js'
 import { isNative } from '../lib/native.js'
 import { finishTournament, reopenTournament } from '../lib/padel.js'
@@ -50,6 +52,7 @@ export default function Cup({ id }) {
   const [err, setErr] = useState('')
   const [onlyOpen, setOnlyOpen] = useState(false)
   const [remote, setRemote] = useState(false)
+  const [asPlayer, setAsPlayer] = useState(false)
   if (!t) return <div className="panel">{_t('Tournament not found on this device.')} <a href="#/cup">{_t('Back')}</a></div>
   const rt = resolve(t)
   const mine = isMine(t)
@@ -77,8 +80,22 @@ export default function Cup({ id }) {
     if (await ask(_t('Finish “{0}”? Scores, schedule and settings are locked afterwards.{1}', [t.name, open ? `\n${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finish') })) save(() => finishTournament(t))
   }
   const openScore = (ri, ci) => { if (edit && playable(rt.rounds[ri].matches[ci])) setLive([ri, ci]) }
+  const bigScreen = <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>{_t('📺 Big screen')}</a>
+  // players and guests only get the schedule and results; the tools below are for the organisers
+  if (!mine || asPlayer) {
+    return (
+      <>
+        {asPlayer && <div className="hint player-preview"><span>{_t('This is what players and guests see.')}</span> <button className="link" onClick={() => setAsPlayer(false)}>{_t('Back to organiser view')}</button></div>}
+        {err && <div className="error">{err}</div>}
+        <CupView t={t}>{!asPlayer && <>{bigScreen}<button onClick={openLink}>{_t('🔗 Share link')}</button></>}</CupView>
+        {link && <ShareLink {...link} onClose={() => setLink(null)} />}
+      </>
+    )
+  }
+  const checks = edit ? cupChecks(t) : []
   const steps = cupGuide({ t, loggedIn: !!me.user })
   const guideAction = (s) => ({ details: { label: _t('✏️ Venue & date'), onClick: () => setInfo(true) },
+    schedule: { label: _t('🕘 Schedule'), onClick: () => setPlan(true) },
     online: me.user ? { label: _t('🔗 Share link'), onClick: openLink } : { label: _t('Log in'), href: '#/account' },
     play: { label: _t('Open the schedule'), onClick: () => { setTab('schedule'); setTimeout(() => document.querySelector('.schedule')?.scrollIntoView({ block: 'start' })) } } }[s.key])
   const rows = onlyOpen ? tl.filter((x) => !x.m.score) : tl
@@ -91,19 +108,19 @@ export default function Cup({ id }) {
           <VenueLine t={t} />
         </div>
         <div className="row">
-          <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>{_t('📺 Big screen')}</a>
-          {mine && <button onClick={() => setRemote(true)}>{_t('🎮 Remote screen')}</button>}
+          {bigScreen}
+          <button onClick={() => setRemote(true)}>{_t('🎮 Remote screen')}</button>
+          <button onClick={() => setAsPlayer(true)}><Icon name="eye" size={18} />{_t('Player view')}</button>
           {edit && <button onClick={() => setInfo(!info)}>{_t('✏️ Venue & date')}</button>}
           {edit && <button onClick={() => setPlan(!plan)}>{_t('🕘 Schedule')}</button>}
           {edit && <button onClick={finish}>{_t('🏁 Finish tournament')}</button>}
-          {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}</button>}
+          {isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}</button>}
           <button onClick={openLink}>{_t('🔗 Share link')}</button>
         </div>
       </div>
       {t.finished && <div className="hint finished">{_t('🏁 Finished on')} {new Date(t.finished).toLocaleString(locale())} {_t('— scores are locked.')}
-        {mine && isOwner(t) && <> <button className="link" onClick={async () => (await ask(_t('Open the tournament again?'), { ok: _t('Open again') })) && save(() => reopenTournament(t))}>{_t('Open again')}</button></>}</div>}
-      {!mine && !t.finished && <div className="hint">{_t('Read only: another player organises this tournament.')}</div>}
-      {mine && !isOwner(t) && <div className="hint">{_t('You are co-organiser of this tournament.')} <button className="link danger"
+        {isOwner(t) && <> <button className="link" onClick={async () => (await ask(_t('Open the tournament again?'), { ok: _t('Open again') })) && save(() => reopenTournament(t))}>{_t('Open again')}</button></>}</div>}
+      {!isOwner(t) && <div className="hint">{_t('You are co-organiser of this tournament.')} <button className="link danger"
         onClick={async () => (await ask(_t('Stop organising this tournament?'), { danger: true, ok: _t('Stop') })) && removeOrganiser(t.id, me.user.uid).catch((e) => setErr(e.message))}>{_t('Stop organising')}</button></div>}
       {err && <div className="error">{err}</div>}
       {top.length > 0 && (
@@ -115,7 +132,8 @@ export default function Cup({ id }) {
       {info && edit && <InfoForm t={t} onSave={(c) => { save(() => editCup(t, c)); setInfo(false) }} onClose={() => setInfo(false)} />}
       {plan && edit && <PlanForm t={t} onSave={(o) => { save(() => schedule(t, o)); setPlan(false) }} onClose={() => setPlan(false)} />}
       <div className="progress-line"><span style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /><b>{done} / {tl.length} {_t('matches played')}</b></div>
-      <Tabs label={_t('Tournament')} value={tab} onChange={setTab} items={[['schedule', _t('Schedule')], hasGroups && ['groups', _t('Groups')], hasKo && ['bracket', _t('Bracket')]]} />
+      {checks.length > 0 && <div className="hint warn"><b>{_t('Check the schedule')}</b><ul>{checks.slice(0, 6).map((c) => <li key={c}>{c}</li>)}</ul>{checks.length > 6 && _t('and {0} more', [checks.length - 6])}</div>}
+      <Tabs label={_t('Tournament')} value={tab} onChange={setTab} items={[['schedule', _t('Schedule')], ['courts', _t('Courts')], hasGroups && ['groups', _t('Groups')], hasKo && ['bracket', _t('Bracket')]]} />
       {tab === 'schedule' && (
         <>
           <label className="check"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />{_t('Only matches without a score')}</label>
@@ -158,6 +176,12 @@ export default function Cup({ id }) {
           </div>
         </>
       )}
+      {tab === 'courts' && (
+        <>
+          {edit && !checks.length && <p className="muted">{_t('No overlaps found. Tap a match to score it; change times in the Schedule tab.')}</p>}
+          <CourtBoard t={rt} onOpen={edit ? openScore : undefined} />
+        </>
+      )}
       {tab === 'groups' && <GroupTables t={rt} />}
       {tab === 'bracket' && <div className="scroll"><Bracket t={rt} onOpen={edit ? openScore : undefined} /></div>}
       {live && edit && <LiveScorer t={rt} r={live[0]} c={live[1]} title={matchLabel(t, rt.rounds[live[0]].matches[live[1]])} onSave={setT} onClose={() => setLive(null)} />}
@@ -187,34 +211,55 @@ function InfoForm({ t, onSave, onClose }) {
 }
 
 function PlanForm({ t, onSave, onClose }) {
-  const [f, setF] = useState({ date: t.date || '', start: t.start || '09:00', minutes: t.minutes || 60, courts: t.courts || 2, all: false })
+  const [f, setF] = useState({ date: t.date || '', start: t.start || '09:00', until: t.until || '', minutes: t.minutes || 60, courts: t.courts || 2, rest: t.rest || 0, all: false })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  let next = null
+  let error = ''
+  try { next = schedule(t, f) } catch (e) { error = e.message }
   return (
     <div className="panel">
-      <p className="muted">{_t('Plan all times again: matches in order on the courts, each round after the previous one. Times typed by hand stay unless you tick the box.')}</p>
-      <div className="row">
-        <label className="narrow">{_t('Day')}<input type="date" value={f.date} onChange={set('date')} /></label>
-        <label className="narrow">{_t('First match')}<input type="time" value={f.start} onChange={set('start')} /></label>
-        <label className="narrow">{_t('Minutes per match')}<input type="number" min={10} step={5} value={f.minutes} onChange={set('minutes')} /></label>
-        <label className="narrow">{_t('Courts')}<input type="number" min={1} max={30} value={f.courts} onChange={set('courts')} /></label>
-      </div>
+      <h2>{_t('Make the schedule')}</h2>
+      <p className="muted">{_t('Plan all times again: every pair gets its rest, each knockout round comes after the previous one. Times typed by hand stay unless you tick the box.')}</p>
+      <div className="row"><label className="narrow">{_t('Day')}<input type="date" value={f.date} onChange={set('date')} /></label></div>
+      <PlanFields f={f} set={set} />
       <label className="check"><input type="checkbox" checked={f.all} onChange={set('all')} />{_t('Also change the matches whose time I typed by hand')}</label>
-      <div className="row"><button className="primary" onClick={() => onSave(f)}>{_t('Plan times')}</button><button onClick={onClose}>{_t('Cancel')}</button></div>
+      {error ? <div className="error">{error}</div> : <PlanStats t={next} />}
+      <div className="row"><button className="primary" disabled={!next} onClick={() => onSave(f)}>{_t('Plan times')}</button><button onClick={onClose}>{_t('Cancel')}</button></div>
     </div>
   )
 }
-/** Public, read-only page behind a shared tournament link. */
-export function CupView({ t }) {
+
+/** A match being played or coming up, for players and guests. */
+function MatchCard({ t, m, live }) {
+  return (
+    <div className={`now-card ${live ? 'is-live' : ''}`}>
+      <small>{[m.time, m.court && _t('Court {0}', [m.court]), matchLabel(t, m)].filter(Boolean).join(' · ')}{live && <span className="live">{_t('LIVE')}</span>}</small>
+      <Pair t={t} m={m} p={0} /><Pair t={t} m={m} p={1} />
+      {live && <b>{liveText(m)}</b>}
+    </div>
+  )
+}
+const liveText = (m) => m.live.sets.map((s) => s.games.join('-')).concat(m.live.games.join('-')).join(', ')
+
+/** Players and guests: the schedule, results and their own matches; no organiser tools. children: extra buttons. */
+export function CupView({ t, children }) {
   const [tab, setTab] = useState('schedule')
+  const [who, setWho] = useShared(`cup.who.${t.id}`, '')
   const rt = resolve(t)
-  const tl = timeline(t)
   const top = podium(t)
+  const teams = findTeams(t, who)
+  const tl = timeline(t).filter(({ m }) => !who.trim() || teams.includes(m.ta) || teams.includes(m.tb))
+  const { live, next } = nowAndNext(t)
   return (
     <div className="tournament cup">
-      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.teams.length} {_t('pairs ·')} {rulesSummary(t)}</div><VenueLine t={t} /></div></div>
+      <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.teams.length} {_t('pairs ·')} {rulesSummary(t)}</div><VenueLine t={t} /></div>{children && <div className="row">{children}</div>}</div>
       {t.finished && <div className="hint finished">{_t('🏁 Final results')}</div>}
       {top.length > 0 && <div className="podium-line">{top.map((x) => <span key={`${x.rank}${x.team}`} className={`medal r${x.rank}`}>{['🥇', '🥈', '🥉'][x.rank - 1]} {x.name}</span>)}</div>}
-      <Tabs label={_t('Tournament')} value={tab} onChange={setTab} items={[['schedule', _t('Schedule')], t.groups.length > 0 && ['groups', _t('Groups')], ['bracket', _t('Bracket')]]} />
+      <label className="cup-find">{_t('Find your matches')}<input type="search" value={who} placeholder={_t('Type your name')} onChange={(e) => setWho(e.target.value)} /></label>
+      {who.trim() && !teams.length && <p className="muted" role="status">{_t('No player with this name.')}</p>}
+      {!who.trim() && !t.finished && live.length > 0 && <section><h3>{_t('Playing now')}</h3><div className="now-cards">{live.map(({ m }) => <MatchCard key={m.id} t={t} m={m} live />)}</div></section>}
+      {!who.trim() && !t.finished && next.length > 0 && <section><h3>{_t('Up next')}</h3><div className="now-cards">{next.map(({ m }) => <MatchCard key={m.id} t={t} m={m} />)}</div></section>}
+      <Tabs label={_t('Tournament')} value={tab} onChange={setTab} items={[['schedule', _t('Schedule')], ['courts', _t('Courts')], t.groups.length > 0 && ['groups', _t('Groups')], t.rounds.some((r) => r.stage !== 'group') && ['bracket', _t('Bracket')]]} />
       {tab === 'schedule' && (
         <div className="schedule">
           {tl.map(({ m, round }, i) => {
@@ -226,13 +271,14 @@ export function CupView({ t }) {
                 <div className={`sched-row ${m.score ? 'done' : ''} ${isLive ? 'is-live' : ''}`}>
                   <div className="sched-when"><b>{m.time || '–'}</b><span>{m.court ? _t('Court {0}', [m.court]) : ''}</span></div>
                   <div className="sched-what"><small>{matchLabel(t, m)} · {round.name}{isLive && <span className="live">{_t('LIVE')}</span>}</small><Pair t={t} m={m} p={0} /><Pair t={t} m={m} p={1} /></div>
-                  <div className="sched-score"><b>{isLive ? m.live.sets.map((s) => s.games.join('-')).concat(m.live.games.join('-')).join(', ') : resultText(m)}</b></div>
+                  <div className="sched-score"><b>{isLive ? liveText(m) : resultText(m)}</b></div>
                 </div>
               </div>
             )
           })}
         </div>
       )}
+      {tab === 'courts' && <CourtBoard t={rt} teams={teams} />}
       {tab === 'groups' && <GroupTables t={rt} />}
       {tab === 'bracket' && <div className="scroll"><Bracket t={rt} /></div>}
     </div>
