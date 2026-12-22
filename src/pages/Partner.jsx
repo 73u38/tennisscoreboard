@@ -175,7 +175,7 @@ export function Bookings({ venue, canAct = true }) {
 }
 
 /** The team matches on this venue's courts: the venue admin opens one and enters its scores, without an invitation from
- *  the captains. The players still confirm every score before levels change. */
+ *  the captains. The players confirm the scores; undisputed ones count after 24 hours. */
 export function Scores({ venue, canAct = true }) {
   const [bookings, setBookings] = useState(null)
   const [challenges] = useShared('challenges', [])
@@ -220,7 +220,7 @@ export function Scores({ venue, canAct = true }) {
   if (!bookings) return <PageState />
   return (
     <>
-      <p className="muted">{_t('Enter the scores of the team matches on your courts. The players still confirm every score before their levels change.')} <button className="link" onClick={load}>{_t('Refresh')}</button></p>
+      <p className="muted">{_t('Enter the scores of the team matches on your courts. The players confirm the scores; levels change then, or after 24 hours when nobody disputes them.')} <button className="link" onClick={load}>{_t('Refresh')}</button></p>
       {err && <div className="error" role="alert">{err}</div>}
       {group(_t('Ready to score'), rows.filter((x) => x.state === 'ready'), _t('No match to score yet. A match appears here once both captains have revealed their lineups.'))}
       {group(_t('Waiting for the captains'), rows.filter((x) => ['lineups', 'opponent'].includes(x.state)))}

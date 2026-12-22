@@ -1,5 +1,12 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.65.0', date: '2026-12-22', title: 'See matches that wait for confirmation', changes: [
+    ['new', 'Your level page shows ranked and team matches right after they are played: the score, who still has to confirm, and the level change to expect'],
+    ['new', 'Team matches count by themselves 24 hours after the score was entered, unless a player disputes it. Confirming earlier still changes the levels at once'],
+    ['new', 'Confirm all sets of a team match with one tap; a wrong set can still be rejected on its own'],
+    ['fixed', 'The last set of a team match could miss from the results to confirm when the venue admin or the other captain entered it and finished the match. Recent matches are completed when the player who started them opens the app'],
+    ['fixed', 'The player who started the match is also asked to confirm scores somebody else entered'],
+  ] },
   { version: '2.61.0', date: '2026-12-22', title: 'Team matches fill the TV', changes: [
     ['better', 'The big screen of a team match always fits the TV without scrolling, from 2 vs 2 to 6 vs 6, also with the address bar of the TV browser or another zoom'],
     ['better', 'Quatro and Sextet: both names of a pair on one line, more room for the sets per court, and the set being played stands out'],

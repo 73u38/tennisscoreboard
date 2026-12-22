@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
 import { CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, confidence, expected, expectedShare, levelEligible, levelName,
-  matchStatus, newPlayer, nextUncertainty, recordTournament, signature } from '../src/lib/rating.js'
+  cachedRatings, matchStatus, missingResults, newPlayer, nextUncertainty, pendingResults, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
 const M = (i, result, score = [6, 3], a = ['a', 'b'], b = ['c', 'd']) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a, b, score, result })
@@ -212,6 +212,50 @@ describe('confirmation by all players', () => {
     expect(matchStatus(ms[0]).ok.sort()).toEqual(['a', 'b'])
     ms = recordTournament(ms, setSets(t, 0, 0, [[6, 3]]))
     expect(matchStatus(ms[0]).ok).toEqual(['a'])
+    // entered on somebody else's phone: the organiser confirms like everybody else
+    expect(matchStatus(recordTournament([], t, undefined, { autoVote: false })[0]).ok).toEqual([])
+  })
+  it('a finished result that never reached the match list is found, without votes', () => {
+    const profiles = { A: 'a', B: 'b', C: 'c', D: 'd' }
+    let t = { ...newTournament({ players: ['A', 'B', 'C', 'D'], courts: 1, rounds: 2, seed: 1, rated: true, profiles }), owner: 'a' }
+    t = setSets(setSets(t, 0, 0, [[6, 2]]), 1, 0, [[3, 6]])
+    const all = recordTournament([], t)
+    expect(missingResults(t, all)).toEqual([])
+    const miss = missingResults(t, [all[0]])
+    expect(miss.map((m) => m.id)).toEqual([all[1].id])
+    expect(miss[0].votes).toEqual({})
+    expect(missingResults(t, [all[0], { ...all[1], sets: [[4, 6]], score: [4, 6] }])).toHaveLength(1)
+  })
+  it('a team match counts after 24 hours unless disputed; a correction starts again; other matches never do', () => {
+    const at = '2026-12-22T10:00:00.000Z'
+    const h = (n) => Date.parse(at) + n * 3600000
+    const m = { ...online({ a: `ok:${sig}` }), group: 't', date: at }
+    expect(matchStatus(m, h(23)).state).toBe('waiting')
+    expect(matchStatus(m, h(24))).toMatchObject({ state: 'confirmed', auto: true })
+    expect(matchStatus({ ...m, votes: { c: `no:${sig}` } }, h(99)).state).toBe('disputed')
+    expect(matchStatus({ ...m, scoredAt: '2026-12-23T10:00:00.000Z' }, h(30)).state).toBe('waiting')
+    expect(matchStatus({ ...m, group: undefined }, h(99)).state).toBe('waiting')
+    expect(matchStatus({ ...m, date: '2026-12-21T10:00:00.000Z' }, h(99)).state).toBe('waiting')
+  })
+  it('remembered ratings are calculated again when a result starts to count', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-22T12:00:00Z') })
+    try {
+      const players = P(3, 3, 3, 3)
+      const list = [{ ...online({}), group: 't', date: '2026-12-22T10:00:00.000Z' }]
+      expect(cachedRatings(players, list).a.played).toBe(0)
+      vi.setSystemTime(new Date('2026-12-23T10:00:01Z'))
+      expect(cachedRatings(players, list).a.played).toBe(1)
+    } finally { vi.useRealTimers() }
+  })
+  it('waiting results are listed with the change they will bring, disputed ones without', () => {
+    const players = P(3, 3, 3, 3)
+    const m = online({ a: `ok:${sig}` })
+    const [p] = pendingResults(players, [m], 'a')
+    expect(p).toMatchObject({ result: 'W', partner: ['b'], opponents: ['c', 'd'], sets: [[6, 3]] })
+    expect(p.change).toBe(computeRatings(players, [online(all(`ok:${sig}`))]).a.history[0].change)
+    expect(pendingResults(players, [m], 'c')[0]).toMatchObject({ result: 'L', sets: [[3, 6]] })
+    expect(pendingResults(players, [online({ c: `no:${sig}` })], 'a')[0].change).toBe(null)
+    expect(pendingResults(players, [online(all(`ok:${sig}`))], 'a')).toEqual([])
   })
 })
 

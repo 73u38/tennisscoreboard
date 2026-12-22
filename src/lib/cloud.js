@@ -20,7 +20,7 @@
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
-import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, recordTournament, signature } from './rating.js'
+import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, missingResults, recordTournament, signature } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
 import { FORMATS, cityKey, cleanCity, cleanMaps, cleanVenueRequest, hourLabel, slotId, slotsOf } from './booking.js'
@@ -425,6 +425,8 @@ async function upload(id) {
   let t = local
   let gone = false
   let joined = false
+  let locked = false   // finished online by somebody else: the rules refuse every write of a co-organiser
+  let hold = false     // a co-organiser finishes: the lock comes after the results, or the rules refuse the last ones
   await F.runTransaction(db, async (tx) => {
     const s = await tx.get(ref)
     // deleted online (by the owner on another device, or cancelled by a Viborix administrator): never bring it back
@@ -432,12 +434,13 @@ async function upload(id) {
     const remote = s.exists() && !s.data().deleted ? parseTournament(id, s.data()) : null
     t = mergeTournament(local, remote)
     // finished online: only the owner may still write (to open it again); the others take the online version
-    if (remote?.finished && s.data().finished && t.owner !== state.user.uid) { t = remote; return }
+    if (remote?.finished && s.data().finished && t.owner !== state.user.uid) { t = remote; locked = true; return }
+    hold = !!t.finished && !!t.rated && t.owner !== state.user.uid
     const members = [...new Set([...Object.values(t.profiles || {}), ...Object.values(sent).flatMap((x) => { const m = JSON.parse(x); return [...m.a, ...m.b] })])]
     const had = s.exists() ? s.data().members || [] : []
     joined = members.some((x) => x !== state.user.uid && !had.includes(x))
     tx.set(ref, { owner: t.owner, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared,
-      ...(t.finished ? { finished: true } : {}), updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
+      ...(t.finished && !hold ? { finished: true } : {}), updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
   })
   if (gone) {
     removeLocal(`tournament:${id}`)
@@ -448,7 +451,7 @@ async function upload(id) {
   if (JSON.stringify(t) !== JSON.stringify(local) && JSON.stringify(readLocal(`tournament:${id}`)) === JSON.stringify(local)) writeLocal(`tournament:${id}`, t)
   const s = await F.getDoc(ref)
   writeLocal('cloud.stamps', { ...readLocal('cloud.stamps', {}), [id]: s.data().updatedAt.toMillis() })
-  if (!t || !t.rated) return          // a deleted tournament keeps its matches: ratings do not change
+  if (!t || !t.rated || locked) return          // a deleted tournament keeps its matches: ratings do not change
   const uid = state.user.uid
   const mine = recordTournament(readLocal('matches', []).filter((m) => m.tournament === id), t)
   const now = {}
@@ -473,6 +476,38 @@ async function upload(id) {
     if ((await F.getDoc(mref)).exists()) await F.updateDoc(mref, { players: [...old.a, ...old.b], deleted: true, updatedAt: F.serverTimestamp() })
   }
   writeLocal(`cloud.sent:${id}`, now)
+  if (hold) await F.updateDoc(ref, { finished: true, updatedAt: F.serverTimestamp() })
+}
+
+const REPAIR_DAYS = 14
+/** The owner's phone adds results of his finished matches that never reached the match list: before 2.65.0 the last set
+ *  was refused when somebody else (venue admin, other captain) entered it and finished at once. Checked once per finish. */
+async function repairResults(uid) {
+  const { F, db } = await sdk()
+  const done = readLocal('cloud.repaired', {})
+  for (const { id } of readLocal('tournaments', [])) {
+    const t = readLocal(`tournament:${id}`)
+    if (!t?.rated || !t.finished || t.owner !== uid || done[id] === t.finished || readLocal('cloud.pending', {})[id]) continue
+    if (Date.now() - Date.parse(t.finished) > REPAIR_DAYS * 86400000) continue
+    const docs = (await F.getDocs(F.query(F.collection(db, 'matches'), F.where('tournament', '==', id)))).docs
+    const there = new Set(docs.map((s) => s.id))
+    const stored = docs.filter((s) => !s.data().deleted).map((s) => parseMatch(`${id}:${s.id.slice(id.length + 1).replaceAll('_', ':')}`, s.data())).filter(Boolean)
+    const add = missingResults(t, stored)
+    for (const m of add) {
+      const mref = F.doc(db, 'matches', m.id.replaceAll(':', '_'))
+      const body = { owner: uid, tournament: id, players: [...m.a, ...m.b], deleted: false, updatedAt: F.serverTimestamp(),
+        json: JSON.stringify({ ...m, online: undefined, votes: undefined }) }
+      if (there.has(mref.id)) await F.updateDoc(mref, body)
+      else await F.setDoc(mref, { ...body, votes: {} })
+      tell('matches', mref.id)
+    }
+    if (add.length) {
+      const ids = new Set(add.map((m) => m.id))
+      writeLocal('matches', [...readLocal('matches', []).filter((m) => !ids.has(m.id)), ...add])
+    }
+    done[id] = t.finished
+    writeLocal('cloud.repaired', done)
+  }
 }
 
 /** A player confirms (or rejects) the score of one of his matches. */
@@ -507,6 +542,7 @@ export function parseMatch(id, d) {
       if (!ok) return null
       Object.assign(out, { group: d.tournament, team: { a: tm.a, b: tm.b, n: tm.n, ...(tm.legs === 1 ? { legs: 1 } : {}), ...(tm.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(typeof tm.brand === 'string' && /^[a-z0-9-]{2,40}$/.test(tm.brand) ? { brand: tm.brand } : {}) }, factor: m.decider ? 0 : TEAM_FACTOR, ...(m.decider ? { decider: true } : {}) })
       if (typeof m.venue === 'string' && m.venue.trim()) out.venue = m.venue.trim().slice(0, 60)
+      if (typeof m.scoredAt === 'string' && !Number.isNaN(Date.parse(m.scoredAt))) out.scoredAt = m.scoredAt
       if (typeof m.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.day)) out.day = m.day
     }
     return out
@@ -628,6 +664,7 @@ async function doSync() {
   }
   writeLocal('cloud.stamps', stamps)
   writeLocal('tournaments', list)
+  await repairResults(uid).catch(() => {})   // tried again at the next sync
   await joinRevealed(uid)
 }
 
@@ -1478,7 +1515,8 @@ export function followTournament(id) {
     const merged = mergeTournament(local, remote)
     if (JSON.stringify(merged) === JSON.stringify(local)) return
     writeLocal(`tournament:${id}`, merged)
-    if (merged.rated) writeLocal('matches', recordTournament(readLocal('matches', []), merged))
+    // scores of another organiser: the owner still has to confirm them
+    if (merged.rated) writeLocal('matches', recordTournament(readLocal('matches', []), merged, undefined, { autoVote: false }))
   })
 }
 
