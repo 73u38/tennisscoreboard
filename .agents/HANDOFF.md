@@ -34,6 +34,12 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Notifikasi HP dinyalakan (2.58.0)
+- Sedang dikerjakan: branch `claude/project-thread-iuq2sk`; merge hanya setelah worker `push/` berhasil di-deploy
+- Selesai: `android/app/google-services.json` (pengenal publik) menyalakan `__PUSH__`; kode notifikasi sudah ada sejak 2.57.0
+- Versi: 2.58.0 (versionCode 78, iOS build 70)
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-22 — Claude — Notifikasi HP (2.57.0)
 - Sedang dikerjakan: branch `claude/project-thread-iuq2sk` (permintaan pemilik; mengubah `firestore.rules` dan menambah
   workflow, **merge hanya setelah pemilik setuju** dan kunci di `docs/PUSH.md` siap)
