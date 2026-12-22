@@ -4,6 +4,7 @@ import { drawScorePost } from '../lib/scorePost.js'
 import { loadPhoto as profilePhoto } from '../lib/cloud.js'
 import { photoOnCard } from '../lib/social.js'
 import { readLocal } from '../lib/store.js'
+import { useBrands } from '../lib/brands.js'
 import { Tabs } from './ui.jsx'
 import { shareImage, useBackButton } from '../lib/native.js'
 import { _t } from '../lib/i18n.js'
@@ -38,7 +39,9 @@ export default function ResultCard({ data, url, onClose }) {
   // team match: the score post for Instagram; larger teams can also choose the card with every set
   const team = data.kind === 'team'
   const [kind, setKind] = useState('feed')
-  const [extra, setExtra] = useState({ faces: null, logo: null })
+  const [extra, setExtra] = useState({ faces: null, logo: null, brandLogo: null })
+  // the brand of the match, not of the viewer (Startomic: the logo of its venue)
+  const brandSrc = useBrands().find((b) => b.id === data.brand)?.logo || ''
   const post = team && kind !== 'sets'
   useEffect(() => {
     if (!team) return undefined
@@ -48,6 +51,12 @@ export default function ResultCard({ data, url, onClose }) {
     loadFaces(data.ids).then((faces) => add({ faces }))
     return () => { live = false }
   }, [team, data])
+  useEffect(() => {
+    if (!team || !brandSrc) return undefined
+    let live = true
+    image(brandSrc).then((brandLogo) => live && setExtra((e) => ({ ...e, brandLogo })))
+    return () => { live = false }
+  }, [team, brandSrc])
   useEffect(() => {
     if (post) drawScorePost(ref.current, data, { photo, kind, ...extra })
     else drawCard(ref.current, data, photo)
