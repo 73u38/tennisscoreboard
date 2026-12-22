@@ -34,6 +34,13 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Papan skor Duo per set, set terbanyak menang (2.68.0)
+- Sedang dikerjakan: branch `claude/project-thread-sjuyyf` (disetujui pemilik); PR #84 menyusul sebagai 2.69.0
+- Selesai: `DuoBoard.jsx` untuk TV dan aplikasi; match Duo baru menyimpan `winBy: 'sets'` (`teamWinBy()`), match lama tetap
+- Versi: 2.68.0 (versionCode 88, iOS build 80)
+- File yang disentuh: DuoBoard.jsx, TeamBoard.jsx, rating.js, team.js, brandRules.js, BrandAdmin.jsx, Tournament.jsx, styles.css
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-22 — Claude — Pindah lapangan & nama lapangan (2.67.0)
 - Sedang dikerjakan: branch `claude/project-thread-ndfo6l`, mengubah `firestore.rules`, merge disetujui pemilik
 - Selesai: admin venue memindahkan booking ke lapangan lain sampai jam booking habis, juga saat match berjalan

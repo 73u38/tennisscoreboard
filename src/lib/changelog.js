@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.68.0', date: '2026-12-22', title: 'New Duo scoreboard', changes: [
+    ['new', 'Duo (2 vs 2): the scoreboard on the TV and in the app shows the score of every set next to each pair, large and without totals or standings. The winner gets a green box with a trophy'],
+    ['better', 'New Duo matches are won by the team with the most sets. All 3 sets are played. Results of earlier matches stay as they are'],
+  ] },
   { version: '2.67.0', date: '2026-12-22', title: 'Move a match, name the courts', changes: [
     ['new', 'Venue panel: move a booking to another free court, also while the match is being played (leaking roof, broken light). Time, lineups and scores stay as they are, and the old court can be closed at once'],
     ['new', 'Players of both teams get a message on their phone when the venue changes their court'],
