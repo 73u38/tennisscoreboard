@@ -80,7 +80,7 @@ export function Player({ id, mine }) {
   const photo = usePhoto(account)
   const all = cachedRatings(players, matches)
   const r = all[id]
-  const pending = useMemo(() => pendingResults(players, matches, id), [players, matches, id])
+  const pending = useMemo(() => pendingResults(players, matches, id), [players, matches, id, all])   // all: new when a result starts to count by itself
   if (!r) {
     return (
       <div className="panel">{mine ? <>{_t('Your level appears after your account is synced.')} <a href="#/account">{_t('Account')}</a></>
@@ -177,7 +177,7 @@ export function Player({ id, mine }) {
         {r.calibrating && <div className="lc-note">{_t('Calibrating: this level is still a provisional guess and moves faster. It becomes official once your results confirm it (usually after 3 to 5 matches); a result far from the expectation moves it more.')}</div>}
       </section>
 
-      {waiting > 0 && <div className="hint">{waiting} {_t('result')}{waiting > 1 ? _t('s') : ''} {_t('not counted yet: waiting for the confirmation of all players.')} <a href="#/confirm">{_t('Confirm results')}</a></div>}
+      {waiting > 0 && <div className="hint">{waiting} {_t('result')}{waiting > 1 ? _t('s') : ''} {_t('not counted yet: waiting for confirmation.')} <a href="#/confirm">{_t('Confirm results')}</a></div>}
 
       <section className="pf-section">
         <h2>{_t('Level progression')}</h2>

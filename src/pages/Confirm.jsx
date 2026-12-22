@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { castVote, startCloud, sync, useAccount } from '../lib/cloud.js'
-import { matchStatus, myVote } from '../lib/rating.js'
+import { counts, matchStatus, myVote } from '../lib/rating.js'
 import { useShared } from '../lib/store.js'
 import { PageState } from '../components/ui.jsx'
 import { _t, locale } from '../lib/i18n.js'
 
 /** Results of my matches: every player has to confirm before the rating changes. */
 export function waitingFor(matches, uid) {
-  return matches.filter((m) => m.online && [...m.a, ...m.b].includes(uid) && !myVote(m, uid))
+  return matches.filter((m) => m.online && [...m.a, ...m.b].includes(uid) && !myVote(m, uid) && !counts(m))
 }
 
 /** The sets of one team match together (one tap confirms them all); other matches stay on their own. */
@@ -65,7 +65,7 @@ export default function Confirm() {
   return (
     <div>
       <h1>{_t('Confirm results')}</h1>
-      <p className="muted">{_t('A rated match counts when all four players confirm the same score. If the organiser corrects it, everybody confirms again.')}</p>
+      <p className="muted">{_t('A rated match counts when all four players confirm the same score. If the organiser corrects it, everybody confirms again.')} {_t('Team matches also count by themselves after 24 hours when nobody disputes the score.')}</p>
       {err && <div className="error">{err}</div>}
       {!open.length && <div className="panel">{_t('Nothing to confirm.')}</div>}
       {byTeamMatch(open).map((ms) => (ms.length > 1 ? teamRow(ms) : row(ms[0], null)))}
@@ -75,11 +75,12 @@ export default function Confirm() {
 }
 
 export function Votes({ s, names }) {
-  if (s.state === 'confirmed') return <div className="up">{_t('✓ Confirmed by all players')}</div>
+  if (s.state === 'confirmed') return <div className="up">{s.auto ? _t('✓ Counted after 24 hours, nobody disputed it') : _t('✓ Confirmed by all players')}</div>
   return (
     <div className="muted">
       {s.state === 'disputed' && <div className="down">{_t('✗ Score disputed by')} {s.no.map((x) => names[x] || '?').join(', ')}</div>}
       {s.waiting.length > 0 && <div>{_t('Waiting for')} {s.waiting.map((x) => names[x] || '?').join(', ')} ({s.ok.length}{_t('/4 confirmed)')}</div>}
+      {s.state === 'waiting' && s.autoAt && <div>{_t('Counts by itself on {0} if nobody disputes it', [new Date(s.autoAt).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })])}</div>}
     </div>
   )
 }

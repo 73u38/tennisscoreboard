@@ -15,7 +15,7 @@ export function notifications({ uid, teams = [], challenges = [], joins = [], co
   if (confirm > 0) {
     out.push({ id: 'confirm', icon: 'checkCircle', href: '#/confirm', at: now, level: 'today',
       title: confirm === 1 ? '1 result to confirm' : _t('{0} results to confirm', [confirm]),
-      text: _t('Check the score of your match. Ratings only change once every player confirmed.') })
+      text: _t('Check the score of your match. Ratings change once every player confirmed; team matches also after 24 hours if nobody disputes the score.') })
   }
   for (const j of joins) {
     out.push({ id: `join:${j.tournament}:${j.uid}`, icon: 'users', href: `#/padel/${j.tournament}`, at: j.at || now, level: 'today',

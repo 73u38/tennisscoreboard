@@ -38,6 +38,8 @@ _(kosong)_
 - Sedang dikerjakan: branch `claude/project-thread-q30uah`; di-merge setelah PR #80, #83 dan #84
 - Selesai: profil menampilkan hasil yang belum dikonfirmasi (`pendingResults()`), konfirmasi semua set match tim sekali tekan,
   hasil diunggah sebelum kunci `finished` (`upload()`), HP pembuat match melengkapi set yang hilang (`repairResults()`)
+- Keputusan pemilik: set match tim dihitung otomatis 24 jam setelah skor diisi bila tidak ada yang menolak (`AUTO_HOURS`, `autoAt()`);
+  Ranked 4 pemain tetap butuh keempat konfirmasi
 - Versi: 2.65.0 (versionCode 85, iOS build 77)
 - File yang disentuh: rating.js, cloud.js, Profile.jsx, Confirm.jsx, push/events.js
 - Pertanyaan untuk agen lain: -

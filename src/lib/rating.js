@@ -87,13 +87,21 @@ export function myVote(m, uid) {
   const v = m.votes?.[uid]
   return v === `ok:${signature(m)}` ? 'ok' : v === `no:${signature(m)}` ? 'no' : null
 }
-/** Online matches count when all four players confirmed the same score. */
-export function matchStatus(m) {
+/** A set of a team match also counts AUTO_HOURS after its score was entered when nobody disputed it (owner, 2026-12-22).
+ *  Older results, and matches of four single players, still need all four confirmations. */
+export const AUTO_HOURS = 24
+const AUTO_FROM = '2026-12-22'
+/** When a waiting result counts by itself (ms), null when it never does. A corrected score starts again. */
+export const autoAt = (m) => (m.online && m.group && m.date >= AUTO_FROM ? Date.parse(m.scoredAt || m.date) + AUTO_HOURS * 3600000 : null)
+/** Online matches count when all four players confirmed the same score, or by themselves (auto, see autoAt). */
+export function matchStatus(m, now = Date.now()) {
   const ids = [...m.a, ...m.b]
   const ok = ids.filter((x) => myVote(m, x) === 'ok')
   const no = ids.filter((x) => myVote(m, x) === 'no')
   const waiting = ids.filter((x) => !myVote(m, x))
-  return { ok, no, waiting, state: no.length ? 'disputed' : waiting.length ? 'waiting' : 'confirmed' }
+  const at = autoAt(m)
+  const auto = !no.length && waiting.length > 0 && at !== null && now >= at
+  return { ok, no, waiting, auto, autoAt: at, state: no.length ? 'disputed' : waiting.length && !auto ? 'waiting' : 'confirmed' }
 }
 export const counts = (m) => !m.online || matchStatus(m).state === 'confirmed'
 
@@ -348,7 +356,7 @@ export function teamUsage(matches) {
 
 /** Copies the finished matches of a rated tournament into the match list (adds, updates, and removes cleared scores).
  *  autoVote: the owner confirms by entering the score himself; false when the scores came from somebody else's phone. */
-export function recordTournament(matches, t, now = new Date().toISOString(), { autoVote = true } = {}) {
+export function recordTournament(matches, t, now = new Date().toISOString(), { autoVote = true, scoredAt = now } = {}) {
   const owner = autoVote && t.owner && Object.values(t.profiles || {}).includes(t.owner) ? t.owner : null
   if (!t.rated || !t.profiles) return matches
   const old = Object.fromEntries(matches.map((m) => [m.id, m]))
@@ -369,6 +377,10 @@ export function recordTournament(matches, t, now = new Date().toISOString(), { a
       Object.assign(rec, { group: t.id, factor: r.decider ? 0 : TEAM_FACTOR, team: { a: t.team.a, b: t.team.b, n: t.team.n,
         ...(t.team.legs === 1 ? { legs: 1 } : {}), ...(t.team.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(t.team.brand ? { brand: t.team.brand } : {}) } })
       if (r.decider) rec.decider = true
+      // the 24 hours to dispute start when this score was entered; a correction starts them again
+      const same = old[id] && signature(old[id]) === signature(rec)
+      if (!same) rec.scoredAt = scoredAt
+      else if (old[id].scoredAt) rec.scoredAt = old[id].scoredAt
       if (t.venue) rec.venue = String(t.venue).slice(0, 60)
       if (/^\d{4}-\d{2}-\d{2}$/.test(t.date || '')) rec.day = t.date
     }
@@ -387,7 +399,7 @@ export function recordTournament(matches, t, now = new Date().toISOString(), { a
  *  owner did not enter them on this phone, so nobody has confirmed them yet. */
 export function missingResults(t, stored) {
   const have = Object.fromEntries(stored.map((m) => [m.id, signature(m)]))
-  return recordTournament(stored, t, t.finished || undefined, { autoVote: false })
+  return recordTournament(stored, t, t.finished || undefined, { autoVote: false, scoredAt: new Date().toISOString() })
     .filter((m) => m.tournament === t.id && have[m.id] !== signature(m))
 }
 
@@ -411,11 +423,17 @@ export function pendingResults(players, matches, id) {
 // Pages call computeRatings on every render (typing in a form re-draws the page). The same players and matches lists
 // (useShared keeps them until they change) give the same result, so it is computed once per pair of lists.
 const ratingCache = new WeakMap()
-/** computeRatings, remembered for the same players and matches arrays. Treat the result as read-only. */
+/** computeRatings, remembered for the same players and matches arrays until the next result counts by itself. Treat the
+ *  result as read-only. */
 export function cachedRatings(players, matches) {
   let byMatches = ratingCache.get(players)
   if (!byMatches) { byMatches = new WeakMap(); ratingCache.set(players, byMatches) }
-  let out = byMatches.get(matches)
-  if (!out) { out = computeRatings(players, matches); byMatches.set(matches, out) }
-  return out
+  const now = Date.now()
+  let hit = byMatches.get(matches)
+  if (!hit || now >= hit.until) {
+    const until = matches.reduce((t, m) => { const at = autoAt(m); return at !== null && at > now ? Math.min(t, at) : t }, Infinity)
+    hit = { out: computeRatings(players, matches), until }
+    byMatches.set(matches, hit)
+  }
+  return hit.out
 }

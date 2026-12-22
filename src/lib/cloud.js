@@ -542,6 +542,7 @@ export function parseMatch(id, d) {
       if (!ok) return null
       Object.assign(out, { group: d.tournament, team: { a: tm.a, b: tm.b, n: tm.n, ...(tm.legs === 1 ? { legs: 1 } : {}), ...(tm.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(typeof tm.brand === 'string' && /^[a-z0-9-]{2,40}$/.test(tm.brand) ? { brand: tm.brand } : {}) }, factor: m.decider ? 0 : TEAM_FACTOR, ...(m.decider ? { decider: true } : {}) })
       if (typeof m.venue === 'string' && m.venue.trim()) out.venue = m.venue.trim().slice(0, 60)
+      if (typeof m.scoredAt === 'string' && !Number.isNaN(Date.parse(m.scoredAt))) out.scoredAt = m.scoredAt
       if (typeof m.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.day)) out.day = m.day
     }
     return out
