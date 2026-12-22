@@ -325,6 +325,13 @@ describe('team board (live view and poster)', () => {
     expect(d.sets).toHaveLength(4)
     expect(d.sides[0]).toHaveLength(4)
     expect(d.date).toBe('Saturday')
+    expect(d.duo).toBe(false)
+  })
+  it('the poster of a Duo match has its own layout with the score of every set', async () => {
+    const { posterData } = await import('../src/lib/teamPoster.js')
+    const d = posterData(scoreAll(make(2), [[6, 3]]), { date: '', time: '' })
+    expect(d.duo).toBe(true)
+    expect(d.sets.map((s) => s.matches[0].score)).toEqual([[6, 3], [6, 3], [6, 3]])
   })
 })
 

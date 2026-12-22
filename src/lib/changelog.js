@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.71.0', date: '2026-12-22', title: 'Duo results poster with every set', changes: [
+    ['better', 'Duo: the results poster to download shows the score of every set in large numbers, with the winning pair in its own box; no totals, MVP or standings'],
+    ['new', 'The results poster of a city brand match, for example Startomic, shows the logo of the brand next to the Viborix logo'],
+    ['fixed', 'Big screen of a team match on a phone, a tablet or an upright screen: long player names no longer break into single letters, and the tables fit the width'],
+  ] },
   { version: '2.70.0', date: '2026-12-22', title: 'One score card for the whole team match', changes: [
     ['fixed', 'Team matches: the Result card button under a set opens the new score card with every set, not the old card with one set'],
     ['new', 'The score card of a city brand match, for example Startomic, shows the logo of the brand next to the Viborix logo'],
