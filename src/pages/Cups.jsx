@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { go } from '../App.jsx'
+import GettingReady from '../components/GettingReady.jsx'
 import RulesForm from '../components/RulesForm.jsx'
 import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
 import { drawPairs, newCup, suggestGroups } from '../lib/cup.js'
+import { cupGuide } from '../lib/guide.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
@@ -49,6 +51,7 @@ export default function Cups() {
       setList([{ id: t.id, name: t.name, format: 'cup', kind: 'cup', players: t.players.length, createdAt: t.createdAt, owner: t.owner }, ...list])
       queueTournament(t)
       go(`/padel/${t.id}`)
+      window.scrollTo(0, 0)   // the next steps are at the top
     } catch (e) { setErr(e.message) }
   }
   const remove = async (id) => {
@@ -59,6 +62,12 @@ export default function Cups() {
     setList(list.filter((x) => x.id !== id))
   }
   const cups = list.filter((x) => x.kind === 'cup')
+  // the guide's button jumps to the field of the next step
+  const jump = (field) => { const el = document.getElementById(field); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }) } }
+  const steps = cupGuide({ form: f, pairs: teams.length, loggedIn: !!me.user })
+  const guideAction = (s) => ({ details: { label: _t('Fill in'), onClick: () => jump(!f.name.trim() ? 'cup-name' : !f.date ? 'cup-date' : 'cup-venue') },
+    pairs: { label: _t('Enter the pairs'), onClick: () => jump('cup-pairs') },
+    create: { label: _t('Go to Create tournament'), onClick: () => jump('cup-create') } }[s.key])
   const maxGroups = Math.max(1, Math.floor(teams.length / 2))
   return (
     <div className="cups">
@@ -66,14 +75,15 @@ export default function Cups() {
         <h1>{_t('Tournament')}</h1>
         <p>{_t('A real tournament: group stage, then knockout — round of 32 / 16, quarter-finals, semi-finals and final — with a schedule (times and courts), venue and a big-screen bracket.')}</p>
       </section>
+      <GettingReady id="cup" title={_t('Getting the tournament ready')} guide={steps} action={guideAction} startOpen={!cups.length} />
       <div className="panel">
         <h2>{_t('New tournament')}</h2>
         <div className="row">
-          <label>{_t('Name')}<input value={f.name} onChange={set('name')} /></label>
-          <label className="narrow">{_t('Date')}<input type="date" value={f.date} onChange={set('date')} /></label>
+          <label>{_t('Name')}<input id="cup-name" value={f.name} onChange={set('name')} /></label>
+          <label className="narrow">{_t('Date')}<input id="cup-date" type="date" value={f.date} onChange={set('date')} /></label>
         </div>
         <div className="row">
-          <label>{_t('Venue')}<input value={f.venue} placeholder={_t('e.g. Viborix Padel Club')} onChange={set('venue')} /></label>
+          <label>{_t('Venue')}<input id="cup-venue" value={f.venue} placeholder={_t('e.g. Viborix Padel Club')} onChange={set('venue')} /></label>
           <label>{_t('Address')}<input value={f.address} placeholder={_t('Street, city (opens in Google Maps)')} onChange={set('address')} /></label>
         </div>
         <div className="row">
@@ -94,7 +104,7 @@ export default function Cups() {
           <span>{f.entry === 'pairs' ? _t('Pairs — one per line, e.g. “Andi & Budi”') : _t('Players — one per line')} <span className="muted">({teams.length} {_t('pair')}{teams.length === 1 ? '' : _t('s')})</span></span>
           <button className="link" onClick={sample}>{_t('Sample names')}</button>
         </div>
-        <textarea rows={8} value={f.text} placeholder={f.entry === 'pairs' ? _t('Andi & Budi\nCitra & Dewi\n…') : _t('Andi\nBudi\nCitra\n…')} onChange={set('text')} />
+        <textarea id="cup-pairs" rows={8} value={f.text} placeholder={f.entry === 'pairs' ? _t('Andi & Budi\nCitra & Dewi\n…') : _t('Andi\nBudi\nCitra\n…')} onChange={set('text')} />
         {f.entry === 'players' && teams.length > 0 && <p className="muted">{_t('Pairs:')} {teams.map((p) => p.join(' & ')).join(' · ')}{f.draw === 'random' ? _t(' (drawn again when you create the tournament)') : ''}</p>}
         <div className="row">
           <label>{_t('Group stage')}
@@ -128,7 +138,7 @@ export default function Cups() {
         {me.user && <label className="check"><input type="checkbox" checked={f.online} onChange={set('online')} />
           {_t('Online — everybody can follow the schedule, scores and bracket, also without an account')}</label>}
         {err && <div className="error">{err}</div>}
-        <button className="primary" onClick={create} disabled={teams.length < 2}>{_t('Create tournament')}</button>
+        <button id="cup-create" className="primary" onClick={create} disabled={teams.length < 2}>{_t('Create tournament')}</button>
       </div>
       <div className="panel">
         <h2>{_t('Tournaments')}</h2>

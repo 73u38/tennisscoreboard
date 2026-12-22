@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Bracket, GroupTables } from '../components/CupParts.jsx'
+import GettingReady from '../components/GettingReady.jsx'
 import Organisers from '../components/Organisers.jsx'
 import ScreenRemote from '../components/ScreenRemote.jsx'
 import ShareLink from '../components/ShareLink.jsx'
 import { flush, isMine, isOwner, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
 import { editCup, matchLabel, playable, podium, resolve, schedule, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
+import { cupGuide } from '../lib/guide.js'
 import { isNative } from '../lib/native.js'
 import { finishTournament, reopenTournament } from '../lib/padel.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
@@ -75,6 +77,10 @@ export default function Cup({ id }) {
     if (await ask(_t('Finish “{0}”? Scores, schedule and settings are locked afterwards.{1}', [t.name, open ? `\n${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finish') })) save(() => finishTournament(t))
   }
   const openScore = (ri, ci) => { if (edit && playable(rt.rounds[ri].matches[ci])) setLive([ri, ci]) }
+  const steps = cupGuide({ t, loggedIn: !!me.user })
+  const guideAction = (s) => ({ details: { label: _t('✏️ Venue & date'), onClick: () => setInfo(true) },
+    online: me.user ? { label: _t('🔗 Share link'), onClick: openLink } : { label: _t('Log in'), href: '#/account' },
+    play: { label: _t('Open the schedule'), onClick: () => { setTab('schedule'); setTimeout(() => document.querySelector('.schedule')?.scrollIntoView({ block: 'start' })) } } }[s.key])
   const rows = onlyOpen ? tl.filter((x) => !x.m.score) : tl
   return (
     <div className="tournament cup">
@@ -105,6 +111,7 @@ export default function Cup({ id }) {
           {top.map((x) => <span key={`${x.rank}${x.team}`} className={`medal r${x.rank}`}>{['🥇', '🥈', '🥉'][x.rank - 1]} {x.name}</span>)}
         </div>
       )}
+      {edit && !steps.ready && <GettingReady id="cup" title={_t('Getting the tournament ready')} guide={steps} action={guideAction} />}
       {info && edit && <InfoForm t={t} onSave={(c) => { save(() => editCup(t, c)); setInfo(false) }} onClose={() => setInfo(false)} />}
       {plan && edit && <PlanForm t={t} onSave={(o) => { save(() => schedule(t, o)); setPlan(false) }} onClose={() => setPlan(false)} />}
       <div className="progress-line"><span style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /><b>{done} / {tl.length} {_t('matches played')}</b></div>
