@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { drawTeamPoster, posterBlob, posterData } from '../lib/teamPoster.js'
 import { shareImage, useBackButton } from '../lib/native.js'
+import { useBrands } from '../lib/brands.js'
 import { teamWhen } from './TeamBoard.jsx'
 import { Tabs } from './ui.jsx'
 import { _t } from '../lib/i18n.js'
 
-let logoPromise = null
-const loadLogo = () => (logoPromise ||= new Promise((ok) => {
+const image = (src) => new Promise((ok) => {
   const img = new Image()
   img.onload = () => ok(img)
   img.onerror = () => ok(null)
-  img.src = './logo.png'
-}))
+  img.src = src
+})
+let logoPromise = null
+const loadLogo = () => (logoPromise ||= image('./logo.png'))
 
 /** Results poster of a finished team match: preview, then share or save (feed 4:5 or story 9:16). */
 export default function TeamPoster({ t, onClose }) {
@@ -19,12 +21,14 @@ export default function TeamPoster({ t, onClose }) {
   const ref = useRef(null)
   const [kind, setKind] = useState('feed')
   const [msg, setMsg] = useState('')
+  // the brand of the match, not of the viewer (as on the result card)
+  const brandSrc = useBrands().find((b) => b.id === t.team.brand)?.logo || ''
   useEffect(() => {
     let live = true
     const data = posterData(t, teamWhen(t))
-    loadLogo().then((logo) => { if (live && ref.current) drawTeamPoster(ref.current, data, kind, logo) })
+    Promise.all([loadLogo(), brandSrc ? image(brandSrc) : null]).then(([logo, brandLogo]) => { if (live && ref.current) drawTeamPoster(ref.current, data, kind, logo, brandLogo) })
     return () => { live = false }
-  }, [t, kind])
+  }, [t, kind, brandSrc])
   const file = `viborix-${String(t.name || 'match').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${kind}.png`
   const share = async (how) => {
     try {
