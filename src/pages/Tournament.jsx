@@ -3,7 +3,7 @@ import { setType } from '../components/RulesForm.jsx'
 import TournamentSettings from '../components/TournamentSettings.jsx'
 import ScoreBug from '../components/ScoreBug.jsx'
 import ResultCard from '../components/ResultCard.jsx'
-import { matchCard, tournamentCard } from '../lib/card.js'
+import { matchCard, matchResult, resultCard } from '../lib/card.js'
 import { Votes } from './Confirm.jsx'
 import ShareLink from '../components/ShareLink.jsx'
 import Standings from '../components/Standings.jsx'
@@ -214,7 +214,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
           {edit && <button onClick={finish}>🏁 {ranked || teamMode ? _t('Finish match') : _t('Finish tournament')}</button>}
           {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}{asking > 0 && <span className="count-badge" aria-label={_t('{0} waiting for approval', [asking])}>{asking}</span>}</button>}
           <button onClick={() => openLink(t.name, tournamentLink(t.id))}>{_t('🔗 Share link')}</button>
-          <button onClick={() => setCard({ data: tournamentCard(t, st), url: t.owner ? tournamentLink(t.id) : null })}>{_t('🖼 Result card')}</button>
+          <button onClick={() => setCard({ data: resultCard(t, st), url: t.owner ? tournamentLink(t.id) : null })}>{_t('🖼 Result card')}</button>
           {!ranked && !teamMode && <button onClick={share}>{note || _t('↗ Share standings')}</button>}
         </div>
       </div>
@@ -257,7 +257,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
                     </span>
                   </div>
                 )}
-                {m.score && <button className="link" onClick={() => setCard({ data: matchCard({ title: t.name, subtitle: _t('Round {0} · Court {1}', [r + 1, m.court]), ...m, result: m.result ?? (m.score[0] === m.score[1] ? 'draw' : m.score[0] > m.score[1] ? 0 : 1) }), url: t.owner ? matchLink(t.id, r, c) : null })}>{_t('🖼 Result card')}</button>}
+                {m.score && <button className="link" onClick={() => setCard({ data: matchCard({ title: t.name, subtitle: _t('Round {0} · Court {1}', [r + 1, m.court]), ...m, result: matchResult(m) }), url: t.owner ? matchLink(t.id, r, c) : null })}>{_t('🖼 Result card')}</button>}
                 <button className="link" onClick={() => openLink(`${t.name}: ${team(m.a)} vs ${team(m.b)}`, matchLink(t.id, r, c))}>{_t('🔗 Share match')}</button>
                 {t.rated && t.owner && m.score && <ConfirmState rec={results.find((x) => x.id === `${t.id}:${r}:${c}`)} names={names} />}
               </div>

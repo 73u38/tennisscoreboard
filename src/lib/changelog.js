@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.64.0', date: '2026-12-22', title: 'The score on the result card', changes: [
+    ['fixed', 'The result card of a team match shows the score: both teams, the winner, total games and every set. Before, it listed the players as in a Mexicano'],
+    ['better', 'The result card of a ranked match shows the score of the match too, and team matches have a result card on their shared page'],
+  ] },
   { version: '2.61.0', date: '2026-12-22', title: 'Team matches fill the TV', changes: [
     ['better', 'The big screen of a team match always fits the TV without scrolling, from 2 vs 2 to 6 vs 6, also with the address bar of the TV browser or another zoom'],
     ['better', 'Quatro and Sextet: both names of a pair on one line, more room for the sets per court, and the set being played stands out'],

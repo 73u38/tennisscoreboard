@@ -1819,4 +1819,10 @@ export default {
   "{0} waiting for approval": "{0} menunggu persetujuan",
   "{0} wants to help run {1}": "{0} ingin jadi admin {1}",
   "Open Organisers in the tournament to approve or decline.": "Buka Admin turnamen di halaman turnamen untuk menyetujui atau menolak.",
+  "Score so far": "Skor sementara",
+  "{0} wins": "{0} menang",
+  "Tie-break": "Tie-break",
+  "Super tie-break {0}–{1} · games and sets equal": "Super tie-break {0}–{1} · game dan set sama",
+  "Sets {0}–{1} · games {2}–{3}": "Set {0}–{1} · game {2}–{3}",
+  "Games {0}–{1} · sets {2}–{3}": "Game {0}–{1} · set {2}–{3}",
 }

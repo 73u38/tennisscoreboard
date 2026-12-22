@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Standings from '../components/Standings.jsx'
 import ResultCard from '../components/ResultCard.jsx'
-import { tournamentCard } from '../lib/card.js'
+import { resultCard } from '../lib/card.js'
 import ScoreBug from '../components/ScoreBug.jsx'
 import { tournamentLink, watchBoard, watchTournament } from '../lib/cloud.js'
 import { activePlayers, roundComplete, standings } from '../lib/padel.js'
@@ -59,7 +59,7 @@ export function ViewTournament({ id, r, c }) {
   return (
     <div>
       <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.finished ? _t('🏁 Finished · ') : ''}{t.format === 'americano' ? _t('Americano') : _t('Mexicano')} · {activePlayers(t).length} {_t('players ·')} {rulesSummary(t)}</div></div>
-        <div className="row"><button onClick={() => setCard(tournamentCard(t, standings(t)))}>{_t('🖼 Result card')}</button></div></div>
+        <div className="row"><button onClick={() => setCard(resultCard(t, standings(t)))}>{_t('🖼 Result card')}</button></div></div>
       {card && <ResultCard data={card} url={tournamentLink(id)} onClose={() => setCard(null)} />}
       <div className="chips">{t.rounds.map((x, k) => <button key={k} className={`${k === i ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(k)}>R{k + 1}</button>)}</div>
       <div className="courts">{t.rounds[i].matches.map((m, k) => <Match key={k} m={m} title={_t('Court {0}', [m.court])} />)}</div>
@@ -74,6 +74,7 @@ export function ViewTournament({ id, r, c }) {
 function TeamView({ t, id }) {
   const [poster, setPoster] = useState(false)
   const [tv, setTv] = useState(false)
+  const [card, setCard] = useState(null)
   const done = teamStatus(t).winner !== null
   if (tv) return <TeamScreen t={t} link={tournamentLink(id).replace(/^https?:\/\//, '')} back={<button className="small tb-exit" onClick={() => { setTv(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }}>{_t('✕ Close big screen')}</button>} />
   return (
@@ -83,8 +84,10 @@ function TeamView({ t, id }) {
       <TeamBoard t={t} />
       <div className="tb-actions">
         {done && <button className="primary" onClick={() => setPoster(true)}>{_t('⬇ Download poster')}</button>}
+        {teamStatus(t).played > 0 && <button onClick={() => setCard(resultCard(t))}>{_t('🖼 Result card')}</button>}
         <button onClick={() => { setTv(true); document.documentElement.requestFullscreen?.().catch(() => {}) }}>{_t('📺 Big screen')}</button>
       </div>
+      {card && <ResultCard data={card} url={tournamentLink(id)} onClose={() => setCard(null)} />}
       {poster && <TeamPoster t={t} onClose={() => setPoster(false)} />}
     </div>
   )

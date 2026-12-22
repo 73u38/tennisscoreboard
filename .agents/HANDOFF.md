@@ -34,6 +34,13 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Skor di kartu hasil (2.64.0)
+- Sedang dikerjakan: branch `claude/project-thread-nugl9x` (permintaan pemilik)
+- Selesai: `resultCard()` di `card.js` memilih kartu: match tim = skor + tiap set (`teamCard`), Ranked = skor match, lainnya = klasemen
+- Versi: 2.64.0 (versionCode 84, iOS build 76), di atas PR #80 (2.62.0) dan PR #83 (2.63.0); merge setelah keduanya
+- File yang disentuh: src/lib/card.js, src/pages/Tournament.jsx, src/pages/View.jsx
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-22 — Claude — Layar TV pertandingan tim selalu pas (2.61.0)
 - Sedang dikerjakan: branch `claude/project-thread-sjuyyf`
 - Selesai: `useFit()` di `TeamBoard.jsx` menskalakan `TeamScreen` ke ukuran jendela TV (2v2 sampai 6v6, tanpa scroll)
