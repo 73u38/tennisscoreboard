@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.49.0', date: '2026-12-22', title: 'Getting ready, step by step', changes: [
+    ['new', 'Startomic / Ranked Team: a Getting ready card shows how many steps are left until you can play (log in, team, players, court, opponent, lineup). Steps tick themselves off, and the next one has a button to the right screen'],
+    ['new', 'Tournament: the same card leads the organiser from the name and venue to the pairs, creating it, sharing it and the first score'],
+    ['better', 'Players who are not the captain see what the captain still has to do and when it is their turn; the card can be hidden and shown again'],
+  ] },
   { version: '2.48.0', date: '2026-12-21', title: 'Live team board and results poster', changes: [
     ['new', 'Team matches have a new board in the Viborix colours: total games and sets like a scoreboard, the MVP, every set per court and the pair standings (P, W, GD, Pts), all updated live while sets are scored'],
     ['new', 'Live for everyone: the same board on the match screen, on the website link for spectators (Live) and on the big screen / TV, with the running sets marked LIVE and the MVP and standings marked so far'],

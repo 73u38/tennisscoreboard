@@ -9,6 +9,7 @@ import { ROSTER_MAX, cachedRatings, computeTeamRatings, teamUsage } from '../lib
 import { canPlay, teamLevel, teamRecord, teamStatus } from '../lib/team.js'
 import { leagueSeasons, seasonOf } from '../lib/league.js'
 import { upcomingMatches } from '../lib/challenge.js'
+import { teamGuide } from '../lib/guide.js'
 import { Board, Challenges, NewChallenge, Upcoming, challengesWaiting } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
 import { ReportDialog } from '../components/Social.jsx'
@@ -17,7 +18,8 @@ import { ask } from '../lib/dialog.js'
 import { DataTable } from '../components/ui.jsx'
 import PlayerPicker from '../components/PlayerPicker.jsx'
 import Icon from '../components/Icon.jsx'
-import { _t } from '../lib/i18n.js'
+import GettingReady from '../components/GettingReady.jsx'
+import { _t, locale } from '../lib/i18n.js'
 
 const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
@@ -81,6 +83,27 @@ function SectionBar({ name, current, items }) {
   )
 }
 
+/** Where each step of the "Getting ready" guide is done: [section, button text]. */
+const GUIDE_GO = { team: ['teams', () => _t('Open Teams')], players: ['teams', () => _t('Open Teams')], court: ['booking', () => _t('Open Booking')],
+  opponent: ['challenges', () => _t('Open Challenges')], lineup: ['challenges', () => _t('Open Challenges')] }
+
+/** "Getting ready": the steps from an account to a match, open on the overview and one line on the section screens. */
+function TeamGuide({ guide, current, played, several }) {
+  const { match, start, pending, ready, team } = guide
+  const when = start && new Date(start).toLocaleString(locale(), { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const note = match ? `${match.names.join(' vs ')} · ${when}${match.venue ? ` · ${match.venue}` : ''}${pending ? ` · ${_t('the venue still has to confirm the court')}` : ''}`
+    : several && team ? _t('Team: {0}', [team.name]) : ''
+  const action = (s) => {
+    if (s.key === 'account') return { label: _t('Log in'), href: '#/account' }
+    const [section, label] = GUIDE_GO[s.key]
+    if (section === current) return null   // already on the right screen
+    const href = `#/team/${section}`
+    return { label: label(), href, onClick: (e) => { e.preventDefault(); openScreen(href, current ? { replace: true } : { fromOverview: true }) } }
+  }
+  return <GettingReady key={current || 'overview'} id="team" guide={guide} action={action} note={note} startOpen={!current && !played}
+    title={ready && !pending ? _t('Ready to play') : _t('Getting ready')} />
+}
+
 function useFormats() {
   const brand = useBrand()
   const ids = brand ? brand.formats : ALL_FORMATS
@@ -107,6 +130,7 @@ export default function RankedTeam({ section }) {
   const [moreMatches, setMoreMatches] = useState(false)
   const formats = useFormats()
   const [blocked] = useShared('blocks', [])
+  const [picks] = useShared('challenge.picks', {})
   // blocked players are not offered for a roster
   const pool = accounts.filter((a) => !a.deleted && a.online && !blocked.includes(a.id))
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
@@ -164,6 +188,9 @@ export default function RankedTeam({ section }) {
   // [id, label, icon, note, count]; League only with a city brand
   const items = SECTIONS.filter(([id]) => id !== 'league' || formats.brand).map(([id, , icon]) => [id, label[id], icon, note[id], badge[id] || 0])
   const current = items.some(([id]) => id === section) ? section : null
+  const guide = teamGuide({ uid, teams: live.filter((t) => t.members.includes(uid) || !hidden.has(t.id)), bookings, challenges, picks, min: Math.min(...formats.sizes) })
+  const guideCard = me.ready && <TeamGuide guide={guide} current={current} several={mine.length > 1}
+    played={mine.some((t) => teamRecord(teamRatings[t.id]).played > 0)} />
   // a new screen starts at its top
   useEffect(() => { window.scrollTo(0, 0) }, [current])
   const login = <div className="hint"><a href="#/account"><b>{_t('Log in')}</b></a> {_t('to create a team and play team matches. Every player needs their own Viborix account.')}</div>
@@ -180,6 +207,7 @@ export default function RankedTeam({ section }) {
           </details>
         </section>
         {!me.user && login}
+        {guideCard}
         {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
         <SectionMenu items={me.user ? items : items.filter(([id]) => !['teams', 'challenges', 'booking'].includes(id))} />
       </div>
@@ -190,6 +218,7 @@ export default function RankedTeam({ section }) {
     <div className="ranked rt-screen">
       <SectionBar name={MODE_NAME} current={current} items={me.user ? items : items.filter(([id]) => !['teams', 'challenges', 'booking'].includes(id))} />
       {needsLogin && login}
+      {me.user && ['teams', 'challenges', 'booking'].includes(current) && guideCard}
       {current === 'teams' && me.user && <>
         {invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
         <MyTeams mine={mine} adding={adding} setAdding={setAdding} uid={uid} pool={pool} byId={byId} ratings={ratings} teamRatings={teamRatings} />

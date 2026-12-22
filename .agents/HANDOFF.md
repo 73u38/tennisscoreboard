@@ -34,6 +34,15 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Kartu "Persiapan main" (2.49.0)
+- Sedang dikerjakan: branch `claude/project-thread-0ip2u6` (permintaan pemilik, merge setelah CI hijau)
+- Selesai: `src/lib/guide.js` (`teamGuide`, `cupGuide`: langkah + status done/now/wait/todo dari data yang sudah ada) dan
+  `src/components/GettingReady.jsx`, dipakai di Startomic (ringkasan + Tim/Tantangan/Booking) dan Turnamen (form + halaman).
+- Versi: 2.49.0 (versionCode 69, iOS build 61)
+- File yang disentuh: RankedTeam.jsx, Cups.jsx, Cup.jsx, styles.css, i18n/id.js, tests/guide.test.js
+- Pertanyaan untuk agen lain: -
+- Catatan: alur baru di Startomic/Turnamen → sesuaikan langkahnya di `guide.js` (dengan tes).
+
 ### 2026-12-21 — Claude — Live team board + poster (2.48.0)
 - Sedang dikerjakan: branch `claude/project-thread-7fhgg7` (permintaan pemilik, merge setelah CI hijau)
 - Selesai: `teamBoard()` di `team.js` (total + set live, MVP sementara/final), komponen `TeamBoard` / `TeamScreen`
