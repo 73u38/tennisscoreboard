@@ -52,14 +52,53 @@ function court(ctx, W, H, floor) {
   ctx.beginPath(); ctx.moveTo(W / 2, at(0.07)[2]); ctx.lineTo(W / 2, at(0.42)[2]); ctx.stroke()
 }
 
+/** Gold crown, 120 wide, standing on x, y and turned by `turn`. */
+function crown(ctx, x, y, turn) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(turn)
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(-54, 0); ctx.lineTo(-62, -62); ctx.lineTo(-30, -34); ctx.lineTo(0, -80); ctx.lineTo(30, -34); ctx.lineTo(62, -62); ctx.lineTo(54, 0)
+  ctx.closePath()
+  ctx.strokeStyle = C.deep; ctx.lineWidth = 12; ctx.stroke()
+  ctx.fillStyle = '#f0c04a'; ctx.fill()
+  ctx.fillStyle = C.gold; ctx.fillRect(-54, -16, 108, 16)
+  for (const [bx, by] of [[-62, -66], [0, -84], [62, -66]]) { ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2); ctx.fillStyle = '#f0c04a'; ctx.fill() }
+  ctx.restore()
+}
+
+/** Confetti around the winners: always the same pieces, so the picture does not change when it is drawn again. */
+function confetti(ctx, cx, cy) {
+  const colors = [C.gold, C.white, '#b14a21', '#6fb3a8']
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.39996
+    const far = 175 + ((i * 53) % 130)
+    ctx.save()
+    ctx.translate(cx + Math.cos(a) * far * 1.05, cy + Math.sin(a) * far * 0.85)
+    ctx.rotate(a * 3)
+    ctx.fillStyle = colors[i % 4]
+    ctx.fillRect(-8, -4, 16, i % 3 ? 8 : 14)
+    ctx.restore()
+  }
+}
+
 /** Duo without a match photo: the four players as circles, each pair on its own side; initials for a player without a
- *  photo. The winners get a gold ring. faces: [[image | null, …], […]] as d.players. */
+ *  photo. The winners get a glow,
+ *  confetti, a gold ring, a crown each and a ribbon. faces: [[image | null, …], […]] as d.players. */
 function drawFaces(ctx, W, mid, d, faces) {
   const R = 116
   const step = 176
   d.players.forEach((pair, i) => {
     const won = d.winner === i
     const cx = i ? W - 60 - R - step : 60 + R
+    if (won) {
+      const g = ctx.createRadialGradient(cx + step / 2, mid, 80, cx + step / 2, mid, 330)
+      g.addColorStop(0, 'rgba(240,192,74,.55)'); g.addColorStop(1, 'rgba(240,192,74,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(cx + step / 2 - 330, mid - 330, 660, 660)
+      confetti(ctx, cx + step / 2, mid)
+    }
     pair.forEach((p, k) => {
       const x = cx + k * step
       const y = mid + (k ? 44 : -44)
@@ -73,6 +112,19 @@ function drawFaces(ctx, W, mid, d, faces) {
       ctx.restore()
       if (!face) write(ctx, initials(p), x, y + 28, 80, { align: 'center', weight: 800, max: 2 * R - 40 })
     })
+    if (won) {
+      crown(ctx, cx - 30, mid - 44 - R + 10, -0.24)
+      crown(ctx, cx + step + 30, mid + 44 - R + 10, 0.24)
+      const label = _t('WINNER')
+      const w = 250
+      const x = cx + step / 2 - w / 2
+      const y = mid + 44 + R - 22
+      ctx.fillStyle = '#9c7019'
+      for (const s of [-1, 1]) { const e = s < 0 ? x : x + w; ctx.beginPath(); ctx.moveTo(e - s * 20, y + 12); ctx.lineTo(e + s * 34, y + 12); ctx.lineTo(e + s * 18, y + 38); ctx.lineTo(e + s * 34, y + 64); ctx.lineTo(e - s * 20, y + 64); ctx.closePath(); ctx.fill() }
+      ctx.fillStyle = '#f0c04a'
+      ctx.fillRect(x, y, w, 52)
+      write(ctx, label, x + w / 2, y + 37, 30, { align: 'center', weight: 800, color: C.navy, max: w - 24, spacing: 2 })
+    }
   })
   ctx.beginPath(); ctx.arc(W / 2, mid, 44, 0, Math.PI * 2); ctx.fillStyle = C.deep; ctx.fill()
   write(ctx, 'VS', W / 2, mid + 13, 36, { align: 'center', weight: 800, color: C.gold })
