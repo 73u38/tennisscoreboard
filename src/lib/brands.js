@@ -6,7 +6,7 @@ import { readLocal, writeLocal } from './store.js'
 import { MODE_NAME } from './brand.js'
 import { brandFor, formatInfo, venueBrand } from './brandRules.js'
 import { bookingLegs } from './booking.js'
-import { teamSets } from './rating.js'
+import { teamBestOf, teamSets } from './rating.js'
 
 let brands = readLocal('brands', [])
 let started = false
@@ -67,6 +67,6 @@ export function useBookingFormat(venues) {
     const info = formatInfo(b.format, brand)
     if (!info) return null
     const legs = bookingLegs(b)
-    return { ...info, legs, hours: b.hours, sets: teamSets(info.size, legs), brand: brand?.id || '' }
+    return { ...info, legs, hours: b.hours, sets: teamSets(info.size, legs), bestOf: teamBestOf(info.size, legs), brand: brand?.id || '' }
   }
 }

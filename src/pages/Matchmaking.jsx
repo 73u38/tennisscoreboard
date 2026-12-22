@@ -97,7 +97,7 @@ export function NewChallenge({ captainOf, teams, rate, byId, bookings, challenge
           )}
           {f.board && <p className="muted">{_t('Your booking appears on Find an opponent. Any captain can take it with a team of at least')} {n} {_t('players; teams with a similar average level see it first.')}</p>}
           {gap?.warn && <Warning gap={gap.gap} ra={rate(mine.id, n)} rb={rate(opp.id, n)} na={mine.name} nb={opp.name} />}
-          {plan && <p className="muted">{fi.label}: {plan.sets} {_t('sets on')} {plan.courts} {_t('court')}{plan.courts > 1 ? _t('s') : ''}{_t('. Each captain picks his own lineup; the other team only sees it once both are locked (')}{LOCK_HOURS ? _t('{0} hours before the start', [LOCK_HOURS]) : _t('before the start')} {_t('at the latest) and the venue confirmed the booking.')}</p>}
+          {plan && <p className="muted">{fi.label}: {fi.bestOf ? _t('best of {0} on', [fi.bestOf]) : <>{plan.sets} {_t('sets on')}</>} {plan.courts} {_t('court')}{plan.courts > 1 ? _t('s') : ''}{_t('. Each captain picks his own lineup; the other team only sees it once both are locked (')}{LOCK_HOURS ? _t('{0} hours before the start', [LOCK_HOURS]) : _t('before the start')} {_t('at the latest) and the venue confirmed the booking.')}</p>}
           {err && <div className="error">{err}</div>}
           <button className="primary" disabled={busy} onClick={send}>{f.board ? _t('Post the match') : _t('Send challenge')}</button>
         </>

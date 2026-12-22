@@ -1,7 +1,7 @@
 // City brands ("<name> powered by Viborix"): pure helpers, no Firebase. The Admin panel saves brands/{id}; the app picks the
 // brand of the player's home city for its look (logo, colours, name of the team mode). Ratings stay one number for everybody.
 import { ALL_FORMATS, FORMATS, FORMAT_IDS, STANDARD_FORMATS, cityKey, formatHours } from './booking.js'
-import { teamSets, teamWinBy } from './rating.js'
+import { teamBestOf, teamSets, teamWinBy } from './rating.js'
 import { brandSizeName } from './brand.js'
 import { _t } from './i18n.js'
 
@@ -141,5 +141,5 @@ export function formatInfo(format, brand = null) {
   const legs = r.legs === 1 ? 1 : 2
   const label = r.name || (brand ? `${brand.name} ${brandSizeName(f.size)}` : f.label)
   return { id: format, label, size: f.size, courts: f.courts, hours: formatHours(format, legs), legs, winBy: teamWinBy(f.size, r.winBy),
-    sets: teamSets(f.size, legs) }
+    sets: teamSets(f.size, legs), bestOf: teamBestOf(f.size, legs) }
 }

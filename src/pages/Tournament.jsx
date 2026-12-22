@@ -168,7 +168,9 @@ export default function Tournament({ id }) {
   const placed = bookingId && bookedVenue ? setCourts(t, booked.courts, bookedVenue.courtNames) : t
   useEffect(() => { if (placed !== t) setT(placed) }, [placed !== t])   // eslint-disable-line react-hooks/exhaustive-deps
   if (!t) return <div className="panel">{_t('Tournament not found on this device.')} <a href="#/padel">{_t('Back')}</a></div>
-  const r = Math.min(sel, t.rounds.length - 1)
+  let r = Math.min(sel, t.rounds.length - 1)
+  // best of 3: the third set disappears when a corrected score ends the match 2-0
+  while (live === null && r > 0 && spareRound(t, r)) r--
   const round = t.rounds[r]
   const st = standings(t)
   const games = t.scoring === 'games'
@@ -223,7 +225,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{teamMode ? <>{t.team.label || formatName(t.team.n)} · {t.team.n} {_t('vs')} {t.team.n}{t.team.legs === 1 ? _t(' · 1 round') : ''}{t.team.winBy === 'sets' ? _t(' · most sets wins') : ''}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString(locale())}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''}{matchCourts(t) && ` · ${matchCourts(t)}`} {_t('· 1 set each: race to 6, tiebreak 6-6, Star Point')}</>
+          <div className="muted">{teamMode ? <>{t.team.label || formatName(t.team.n)} · {t.team.n} {_t('vs')} {t.team.n}{t.team.legs === 1 ? _t(' · 1 round') : ''}{t.team.bestOf ? _t(' · best of {0}', [t.team.bestOf]) : t.team.winBy === 'sets' ? _t(' · most sets wins') : ''}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString(locale())}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''}{matchCourts(t) && ` · ${matchCourts(t)}`} {_t('· 1 set each: race to 6, tiebreak 6-6, Star Point')}</>
             : ranked ? <>{_t('Ranked match')}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString(locale())}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · {rulesSummary(t)}</>
             : <>{t.format === 'americano' ? _t('Americano') : _t('Mexicano')} · {activePlayers(t).length} {_t('players ·')} {t.courts} {_t('court(s) ·')} {rulesSummary(t)}{t.rated ? _t(' · rated') : ''}</>}</div>
         </div>
@@ -320,7 +322,7 @@ function TeamPanel({ t, edit, onSave }) {
     </select>
   ))
   const status = s.winner !== null ? _t({ games: '{0} wins on games', sets: '{0} wins on sets', decider: '{0} wins the super tie-break' }[s.by], [s.winner === 0 ? na : nb])
-    : s.needsDecider ? _t('Games and sets are equal: a super tie-break to 10 decides') : _t('{0} of {1} sets played', [s.played, s.total])
+    : s.needsDecider ? _t('Games and sets are equal: a super tie-break to 10 decides') : t.team.bestOf ? _t('Best of {0}: the first with {1} sets wins. Sets: {2}-{3}', [t.team.bestOf, 2, ...s.won]) : _t('{0} of {1} sets played', [s.played, s.total])
   return (
     <div className="panel team-score">
       <div className={s.winner !== null ? 'up' : 'muted'}>{status}</div>

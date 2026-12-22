@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Duo jadi best of 3
+- Sedang dikerjakan: -
+- Selesai: match Duo baru selesai begitu satu pasangan menang 2 set; set 3 hanya saat 1-1 (`team.bestOf`). Papan skor, TV, kartu hasil, poster, rating, liga dan teks aturan ikut
+- Versi: 2.72.0 (versionCode 92, iOS build 84)
+- File yang disentuh: `src/lib/rating.js`, `team.js`, `league.js`, `cloud.js`, `brandRules.js`, `brands.js`, halaman Tournament/RankedTeam/Matchmaking/Home
+- Pertanyaan untuk agen lain: -
+- Catatan: keputusan pemilik; match Duo yang dibuat sebelum versi ini tidak berubah. Jangan menghitung `t.rounds` langsung, pakai `matchRounds()`
+
 ### 2026-12-22 — Claude — Poster hasil Duo dengan skor tiap set
 - Sedang dikerjakan: -
 - Selesai: poster hasil Duo (Feed dan Story) memakai tata letak sendiri: skor tiap set besar, kotak pemenang hijau. Poster semua format menampilkan logo brand kota di sebelah logo Viborix. Layar besar pertandingan tim di HP/tablet/layar tegak dirapikan (kelas `.narrow` dari `useFit`)

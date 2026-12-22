@@ -27,11 +27,11 @@ export function leagueSeasons(matches, brand, names = (x) => x) {
   const dayOf = (list) => list[0].day || list.map((m) => m.date).sort().at(-1).slice(0, 10)
   const ordered = Object.values(groups).sort((x, y) => dayOf(x).localeCompare(dayOf(y)))
   for (const list of ordered) {
-    const { a, b, n, legs, winBy } = list[0].team
+    const { a, b, n, legs, winBy, bestOf } = list[0].team
     const sets = list.filter((m) => !m.decider)
     const decider = list.find((m) => m.decider) || null
     if (!sets.every(counts) || (decider && !counts(decider))) continue
-    const res = teamResult(sets, n, decider, { legs, winBy })
+    const res = teamResult(sets, n, decider, { legs, winBy, bestOf })
     if (res.winner === null) continue
     const day = dayOf(list)
     const s = seasonOf(day, brand.league.season)
