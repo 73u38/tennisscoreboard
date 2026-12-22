@@ -299,7 +299,7 @@ function TeamPanel({ t, edit, onSave }) {
       {t.team.lineups[side].map((p) => <option key={p} value={p}>{p}</option>)}
     </select>
   ))
-  const status = s.winner !== null ? `${s.winner === 0 ? na : nb} wins${s.by === 'games' ? ' on games' : s.by === 'sets' ? _t(' on sets (games equal)') : ' the super tie-break'}`
+  const status = s.winner !== null ? _t({ games: '{0} wins on games', sets: '{0} wins on sets', decider: '{0} wins the super tie-break' }[s.by], [s.winner === 0 ? na : nb])
     : s.needsDecider ? _t('Games and sets are equal: a super tie-break to 10 decides') : _t('{0} of {1} sets played', [s.played, s.total])
   return (
     <div className="panel team-score">

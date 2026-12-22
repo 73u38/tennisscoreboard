@@ -84,6 +84,7 @@ describe('Duo is 3 sets (2.60.0)', () => {
   const old = () => {
     const t = make(2)
     t.rounds.push({ ...structuredClone(t.rounds[2]), wave: 2 })
+    delete t.team.winBy
     return { ...t, plannedRounds: 4 }
   }
   const play = (t, ...sets) => { sets.forEach((s, i) => { t = setSets(t, i, 0, [s]) }); return t }
@@ -118,6 +119,17 @@ describe('Duo is 3 sets (2.60.0)', () => {
       expect(teamStatus(d)).toMatchObject({ winner: 0, by: 'decider', total: 3 })
       expect(teamBoard(d).sets.map((x) => x.decider)).toEqual([false, false, false, true])
     }
+  })
+  it('a new Duo match is won by most sets, an older one by most games', () => {
+    const t = play(make(2), [0, 6], [6, 4], [7, 5])
+    expect(teamStatus(t)).toMatchObject({ games: [13, 15], won: [2, 1], winner: 0, by: 'sets' })
+    const before = structuredClone(t)
+    delete before.team.winBy
+    expect(teamStatus(before)).toMatchObject({ winner: 1, by: 'games' })
+    expect(make(3).team.winBy).toBeUndefined()
+    const tr = computeTeamRatings([{ id: 'ta', name: 'A', start: 3 }, { id: 'tb', name: 'B', start: 3 }], confirm(recordTournament([], t)))
+    expect(tr.ta.formats[2]).toMatchObject({ won: 1 })
+    expect(teamStatus(play(make(2), [6, 0], [6, 0])).winner).toBe(null)      // all 3 sets are played
   })
   it('one round stays 2 sets', () => { expect(make(2, { legs: 1 }).rounds).toHaveLength(2); expect(teamPlan(2, 30, 1).sets).toBe(2) })
 })

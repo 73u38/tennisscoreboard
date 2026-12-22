@@ -3,11 +3,11 @@
 // poster instead: 1 and 3 play left, 2 and 4 right, four different sets (QUATRO_SETS in rating.js). Every player plays 4 sets, in Duo 3 (DUO_SETS).
 // MVP (2.45.0): the pair of a team with the most games won (then game difference, then sets won); the match MVP is the
 // MVP pair of the winning team.
-// The team with the most games wins (then the most sets, then a super tie-break to 10). A team match is a tournament of
+// Duo: the team with the most sets wins. Else the team with the most games wins (then the most sets, then a super tie-break to 10). A team match is a tournament of
 // kind 'team': every set is a rated match of 4 accounts, so votes, upload and ratings work as for a ranked match.
 import { newId, stamp } from './padel.js'
 import { PRESETS } from './scoring.js'
-import { DUO_SETS, TEAM_SIZES, teamCourts, teamMatchups, teamResult, teamSets, teamWaves } from './rating.js'
+import { DUO_SETS, TEAM_SIZES, teamCourts, teamMatchups, teamResult, teamSets, teamWaves, teamWinBy } from './rating.js'
 import { _t } from './i18n.js'
 
 /** One official FIP set: race to 6 games, 5-5 → play to 7, tiebreak at 6-6, Star Point. */
@@ -34,7 +34,7 @@ export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue =
     courts: teamCourts(n), scoring: 'games', compensation: 'none', rated: true, profiles: { ...profiles },
     rules: teamRules(n), pointsPerMatch: 0, seed: 0, rounds, plannedRounds: rounds.length, createdAt: new Date().toISOString(),
     team: { a: teamA.id, b: teamB.id, names: [teamA.name, teamB.name], n, lineups: [[...lineupA], [...lineupB]],
-      ...(legs === 1 ? { legs: 1 } : {}), ...(winBy === 'sets' ? { winBy: 'sets' } : {}), ...(label ? { label } : {}), ...(brand ? { brand } : {}) },
+      ...(legs === 1 ? { legs: 1 } : {}), ...(teamWinBy(n, winBy) === 'sets' ? { winBy: 'sets' } : {}), ...(label ? { label } : {}), ...(brand ? { brand } : {}) },
     venue, date, time,
   }
 }
