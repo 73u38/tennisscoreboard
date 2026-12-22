@@ -185,7 +185,7 @@ export default function BrandAdmin() {
               <td><input value={r.name || ''} maxLength={30} disabled={!on} placeholder={info.label} onChange={(e) => rule({ name: e.target.value })} /></td>
               <td><select value={r.legs === 1 ? 1 : 2} disabled={!on} onChange={(e) => rule({ legs: Number(e.target.value) })}>
                 <option value={2}>{FORMATS[k].size === 2 ? _t('3 sets') : _t('2 rounds (4 sets each)')}</option><option value={1}>{FORMATS[k].size === 2 ? _t('2 sets') : _t('1 round (2 sets each)')}</option></select></td>
-              <td><select value={r.winBy || 'games'} disabled={!on} onChange={(e) => rule({ winBy: e.target.value })}>
+              <td><select value={info.winBy} disabled={!on || FORMATS[k].size === 2} onChange={(e) => rule({ winBy: e.target.value })}>
                 {WIN_BY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td>
               <td>{info.courts} · {info.hours}h</td>
             </tr>

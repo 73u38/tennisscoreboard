@@ -231,8 +231,11 @@ export const ROSTER_MAX = 100   // no real limit (owner 2026-12-21: unlimited); 
 export const TEAM_FACTOR = 0.5
 const TEAM_K = [0.4, 0.35, 0.3, 0.25, 0.2]
 
-/** Sets of a complete Duo match (owner, 2026-12-22: 3, was 4), all played; the winner follows the same rule as the other formats. */
+/** Sets of a complete Duo match (owner, 2026-12-22: 3, was 4); all of them are played. */
 export const DUO_SETS = 3
+/** How a new team match is won: Duo by most sets (owner, 2026-12-22), the others by most games unless a brand says otherwise.
+ *  The rule is stored in the match, so matches made before keep the rule they were made with. */
+export const teamWinBy = (n, winBy = 'games') => (n === 2 || winBy === 'sets' ? 'sets' : 'games')
 
 /** Pairs of one round for N players a team: (1,2) (2,3) … (N,1), as waves of sets without a shared player
  *  (played at the same time on different courts). Returns [[[i, j], …], …] with 0-based player positions.
