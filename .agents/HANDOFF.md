@@ -34,6 +34,12 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Tombol kartu hasil per set memakai score card baru (2.70.0)
+- Sedang dikerjakan: branch `claude/project-thread-nugl9x` (laporan pemilik)
+- Selesai: di match tim, tombol "Kartu hasil" di bawah tiap set membuka kartu seluruh match (`cardOf()` di Tournament.jsx)
+- Versi: 2.70.0 (versionCode 90, iOS build 82)
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-22 — Claude — Score card Instagram untuk match tim (2.69.0)
 - Sedang dikerjakan: branch `claude/project-thread-nugl9x`, PR #84 (permintaan pemilik)
 - Selesai: `resultCard()` di `card.js` memilih kartu; match tim memakai `scorePost.js` (feed/story, foto match atau foto profil). Foto profil privat/diblokir/dihapus tidak pernah dipakai: `photoOnCard()` di `social.js`
