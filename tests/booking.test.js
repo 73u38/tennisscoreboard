@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORMATS, bookableVenues, exclusiveCities, teamVenues, expiresAt, freeStarts, liveStatus, monthRecap, newBooking, slotsOf, startAt, teamModeOpen, whatsappLink } from '../src/lib/booking.js'
+import { FORMATS, bookableVenues, canMove, checkCourtNames, courtList, courtName, hoursLeft, moveTargets, exclusiveCities, teamVenues, expiresAt, freeStarts, liveStatus, monthRecap, newBooking, slotsOf, startAt, teamModeOpen, whatsappLink } from '../src/lib/booking.js'
 
 const venue = { id: 'v1', name: 'Padel Club', courts: 3, open: 7, close: 23, tz: 7, formats: ['duo', 'trio', 'quatro', 'sextet'], active: true, whatsapp: '0812-3456' }
 const H = 3600000
@@ -109,5 +109,40 @@ describe('team bookings only at exclusive venues (2.43.1)', () => {
   })
   it('skips an exclusive venue without a city', () => {
     expect(teamVenues([v('x', '', { exclusive: true })])).toEqual([])
+  })
+})
+
+describe('moving a booking to another court', () => {
+  const b = { venue: 'v1', date: '2026-12-10', hour: 17, hours: 2, courts: [1], start: startAt('2026-12-10', 17, 7), status: 'confirmed', expiresAt: 0 }
+  const at = (h, m = 0) => startAt('2026-12-10', h, 7) + m * 60000
+  it('before the match the new court must be free for the whole booking', () => {
+    expect(hoursLeft(b, at(12))).toEqual([17, 18])
+    expect(moveTargets(venue, b, new Set(['17_1', '18_1', '17_2']), at(12))).toEqual([3])
+  })
+  it('during the match only the hours that are left count', () => {
+    expect(hoursLeft(b, at(18, 10))).toEqual([18])
+    expect(moveTargets(venue, b, new Set(['17_1', '18_1', '17_2', '18_3']), at(18, 10))).toEqual([2])
+    expect(canMove(b, at(18, 59))).toBe(true)
+  })
+  it('not after the match, nor a cancelled, played or expired booking', () => {
+    expect(canMove(b, at(19))).toBe(false)
+    for (const status of ['cancelled', 'rejected', 'done', 'noshow', 'pending']) expect(canMove({ ...b, status }, at(12))).toBe(false)
+    expect(canMove({ ...b, status: 'pending', expiresAt: at(14) }, at(12))).toBe(true)
+  })
+})
+
+describe('names of the courts', () => {
+  const named = { ...venue, courtNames: ['Center', '', 'Garden'] }
+  it('a court without a name keeps its number', () => {
+    expect([1, 2, 3].map((n) => courtName(named, n))).toEqual(['Center', 'Court 2', 'Garden'])
+    expect(courtList(named, [1, 2])).toBe('Center, Court 2')
+    expect(courtList(named, [2])).toBe('Court 2')
+    expect(courtList(venue, [1, 2])).toBe('Court 1, 2')
+    expect(courtList(undefined, [3])).toBe('Court 3')
+  })
+  it('cleans the names and refuses the same name twice', () => {
+    expect(checkCourtNames(['  Center   Court ', undefined, 'x'.repeat(30), 'extra'], 3)).toEqual(['Center Court', '', 'x'.repeat(20)])
+    expect(() => checkCourtNames(['Center', 'center'], 3)).toThrow('same name')
+    expect(() => checkCourtNames(['Court 2'], 3)).toThrow('same name')
   })
 })

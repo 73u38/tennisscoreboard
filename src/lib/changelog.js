@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.67.0', date: '2026-12-22', title: 'Move a match, name the courts', changes: [
+    ['new', 'Venue panel: move a booking to another free court, also while the match is being played (leaking roof, broken light). Time, lineups and scores stay as they are, and the old court can be closed at once'],
+    ['new', 'Players of both teams get a message on their phone when the venue changes their court'],
+    ['new', 'Venue panel → Venue: give every court its own name instead of Court 1, 2, 3. Players see it in their bookings, on the score page and on the TV'],
+    ['better', 'Bookings and challenges now show the court'],
+  ] },
   { version: '2.66.0', date: '2026-12-22', title: 'Match posters', changes: [
     ['new', 'Posters of upcoming team matches on the main Startomic / Ranked Team page: swipe through them, tap one to see it large, save it or share it. A poster disappears by itself after the match'],
     ['new', 'Venue admins (Venue panel → Posters) and Viborix administrators (Admin panel → Posters) upload the finished poster of a match, replace it or remove it'],
