@@ -113,6 +113,17 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Phones that get push notifications: id = the Firebase Cloud Messaging token, which only that phone knows. A phone
+    // belongs to the account that logged in last. Read by the push worker (push/); nobody sees other phones. (pushes/{id}, its
+    // memory of what was already sent, is closed for every app.)
+    match /devices/{token} {
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && token.size() >= 20 && token.size() <= 500
+        && request.resource.data.keys().hasOnly(['uid', 'lang', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.lang in ['id', 'en']
+        && request.resource.data.updatedAt == request.time;
+    }
+
     // The players somebody blocked: private, only the owner reads and writes the list.
     match /blocks/{uid} {
       allow read, delete: if me(uid);

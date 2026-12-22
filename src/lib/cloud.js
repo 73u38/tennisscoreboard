@@ -13,6 +13,7 @@
 //   venues/{id}        partner courts (Startomic), added by Viborix administrators; admins = venue admins
 //   bookings/{id}      court bookings of a home captain; the venue admin confirms (payment outside the app)
 //   slots/{v_d_h_c}    one lock per court and hour, so two bookings never take the same court
+//   devices/{token}    phones that get push notifications (account, language); read by the push worker (push/)
 //   entitlements/{uid} Premium plan of the account, written only by the Cloud Functions after Google Play confirmed it
 //   walls/{id}         score wall (Club): several shared scores on one TV
 //   meta/announcements announcements (splash) from Viborix administrators, read once when a signed-in app starts
@@ -28,7 +29,8 @@ import { rosterChange } from './team.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
 import { IMAGE_MAX, cleanAnnouncements } from './announcements.js'
 import { ask } from './dialog.js'
-import { _t } from './i18n.js'
+import { _t, lang } from './i18n.js'
+import { stopPush } from './push.js'
 
 // Public identifiers of the Firebase project (not secrets): access is controlled by firestore.rules.
 const CONFIG = {
@@ -265,13 +267,14 @@ function clearOnline() {
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
-  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising', 'cloud.joins']) removeLocal(k)
+  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'push.saved', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising', 'cloud.joins']) removeLocal(k)
 }
 
 export async function logOut() {
   await flush()
   if (Object.keys(readLocal('cloud.pending', {})).length
     && !(await ask(_t('Some results are not uploaded yet and will be lost. Log out anyway?')))) return
+  await dropDevice()
   const { A, auth } = await sdk()
   await A.signOut(auth)
   clearOnline()
@@ -296,6 +299,10 @@ export async function deleteAccount(password) {
       b.delete(F.doc(db, 'users', uid, 'private', 'profile'))
       b.delete(F.doc(db, 'blocks', uid))
       await b.commit()
+      // no more push notifications, on any phone of this account
+      const phones = await F.getDocs(F.query(F.collection(db, 'devices'), F.where('uid', '==', uid)))
+      await Promise.all(phones.docs.map((x) => F.deleteDoc(x.ref)))
+      stopPush()
       // leave every team (a captain's team is closed), and decline open invitations; matches and ratings stay
       const col = F.collection(db, 'teams')
       const [inTeams, invited] = await Promise.all([F.getDocs(F.query(col, F.where('members', 'array-contains', uid))),
@@ -315,6 +322,43 @@ export async function deleteAccount(password) {
     await A.deleteUser(auth.currentUser)
   } catch (e) { throw fail(e) }
   clearOnline()
+}
+
+// ---------------------------------------------------------------- push notifications (this phone)
+const PUSH_URL = 'https://push.kakatoa.my.id/notify'
+/** A document changed that somebody may want to hear about: the push worker (push/) works out what is new and who gets a
+ *  message. In the background; the app never waits for it and a failure changes nothing. */
+async function tell(col, id) {
+  if (typeof __PUSH__ === 'undefined' || !__PUSH__ || EMULATOR) return
+  try {
+    const { auth } = await sdk()
+    const token = await auth.currentUser.getIdToken()
+    await fetch(PUSH_URL, { method: 'POST', keepalive: true, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ col, id }) })
+  } catch { /* offline: the next change of this document tells it */ }
+}
+
+const WEEK = 7 * 86400000
+/** Remember the phone (its messaging token) for this account; written again only when something changed or after a week. */
+export async function saveDevice(token) {
+  const uid = state.user?.uid
+  if (!uid || !state.profile) return
+  const old = readLocal('push.saved')
+  if (old && old.token === token && old.uid === uid && old.lang === lang() && Date.now() - old.at < WEEK) return
+  const { F, db } = await sdk()
+  if (old && old.uid === uid && old.token !== token) F.deleteDoc(F.doc(db, 'devices', old.token)).catch(() => {})
+  await F.setDoc(F.doc(db, 'devices', token), { uid, lang: lang(), updatedAt: F.serverTimestamp() })
+  writeLocal('push.saved', { token, uid, lang: lang(), at: Date.now() })
+}
+
+/** Log out or switched off: forget the phone. The token itself also ends, so nothing arrives even when this is offline. */
+export async function dropDevice() {
+  const old = readLocal('push.saved')
+  removeLocal('push.saved')
+  stopPush()
+  if (!old) return
+  const { F, db } = await sdk()
+  // without a connection Firestore waits for one: do not hold up the log out
+  await Promise.race([F.deleteDoc(F.doc(db, 'devices', old.token)).catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))])
 }
 
 // ---------------------------------------------------------------- upload
@@ -380,6 +424,7 @@ async function upload(id) {
   // another organiser may have changed it meanwhile: keep the newest settings and, court by court, the newest score
   let t = local
   let gone = false
+  let joined = false
   await F.runTransaction(db, async (tx) => {
     const s = await tx.get(ref)
     // deleted online (by the owner on another device, or cancelled by a Viborix administrator): never bring it back
@@ -389,6 +434,8 @@ async function upload(id) {
     // finished online: only the owner may still write (to open it again); the others take the online version
     if (remote?.finished && s.data().finished && t.owner !== state.user.uid) { t = remote; return }
     const members = [...new Set([...Object.values(t.profiles || {}), ...Object.values(sent).flatMap((x) => { const m = JSON.parse(x); return [...m.a, ...m.b] })])]
+    const had = s.exists() ? s.data().members || [] : []
+    joined = members.some((x) => x !== state.user.uid && !had.includes(x))
     tx.set(ref, { owner: t.owner, name: t.name.slice(0, 100), members, deleted: false, shared: !!t.shared,
       ...(t.finished ? { finished: true } : {}), updatedAt: F.serverTimestamp(), json: JSON.stringify(t) })
   })
@@ -397,6 +444,7 @@ async function upload(id) {
     writeLocal('tournaments', readLocal('tournaments', []).filter((x) => x.id !== id))
     return
   }
+  if (joined) tell('tournaments', id)
   if (JSON.stringify(t) !== JSON.stringify(local) && JSON.stringify(readLocal(`tournament:${id}`)) === JSON.stringify(local)) writeLocal(`tournament:${id}`, t)
   const s = await F.getDoc(ref)
   writeLocal('cloud.stamps', { ...readLocal('cloud.stamps', {}), [id]: s.data().updatedAt.toMillis() })
@@ -415,6 +463,7 @@ async function upload(id) {
       // an update never touches the votes of the other players
       if (there.exists()) await F.updateDoc(mref, { ...body, ...(there.data().votes ? (vote ? { [`votes.${uid}`]: vote } : {}) : { votes: vote ? { [uid]: vote } : {} }) })
       else await F.setDoc(mref, { ...body, votes: vote ? { [uid]: vote } : {} })
+      tell('matches', mref.id)
     }
   }
   for (const mid of Object.keys(sent)) {
@@ -622,6 +671,7 @@ export async function saveTeam({ id = null, name, members, start, max = ROSTER_M
     if (id) await F.updateDoc(ref, body)
     else await F.setDoc(ref, { ...body, start: Math.round(Number(start) * 100) / 100, createdAt: F.serverTimestamp() })
   } catch (e) { throw fail(e) }
+  tell('teams', ref.id)
   await sync()
   return ref.id
 }
@@ -639,6 +689,7 @@ export async function answerInvite(team, yes) {
       tx.update(ref, { invites: d.invites.filter((x) => x !== uid), ...(yes ? { members: [...d.members, uid] } : {}), updatedAt: F.serverTimestamp() })
     })
   } catch (e) { throw e?.code ? fail(e) : e }
+  tell('teams', team.id)
   await sync()
 }
 
@@ -731,7 +782,7 @@ export async function report(input) {
   const { F, db } = await sdk()
   if (!state.user) throw new Error(_t('Log in first'))
   const body = reportBody(input, state.user.uid)
-  try { await F.addDoc(F.collection(db, 'reports'), { ...body, by: state.user.uid, createdAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  try { tell('reports', (await F.addDoc(F.collection(db, 'reports'), { ...body, by: state.user.uid, createdAt: F.serverTimestamp() })).id) } catch (e) { throw fail(e) }
 }
 
 async function loadBlocks() {
@@ -816,6 +867,7 @@ export async function sendChallenge({ team, opp = null, booking, venueName = '' 
       venue: teamText(venueName).slice(0, 60), date: booking.date, time: hourLabel(booking.hour), status: opp ? 'sent' : 'open',
       locks: [false, false], host: '', match: '', invite: '', createdAt: F.serverTimestamp(), ...ts(F) })
   } catch (e) { throw notPossible(e) }
+  tell('challenges', ref.id)
   await sync()
   return ref.id
 }
@@ -832,6 +884,7 @@ export async function updateChallenge(c, status, extra = {}) {
   const body = { status, ...ts(F) }
   if (extra.team) Object.assign(body, { b: extra.team.id, names: [c.names[0], extra.team.name] })
   try { await F.updateDoc(chDoc(F, db, c.id), body) } catch (e) { throw extra.team ? notPossible(e) : fail(e) }
+  tell('challenges', c.id)
   await sync()
 }
 
@@ -869,6 +922,7 @@ export async function saveLineup(c, side, players, locked) {
     b.update(chDoc(F, db, c.id), { locks, ...ts(F) })
     await b.commit()
   } catch (e) { throw fail(e) }
+  tell('challenges', c.id)
   await sync()
 }
 
@@ -894,6 +948,7 @@ export async function revealChallenge(c, make) {
     })
   } catch (e) { throw fail(e) }
   if (!won) { await sync(); return null }
+  tell('challenges', c.id)
   return hostMatch({ ...c, status: 'revealed', host: uid, match: `tc${c.id}` }, make)
 }
 
@@ -1012,6 +1067,7 @@ export async function saveVenue(v) {
     for (const k of have) if (!want[k]) w.delete(F.doc(db, 'cities', k))
     await w.commit()
   } catch (e) { throw fail(e) }
+  tell('venues', ref.id)
   return ref.id
 }
 
@@ -1022,6 +1078,7 @@ export async function requestVenue(f) {
   const body = cleanVenueRequest(f, state.user.uid)
   const ref = f.id ? F.doc(db, 'venues', f.id) : F.doc(F.collection(db, 'venues'))
   try { await F.setDoc(ref, { ...body, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  tell('venues', ref.id)
   return ref.id
 }
 
@@ -1224,6 +1281,7 @@ export async function createBooking(b) {
   try { await w.commit() } catch (e) {
     throw /permission/i.test(e?.code || e?.message || '') ? new Error(_t('That time was just taken or is no longer possible. Choose another time.')) : fail(e)
   }
+  tell('bookings', ref.id)
   return ref.id
 }
 
@@ -1238,6 +1296,7 @@ export async function setBookingStatus(b, status, reason = '') {
     : { status, reason: String(reason).slice(0, 200), decidedBy: uid, updatedAt: F.serverTimestamp() })
   if (['cancelled', 'rejected'].includes(status)) for (const id of slotsOf(b)) w.delete(F.doc(db, 'slots', id))
   try { await w.commit() } catch (e) { throw fail(e) }
+  tell('bookings', b.id)
 }
 
 /** Venue admin: close (booking '') or open one court hour. */

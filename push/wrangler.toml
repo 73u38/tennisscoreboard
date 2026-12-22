@@ -1,0 +1,19 @@
+# Cloudflare Worker "viborix-push" (free plan). Deploy: .github/workflows/push-worker.yml or docs/PUSH.md.
+name = "viborix-push"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "push.kakatoa.my.id", custom_domain = true }]
+
+[vars]
+PROJECT = "viborix-9a6c6"
+FIRESTORE = "https://firestore.googleapis.com/v1"
+
+# itself, to send to many phones in parts (see worker.js)
+[[services]]
+binding = "SELF"
+service = "viborix-push"
+
+[observability]
+enabled = true

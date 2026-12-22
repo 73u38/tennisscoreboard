@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-22: versi **2.56.0** (versionCode 76, iOS build 68; lihat HANDOFF untuk PR terbuka).
+Status per 2026-12-22: versi **2.57.0** (versionCode 77, iOS build 69; lihat HANDOFF untuk PR terbuka).
 
 ## Proyek dalam satu paragraf
 
@@ -98,6 +98,8 @@ Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
 - `firestore.rules` + `rules/rules.test.js`. Koleksi utama: users, photos, names, admins, bans, tournaments, invites,
   organisers, matches, teams, challenges (+ lineups, picks), boards, venues, cities, bookings, slots, brands, config,
   meta, reports, blocks, entitlements, purchases, walls.
+- `push/` = Cloudflare Worker (gratis) yang mengirim notifikasi HP; `docs/PUSH.md`. Koleksi `devices` (token HP) dan `pushes`
+  (keadaan terakhir yang sudah dikabarkan, hanya untuk worker).
 - `scripts/` (seed demo, halaman legal, version.json), `.github/` (workflow + skrip Play).
 
 ## Rilis & CI (otomatis saat merge ke `main`)
@@ -108,6 +110,7 @@ Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
 - `firebase-hosting.yml`: deploy web ke https://viborix.kakatoa.my.id (juga `/privacy`, `/delete-account`, `/terms`).
 - `firestore-rules.yml`: tes lalu **publish `firestore.rules` otomatis** (tidak perlu lagi tempel manual di console —
   bagian itu di PANDUAN sudah usang).
+- `push-worker.yml`: deploy `push/` ke Cloudflare Workers bila `push/` berubah.
 - Produksi Play **tetap manual** oleh pemilik (managed publishing; service account tidak punya izin produksi).
 
 ## Topik lain (dibaca sesuai kebutuhan)

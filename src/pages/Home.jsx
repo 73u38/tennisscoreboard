@@ -4,6 +4,7 @@ import { MODE_NAME as DEFAULT_MODE } from '../lib/brand.js'
 import { VERSION } from '../lib/changelog.js'
 import { isNative } from '../lib/native.js'
 import { readLocal } from '../lib/store.js'
+import { PushPanel } from '../components/Push.jsx'
 import Icon from '../components/Icon.jsx'
 import { NeedsYou } from './Notifications.jsx'
 import { _t } from '../lib/i18n.js'
@@ -27,6 +28,7 @@ export default function Home() {
         <img className="hero-logo" src="./logo.webp" alt={_t('Viborix — padel app')} />
         <p className="tagline">{_t('Tennis & padel scoreboard and tournaments')}</p>
       </section>
+      <PushPanel home />
       <NeedsYou />
       <div className="tiles">
         {on('control') && <a className="tile" href="#/control">

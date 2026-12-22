@@ -2,7 +2,7 @@
   "name": "viborix",
   "private": true,
   "author": "Kakatoa Network",
-  "version": "2.56.0",
+  "version": "2.57.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -31,6 +31,7 @@
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/preferences": "^8.0.1",
+    "@capacitor/push-notifications": "^8.1.4",
     "@capacitor/share": "^8.0.3",
     "@capgo/capacitor-social-login": "^8.7.13",
     "@capgo/native-purchases": "8.9.16",

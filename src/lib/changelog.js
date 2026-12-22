@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.57.0', date: '2026-12-22', title: 'Prepared for phone notifications', changes: [
+    ['better', 'Viborix is ready for messages on your phone: new matches, team invitations, court bookings and results to confirm. They are switched on in a later update; nothing changes until then'],
+  ] },
   { version: '2.56.0', date: '2026-12-22', title: 'Approve tournament admins', changes: [
     ['new', 'Run a tournament with several people: whoever opens your invitation link logs in and asks for access, and you approve or decline each person under Organisers. A leaked link alone gives no access'],
     ['new', 'Requests waiting for you show up in the notifications and as a number on the Organisers button'],
