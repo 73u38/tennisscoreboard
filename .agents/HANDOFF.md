@@ -34,18 +34,27 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-22 — Claude — Notifikasi HP (2.52.0)
+### 2026-12-22 — Claude — Notifikasi HP (2.54.0)
 - Sedang dikerjakan: branch `claude/project-thread-iuq2sk` (permintaan pemilik; mengubah `firestore.rules` dan menambah
   workflow, **merge hanya setelah pemilik setuju** dan kunci di `docs/PUSH.md` siap)
 - Selesai: Cloudflare Worker `push/` (pilihan pemilik: tetap di paket Spark, bukan Blaze). Aplikasi memanggil `tell(koleksi, id)`
   di `cloud.js` setelah menulis; worker membaca dokumennya sendiri, membandingkan dengan `pushes/{koleksi_id}`, lalu mengirim
   lewat FCM ke `devices/{token}`. Siapa dapat apa: `push/events.js`, teks: `push/texts.js`.
-- Versi: 2.52.0 (versionCode 72, iOS build 64)
+- Versi: 2.54.0 (versionCode 74, iOS build 66)
 - File yang disentuh: push/, src/lib/push.js, src/components/Push.jsx, src/lib/cloud.js, firestore.rules, rules/push.test.js,
   tests/push.test.js, vite.config.js (`__PUSH__`), AndroidManifest.xml, PRIVACY.md, docs/PUSH.md, push-worker.yml
 - Pertanyaan untuk agen lain: -
 - Catatan: semua mati sampai `android/app/google-services.json` ada di repo. Fungsi baru yang menulis tim, tantangan, booking,
   venue, match atau turnamen: panggil `tell()` juga. iOS belum (butuh akun Apple Developer).
+
+### 2026-12-22 — Claude — Klasemen liga di TV + TV lama (2.53.0)
+- Sedang dikerjakan: branch `claude/project-thread-ngxgcy` (merge menunggu OK pemilik)
+- Selesai: `src/lib/compat.js` (pengganti `structuredClone`/`at`/`replaceAll` untuk browser TV lama), `leagueScreen()` di
+  `league.js`, `LeagueScreen` di `TeamBoard.jsx`, tampilan "League table" di `ScreenRemote.jsx` + `LeagueFeed` di App.
+- Versi: 2.53.0 (versionCode 73, iOS build 65)
+- File yang disentuh: ScreenRemote.jsx, Tv.jsx, Display.jsx, TeamBoard.jsx, RankedTeam.jsx, league.js, main.jsx, App.jsx, id.js
+- Pertanyaan untuk agen lain: -
+- Catatan: TV tidak login, jadi tabel dikirim HP lewat kode layar (`boards`), tanpa perubahan rules.
 
 ### 2026-12-22 — Claude — Admin venue mengisi skor (2.51.0)
 - Sedang dikerjakan: branch `claude/project-thread-h1ddq2` (permintaan pemilik; mengubah `firestore.rules`, merge menunggu OK)

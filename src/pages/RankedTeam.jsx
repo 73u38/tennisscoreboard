@@ -8,6 +8,7 @@ import { WIN_BY, brandVenues, formatInfo, venueBrand, venueFormats, visibleBrand
 import { ROSTER_MAX, cachedRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
 import { canPlay, teamLevel, teamRecord, teamStatus } from '../lib/team.js'
 import { leagueSeasons, seasonOf } from '../lib/league.js'
+import ScreenRemote from '../components/ScreenRemote.jsx'
 import { upcomingMatches } from '../lib/challenge.js'
 import { teamGuide } from '../lib/guide.js'
 import { Board, Challenges, NewChallenge, Upcoming, challengesWaiting } from './Matchmaking.jsx'
@@ -290,9 +291,13 @@ function League({ brand, history, teams }) {
   const [key, setKey] = useState('')
   const list = seasons.some((x) => x.key === now.key) ? seasons : [{ ...now, rows: [] }, ...seasons]
   const season = list.find((x) => x.key === key) || list[0]
+  const me = useAccount()
+  const [remote, setRemote] = useState(false)
   return (
     <div className="panel" id="rt-league">
       <h2>{brand.name} {_t('league ·')} {season.label}</h2>
+      {me.user && <div className="row"><button className="small" onClick={() => setRemote(true)}>{_t('🎮 Remote screen')}</button></div>}
+      {remote && <ScreenRemote t={{ id: `league:${brand.id}`, kind: 'league', brand: brand.id, name: _t('{0} league', [brand.name]), owner: me.user.uid }} onClose={() => setRemote(false)} />}
       {list.length > 1 && <div className="row">{list.slice(0, 12).map((x) => (
         <button key={x.key} className={x.key === season.key ? 'primary small' : 'small'} onClick={() => setKey(x.key)}>{x.label}</button>))}</div>}
       {!season.rows.length ? <p className="muted">{_t('No league matches yet this season. Every team match at a')} {brand.name} {_t('venue counts once all sets are confirmed.')}</p> : (

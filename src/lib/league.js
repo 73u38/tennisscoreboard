@@ -57,3 +57,11 @@ export function leagueSeasons(matches, brand, names = (x) => x) {
       || y.won - x.won || x.name.localeCompare(y.name)),
   }))
 }
+
+/** This season's table as the TV shows it (sent with the screen code: the TV has no account and cannot read the matches). */
+export function leagueScreen(matches, brand, names, today = new Date().toISOString().slice(0, 10)) {
+  const now = seasonOf(today, brand.league.season)
+  const rows = leagueSeasons(matches, brand, names).find((x) => x.key === now.key)?.rows || []
+  return { brand: brand.name, label: now.label, total: rows.length,
+    rows: rows.slice(0, 16).map((r) => [r.name, r.points, r.played, r.won, r.lost, r.gamesFor, r.gamesAgainst]) }
+}

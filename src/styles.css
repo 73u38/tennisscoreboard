@@ -1189,6 +1189,14 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .tb-tv .tb-when b { font-size: 26px; } .tb-tv .tb-when span { font-size: 22px; }
 .tb-tv .tb-pill { font-size: 18px; padding: 8px 16px; } .tb-tv .tb-state small { font-size: 18px; }
 .tb-screen-foot { display: flex; justify-content: space-between; color: var(--muted); font-size: 16px; margin-top: var(--s-4); }
+.lg-screen { height: 100vh; overflow: hidden; }
+.lg-head { display: flex; align-items: center; gap: 32px; margin-bottom: var(--s-4); } .lg-head .tb-logo { height: 84px; }
+.lg-head h1 { margin: 0; font-size: 44px; } .lg-head span { font-size: 26px; color: var(--orange); font-weight: 700; }
+.lg-table { background: var(--card, #fff); border-radius: 16px; font-size: min(30px, calc(68vh / (var(--rows) + 1) * .5)); }
+.lg-table th { font-size: 18px; padding: 10px 16px; } .lg-table td { height: min(72px, calc(68vh / (var(--rows) + 1))); padding: 0 16px; }
+.lg-table td.n { width: 60px; } .lg-table td.pts { font-size: 1.2em; }
+.lg-empty { font-size: 28px; color: var(--muted); }
+.lg-screen .tb-screen-foot { margin-top: auto; }
 .viewer.team-view { max-width: 960px; }
 .tb-exit { position: fixed; top: 12px; right: 12px; z-index: 5; opacity: .6; }
 .is-team .tb-size .tabs { display: flex !important; }
