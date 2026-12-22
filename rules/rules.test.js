@@ -224,7 +224,17 @@ describe('co-organisers', () => {
   const TOKEN = 'k'.repeat(24)
   const days = (n) => Timestamp.fromMillis(Date.now() + n * 86400000)
   const invite = (owner, extra = {}) => ({ tournament: 't1', owner, expires: days(7), ...extra })
-  const join = (uid, extra = {}) => setDoc(doc(db(uid), 'organisers', `t1_${uid}`), { tournament: 't1', owner: 'a', uid, name: 'Bo', token: TOKEN, ...extra })
+  const ask = (uid, extra = {}) => setDoc(doc(db(uid), 'joins', `t1_${uid}`), { tournament: 't1', owner: 'a', uid, name: 'Bo', token: TOKEN, createdAt: serverTimestamp(), ...extra })
+  const organiserDoc = (uid, extra = {}) => ({ tournament: 't1', owner: 'a', uid, name: 'Bo', token: 'approved', ...extra })
+  // as the app does it: the co-organiser is added and the request removed in one write
+  const approve = (uid, by = 'a', extra = {}) => {
+    const d = db(by)
+    const b = writeBatch(d)
+    b.set(doc(d, 'organisers', `t1_${uid}`), organiserDoc(uid, extra))
+    b.delete(doc(d, 'joins', `t1_${uid}`))
+    return b.commit()
+  }
+  beforeEach(() => signUp('b', 'Bo'))
   it('only the owner makes an invitation link, valid for a week at most', async () => {
     await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
     await assertFails(setDoc(doc(db('b'), 'invites', TOKEN), invite('b')))
@@ -234,14 +244,55 @@ describe('co-organisers', () => {
     await assertFails(getDocs(collection(db('b'), 'invites')))
     await assertFails(getDoc(doc(db(null), 'invites', TOKEN)))
   })
-  it('with the link a user becomes co-organiser and can run the tournament and its matches', async () => {
+  it('the link alone gives no access: the user asks and the owner approves', async () => {
     await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
-    await assertFails(join('b'))                                 // no invitation yet
+    await assertFails(ask('b'))                                  // no invitation yet
+    await setDoc(doc(db('a'), 'invites', TOKEN), invite('a'))
+    await assertFails(approve('b'))                              // the owner cannot add somebody who did not ask
+    await assertFails(setDoc(doc(db('b'), 'organisers', 't1_b'), organiserDoc('b', { token: TOKEN })))   // no way in with the link only
+    await assertFails(ask('b', { name: 'Owner’s friend' }))      // only under the real profile name
+    await assertFails(ask('b', { owner: 'b' }))
+    await assertFails(setDoc(doc(unconfirmed('b'), 'joins', 't1_b'), { tournament: 't1', owner: 'a', uid: 'b', name: 'Bo', token: TOKEN, createdAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db(null), 'joins', 't1_b'), { tournament: 't1', owner: 'a', uid: 'b', name: 'Bo', token: TOKEN, createdAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db('b'), 'joins', 't1_c'), { tournament: 't1', owner: 'a', uid: 'c', name: 'Bo', token: TOKEN, createdAt: serverTimestamp() }))
+    await assertSucceeds(ask('b'))
+    // still nothing to change, and nobody but the owner can approve
+    await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Mine' })))
+    await assertFails(setDoc(doc(db('b'), 'matches', 't1_0_0'), match('a')))
+    await assertFails(approve('b', 'b'))
+    await assertFails(approve('b', 'c'))
+    await assertFails(approve('b', 'c', { owner: 'c' }))
+    await assertFails(approve('b', 'a', { name: 'Other' }))
+    // the owner and the person who asked see the request, others do not
+    await assertSucceeds(getDocs(query(collection(db('a'), 'joins'), where('owner', '==', 'a'), where('tournament', '==', 't1'))))
+    await assertSucceeds(getDocs(query(collection(db('b'), 'joins'), where('uid', '==', 'b'), where('tournament', '==', 't1'))))
+    await assertFails(getDocs(collection(db('c'), 'joins')))
+    await assertFails(getDoc(doc(db('c'), 'joins', 't1_b')))
+    await assertFails(deleteDoc(doc(db('c'), 'joins', 't1_b')))
+    await assertSucceeds(approve('b'))
+    await assertSucceeds(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Ours' })))
+  })
+  it('a request can be declined or taken back; a co-organiser cannot approve others', async () => {
+    await signUp('c', 'Cy')
+    await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
+    await setDoc(doc(db('a'), 'invites', TOKEN), invite('a'))
+    await assertSucceeds(ask('b'))
+    await assertSucceeds(deleteDoc(doc(db('a'), 'joins', 't1_b')))
+    await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Mine' })))
+    await assertSucceeds(ask('b'))
+    await assertSucceeds(deleteDoc(doc(db('b'), 'joins', 't1_b')))
+    await assertSucceeds(ask('b'))
+    await assertSucceeds(approve('b'))
+    await assertSucceeds(ask('c', { name: 'Cy' }))
+    await assertFails(approve('c', 'b', { name: 'Cy' }))
+    await assertFails(approve('c', 'b', { name: 'Cy', owner: 'b' }))
+  })
+  it('an approved co-organiser can run the tournament and its matches', async () => {
+    await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
     await setDoc(doc(db('a'), 'invites', TOKEN), invite('a'))
     await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Mine' })))
-    await assertFails(join('b', { owner: 'b' }))
-    await assertFails(setDoc(doc(db('b'), 'organisers', 't1_c'), { tournament: 't1', owner: 'a', uid: 'c', name: 'C', token: TOKEN }))
-    await assertSucceeds(join('b'))
+    await ask('b')
+    await assertSucceeds(approve('b'))
     await assertSucceeds(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { name: 'Ours' })))
     await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('b')))   // the owner never changes
     await assertSucceeds(setDoc(doc(db('b'), 'matches', 't1_0_0'), match('a')))
@@ -258,7 +309,8 @@ describe('co-organisers', () => {
   it('a finished tournament is locked for co-organisers; only the owner opens it again', async () => {
     await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
     await setDoc(doc(db('a'), 'invites', TOKEN), invite('a'))
-    await join('b')
+    await ask('b')
+    await approve('b')
     await assertSucceeds(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { finished: true })))   // a co-organiser may finish
     await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { finished: false })))
     await assertFails(setDoc(doc(db('b'), 'tournaments', 't1'), tour('a', { finished: true, name: 'Changed' })))
@@ -271,11 +323,11 @@ describe('co-organisers', () => {
   it('an expired or withdrawn link does not work', async () => {
     await setDoc(doc(db('a'), 'tournaments', 't1'), tour('a'))
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'invites', TOKEN), invite('a', { expires: days(-1) })))
-    await assertFails(join('b'))
+    await assertFails(ask('b'))
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'invites', TOKEN), invite('a')))
     await assertFails(deleteDoc(doc(db('b'), 'invites', TOKEN)))
     await assertSucceeds(deleteDoc(doc(db('a'), 'invites', TOKEN)))
-    await assertFails(join('b'))
+    await assertFails(ask('b'))
   })
 })
 

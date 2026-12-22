@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.56.0', date: '2026-12-22', title: 'Approve tournament admins', changes: [
+    ['new', 'Run a tournament with several people: whoever opens your invitation link logs in and asks for access, and you approve or decline each person under Organisers. A leaked link alone gives no access'],
+    ['new', 'Requests waiting for you show up in the notifications and as a number on the Organisers button'],
+    ['better', 'The person who asked sees on the same page whether the request is waiting, approved or declined'],
+  ] },
   { version: '2.55.0', date: '2026-12-22', title: 'Tournament categories and a live draw', changes: [
     ['new', 'Tournament: several categories in one tournament (for example Men Rookie, Men Bronze Open, Men Gold Open), with names you type yourself. Each has its own pairs, groups, bracket and champion'],
     ['new', 'One schedule for all categories on the same courts. A player in two categories is never planned on two courts at once and gets the rest time in between'],

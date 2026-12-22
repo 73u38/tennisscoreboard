@@ -7,14 +7,19 @@ import { _t, locale } from './i18n.js'
 const when = (ms) => new Date(ms).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const ORDER = { late: 0, soon: 1, today: 2, ok: 3 }
 
-/** uid: the player; teams, challenges: synced lists; confirm: number of results waiting for this player's confirmation. */
-export function notifications({ uid, teams = [], challenges = [], confirm = 0, now = Date.now() }) {
+/** uid: the player; teams, challenges: synced lists; joins: people who ask to run one of his tournaments
+ *  ({ tournament, title, uid, name, at }); confirm: number of results waiting for this player's confirmation. */
+export function notifications({ uid, teams = [], challenges = [], joins = [], confirm = 0, now = Date.now() }) {
   if (!uid) return []
   const out = []
   if (confirm > 0) {
     out.push({ id: 'confirm', icon: 'checkCircle', href: '#/confirm', at: now, level: 'today',
       title: confirm === 1 ? '1 result to confirm' : _t('{0} results to confirm', [confirm]),
       text: _t('Check the score of your match. Ratings only change once every player confirmed.') })
+  }
+  for (const j of joins) {
+    out.push({ id: `join:${j.tournament}:${j.uid}`, icon: 'users', href: `#/padel/${j.tournament}`, at: j.at || now, level: 'today',
+      title: _t('{0} wants to help run {1}', [j.name, j.title]), text: _t('Open Organisers in the tournament to approve or decline.') })
   }
   const live = teams.filter((t) => !t.deleted)
   for (const t of live.filter((x) => (x.invites || []).includes(uid))) {

@@ -189,20 +189,44 @@ service cloud.firestore {
     function viaInvite(d) {
       return get(path('invites', d.token)).data.tournament == d.tournament && get(path('invites', d.token)).data.expires > request.time;
     }
-    // Co-organiser: created by the invited user with a valid invitation (or, for a team match, by the other captain or the venue admin),
-    // removed by the owner or by himself.
+    // Asking to run a tournament together (2.56.0): the invitation link alone gives no access. Whoever opens it leaves a
+    // request under his own account and real profile name; the owner approves it (creates organisers/{id}) or deletes it.
+    match /joins/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['tournament', 'owner', 'uid', 'name', 'token', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.tournament + '_' + request.auth.uid
+        && request.resource.data.name == get(path('users', request.auth.uid)).data.name
+        && request.resource.data.token is string && request.resource.data.token.size() <= 64
+        && viaInvite(request.resource.data)
+        && request.resource.data.owner == get(path('tournaments', request.resource.data.tournament)).data.owner
+        && request.resource.data.owner != request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
+    }
+    // The owner of the tournament approves a request that this user made himself.
+    function approves(id, d) {
+      let j = get(path('joins', id)).data;
+      return d.token == 'approved' && d.owner == request.auth.uid
+        && j.uid == d.uid && j.tournament == d.tournament && j.owner == d.owner && j.name == d.name;
+    }
+    // Co-organiser: created by the owner for somebody who asked with the invitation link (or, for a team match, by the other
+    // captain or the venue admin himself), removed by the owner or by himself.
     match /organisers/{id} {
       allow read: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['tournament', 'owner', 'uid', 'name', 'token'])
-        && request.resource.data.uid == request.auth.uid
-        && id == request.resource.data.tournament + '_' + request.auth.uid
+        && id == request.resource.data.tournament + '_' + request.resource.data.uid
         && request.resource.data.name is string && request.resource.data.name.size() <= 30
         && request.resource.data.token is string && request.resource.data.token.size() <= 64
-        && (request.resource.data.token.matches('challenge:[A-Za-z0-9_-]+') ? viaChallenge(request.resource.data)
-          : request.resource.data.token.matches('venue:[A-Za-z0-9_-]+') ? viaVenue(request.resource.data) : viaInvite(request.resource.data))
+        && (request.resource.data.uid == request.auth.uid
+            && (request.resource.data.token.matches('challenge:[A-Za-z0-9_-]+') ? viaChallenge(request.resource.data)
+              : request.resource.data.token.matches('venue:[A-Za-z0-9_-]+') && viaVenue(request.resource.data))
+          || approves(id, request.resource.data))
         && request.resource.data.owner == get(path('tournaments', request.resource.data.tournament)).data.owner
-        && request.resource.data.owner != request.auth.uid;
+        && request.resource.data.owner != request.resource.data.uid;
       allow update: if false;
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
     }

@@ -6,6 +6,7 @@
 //   matches/{id}       finished rated matches; every device calculates the ratings from them
 //   boards/{id}        a single match from Match control, shared by link
 //   invites/{token}    invitation link to run a tournament together (7 days)
+//   joins/{t_uid}      somebody opened the invitation link and waits until the owner approves (2.56.0)
 //   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
 //   teams/{id}         Startomic (team mode): name, captain and roster (up to 10 accounts); every device calculates the team ratings
 //   challenges/{id}    Startomic matchmaking: challenge or open slot, with sealed lineups/{a|b} and the players' picks/{uid}
@@ -264,7 +265,7 @@ function clearOnline() {
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
-  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising']) removeLocal(k)
+  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising', 'cloud.joins']) removeLocal(k)
 }
 
 export async function logOut() {
@@ -305,6 +306,8 @@ export async function deleteAccount(password) {
         await F.updateDoc(t.ref, d.owner === uid ? { deleted: true, updatedAt: F.serverTimestamp() }
           : { members: d.members.filter((x) => x !== uid), updatedAt: F.serverTimestamp() }).catch(() => {})
       }
+      const asked = await F.getDocs(F.query(F.collection(db, 'joins'), F.where('uid', '==', uid)))
+      for (const j of asked.docs) await F.deleteDoc(j.ref).catch(() => {})
       for (const t of invited.docs) {
         await F.updateDoc(t.ref, { invites: (t.data().invites || []).filter((x) => x !== uid), updatedAt: F.serverTimestamp() }).catch(() => {})
       }
@@ -549,6 +552,9 @@ async function doSync() {
   const org = await F.getDocs(F.query(F.collection(db, 'organisers'), F.where('uid', '==', uid), F.limit(100)))
   const organising = org.docs.map((x) => x.data().tournament)
   writeLocal('cloud.organising', organising)
+  // people who wait for this owner's approval (shown in the notifications)
+  const asking = await F.getDocs(F.query(F.collection(db, 'joins'), F.where('owner', '==', uid), F.limit(100))).catch(() => null)
+  if (asking) writeLocal('cloud.joins', asking.docs.map(parseJoin))
   const stamps = readLocal('cloud.stamps', {})
   // removed as co-organiser: own changes that were not uploaded are replaced by the online version
   const pending = readLocal('cloud.pending', {})
@@ -1284,7 +1290,9 @@ export async function watchTeamBookings(team, cb) {
 // ---------------------------------------------------------------- co-organisers
 export const organiseLink = (id, token) => `${SITE}#/organise/${id}/${token}`
 
-/** Invitation link (valid 7 days, for any number of people) to run the tournament together. Owner only. */
+const parseJoin = (d) => ({ tournament: d.data().tournament, uid: d.data().uid, name: d.data().name, at: d.data().createdAt?.toMillis?.() ?? Date.now() })
+
+/** Invitation link (valid 7 days, for any number of people) to ask to run the tournament together. Owner only. */
 export async function createInvite(t) {
   const { F, db } = await sdk()
   await flush()
@@ -1323,7 +1331,63 @@ export async function removeOrganiser(tid, uid) {
   if (uid === state.user.uid) writeLocal('cloud.organising', readLocal('cloud.organising', []).filter((x) => x !== tid))
 }
 
-/** Accept an invitation: afterwards the tournament is in the list and can be changed. */
+/** Owner: live list of the people who opened the link and wait for approval. cb(list); returns the unsubscribe function. */
+export async function watchJoins(tid, cb, onError) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.query(F.collection(db, 'joins'), F.where('owner', '==', state.user.uid), F.where('tournament', '==', tid)), (s) => {
+    const list = s.docs.map(parseJoin).sort((a, b) => a.at - b.at)
+    writeLocal('cloud.joins', [...readLocal('cloud.joins', []).filter((x) => x.tournament !== tid), ...list])
+    cb(list)
+  }, (e) => onError?.(fail(e)))
+}
+
+/** Owner: approve a request (the person becomes co-organiser) or decline it. */
+export async function answerJoin(tid, person, yes) {
+  const { F, db } = await sdk()
+  const id = `${tid}_${person.uid}`
+  const b = F.writeBatch(db)
+  if (yes) b.set(F.doc(db, 'organisers', id), { tournament: tid, owner: state.user.uid, uid: person.uid, name: person.name, token: 'approved' })
+  b.delete(F.doc(db, 'joins', id))
+  try { await b.commit() } catch (e) { throw fail(e) }
+}
+
+/** With the invitation link: ask the owner for access. Nothing can be changed until he approves. */
+export async function askToJoin(tid, token) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  try {
+    const s = await F.getDoc(F.doc(db, 'tournaments', tid))
+    if (!s.exists() || s.data().deleted) throw new Error(_t('This tournament does not exist any more'))
+    const inv = await F.getDoc(F.doc(db, 'invites', token))
+    if (!inv.exists() || inv.data().tournament !== tid || inv.data().expires.toMillis() < Date.now()) throw new Error(_t('This link is not valid any more — ask the organiser for a new one'))
+    await F.setDoc(F.doc(db, 'joins', `${tid}_${uid}`), { tournament: tid, owner: s.data().owner, uid, name: state.profile.name, token, createdAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
+}
+
+/** Take back the own request. */
+export async function withdrawJoin(tid) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(F.doc(db, 'joins', `${tid}_${state.user.uid}`)) } catch (e) { throw fail(e) }
+}
+
+/** Where this user stands with a tournament, live. cb({ name, status }) with status 'owner' | 'in' | 'waiting' | 'none'. */
+export async function watchMyJoin(tid, cb, onError) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  const s = await F.getDoc(F.doc(db, 'tournaments', tid)).catch((e) => { throw fail(e) })
+  if (!s.exists() || s.data().deleted) throw new Error(_t('This tournament does not exist any more'))
+  const name = s.data().name
+  if (s.data().owner === uid) { cb({ name, status: 'owner' }); return () => {} }
+  let joined, waiting
+  const send = () => { if (joined !== undefined && waiting !== undefined) cb({ name, status: joined ? 'in' : waiting ? 'waiting' : 'none' }) }
+  const mine = (col, set) => F.onSnapshot(F.query(F.collection(db, col), F.where('uid', '==', uid), F.where('tournament', '==', tid)),
+    (x) => { set(!x.empty); send() }, (e) => onError?.(fail(e)))
+  const stop = [mine('organisers', (v) => { joined = v }), mine('joins', (v) => { waiting = v })]
+  return () => stop.forEach((f) => f())
+}
+
+/** Download a tournament this user may run (approved co-organiser, or token: the other captain / the venue admin of a team
+ *  match joins by himself). Afterwards it is in the list and can be changed. */
 export async function joinTournament(tid, token) {
   const { F, db } = await sdk()
   const uid = state.user.uid
@@ -1334,11 +1398,9 @@ export async function joinTournament(tid, token) {
     if (!t) throw new Error(_t('This tournament does not exist any more'))
     // (somebody who already joined only downloads it again)
     if (t.owner !== uid && !readLocal('cloud.organising', []).includes(tid)) {
-      // a team match: the rules check the revealed challenge instead of an invitation (token 'challenge:<id>' for the
-      // other captain, 'venue:<id>' for the admin of the venue where it is played)
-      const inv = /^(challenge|venue):/.test(token) ? null : await F.getDoc(F.doc(db, 'invites', token))
-      if (inv && (!inv.exists() || inv.data().tournament !== tid || inv.data().expires.toMillis() < Date.now())) throw new Error(_t('This link is not valid any more — ask the organiser for a new one'))
-      await F.setDoc(F.doc(db, 'organisers', `${tid}_${uid}`), { tournament: tid, owner: t.owner, uid, name: (state.profile?.name || _t('Organiser')).slice(0, 30), token })
+      // a team match: the rules check the revealed challenge (token 'challenge:<id>' for the other captain, 'venue:<id>' for
+      // the admin of the venue where it is played); without a token the owner already approved this user
+      if (token) await F.setDoc(F.doc(db, 'organisers', `${tid}_${uid}`), { tournament: tid, owner: t.owner, uid, name: (state.profile?.name || _t('Organiser')).slice(0, 30), token })
       writeLocal('cloud.organising', [...new Set([...readLocal('cloud.organising', []), tid])])
     }
   } catch (e) { throw fail(e) }

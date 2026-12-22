@@ -71,3 +71,11 @@ it('icons are hidden from screen readers unless they stand alone with a label', 
   expect(alone).toContain('aria-label="done"')
   expect(renderToStaticMarkup(h(Icon, { name: 'nope' }))).toBe('')
 })
+
+it('the owner of a tournament sees who asks to run it with him', () => {
+  const joins = [{ tournament: 't1', title: 'Open Cup', uid: 'p9', name: 'Bo', at: start }]
+  const [n] = notifications({ uid: 'cap', joins, now: start })
+  expect(n).toMatchObject({ id: 'join:t1:p9', href: '#/padel/t1', at: start })
+  expect(n.title).toContain('Bo')
+  expect(n.title).toContain('Open Cup')
+})

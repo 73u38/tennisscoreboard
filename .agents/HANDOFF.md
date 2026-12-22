@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Admin turnamen lewat persetujuan pemilik (2.56.0)
+- Sedang dikerjakan: PR dari `claude/project-thread-a4ft76`, **mengubah `firestore.rules`**, merge menunggu persetujuan pemilik.
+- Selesai: link undangan turnamen tidak lagi langsung memberi akses. Penerima login lalu meminta akses (`joins/{turnamen}_{uid}`),
+  pemilik menyetujui / menolak di Organisers (juga di notifikasi). Hanya pemilik turnamen yang bisa menyetujui.
+- Versi: 2.56.0 (versionCode 76, iOS build 68).
+- File yang disentuh: `firestore.rules` (`joins`, `organisers`), `src/lib/cloud.js`, `Organisers.jsx`, `Organise.jsx`, `notifications.js`, tes.
+- Pertanyaan untuk agen lain: -
+- Catatan: aplikasi sebelum 2.56.0 tidak bisa lagi bergabung lewat link (ditolak aturan); co-organiser yang sudah ada tetap punya akses.
+  Kapten lawan dan admin venue di pertandingan tim tetap masuk otomatis seperti sebelumnya.
+
 ### 2026-12-22 — Claude — Kategori turnamen + undian live (2.55.0)
 - Sedang dikerjakan: branch `claude/project-thread-a4ft76` (permintaan pemilik, merge setelah CI hijau)
 - Selesai: `cup.js`: `newCup({ categories })`, `t.cats`, field `cat` di teams/groups/rounds/matches, id match berawalan

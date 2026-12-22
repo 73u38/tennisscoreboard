@@ -1,31 +1,54 @@
 import { useEffect, useState } from 'react'
-import { createInvite, listOrganisers, organiseLink, removeOrganiser, withdrawInvite } from '../lib/cloud.js'
+import { answerJoin, createInvite, listOrganisers, organiseLink, removeOrganiser, watchJoins, withdrawInvite } from '../lib/cloud.js'
 import { shareText, useBackButton } from '../lib/native.js'
 import { readLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
 import { _t, locale } from '../lib/i18n.js'
 
-/** Owner: invitation link for co-organisers and the list of people who run the tournament. */
+/** Owner: invitation link for co-organisers, the people who ask for access, and the people who run the tournament. */
 export default function Organisers({ t, onClose }) {
   useBackButton(onClose)
   const [invite, setInvite] = useState(() => { const x = readLocal(`invite:${t.id}`); return x && x.expires > Date.now() ? x : null })
   const [people, setPeople] = useState(null)
+  const [asking, setAsking] = useState([])
   const [err, setErr] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const load = () => listOrganisers(t.id).then(setPeople, (e) => setErr(e.message))
   useEffect(() => { load() }, [])
+  useEffect(() => {
+    let stop = null, gone = false
+    watchJoins(t.id, (l) => { if (!gone) setAsking(l) }, (e) => setErr(e.message)).then((f) => { if (gone) f(); else stop = f }, (e) => setErr(e.message))
+    return () => { gone = true; stop?.() }
+  }, [t.id])
   const run = async (fn) => {
     setBusy(true); setErr('')
     try { await fn() } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const url = invite && organiseLink(t.id, invite.token)
-  const text = url && _t('Help me run “{0}” on Viborix: open this link to enter scores (valid until {1}).\n{2}', [t.name, new Date(invite.expires).toLocaleDateString(locale()), url])
+  const text = url && _t('Help me run “{0}” on Viborix: open this link, log in and ask for access (valid until {1}).\n{2}', [t.name, new Date(invite.expires).toLocaleDateString(locale()), url])
   return (
     <div className="ovl" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="modal-head"><b>{_t('Organisers')}</b><button className="link" onClick={onClose}>{_t('Close')}</button></div>
-        <p className="muted">{_t('Co-organisers can enter scores, add rounds and change the settings from their own phone. Only send this link to people you trust: it works for anybody who opens it, for 7 days.')}</p>
+        <p className="muted">{_t('Co-organisers can enter scores and change the schedule and the settings from their own phone. Send them the link: they log in and ask for access, and you approve each person here. The link alone gives no access.')}</p>
+        {asking.length > 0 && (
+          <section className="hint" aria-live="polite">
+            <h3>{_t('Waiting for your approval')}</h3>
+            <p className="muted">{_t('Only approve people you know.')}</p>
+            <ul className="plain asking">
+              {asking.map((p) => (
+                <li key={p.uid}>
+                  <span><b>{p.name}</b> <small className="muted">{new Date(p.at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></span>
+                  <span className="row">
+                    <button className="primary" disabled={busy} onClick={() => run(async () => { await answerJoin(t.id, p, true); await load() })}>{_t('Approve')}</button>
+                    <button disabled={busy} onClick={() => run(() => answerJoin(t.id, p, false))}>{_t('Decline')}</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {url ? (
           <>
             <input readOnly value={url} aria-label={_t('Invitation link')} onFocus={(e) => e.target.select()} />
