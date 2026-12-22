@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.51.0', date: '2026-12-22', title: 'Venue admins enter the scores', changes: [
+    ['new', 'Venue panel → Scores: venue admins open every team match on their courts and enter the scores themselves, set by set or live, without an invitation link from the captains'],
+    ['better', 'The match appears there once both captains have revealed their lineups. Captains can still enter scores too, and the players still confirm every score before levels change'],
+  ] },
   { version: '2.50.0', date: '2026-12-22', title: 'Tournament ready in four steps', changes: [
     ['new', 'Tournament: create it in four steps (create, add the pairs, draw the groups, make the schedule). The draft stays on your phone until you create it'],
     ['new', 'Draw: see the groups before you confirm, draw again as often as you like, or tap two pairs to swap them'],

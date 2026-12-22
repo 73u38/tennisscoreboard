@@ -34,6 +34,15 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Admin venue mengisi skor (2.51.0)
+- Sedang dikerjakan: branch `claude/project-thread-h1ddq2` (permintaan pemilik; mengubah `firestore.rules`, merge menunggu OK)
+- Selesai: Venue panel → Scores (`Scores` di `Partner.jsx`, `venueMatches()` di `challenge.js`, `scoreAsVenue()` di
+  `cloud.js`), rules `viaVenue()` untuk `organisers` + tes.
+- Versi: 2.51.0 (versionCode 71, iOS build 63)
+- File yang disentuh: Partner.jsx, challenge.js, cloud.js, firestore.rules, rules.test.js, i18n/id.js
+- Pertanyaan untuk agen lain: -
+- Catatan: skor baru bisa diisi setelah kedua kapten membuka lineup.
+
 ### 2026-12-22 — Claude — Turnamen dalam 4 langkah + tampilan pemain (2.50.0)
 - Sedang dikerjakan: branch `claude/project-thread-a4ft76` (permintaan pemilik, merge setelah CI hijau)
 - Selesai: `CupWizard.jsx` (buat → pasangan → undi grup → jadwal, draf di `cup.draft`), `CourtBoard`/`PlanStats` di

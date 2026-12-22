@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
-import { closedSlots, setBookingStatus, setClosed, useAccount, watchVenueBookings } from '../lib/cloud.js'
+import { closedSlots, loadVenueBookings, scoreAsVenue, sync, setBookingStatus, setClosed, useAccount, watchVenueBookings } from '../lib/cloud.js'
 import { FORMATS, STATUS, bookingCode, hourLabel, liveStatus, monthRecap, safeLink, venueToday } from '../lib/booking.js'
-import { useShared } from '../lib/store.js'
+import { venueMatches } from '../lib/challenge.js'
+import { monthsBetween } from '../lib/metrics.js'
+import { readLocal, useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { Dashboard } from './Metrics.jsx'
 import VenueRequest from '../components/VenueRequest.jsx'
 import { ask } from '../lib/dialog.js'
-import { DataTable, Tabs } from '../components/ui.jsx'
+import { DataTable, PageState, Tabs } from '../components/ui.jsx'
 import { _t } from '../lib/i18n.js'
 
 const statusText = (s) => (s === 'expired' ? _t('Expired (not confirmed in time)') : STATUS[s])
 const TZ = { 7: 'WIB', 8: 'WITA', 9: 'WIT' }
-export const VENUE_TABS = [['bookings', _t('Bookings')], ['schedule', _t('Court hours')], ['metrics', _t('Metrics & invoice')], ['venue', _t('Venue')]]
+export const VENUE_TABS = [['bookings', _t('Bookings')], ['scores', _t('Scores')], ['schedule', _t('Court hours')], ['metrics', _t('Metrics & invoice')], ['venue', _t('Venue')]]
 
 /** Venue panel (court admin): only the venues this account runs. Bookings, closed court hours, metrics and invoice, venue details.
  *  A Viborix administrator can look in as well (read only), from the Admin panel. */
@@ -58,6 +60,7 @@ export default function Partner({ query = {} }) {
       )}
       <Tabs label={_t('Venue panel')} wrap value={tab} onChange={(k) => open({ tab: k })()} items={VENUE_TABS} />
       {tab === 'bookings' && <Bookings key={venue.id} venue={venue} canAct={mine} />}
+      {tab === 'scores' && <Scores key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'schedule' && <Closed key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'metrics' && <Dashboard key={venue.id} venue={venue} />}
       {tab === 'venue' && <VenueInfo venue={venue} />}
@@ -167,6 +170,61 @@ export function Bookings({ venue, canAct = true }) {
         </table></DataTable>
         <p className="muted">{_t('Only bookings marked as played count. Weeks, unique players, the fee and CSV export:')} <a href={`#/partner?venue=${venue.id}&tab=metrics`}>{_t('Metrics & invoice')}</a>.</p>
       </div>
+    </>
+  )
+}
+
+/** The team matches on this venue's courts: the venue admin opens one and enters its scores, without an invitation from
+ *  the captains. The players still confirm every score before levels change. */
+export function Scores({ venue, canAct = true }) {
+  const [bookings, setBookings] = useState(null)
+  const [challenges] = useShared('challenges', [])
+  const [teams] = useShared('teams', [])
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState('')
+  const load = async () => {
+    setErr('')
+    const day = (plus) => new Date(Date.now() + plus * 86400000).toISOString().slice(0, 7)
+    try {
+      const [list] = await Promise.all([loadVenueBookings(venue.id, monthsBetween(day(-30), day(30))), sync()])
+      setBookings(list)
+    } catch (e) { setErr(e.message); setBookings((old) => old || []) }
+  }
+  useEffect(() => { load() }, [venue.id])   // eslint-disable-line react-hooks/exhaustive-deps
+  const team = (id) => teams.find((t) => t.id === id)?.name || _t('team')
+  const saved = (c) => (c?.match ? readLocal(`tournament:${c.match}`) : null)
+  const finished = challenges.filter((c) => saved(c)?.finished).map((c) => c.match)
+  const rows = venueMatches(bookings || [], challenges, { finished })
+  const open = (c) => async () => {
+    setErr(''); setBusy(c.id)
+    try { window.location.hash = `/padel/${await scoreAsVenue(c)}` } catch (e) {
+      setErr(/permission/i.test(e.message) ? _t('These scores cannot be opened. Check that the booking is confirmed and that you are an admin of this venue.') : e.message)
+    } finally { setBusy('') }
+  }
+  const row = ({ booking: b, challenge: c, state }) => {
+    const away = c?.b ? c.names[1] : b.opponent ? team(b.opponent) : '…'
+    return (
+      <div key={b.id} className="t-item booking">
+        <b>{c ? c.names[0] : team(b.team)} {_t('vs')} {away}</b>
+        <span>{b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {FORMATS[b.format]?.label} {_t('· court')} {b.courts.join(', ')}</span>
+        {state === 'lineups' && <span className="muted">{_t('Waiting for both captains to lock and reveal the lineups')}</span>}
+        {state === 'opponent' && <span className="muted">{_t('No accepted challenge for this booking yet')}</span>}
+        {state === 'ready' && canAct && <span className="row"><button className="primary" disabled={!!busy} onClick={open(c)}>{busy === c.id ? _t('Opening…') : _t('Enter scores')}</button></span>}
+        {state === 'finished' && <span className="row"><a href={`#/padel/${c.match}`}>{_t('See the result')}</a></span>}
+      </div>
+    )
+  }
+  const group = (title, list, empty) => (list.length > 0 || empty) && (
+    <div className="panel"><h2>{title}</h2>{list.length ? list.map(row) : <p className="muted">{empty}</p>}</div>
+  )
+  if (!bookings) return <PageState />
+  return (
+    <>
+      <p className="muted">{_t('Enter the scores of the team matches on your courts. The players still confirm every score before their levels change.')} <button className="link" onClick={load}>{_t('Refresh')}</button></p>
+      {err && <div className="error" role="alert">{err}</div>}
+      {group(_t('Ready to score'), rows.filter((x) => x.state === 'ready'), _t('No match to score yet. A match appears here once both captains have revealed their lineups.'))}
+      {group(_t('Waiting for the captains'), rows.filter((x) => ['lineups', 'opponent'].includes(x.state)))}
+      {group(_t('Finished'), rows.filter((x) => x.state === 'finished'))}
     </>
   )
 }

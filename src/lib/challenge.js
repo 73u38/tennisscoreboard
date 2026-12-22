@@ -123,6 +123,25 @@ export function upcomingMatches(challenges, now = Date.now(), hours = 3) {
     .sort((x, y) => startsAt(x) - startsAt(y) || x.id.localeCompare(y.id))
 }
 
+const RANK = { revealed: 3, accepted: 2, sent: 1, open: 1 }
+/** Venue panel → Scores: the team matches on the venue's confirmed courts and whether their scores can be entered.
+ *  state: 'ready' (lineups revealed), 'finished' (finished ids hold the match), 'lineups' (the captains still have to
+ *  lock or reveal) or 'opponent' (no opponent yet). Matches that can be scored come first, the closest to now on top;
+ *  a match nobody revealed disappears LATE_HOURS after its start. */
+export function venueMatches(bookings, challenges, { finished = [], now = Date.now() } = {}) {
+  const best = {}
+  for (const c of challenges) {
+    if (RANK[c.status] && !(RANK[best[c.booking]?.status] >= RANK[c.status])) best[c.booking] = c
+  }
+  const order = { ready: 0, lineups: 1, opponent: 1, finished: 2 }
+  return bookings.filter((b) => ['confirmed', 'done'].includes(b.status)).map((b) => {
+    const c = best[b.id] || null
+    const state = c?.status === 'revealed' && c.match ? (finished.includes(c.match) ? 'finished' : 'ready') : c?.status === 'accepted' ? 'lineups' : 'opponent'
+    return { booking: b, challenge: c, state }
+  }).filter((x) => ['ready', 'finished'].includes(x.state) || x.booking.start > now - LATE_HOURS * H)
+    .sort((x, y) => order[x.state] - order[y.state] || Math.abs(x.booking.start - now) - Math.abs(y.booking.start - now))
+}
+
 /** Plain text of one upcoming match for a poster or a chat: format, day and time, venue, the two teams and, once
  *  revealed, the lineups (lineups: { a: [names], b: [names] } or null). */
 export function matchText(c, { format = '', day = `${c.date} ${c.time}`, lineups = null } = {}) {

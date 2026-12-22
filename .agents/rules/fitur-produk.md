@@ -58,6 +58,10 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 - Setelah lineup dibuka, kapten yang membuka menjadi tuan rumah pertandingan tim; **kapten lawan bergabung sebagai
   co-organiser tanpa link undangan** (sejak 2.43.2, token `challenge:<id>` di `organisers`, dicek di rules). Token
   undangan tidak lagi disimpan di `challenges` (dokumen itu terbaca semua pemain); tuan rumah menghapus token lama.
+- **Admin venue mengisi skor** (permintaan pemilik 2026-12-22, 2.51.0): Venue panel → Scores memuat semua pertandingan tim
+  di venue itu (`venueMatches()` di `challenge.js`); admin bergabung sebagai co-organiser tanpa link (token `venue:<id>`,
+  `viaVenue()` di rules: lineup sudah dibuka + booking dikonfirmasi/selesai di venuenya). Kapten tetap bisa mengisi, dan
+  pemain tetap mengonfirmasi setiap skor (admin tidak bisa mengonfirmasi atas nama pemain).
 
 ## Startomic, booking & brand kota
 - **Startomic** = brand kota **Surabaya** untuk Ranked Team: hanya di venue mitra eksklusif (`venues.exclusive` +
@@ -79,7 +83,7 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 ## Panel
 - **Admin panel** `#/admin` (dokumen `admins/{uid}`): Overview, Venues, Bookings, Teams, Players (ban/unban), Reports,
   Metrics, Tournaments (batalkan), Brands, System (reset, `config/app.latest` untuk splash update).
-- **Venue panel** `#/partner`: hanya venue miliknya — Bookings, Court hours, Metrics & invoice, Venue.
+- **Venue panel** `#/partner`: hanya venue miliknya — Bookings, Scores, Court hours, Metrics & invoice, Venue.
 
 ## Sosial (fase 1, sudah ada)
 Profil publik/privat (foto 256px di `photos/{uid}`, kota, bio), tim di profil, Cari pemain, report pemain/tim (admin

@@ -489,6 +489,45 @@ describe('Startomic challenges', () => {
     await assertSucceeds(join('a'))
     await assertSucceeds(setDoc(doc(db('a'), 'tournaments', 'tcc1'), { owner: 'p', name: 'Xen vs Yaw', members: [], deleted: false, shared: true, updatedAt: serverTimestamp(), json: '{"x":1}' }))
   })
+  it('the venue admin joins the team matches booked at his own venue to enter the scores; other venues do not', async () => {
+    const T = { owner: 'p', name: 'Xen vs Yaw', members: ['a', 's', 'p', 'q'], deleted: false, shared: true, json: '{}' }
+    const seed = (extra = {}, book = {}) => env.withSecurityRulesDisabled(async (ctx) => {
+      const d = ctx.firestore()
+      await setDoc(doc(d, 'venues', 'v1'), { name: 'Padel Club', admins: ['adm'] })
+      await setDoc(doc(d, 'venues', 'v2'), { name: 'Other Club', admins: ['adm2'] })
+      await setDoc(doc(d, 'tournaments', 'tcc1'), { ...T, updatedAt: Timestamp.now() })
+      await updateDoc(doc(d, 'bookings', 'bk'), { venue: 'v1', status: 'confirmed', ...book })
+      await setDoc(doc(d, 'challenges', 'c1'), ch({ status: 'revealed', host: 'p', match: 'tcc1', updatedAt: Timestamp.now(), ...extra }))
+    })
+    const join = (uid, extra = {}) => setDoc(doc(db(uid), 'organisers', `tcc1_${uid}`), { tournament: 'tcc1', owner: 'p', uid, name: 'N', token: 'venue:c1', ...extra })
+    await seed({ status: 'accepted', host: '', match: '' })
+    await assertFails(join('adm'))                                  // lineups still sealed
+    await seed({}, { status: 'pending' })
+    await assertFails(join('adm'))                                  // court not confirmed
+    await seed({}, { status: 'cancelled' })
+    await assertFails(join('adm'))
+    await seed({ host: 'q' })
+    await assertFails(join('adm'))                                  // the challenge points at somebody else's tournament
+    await seed()
+    await assertFails(join('adm2'))                                 // admin of another venue
+    await assertFails(join('z'))
+    await assertFails(join('a'))                                    // a captain is no venue admin
+    await assertFails(join('adm', { token: 'venue:c2' }))
+    await assertFails(join('adm', { token: 'challenge:c1' }))
+    await assertFails(updateDoc(doc(db('adm'), 'tournaments', 'tcc1'), { json: '{"x":1}', updatedAt: serverTimestamp() }))
+    await assertSucceeds(join('adm'))
+    await assertSucceeds(updateDoc(doc(db('adm'), 'tournaments', 'tcc1'), { json: '{"x":1}', updatedAt: serverTimestamp() }))
+    // he enters the score, but never confirms it for a player
+    const m = { owner: 'p', tournament: 'tcc1', players: ['a', 's', 'p', 'q'], deleted: false, updatedAt: serverTimestamp(), json: '{}' }
+    await assertFails(setDoc(doc(db('adm'), 'matches', 'tcc1_0_0'), { ...m, votes: { a: 'ok:6-3' } }))
+    await assertSucceeds(setDoc(doc(db('adm'), 'matches', 'tcc1_0_0'), { ...m, votes: {} }))
+    await assertFails(updateDoc(doc(db('adm'), 'matches', 'tcc1_0_0'), { 'votes.a': 'ok:6-3', updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(doc(db('a'), 'matches', 'tcc1_0_0'), { 'votes.a': 'ok:6-3', updatedAt: serverTimestamp() }))
+    // also after he marked the booking as played
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'organisers', 'tcc1_adm')))
+    await seed({}, { status: 'done' })
+    await assertSucceeds(join('adm'))
+  })
   it('the host clears an invitation token an older app stored in the challenge', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'challenges', 'c1'),
       ch({ status: 'revealed', host: 'p', match: 'tcc1', invite: 'k'.repeat(32), updatedAt: Timestamp.now() })))

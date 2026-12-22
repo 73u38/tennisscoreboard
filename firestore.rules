@@ -174,13 +174,22 @@ service cloud.firestore {
     function viaChallenge(d) {
       let cid = d.token.split(':')[1];
       let c = get(path('challenges', cid)).data;
-      return d.token == 'challenge:' + cid && c.status == 'revealed' && c.match == d.tournament && c.host != request.auth.uid
+      return d.token == 'challenge:' + cid && c.status == 'revealed' && c.match == d.tournament && c.host == d.owner
         && (captainOf(c.a) || captainOf(c.b));
+    }
+    // The venue admin enters the scores of the team matches on his own courts (2.51.0, token 'venue:<challenge id>'): the
+    // lineups are revealed and the match was booked, and confirmed, at his venue. The players still confirm every score.
+    function viaVenue(d) {
+      let cid = d.token.split(':')[1];
+      let c = get(path('challenges', cid)).data;
+      let b = get(path('bookings', c.booking)).data;
+      return d.token == 'venue:' + cid && c.status == 'revealed' && c.match == d.tournament && c.host == d.owner
+        && b.status in ['confirmed', 'done'] && venueAdmin(b.venue);
     }
     function viaInvite(d) {
       return get(path('invites', d.token)).data.tournament == d.tournament && get(path('invites', d.token)).data.expires > request.time;
     }
-    // Co-organiser: created by the invited user with a valid invitation (or, for a team match, by the other captain),
+    // Co-organiser: created by the invited user with a valid invitation (or, for a team match, by the other captain or the venue admin),
     // removed by the owner or by himself.
     match /organisers/{id} {
       allow read: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
@@ -190,7 +199,8 @@ service cloud.firestore {
         && id == request.resource.data.tournament + '_' + request.auth.uid
         && request.resource.data.name is string && request.resource.data.name.size() <= 30
         && request.resource.data.token is string && request.resource.data.token.size() <= 64
-        && (request.resource.data.token.matches('challenge:[A-Za-z0-9_-]+') ? viaChallenge(request.resource.data) : viaInvite(request.resource.data))
+        && (request.resource.data.token.matches('challenge:[A-Za-z0-9_-]+') ? viaChallenge(request.resource.data)
+          : request.resource.data.token.matches('venue:[A-Za-z0-9_-]+') ? viaVenue(request.resource.data) : viaInvite(request.resource.data))
         && request.resource.data.owner == get(path('tournaments', request.resource.data.tournament)).data.owner
         && request.resource.data.owner != request.auth.uid;
       allow update: if false;

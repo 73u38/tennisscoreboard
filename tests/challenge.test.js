@@ -1,8 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { boardSlots, challengeState, clashes, lineupProblem, parseChallenge, ratingGap, searchTeams, startsAt, upcomingMatches, matchText } from '../src/lib/challenge.js'
+import { boardSlots, challengeState, clashes, lineupProblem, parseChallenge, ratingGap, searchTeams, startsAt, upcomingMatches, matchText, venueMatches } from '../src/lib/challenge.js'
 
 const H = 3600000
 const base = { id: 'c1', a: 'x', b: 'y', names: ['Xen', 'Yaw'], n: 3, booking: 'bk', venue: 'Club', date: '2026-12-20', time: '19:00', locks: [false, false], host: '', match: '', invite: '' }
+
+describe('venue panel: scores', () => {
+  const now = Date.parse('2026-12-22T12:00:00Z')
+  const b = (id, hours, extra = {}) => ({ id, status: 'confirmed', start: now + hours * 3600000, ...extra })
+  const c = (id, booking, status, extra = {}) => ({ id, booking, status, match: status === 'revealed' ? `tc${id}` : '', ...extra })
+  const states = (...a) => venueMatches(...a).map((x) => [x.booking.id, x.state])
+  it('a match can be scored once the lineups are revealed, the closest to now first', () => {
+    expect(states([b('b1', 30), b('b2', -2), b('b3', 5), b('b4', 6)],
+      [c('1', 'b1', 'revealed'), c('2', 'b2', 'revealed'), c('3', 'b3', 'accepted')], { now }))
+      .toEqual([['b2', 'ready'], ['b1', 'ready'], ['b3', 'lineups'], ['b4', 'opponent']])
+  })
+  it('uses the challenge that counts when a booking had several, whatever their order', () => {
+    const list = [c('1', 'b1', 'declined'), c('2', 'b1', 'revealed'), c('3', 'b1', 'cancelled'), c('4', 'b1', 'open')]
+    for (const l of [list, [...list].reverse()]) expect(venueMatches([b('b1', 1)], l, { now })[0].challenge.id).toBe('2')
+  })
+  it('leaves out unconfirmed bookings and old matches nobody revealed; played and finished ones stay', () => {
+    expect(states([b('p', 1, { status: 'pending' }), b('x', 1, { status: 'cancelled' }), b('n', -1, { status: 'noshow' }), b('old', -49),
+      b('d', -60, { status: 'done' }), b('f', -1)], [c('1', 'd', 'revealed'), c('2', 'f', 'revealed'), c('3', 'old', 'accepted')], { now, finished: ['tc2'] }))
+      .toEqual([['d', 'ready'], ['f', 'finished']])
+  })
+})
 
 describe('challenge state', () => {
   const start = startsAt(base)
