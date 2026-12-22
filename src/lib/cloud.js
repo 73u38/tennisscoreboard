@@ -935,6 +935,14 @@ async function joinRevealed(uid) {
   }
 }
 
+/** Venue panel: the admin of the venue opens a revealed team match on his courts to enter its scores (the rules check the
+ *  booking). Returns the id of the match. */
+export async function scoreAsVenue(c) {
+  const mine = readLocal(`tournament:${c.match}`)
+  if (!mine || !isMine(mine)) await joinTournament(c.match, `venue:${c.id}`)
+  return c.match
+}
+
 // ---------------------------------------------------------------- partner courts (Startomic)
 const ms = (t) => t?.toMillis?.() ?? null
 
@@ -1324,9 +1332,11 @@ export async function joinTournament(tid, token) {
     const s = await F.getDoc(F.doc(db, 'tournaments', tid))
     t = s.exists() && !s.data().deleted ? parseTournament(tid, s.data()) : null
     if (!t) throw new Error(_t('This tournament does not exist any more'))
-    if (t.owner !== uid) {
-      // a team match: the rules check the revealed challenge instead of an invitation (token 'challenge:<id>')
-      const inv = token.startsWith('challenge:') ? null : await F.getDoc(F.doc(db, 'invites', token))
+    // (somebody who already joined only downloads it again)
+    if (t.owner !== uid && !readLocal('cloud.organising', []).includes(tid)) {
+      // a team match: the rules check the revealed challenge instead of an invitation (token 'challenge:<id>' for the
+      // other captain, 'venue:<id>' for the admin of the venue where it is played)
+      const inv = /^(challenge|venue):/.test(token) ? null : await F.getDoc(F.doc(db, 'invites', token))
       if (inv && (!inv.exists() || inv.data().tournament !== tid || inv.data().expires.toMillis() < Date.now())) throw new Error(_t('This link is not valid any more — ask the organiser for a new one'))
       await F.setDoc(F.doc(db, 'organisers', `${tid}_${uid}`), { tournament: tid, owner: t.owner, uid, name: (state.profile?.name || _t('Organiser')).slice(0, 30), token })
       writeLocal('cloud.organising', [...new Set([...readLocal('cloud.organising', []), tid])])
