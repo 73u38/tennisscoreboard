@@ -1155,7 +1155,7 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .tb-m .r { text-align: right; } .tb-m .w { color: var(--ink); font-weight: 700; }
 .tb-m em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-m em i { font-style: normal; } .tb-m em i.w { color: var(--teal); font-weight: 900; }
-.tb-m.live { background: #fdf1ea; } .tb-m.next { color: #6b7682; } .tb-m.next em { font-size: 12px; font-weight: 600; }
+.tb-m.live { background: #fdf1ea; color: var(--ink); animation: none; opacity: 1; } .tb-m.next { color: #6b7682; } .tb-m.next em { font-size: 12px; font-weight: 600; }
 .tb-live { color: var(--orange); font-size: 11px; letter-spacing: .06em; margin-right: 6px; }
 @media (max-width: 640px) {
   .tb-set { grid-template-columns: 1fr; } .tb-set-head { display: none; }
@@ -1177,6 +1177,13 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .tb-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 /* big screen: light page, two columns, larger type */
 .tb-screen { min-height: 100vh; background: var(--bg); color: var(--ink); padding: 28px 48px 20px; display: flex; flex-direction: column; }
+.tb-page { min-height: 100vh; background: var(--bg); overflow-x: hidden; }
+.tb-screen { box-sizing: border-box; }
+/* two courts and more: many pairs, so the names of a pair share one line */
+.tb-tv.courts-2 .tb-table .pl span, .tb-tv.courts-3 .tb-table .pl span { display: inline; }
+.tb-tv.courts-2 .tb-table .pl span + span::before, .tb-tv.courts-3 .tb-table .pl span + span::before { content: " / "; color: var(--muted); }
+.tb-tv.courts-3 .tb-cols { grid-template-columns: 1.35fr 1fr; }
+.tb-tv.courts-3 .tb-set { grid-template-columns: 76px repeat(var(--courts), 1fr); }
 .tb-tv { margin: 0; flex: 1; align-content: start; gap: var(--s-5); }
 .tb-tv .tb-logo { height: 84px; }
 .tb-tv .tb-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
