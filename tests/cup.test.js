@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { drawPairs, groupTable, newCup, podium, resolve, roundRobin, schedule, seedOrder, setMatchPlan, timeline, playable } from '../src/lib/cup.js'
+import { cupChecks, cupWhen, drawGroups, drawPairs, editCup, findTeams, groupTable, newCup, nowAndNext, parsePairs, parsePlayers, planSummary, podium, resolve, roundRobin, schedule, seedOrder, setMatchPlan, swapPairs, timeline, playable } from '../src/lib/cup.js'
 import { setSets, finishTournament, mergeTournament } from '../src/lib/padel.js'
 
 const pairs = (n) => Array.from({ length: n }, (_, i) => [`A${i + 1}`, `B${i + 1}`])
@@ -128,5 +128,91 @@ describe('organisers & finish', () => {
     const f = finishTournament(m)
     expect(() => setSets(f, 0, 2, [[6, 0]])).toThrow()
     expect(() => schedule(f)).toThrow()
+  })
+})
+
+describe('draw', () => {
+  it('seeded as a snake, random with a seed; two pairs can be swapped', () => {
+    expect(drawGroups(8, 2)).toEqual([[0, 3, 4, 7], [1, 2, 5, 6]])
+    expect(drawGroups(4, 0)).toEqual([[0, 1, 2, 3]])
+    const r = drawGroups(8, 2, { random: true, seed: 5 })
+    expect(r).toEqual(drawGroups(8, 2, { random: true, seed: 5 }))
+    expect(r.flat().sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(swapPairs([[0, 3], [1, 2]], 3, 1)).toEqual([[0, 1], [3, 2]])
+  })
+  it('the tournament has exactly the groups that were confirmed', () => {
+    const split = [[0, 1, 2, 3], [4, 5, 6, 7]]
+    const t = newCup({ teams: pairs(8), groups: 2, split })
+    expect(t.groups.map((g) => g.teams)).toEqual(split)
+    const ko = newCup({ teams: pairs(4), groups: 0, split: [[2, 3, 1, 0]] })
+    expect(resolve(ko).rounds[0].matches.map((m) => [m.ta, m.tb])).toEqual([[2, 0], [3, 1]])
+  })
+  it('reads pasted pairs', () => {
+    expect(parsePairs('Andi & Budi\n\nCitra / Dewi')).toEqual([['Andi', 'Budi'], ['Citra', 'Dewi']])
+    expect(parsePlayers('Andi, Budi\nCitra')).toEqual(['Andi', 'Budi', 'Citra'])
+  })
+})
+
+describe('schedule with rest and hours', () => {
+  const opt = { teams: pairs(8), groups: 2, advance: 2, third: true, start: '09:00', minutes: 30, courts: 4, date: '2026-12-26' }
+  const min = (m) => Number(m.day.slice(-2)) * 1440 + Number(m.time.slice(0, 2)) * 60 + Number(m.time.slice(3))
+  const breaks = (t) => {
+    const by = {}
+    for (const { m } of timeline(t)) if (m.group !== undefined) for (const i of [m.ta, m.tb]) (by[i] ||= []).push(min(m))
+    return Object.values(by).flatMap((x) => x.slice(1).map((v, i) => v - x[i] - t.minutes))
+  }
+  it('a pair rests between two matches', () => {
+    const t = newCup({ ...opt, rest: 30, until: '21:00' })
+    expect([...new Set(t.rounds.filter((r) => r.stage === 'group').flatMap((r) => r.matches.map((m) => m.time)))]).toEqual(['09:00', '10:00', '11:00'])
+    expect(t.rounds.find((r) => r.stage === 'SF').matches[0].time).toBe('12:00')
+    expect(t.rounds.at(-1).matches.map((m) => m.time)).toEqual(['13:00', '13:00'])
+    expect(planSummary(t)).toEqual({ matches: 16, days: [{ day: '2026-12-26', matches: 16, from: '09:00', to: '13:30' }], wait: 30 })
+    expect(cupChecks(t)).toEqual([])
+  })
+  it('never breaks the rest, double-books a court or leaves the hours, for many sizes', () => {
+    for (const n of [6, 9, 12, 16]) for (const courts of [1, 2, 3, 5]) for (const rest of [0, 20, 45]) {
+      const t = newCup({ ...opt, teams: pairs(n), groups: null, courts, rest, until: '13:00' })
+      expect(Math.min(...breaks(t))).toBeGreaterThanOrEqual(rest)
+      expect(cupChecks(t)).toEqual([])
+    }
+  })
+  it('what does not fit goes on the next day, and moves with the date', () => {
+    const t = newCup({ ...opt, courts: 1, until: '12:00' })
+    const s = planSummary(t)
+    expect(s.days.map((d) => [d.day, d.matches])).toEqual([['2026-12-26', 6], ['2026-12-27', 6], ['2026-12-28', 4]])
+    expect(planSummary(editCup(t, { date: '2027-01-02' })).days[1].day).toBe('2027-01-03')
+    expect(() => newCup({ ...opt, until: '09:20' })).toThrow(/No match fits/)
+  })
+  it('plans around a match typed by hand', () => {
+    let t = newCup({ ...opt, courts: 1, rest: 0, until: '21:00' })
+    t = setMatchPlan(t, 2, 0, { time: '09:00', court: 1 })
+    t = schedule(t, { rest: 30 })
+    expect(t.rounds[2].matches[0].time).toBe('09:00')
+    expect(cupChecks(t)).toEqual([])
+    expect(Math.min(...breaks(t))).toBeGreaterThanOrEqual(30)
+  })
+  it('finds the mistakes of times typed by hand', () => {
+    const t = newCup({ ...opt, until: '21:00' })
+    expect(cupChecks(setMatchPlan(t, 0, 0, { court: 2 }))[0]).toMatch(/Court 2: .* overlap/)
+    expect(cupChecks(setMatchPlan(t, 1, 0, { time: '09:00', court: 9 })).join()).toMatch(/two matches at the same time/)
+    const [ri, ci] = find(t, 'F')
+    expect(cupChecks(setMatchPlan(t, ri, ci, { time: '08:00' })).join()).toMatch(/starts before .*outside the hours/)
+    expect(cupChecks(setMatchPlan(t, ri, ci, { time: '' }))).toEqual(['Matches without a time or court: 1'])
+  })
+})
+
+describe('lists and visitors', () => {
+  const t = newCup({ teams: pairs(4), groups: 0, date: '2026-12-26', courts: 2 })
+  it('today, coming up or past', () => {
+    expect(cupWhen(t, '2026-12-25')).toBe('upcoming')
+    expect(cupWhen(t, '2026-12-26')).toBe('today')
+    expect(cupWhen(t, '2026-12-27')).toBe('past')
+    expect(cupWhen({ ...t, finished: 'x' }, '2026-12-25')).toBe('past')
+  })
+  it('next match per court, and the pairs of a player', () => {
+    expect(nowAndNext(t).next.map((x) => x.m.id)).toEqual(['SF1', 'SF2'])
+    expect(nowAndNext(setSets(t, 0, 0, [[6, 0]])).next.map((x) => x.m.id)).toEqual(['F', 'SF2'].reverse())
+    expect(findTeams(t, 'b3')).toEqual([2])
+    expect(findTeams(t, ' ')).toEqual([])
   })
 })

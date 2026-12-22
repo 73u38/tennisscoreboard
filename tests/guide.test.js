@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { cupGuide, teamGuide } from '../src/lib/guide.js'
-import { newCup } from '../src/lib/cup.js'
+import { newCup, setMatchPlan } from '../src/lib/cup.js'
 
 const H = 3600000
 const now = Date.parse('2026-12-22T10:00')
@@ -58,18 +58,13 @@ describe('team guide', () => {
 })
 
 describe('tournament guide', () => {
-  const form = { name: 'Cup', date: day, venue: '' }
   const cup = (x = {}) => newCup({ name: 'Cup', date: day, venue: 'Club', teams: [['A', 'B'], ['C', 'D']], groups: 0, ...x })
-  it('leads through the form', () => {
-    expect(at(cupGuide({ form }))).toEqual([0, 'details', 'now'])
-    expect(at(cupGuide({ form: { ...form, venue: 'Club' } }))).toEqual([1, 'pairs', 'now'])
-    expect(at(cupGuide({ form: { ...form, venue: 'Club' }, pairs: 4 }))).toEqual([2, 'create', 'now'])
-  })
   it('goes on after the tournament is created', () => {
-    expect(at(cupGuide({ t: cup() }))).toEqual([3, 'online', 'now'])
-    expect(at(cupGuide({ t: cup({ venue: '' }) }))).toEqual([2, 'details', 'now'])
+    expect(at(cupGuide({ t: cup() }))).toEqual([4, 'online', 'now'])
+    expect(at(cupGuide({ t: cup({ venue: '' }) }))).toEqual([3, 'details', 'now'])
+    expect(at(cupGuide({ t: setMatchPlan(cup(), 0, 0, { time: '' }) }))).toEqual([3, 'schedule', 'now'])
     const t = { ...cup(), owner: 'me' }
-    expect(at(cupGuide({ t }))).toEqual([4, 'play', 'now'])
+    expect(at(cupGuide({ t }))).toEqual([5, 'play', 'now'])
     t.rounds[0].matches[0].score = [6, 2]
     expect(cupGuide({ t }).ready).toBe(true)
   })
