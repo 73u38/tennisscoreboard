@@ -1,0 +1,42 @@
+name: Deploy push notification worker
+
+# Publishes push/ to Cloudflare Workers (free plan) when it changes on main, or by hand. Setup: docs/PUSH.md.
+# Repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and PUSH_SERVICE_ACCOUNT (JSON key of the service account
+# that reads Firestore and sends messages). Without them the job only runs the tests.
+on:
+  push:
+    branches: [main]
+    paths: ['push/**', .github/workflows/push-worker.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYS: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.PUSH_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx vitest run tests/push.test.js
+      - name: No keys yet
+        if: env.HAS_KEYS != 'true'
+        run: echo "::warning::The Cloudflare secrets are not set; the push worker was tested but not deployed."
+      - name: Deploy
+        if: env.HAS_KEYS == 'true'
+        working-directory: push
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SERVICE_ACCOUNT: ${{ secrets.PUSH_SERVICE_ACCOUNT }}
+        run: |
+          npx --yes wrangler@4.176.2 deploy
+          printf '%s' "$SERVICE_ACCOUNT" | npx --yes wrangler@4.176.2 secret put SERVICE_ACCOUNT

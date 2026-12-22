@@ -13,7 +13,7 @@ export default [
     languageOptions: {
       ecmaVersion: 'latest', sourceType: 'module',
       parserOptions: { ecmaFeatures: { jsx: true } },
-      globals: { ...globals.browser, ...globals.node, __APP_VERSION__: 'readonly' },
+      globals: { ...globals.browser, ...globals.node, __APP_VERSION__: 'readonly', __PUSH__: 'readonly' },
     },
     plugins: { react, 'react-hooks': hooks },
     settings: { react: { version: '18' } },

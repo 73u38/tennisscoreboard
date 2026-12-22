@@ -87,7 +87,7 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 
 ## Sosial (fase 1, sudah ada)
 Profil publik/privat (foto 256px di `photos/{uid}`, kota, bio), tim di profil, Cari pemain, report pemain/tim (admin
-melihat di Reports), block (`blocks/{uid}`). Belum: follow, feed, notifikasi push (butuh Blaze + Functions).
+melihat di Reports), block (`blocks/{uid}`). Belum: follow, feed. Notifikasi HP: `docs/PUSH.md`.
 - **Profil privat** (sejak 2.29.0): kota/bio **tidak** boleh ada di `users/{uid}` (rules menolak); disimpan di
   `users/{uid}/private/profile` (hanya pemilik + admin). `splitProfile()` di `social.js`. Profil lama dipindah saat
   pemilik login, atau lewat Admin → System → "Move private city and bio".

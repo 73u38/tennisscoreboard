@@ -923,3 +923,32 @@ describe('public profile, report and block', () => {
     await assertFails(setDoc(doc(db('a'), 'blocks', 'a'), { list: ['b'], extra: 1, updatedAt: serverTimestamp() }))
   })
 })
+
+describe('phones for push notifications', () => {
+  const token = 'fcm-token-0123456789:abc'
+  const phone = (uid, extra = {}) => ({ uid, lang: 'id', updatedAt: serverTimestamp(), ...extra })
+  it('an account registers, lists and removes its own phones; nobody sees the phones of others', async () => {
+    const ref = doc(db('a'), 'devices', token)
+    await assertSucceeds(setDoc(ref, phone('a')))
+    await assertSucceeds(getDoc(ref))
+    await assertSucceeds(getDocs(query(collection(db('a'), 'devices'), where('uid', '==', 'a'))))
+    await assertFails(getDoc(doc(db('b'), 'devices', token)))
+    await assertFails(getDocs(collection(db('b'), 'devices')))
+    await assertFails(getDocs(query(collection(db('b'), 'devices'), where('uid', '==', 'a'))))
+    await assertFails(deleteDoc(doc(db('b'), 'devices', token)))
+    await assertSucceeds(deleteDoc(ref))
+  })
+  it('only for the own account, with a known language and no other fields', async () => {
+    await assertFails(setDoc(doc(db('a'), 'devices', token), phone('b')))
+    await assertFails(setDoc(doc(db('a'), 'devices', token), phone('a', { lang: 'xx' })))
+    await assertFails(setDoc(doc(db('a'), 'devices', token), phone('a', { admin: true })))
+    await assertFails(setDoc(doc(db('a'), 'devices', 'short'), phone('a')))
+    await assertFails(setDoc(doc(db(null), 'devices', token), phone('a')))
+    await assertFails(setDoc(doc(unconfirmed('a'), 'devices', token), phone('a')))
+  })
+  it('a phone goes to the account that logged in last', async () => {
+    await assertSucceeds(setDoc(doc(db('a'), 'devices', token), phone('a')))
+    await assertSucceeds(setDoc(doc(db('b'), 'devices', token), phone('b')))
+    await assertFails(getDoc(doc(db('a'), 'devices', token)))
+  })
+})

@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.52.0', date: '2026-12-22', title: 'Notifications on your phone', changes: [
+    ['new', 'Players: a message on your phone for team invitations, challenges, new, confirmed or cancelled matches, revealed lineups, tournaments you are added to and results to confirm. Tap it to open the right screen'],
+    ['new', 'Venue admins: a message for every new court booking and every booking the captain withdraws'],
+    ['new', 'Viborix administrators: a message for new bookings, venue registrations and reports'],
+    ['new', 'Turn them on or off under Notifications in the menu; sounds and kinds can be chosen in the phone settings (Android app)'],
+  ] },
   { version: '2.51.0', date: '2026-12-22', title: 'Venue admins enter the scores', changes: [
     ['new', 'Venue panel → Scores: venue admins open every team match on their courts and enter the scores themselves, set by set or live, without an invitation link from the captains'],
     ['better', 'The match appears there once both captains have revealed their lineups. Captains can still enter scores too, and the players still confirm every score before levels change'],

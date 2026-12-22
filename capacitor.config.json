@@ -4,6 +4,9 @@
   "webDir": "dist",
   "backgroundColor": "#132d46",
   "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["alert"]
+    },
     "SocialLogin": {
       "providers": {
         "google": true,

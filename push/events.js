@@ -1,0 +1,113 @@
+// Which change in Firestore tells whom. Pure: every function gets the document before (as of the last message; null the
+// first time) and after the change and look
+// (reads other documents) and returns messages: { to: [uids], by, key (text), values, cat (Android channel), tag, href }.
+//   by   account that caused it: people who blocked that account get nothing from it
+//   tag  a newer message with the same tag replaces the older one on the phone 
+import { atVenue } from './texts.js'
+
+const uniq = (list, except = []) => [...new Set(list.filter(Boolean))].filter((x) => !except.includes(x))
+const added = (after = [], before = []) => after.filter((x) => !before.includes(x))
+const CHALLENGES = '#/team/challenges'
+
+/** teams/{id}: an invitation, and to the captain: somebody accepted. */
+export async function teamEvents(id, before, after, look) {
+  if (!after || after.deleted) return []
+  const out = []
+  const invited = added(after.invites, before?.invites)
+  if (invited.length) out.push({ to: invited, by: after.owner, key: 'team.invite', values: { team: after.name }, cat: 'team', tag: `invite-${id}`, href: '#/team' })
+  for (const uid of before ? added(after.members, before.members) : []) {
+    if (uid === after.owner) continue
+    out.push({ to: [after.owner], key: 'team.joined', values: { team: after.name, player: await look.name(uid) }, cat: 'team', tag: `joined-${id}-${uid}`, href: '#/team' })
+  }
+  return out
+}
+
+/** challenges/{id}: challenged, accepted (= new match for both teams), declined, cancelled, locked, revealed. */
+export async function challengeEvents(id, before, after, look) {
+  if (!after) return []
+  const was = before?.status || ''
+  const now = after.status
+  const [a, b] = await Promise.all([look.team(after.a), after.b ? look.team(after.b) : null])
+  const base = { values: { a: after.names[0], b: after.names[1], venue: after.venue, when: { date: after.date, time: after.time } }, cat: 'match', tag: `match-${id}`, href: CHALLENGES }
+  const all = [...(a?.members || []), ...(b?.members || [])]
+  if (was !== now) {
+    if (now === 'sent') return [{ ...base, to: uniq([b?.owner]), by: a?.owner, key: 'challenge.sent' }]
+    // team b accepted, or took an open slot: its captain knows already
+    if (now === 'accepted') return [{ ...base, to: uniq(all, [b?.owner]), key: 'challenge.accepted' }]
+    if (now === 'declined') return [{ ...base, to: uniq([a?.owner]), key: 'challenge.declined' }]
+    if (now === 'cancelled' && was === 'accepted') return [{ ...base, to: uniq(all), key: 'challenge.cancelled' }]
+    if (now === 'cancelled' && was === 'sent') return [{ ...base, to: uniq([a?.owner, b?.owner]), key: 'challenge.cancelled' }]
+    if (now === 'revealed') return [{ ...base, to: uniq(all, [after.host]), key: 'challenge.revealed' }]
+    return []
+  }
+  if (now !== 'accepted') return []
+  const side = [0, 1].find((i) => after.locks[i] && !before.locks[i])
+  if (side === undefined) return []
+  const owners = [a?.owner, b?.owner]
+  if (after.locks[0] && after.locks[1]) return [{ ...base, to: uniq(owners), key: 'challenge.ready' }]
+  return [{ ...base, to: uniq([owners[1 - side]]), key: 'challenge.lock' }]
+}
+
+/** bookings/{id}: a new booking or a withdrawn one for the venue admins and Viborix administrators; the answer of the
+ *  venue for the captain (and the captain of the opponent, once known). start and expiresAt in ms. */
+export async function bookingEvents(id, before, after, look) {
+  if (!after) return []
+  const was = before?.status || ''
+  const now = after.status
+  if (was === now) return []
+  const [venue, team] = await Promise.all([look.venue(after.venue), look.team(after.team)])
+  const base = { cat: 'match', tag: `booking-${id}`, href: '#/team',
+    values: { venue: venue?.name || '', team: team?.name || '', courts: (after.courts || []).join(', '), reason: after.reason || '',
+      when: { date: after.date, time: `${String(after.hour).padStart(2, '0')}:00` }, until: atVenue(after.expiresAt, venue?.tz) } }
+  // the captain can only withdraw; every decision of the venue carries decidedBy
+  if (now === 'pending' || (now === 'cancelled' && !after.decidedBy)) {
+    const key = now === 'pending' ? 'booking.new' : 'booking.withdrawn'
+    const court = uniq(venue?.admins || [], [after.captain])
+    const admins = uniq(await look.admins(), [after.captain, ...court])
+    return [{ ...base, to: court, key, cat: 'venue', href: '#/partner' },
+      { ...base, to: admins, key, cat: 'admin', href: `#/admin?tab=bookings&venue=${after.venue}` }]
+  }
+  const key = now === 'confirmed' ? 'booking.confirmed' : now === 'rejected' ? 'booking.rejected' : now === 'cancelled' ? 'booking.cancelled' : ''
+  if (!key) return []
+  const opponent = after.opponent ? await look.team(after.opponent) : null
+  return [{ ...base, to: uniq([after.captain, opponent?.owner], [after.decidedBy]), key }]
+}
+
+/** venues/{id}: a registration for the administrators, the approval for the one who asked. */
+export async function venueEvents(id, before, after, look) {
+  if (!after) return []
+  const values = { venue: after.name, city: after.city || '' }
+  if (after.pending && !before) return [{ to: uniq(await look.admins(), [after.requestedBy]), key: 'venue.request', values, cat: 'admin', tag: `venue-${id}`, href: '#/admin?tab=venues' }]
+  if (before?.pending && !after.pending && after.active) return [{ to: uniq([after.requestedBy]), key: 'venue.approved', values, cat: 'venue', tag: `venue-${id}`, href: '#/partner' }]
+  return []
+}
+
+/** reports/{id}: only that there is one; who and why stay in the Admin panel (a push shows on a locked phone). */
+export async function reportEvents(id, before, after, look) {
+  if (before || !after) return []
+  return [{ to: uniq(await look.admins(), [after.by]), key: 'report.new', values: {}, cat: 'admin', tag: 'reports', href: '#/admin?tab=reports' }]
+}
+
+const readJson = (d) => { try { return JSON.parse(d.json) } catch { return null } }
+const scoreText = (m) => (Array.isArray(m.sets) && m.sets.length ? m.sets : [m.score || []]).map((s) => s.join('-')).join(', ')
+
+/** matches/{id}: a finished match (or a corrected score) that the players have to confirm. All share one tag, so an
+ *  evening of Americano leaves one message on the phone, not ten. */
+export async function matchEvents(id, before, after) {
+  if (!after || after.deleted) return []
+  const m = readJson(after)
+  if (!m) return []
+  const old = before && !before.deleted ? readJson(before) : null
+  if (old && scoreText(old) === scoreText(m) && before.players.join() === after.players.join()) return []
+  const voted = old ? [] : Object.keys(after.votes || {})
+  return [{ to: uniq(after.players, [after.owner, ...voted]), by: after.owner, key: 'match.confirm', values: { event: m.event || 'Viborix', score: scoreText(m) }, cat: 'result', tag: 'confirm', href: '#/confirm' }]
+}
+
+/** tournaments/{id}: players put on the list of a match or tournament. Team matches (tc…) have their own messages. */
+export async function tournamentEvents(id, before, after) {
+  if (!after || after.deleted || after.finished || id.startsWith('tc')) return []
+  const to = uniq(added(after.members, before?.members), [after.owner])
+  return to.length ? [{ to, by: after.owner, key: 'tournament.added', values: { name: after.name }, cat: 'match', tag: `tournament-${id}`, href: `#/view/${id}` }] : []
+}
+
+export const EVENTS = { teams: teamEvents, challenges: challengeEvents, bookings: bookingEvents, venues: venueEvents, reports: reportEvents, matches: matchEvents, tournaments: tournamentEvents }

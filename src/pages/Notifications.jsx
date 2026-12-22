@@ -6,6 +6,7 @@ import { useShared } from '../lib/store.js'
 import { notifications } from '../lib/notifications.js'
 import { useTeamMode } from '../lib/venues.js'
 import { waitingFor } from './Confirm.jsx'
+import { PushPanel } from '../components/Push.jsx'
 import Icon from '../components/Icon.jsx'
 import { PageHeader, PageState } from '../components/ui.jsx'
 import { _t } from '../lib/i18n.js'
@@ -70,6 +71,7 @@ export default function Notifications() {
       <PageHeader title={_t('Notifications')} />
       {items.length ? <NoticeList items={items} />
         : <PageState kind="empty" title={_t('Nothing needs you right now')}>{_t('Results to confirm, team invitations, challenges and lineups to lock show up here.')}</PageState>}
+      <PushPanel />
       <p className="muted">{_t('The list updates every few minutes while Viborix is open. Done items disappear by themselves.')}</p>
     </div>
   )

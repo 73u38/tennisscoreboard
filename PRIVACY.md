@@ -1,6 +1,6 @@
 # Viborix — Privacy Policy {#en}
 
-Developer: Kakatoa Network (Viborix Team). Contact: viborix@kakatoa.my.id. Last updated: 5 December 2026.
+Developer: Kakatoa Network (Viborix Team). Contact: viborix@kakatoa.my.id. Last updated: 22 December 2026.
 [Bahasa Indonesia](#id)
 
 This policy explains what data the Viborix app (Android, iOS) and the website https://viborix.kakatoa.my.id ("Viborix")
@@ -36,6 +36,10 @@ iOS may include them; uninstalling the app removes them from the device.
   Viborix administrators. Your block list is private: only you can read it. A blocked player disappears from your search and
   ratings list, you no longer see their profile, and teams with one of you as captain cannot challenge each other. The blocked
   player is not told.
+- **Notifications** (optional, Android app): if you turn them on, Google Firebase Cloud Messaging gives your phone a token. We
+  store it with your account and the language of the app, only to send you messages about your teams, matches, bookings and
+  results. The messages are sent through Cloudflare (our server) and Google. The token is deleted when you turn notifications off,
+  log out or delete your account.
 - **Photos** for result cards are processed on your device and are never uploaded. Only a profile photo you choose is uploaded.
 - **Optional remote sync**: if you enter your own Firebase Realtime Database URL, the match score and names on it are sent
   there.
@@ -87,7 +91,7 @@ Kakatoa Network (Viborix Team) · viborix@kakatoa.my.id
 
 # Viborix — Kebijakan Privasi {#id}
 
-Pengembang: Kakatoa Network (Tim Viborix). Kontak: viborix@kakatoa.my.id. Terakhir diperbarui: 5 Desember 2026.
+Pengembang: Kakatoa Network (Tim Viborix). Kontak: viborix@kakatoa.my.id. Terakhir diperbarui: 22 Desember 2026.
 [English](#en)
 
 Kebijakan ini menjelaskan data apa yang dikumpulkan aplikasi Viborix (Android, iOS) dan situs https://viborix.kakatoa.my.id
@@ -125,6 +129,10 @@ yang dibuat Android atau iOS dapat ikut menyimpannya; menghapus aplikasi menghap
   administrator Viborix. Daftar blokir Anda bersifat pribadi: hanya Anda yang dapat membacanya. Pemain yang Anda blokir hilang
   dari pencarian dan daftar rating Anda, Anda tidak lagi melihat profilnya, dan tim yang kaptennya salah satu dari kalian tidak
   dapat saling menantang. Pemain yang diblokir tidak diberi tahu.
+- **Notifikasi** (opsional, aplikasi Android): bila Anda menyalakannya, Google Firebase Cloud Messaging memberi ponsel Anda sebuah
+  token. Kami menyimpannya bersama akun dan bahasa aplikasi Anda, hanya untuk mengirim pesan tentang tim, pertandingan, pemesanan,
+  dan hasil Anda. Pesan dikirim lewat Cloudflare (server kami) dan Google. Token dihapus saat Anda mematikan notifikasi, keluar
+  dari akun, atau menghapus akun.
 - **Foto** untuk kartu hasil diproses di perangkat Anda dan tidak pernah diunggah. Hanya foto profil yang Anda pilih yang diunggah.
 - **Sinkronisasi jarak jauh opsional**: bila Anda memasukkan URL Firebase Realtime Database milik Anda sendiri, skor dan nama
   pada pertandingan dikirim ke sana.
