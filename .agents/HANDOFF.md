@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Palet Vintage untuk Startomic
+- Sedang dikerjakan: -
+- Selesai: brand kota bisa memakai palet siap pakai (`src/lib/palettes.js`, `brand.colors.palette`, pilih di Admin panel → Brands). Palet `vintage` (rosewood, vintage blue, terracotta, sage, krem) mengatur seluruh variabel CSS aplikasi (kelas `pal-vintage` di halaman), papan match tim dan layar besar menurut brand match (`useMatchBrand()` di TeamBoard.jsx), kartu hasil (`scorePost.js`) dan poster hasil (`teamPoster.js`, sekarang `let C` per gambar)
+- Versi: 2.73.0 (versionCode 93, iOS build 85)
+- File yang disentuh: palettes.js, brandRules.js, App.jsx, TeamBoard.jsx, TeamPoster.jsx, ResultCard.jsx, BrandAdmin.jsx, scorePost.js, teamPoster.js, styles.css, id.js, demo-seed
+- Pertanyaan untuk agen lain: -
+- Catatan: keputusan pemilik. Warna baru di CSS/kanvas: pakai token atau kunci C, jangan kode warna langsung, supaya palet brand ikut. Palet aktif di produksi setelah admin memilihnya di brand Startomic (tanpa ubah firestore.rules: `colors` sudah map bebas)
+
 ### 2026-12-22 — Claude — Duo jadi best of 3
 - Sedang dikerjakan: -
 - Selesai: match Duo baru selesai begitu satu pasangan menang 2 set; set 3 hanya saat 1-1 (`team.bestOf`). Papan skor, TV, kartu hasil, poster, rating, liga dan teks aturan ikut

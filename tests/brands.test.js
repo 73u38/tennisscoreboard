@@ -141,3 +141,19 @@ describe('brandVenues', () => {
     expect(brandVenues(venues, null).map((v) => v.id)).toEqual(['sby', 'jkt'])
   })
 })
+
+describe('brand palette (2.73.0)', () => {
+  it('a known palette gives its own colours and is kept; an unknown one is dropped', async () => {
+    const { PALETTES, paletteOf, paletteStyle, paletteClass } = await import('../src/lib/palettes.js')
+    const b = parseBrand('startomic', { name: 'Startomic', colors: { primary: '#000000', accent: '#111111', nav: '#222222', palette: 'vintage' } })
+    expect(b.colors).toEqual({ ...PALETTES.vintage.colors, palette: 'vintage' })
+    expect(paletteOf(b)).toBe(PALETTES.vintage)
+    expect(paletteClass(b)).toBe('pal-vintage')
+    expect(paletteStyle(paletteOf(b))['--nav']).toBe('#7a2a1e')
+    const x = parseBrand('x', { name: 'X', colors: { primary: '#000000', palette: 'neon' } })
+    expect(x.colors).toEqual({ primary: '#000000', accent: EMPTY_BRAND.colors.accent, nav: EMPTY_BRAND.colors.nav })
+    expect(paletteOf(x)).toBe(null)
+    expect(paletteOf(null)).toBe(null)
+    expect(paletteStyle(null)).toBe(undefined)
+  })
+})

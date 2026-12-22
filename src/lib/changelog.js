@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.73.0', date: '2026-12-22', title: 'Startomic in the Vintage colours', changes: [
+    ['new', 'Startomic has its own colours: rosewood, vintage blue, terracotta, dusty sage and warm cream, in the app, on the team match board, the big screen / TV, the result card and the results poster'],
+    ['new', 'Admin panel → Brands: a city brand can use a ready-made colour palette instead of three own colours'],
+  ] },
   { version: '2.72.0', date: '2026-12-22', title: 'Duo is best of 3', changes: [
     ['new', 'Duo (2 vs 2) is best of 3: the match ends as soon as a pair has won 2 sets, and set 3 is only played at 1-1. Matches made before this version keep their 3 sets'],
     ['better', 'After a 2-0 win the scoreboard, big screen, result card and poster show two sets, without an empty third one'],

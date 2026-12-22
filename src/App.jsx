@@ -24,6 +24,7 @@ import { useTeamMode, useVenues } from './lib/venues.js'
 import { useBrand } from './lib/brands.js'
 import { MODE_NAME as DEFAULT_MODE } from './lib/brand.js'
 import { brandTitle } from './lib/brandRules.js'
+import { PALETTES, paletteClass, paletteOf, paletteStyle } from './lib/palettes.js'
 import Cup from './pages/Cup.jsx'
 import { readLocal, writeLocal } from './lib/store.js'
 import { isNative, useBackButton } from './lib/native.js'
@@ -73,12 +74,23 @@ export function useRoute() {
 
 export const go = (to) => { window.location.hash = to }
 
-/** Colours of the city brand on this device (CSS variables); plain Viborix colours when there is none. */
+/** Colours of the city brand on this device (CSS variables); plain Viborix colours when there is none. A brand with a
+ *  ready-made palette (palettes.js) sets the whole palette and the class pal-<id> on the page. */
+const THEME_VARS = ['--accent', '--lime', '--nav', ...new Set(Object.values(PALETTES).flatMap((p) => Object.keys(p.css)))]
 function useBrandTheme(brand) {
-  const key = brand ? `${brand.id}:${brand.colors.primary}:${brand.colors.accent}:${brand.colors.nav}` : ''
+  const key = brand ? `${brand.id}:${brand.colors.primary}:${brand.colors.accent}:${brand.colors.nav}:${brand.colors.palette || ''}` : ''
   useEffect(() => {
-    const st = document.documentElement.style
-    if (!brand) { ['--accent', '--lime', '--nav'].forEach((k) => st.removeProperty(k)); return }
+    const root = document.documentElement
+    const st = root.style
+    THEME_VARS.forEach((k) => st.removeProperty(k))
+    root.className = root.className.split(' ').filter((c) => c && !c.startsWith('pal-')).join(' ')
+    if (!brand) return
+    const pal = paletteOf(brand)
+    if (pal) {
+      Object.entries(paletteStyle(pal)).forEach(([k, v]) => st.setProperty(k, v))
+      root.classList.add(paletteClass(brand))
+      return
+    }
     st.setProperty('--accent', brand.colors.primary)
     st.setProperty('--lime', brand.colors.accent)
     st.setProperty('--nav', brand.colors.nav)

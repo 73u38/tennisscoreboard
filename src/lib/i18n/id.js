@@ -1,6 +1,10 @@
 // Indonesian translation (2.39.0). Key: the English text in the code; value: what Indonesian users see.
 // A missing key shows the English text. Keep {0}, {1} … in the translation; an empty string hides the text.
 export default {
+  "Colour palette": "Palet warna",
+  "Own colours (below)": "Warna sendiri (di bawah)",
+  "Vintage (rosewood, blue, terracotta, sage, cream)": "Vintage (rosewood, biru, terracotta, sage, krem)",
+  "The whole app, the big screen, the result card and the poster of this brand use the palette.": "Seluruh aplikasi, layar besar, kartu hasil, dan poster brand ini memakai palet tersebut.",
   "Home": "Beranda",
   "Match control": "Kontrol skor",
   "Ranked": "Ranked",

@@ -3,6 +3,7 @@
 import { ALL_FORMATS, FORMATS, FORMAT_IDS, STANDARD_FORMATS, cityKey, formatHours } from './booking.js'
 import { teamBestOf, teamSets, teamWinBy } from './rating.js'
 import { brandSizeName } from './brand.js'
+import { PALETTES } from './palettes.js'
 import { _t } from './i18n.js'
 
 /** draft: only in the Admin panel · beta: Viborix administrators see it in the app (test) · live: every player in its cities. */
@@ -49,7 +50,9 @@ export function parseBrand(id, d) {
   const e = EMPTY_BRAND
   return {
     id, name: d.name, tagline: d.tagline || '', poweredBy: d.poweredBy !== false, logo: typeof d.logo === 'string' ? d.logo : '',
-    colors: { primary: color(d.colors?.primary, e.colors.primary), accent: color(d.colors?.accent, e.colors.accent), nav: color(d.colors?.nav, e.colors.nav) },
+    // a ready-made palette (palettes.js) gives its own three colours
+    colors: PALETTES[d.colors?.palette] ? { ...PALETTES[d.colors.palette].colors, palette: d.colors.palette }
+      : { primary: color(d.colors?.primary, e.colors.primary), accent: color(d.colors?.accent, e.colors.accent), nav: color(d.colors?.nav, e.colors.nav) },
     cities: Array.isArray(d.cities) ? d.cities.map(cityKey).filter(Boolean) : [],
     formats: Array.isArray(d.formats) ? d.formats.filter((f) => FORMAT_IDS.includes(f)) : [...STANDARD_FORMATS],
     formatRules: cleanRules(d.formatRules),

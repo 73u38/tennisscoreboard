@@ -1375,3 +1375,16 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .fs-button { position: fixed; left: 50%; bottom: calc(16px + var(--sab)); transform: translateX(-50%); z-index: 6; min-height: 52px; padding: 10px 24px; border-radius: var(--r-pill);
   background: var(--navy); color: var(--on-dark); border: 2px solid var(--on-dark); font-size: 18px; font-weight: 700; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
 .fs-button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+/* Brand palette "Vintage" (2.73.0, palettes.js): the variables come from the palette; these are the few colours that
+   CSS above writes directly. .pal-vintage is on the page (brand of this device) or on a team match board / big screen. */
+.pal-vintage .nav, .nav:is(.pal-vintage *) { border-bottom: 3px solid var(--sage); }
+.pal-vintage .nav nav a.active { color: #5a1d14; }
+.pal-vintage .team-hero { background: radial-gradient(120% 140% at 100% 0%, rgba(141, 162, 126, .45), transparent 55%), linear-gradient(120deg, #5a1d14, var(--navy) 50%, var(--orange)); }
+.pal-vintage .tb-m.live { background: #f7e4dc; }
+.pal-vintage .tb-table tr.top td { background: var(--tag-bg); }
+.pal-vintage .tb-star { color: var(--orange); }
+.pal-vintage .tb-medal { box-shadow: 0 0 0 5px rgba(232, 211, 176, .4); }
+.pal-vintage .tb-row.lead::before { background: var(--sage); }
+.pal-vintage .duo-row.won { border-left-color: var(--sage); }
+.pal-vintage .won .duo-who small { color: #e8d3b0; }
