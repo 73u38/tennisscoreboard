@@ -9,15 +9,16 @@ import ShareLink from '../components/ShareLink.jsx'
 import Standings from '../components/Standings.jsx'
 import Organisers from '../components/Organisers.jsx'
 import ScreenRemote from '../components/ScreenRemote.jsx'
-import { SITE, flush, followTournament, isMine, isOwner, matchLink, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
+import { SITE, flush, followTournament, isMine, isOwner, matchLink, queueTournament, removeOrganiser, tournamentLink, useAccount, watchBookingCourts } from '../lib/cloud.js'
 import { activePlayers, addRound, finishTournament, num, reopenTournament, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { matchStatus, recordTournament } from '../lib/rating.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
-import { addDecider, matchRounds, roundLabel, spareRound, teamResultText, teamStatus } from '../lib/team.js'
+import { addDecider, matchCourt, matchCourts, matchRounds, roundLabel, setCourts, spareRound, teamResultText, teamStatus } from '../lib/team.js'
 import TeamBoard from '../components/TeamBoard.jsx'
 import TeamPoster from '../components/TeamPoster.jsx'
+import { useVenues } from '../lib/venues.js'
 import { toast } from '../lib/toast.js'
 import { formatName } from '../lib/brand.js'
 import { ask } from '../lib/dialog.js'
@@ -150,6 +151,22 @@ export default function Tournament({ id }) {
     followTournament(id).then((f) => { if (gone) f(); else stop = f }, () => {})
     return () => { gone = true; if (stop) stop() }
   }, [id, online])
+  // team match on a booked court: whoever enters the scores also passes the courts on to the TV and the spectators, again
+  // when the venue moves the match or names its courts
+  const venues = useVenues()
+  const [booked, setBooked] = useState(null)
+  const bookingId = online && t.kind === 'team' && !t.finished && isMine(t) ? t.booking || '' : ''
+  useEffect(() => {
+    setBooked(null)
+    if (!bookingId) return undefined
+    let stop = null
+    let gone = false
+    watchBookingCourts(bookingId, setBooked).then((f) => { if (gone) f(); else stop = f }, () => {})
+    return () => { gone = true; if (stop) stop() }
+  }, [bookingId])
+  const bookedVenue = booked && venues.find((v) => v.id === booked.venue)
+  const placed = bookingId && bookedVenue ? setCourts(t, booked.courts, bookedVenue.courtNames) : t
+  useEffect(() => { if (placed !== t) setT(placed) }, [placed !== t])   // eslint-disable-line react-hooks/exhaustive-deps
   if (!t) return <div className="panel">{_t('Tournament not found on this device.')} <a href="#/padel">{_t('Back')}</a></div>
   const r = Math.min(sel, t.rounds.length - 1)
   const round = t.rounds[r]
@@ -203,7 +220,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{teamMode ? <>{t.team.label || formatName(t.team.n)} · {t.team.n} {_t('vs')} {t.team.n}{t.team.legs === 1 ? _t(' · 1 round') : ''}{t.team.winBy === 'sets' ? _t(' · most sets wins') : ''}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString(locale())}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} {_t('· 1 set each: race to 6, tiebreak 6-6, Star Point')}</>
+          <div className="muted">{teamMode ? <>{t.team.label || formatName(t.team.n)} · {t.team.n} {_t('vs')} {t.team.n}{t.team.legs === 1 ? _t(' · 1 round') : ''}{t.team.winBy === 'sets' ? _t(' · most sets wins') : ''}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString(locale())}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''}{matchCourts(t) && ` · ${matchCourts(t)}`} {_t('· 1 set each: race to 6, tiebreak 6-6, Star Point')}</>
             : ranked ? <>{_t('Ranked match')}{t.date ? ` · ${new Date(`${t.date}T00:00`).toLocaleDateString(locale())}` : ''}{t.time ? ` ${t.time}` : ''}{t.venue ? ` · ${t.venue}` : ''} · {rulesSummary(t)}</>
             : <>{t.format === 'americano' ? _t('Americano') : _t('Mexicano')} · {activePlayers(t).length} {_t('players ·')} {t.courts} {_t('court(s) ·')} {rulesSummary(t)}{t.rated ? _t(' · rated') : ''}</>}</div>
         </div>
@@ -237,7 +254,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
           <div className="courts">
             {round.matches.map((m, c) => (
               <div key={c} className={`court ${m.score ? 'scored' : ''}`}>
-                <div className="court-head">{ranked ? _t('Ranked match') : teamMode ? _t('{0} · Court {1}', [roundLabel(round, r, t.team.n), m.court]) : _t('Court {0}', [m.court])}{m.live && m.live.winner === null ? <span className="live">{_t('LIVE')}</span> : null}</div>
+                <div className="court-head">{ranked ? _t('Ranked match') : teamMode ? `${roundLabel(round, r, t.team.n)} · ${matchCourt(t, m.court)}` : _t('Court {0}', [m.court])}{m.live && m.live.winner === null ? <span className="live">{_t('LIVE')}</span> : null}</div>
                 <div className={`team ${m.result === 0 ? 'win' : ''}`}>{team(m.a)}</div>
                 <div className="vs">{_t('vs')}</div>
                 <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>
@@ -277,7 +294,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
       {settings && <TournamentSettings t={t} onSave={saveSettings} onClose={() => setSettings(false)} />}
       {card && <ResultCard {...card} onClose={() => setCard(null)} />}
       {link && <ShareLink {...link} onClose={() => setLink(null)} />}
-      {live !== null && edit && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} title={teamMode ? _t('{0} · Court {1}', [roundLabel(round, r, t.team.n), round.matches[live].court]) : undefined} />}
+      {live !== null && edit && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} title={teamMode ? `${roundLabel(round, r, t.team.n)} · ${matchCourt(t, round.matches[live].court)}` : undefined} />}
     </div>
   )
 }
