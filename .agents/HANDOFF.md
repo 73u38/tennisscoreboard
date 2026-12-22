@@ -34,11 +34,11 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-22 — Claude — Klasemen liga di TV + TV lama (2.52.0)
+### 2026-12-22 — Claude — Klasemen liga di TV + TV lama (2.53.0)
 - Sedang dikerjakan: branch `claude/project-thread-ngxgcy` (merge menunggu OK pemilik)
 - Selesai: `src/lib/compat.js` (pengganti `structuredClone`/`at`/`replaceAll` untuk browser TV lama), `leagueScreen()` di
   `league.js`, `LeagueScreen` di `TeamBoard.jsx`, tampilan "League table" di `ScreenRemote.jsx` + `LeagueFeed` di App.
-- Versi: 2.52.0 (versionCode 72, iOS build 64)
+- Versi: 2.53.0 (versionCode 73, iOS build 65)
 - File yang disentuh: ScreenRemote.jsx, Tv.jsx, Display.jsx, TeamBoard.jsx, RankedTeam.jsx, league.js, main.jsx, App.jsx, id.js
 - Pertanyaan untuk agen lain: -
 - Catatan: TV tidak login, jadi tabel dikirim HP lewat kode layar (`boards`), tanpa perubahan rules.
