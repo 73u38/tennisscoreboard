@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeTournament, setSets } from '../src/lib/padel.js'
 import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
-import { addDecider, canPlay, matchCourt, matchCourts, setCourts, teamBoard, newTeamMatch, rosterChange, teamLevel, teamPlan, teamRecord, teamResultText, teamStandings, teamStatus } from '../src/lib/team.js'
+import { addDecider, canPlay, matchCourt, matchCourts, matchRounds, setCourts, teamBoard, newTeamMatch, rosterChange, teamLevel, teamPlan, teamRecord, teamResultText, teamStandings, teamStatus } from '../src/lib/team.js'
 import { teamSide } from '../src/lib/rating.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
@@ -85,6 +85,7 @@ describe('Duo is 3 sets (2.60.0)', () => {
     const t = make(2)
     t.rounds.push({ ...structuredClone(t.rounds[2]), wave: 2 })
     delete t.team.winBy
+    delete t.team.bestOf
     return { ...t, plannedRounds: 4 }
   }
   const play = (t, ...sets) => { sets.forEach((s, i) => { t = setSets(t, i, 0, [s]) }); return t }
@@ -125,11 +126,36 @@ describe('Duo is 3 sets (2.60.0)', () => {
     expect(teamStatus(t)).toMatchObject({ games: [13, 15], won: [2, 1], winner: 0, by: 'sets' })
     const before = structuredClone(t)
     delete before.team.winBy
+    delete before.team.bestOf
     expect(teamStatus(before)).toMatchObject({ winner: 1, by: 'games' })
     expect(make(3).team.winBy).toBeUndefined()
     const tr = computeTeamRatings([{ id: 'ta', name: 'A', start: 3 }, { id: 'tb', name: 'B', start: 3 }], confirm(recordTournament([], t)))
     expect(tr.ta.formats[2]).toMatchObject({ won: 1 })
-    expect(teamStatus(play(make(2), [6, 0], [6, 0])).winner).toBe(null)      // all 3 sets are played
+    // made in 2.68.0 to 2.71.0: most sets, but all 3 sets are played
+    const three = play(make(2), [6, 0], [6, 0])
+    delete three.team.bestOf
+    expect(teamStatus(three)).toMatchObject({ winner: null, total: 3 })
+    expect(make(3).team.bestOf).toBeUndefined()
+    expect(make(2, { legs: 1 }).team.bestOf).toBeUndefined()
+  })
+  it('a new Duo match is best of 3: over at 2-0, set 3 only at 1-1', () => {
+    const two = play(make(2), [6, 4], [7, 6])
+    expect(teamStatus(two)).toMatchObject({ winner: 0, by: 'sets', played: 2, total: 2, won: [2, 0], complete: true })
+    expect(teamBoard(two)).toMatchObject({ finished: true, waves: 2, now: -1 })
+    expect(teamBoard(two).sets).toHaveLength(2)
+    expect(matchRounds(two)).toHaveLength(2)
+    expect(two.rounds).toHaveLength(3)
+    // ratings and league: two sets are enough, but only once both are confirmed
+    const recs = recordTournament([], two)
+    expect(recs).toHaveLength(2)
+    expect(recs[0].team.bestOf).toBe(3)
+    const teams = [{ id: 'ta', name: 'A', start: 3 }, { id: 'tb', name: 'B', start: 3 }]
+    expect(computeTeamRatings(teams, confirm(recs)).ta.formats[2]).toMatchObject({ played: 1, won: 1 })
+    // a corrected score brings set 3 back
+    const fixed = play(two, [6, 4], [6, 7])
+    expect(teamStatus(fixed)).toMatchObject({ winner: null, played: 2, total: 3, won: [1, 1] })
+    expect(teamStatus(setSets(fixed, 2, 0, [[3, 6]]))).toMatchObject({ winner: 1, total: 3, won: [1, 2] })
+    expect(teamStatus(play(make(2), [6, 4])).winner).toBe(null)
   })
   it('one round stays 2 sets', () => { expect(make(2, { legs: 1 }).rounds).toHaveLength(2); expect(teamPlan(2, 30, 1).sets).toBe(2) })
 })

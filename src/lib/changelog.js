@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.72.0', date: '2026-12-22', title: 'Duo is best of 3', changes: [
+    ['new', 'Duo (2 vs 2) is best of 3: the match ends as soon as a pair has won 2 sets, and set 3 is only played at 1-1. Matches made before this version keep their 3 sets'],
+    ['better', 'After a 2-0 win the scoreboard, big screen, result card and poster show two sets, without an empty third one'],
+  ] },
   { version: '2.71.0', date: '2026-12-22', title: 'Duo results poster with every set', changes: [
     ['better', 'Duo: the results poster to download shows the score of every set in large numbers, with the winning pair in its own box; no totals, MVP or standings'],
     ['new', 'The results poster of a city brand match, for example Startomic, shows the logo of the brand next to the Viborix logo'],

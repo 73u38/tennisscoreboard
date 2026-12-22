@@ -1,13 +1,13 @@
 // Startomic (team mode): two teams of N players (Duo 2, Trio 3, Quatro 4, Sextet 6) play two rounds of doubles sets. Pairs (1,2) (2,3) … (N,1) of each team meet the
 // pair with the same numbers of the other team; the second round repeats the first. Quatro (2.45.0) follows the owner's
-// poster instead: 1 and 3 play left, 2 and 4 right, four different sets (QUATRO_SETS in rating.js). Every player plays 4 sets, in Duo 3 (DUO_SETS).
+// poster instead: 1 and 3 play left, 2 and 4 right, four different sets (QUATRO_SETS in rating.js). Every player plays 4 sets, in Duo 2 or 3 (best of 3).
 // MVP (2.45.0): the pair of a team with the most games won (then game difference, then sets won); the match MVP is the
 // MVP pair of the winning team.
-// Duo: the team with the most sets wins. Else the team with the most games wins (then the most sets, then a super tie-break to 10). A team match is a tournament of
+// Duo: best of 3, the first team with 2 sets wins. Else the team with the most games wins (then the most sets, then a super tie-break to 10). A team match is a tournament of
 // kind 'team': every set is a rated match of 4 accounts, so votes, upload and ratings work as for a ranked match.
 import { newId, stamp } from './padel.js'
 import { PRESETS } from './scoring.js'
-import { DUO_SETS, TEAM_SIZES, teamCourts, teamMatchups, teamResult, teamSets, teamWaves, teamWinBy } from './rating.js'
+import { DUO_SETS, TEAM_SIZES, teamCourts, teamMatchups, teamResult, teamBestOf, teamSets, teamWaves, teamWinBy } from './rating.js'
 import { _t } from './i18n.js'
 
 /** One official FIP set: race to 6 games, 5-5 → play to 7, tiebreak at 6-6, Star Point. */
@@ -34,7 +34,8 @@ export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue =
     courts: teamCourts(n), scoring: 'games', compensation: 'none', rated: true, profiles: { ...profiles },
     rules: teamRules(n), pointsPerMatch: 0, seed: 0, rounds, plannedRounds: rounds.length, createdAt: new Date().toISOString(),
     team: { a: teamA.id, b: teamB.id, names: [teamA.name, teamB.name], n, lineups: [[...lineupA], [...lineupB]],
-      ...(legs === 1 ? { legs: 1 } : {}), ...(teamWinBy(n, winBy) === 'sets' ? { winBy: 'sets' } : {}), ...(label ? { label } : {}), ...(brand ? { brand } : {}) },
+      ...(legs === 1 ? { legs: 1 } : {}), ...(teamWinBy(n, winBy) === 'sets' ? { winBy: 'sets' } : {}),
+      ...(teamBestOf(n, legs) ? { bestOf: teamBestOf(n, legs) } : {}), ...(label ? { label } : {}), ...(brand ? { brand } : {}) },
     venue, date, time,
   }
 }
@@ -63,11 +64,15 @@ export function teamPlan(n, minutes = 30, legs = 2) {
   return { sets: teamSets(n, legs), courts: teamCourts(n), waves, minutes: waves * minutes }
 }
 
-/** A Duo match made before 2.60.0 still stores a 4th set. It is not part of the match unless it was played or is being
+/** Best of 3: the set that is not needed any more because a pair has won the sets before it. Back again when a score is corrected. */
+const decided = (t, i) => !!t.team.bestOf && !t.rounds[i].matches[0].score
+  && [0, 1].some((side) => t.rounds.filter((r, k) => k < i && !r.decider && r.matches[0].result === side).length > t.team.bestOf / 2)
+/** Rounds of a Duo match that are stored but not played. Best of 3 that ended 2-0: the third set (see decided).
+ *  A Duo match made before 2.60.0 still stores a 4th set. It is not part of the match unless it was played or is being
  *  scored; it stays in the stored rounds, so older apps and the other organisers' phones keep the same set numbers. */
-export const spareRound = (t, i) => t.kind === 'team' && t.team?.n === 2 && i >= DUO_SETS && !t.rounds[i].decider
-  && t.rounds[i].matches.every((m) => !m.score && !liveGames(m))
-/** The rounds that count, as shown everywhere (without the spare 4th set of an old Duo match). */
+export const spareRound = (t, i) => t.kind === 'team' && t.team?.n === 2 && !t.rounds[i].decider
+  && (decided(t, i) || (i >= DUO_SETS && t.rounds[i].matches.every((m) => !m.score && !liveGames(m))))
+/** The rounds that count, as shown everywhere (without the spare sets of a Duo match). */
 export const matchRounds = (t) => t.rounds.filter((_, i) => !spareRound(t, i))
 
 /** Where the team match stands: totals, winner, and whether a super tie-break is needed. */
@@ -75,7 +80,7 @@ export function teamStatus(t) {
   const sets = matchRounds(t).filter((r) => !r.decider).flatMap((r) => r.matches)
   const played = sets.filter((m) => m.score)
   const decider = t.rounds.find((r) => r.decider)?.matches[0] || null
-  const res = teamResult(played, t.team.n, decider?.score ? decider : null, { legs: t.team.legs, winBy: t.team.winBy, total: sets.length })
+  const res = teamResult(played, t.team.n, decider?.score ? decider : null, { legs: t.team.legs, winBy: t.team.winBy, bestOf: t.team.bestOf, total: sets.length })
   return { ...res, played: played.length, total: sets.length, decider }
 }
 

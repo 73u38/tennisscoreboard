@@ -231,8 +231,11 @@ export const ROSTER_MAX = 100   // no real limit (owner 2026-12-21: unlimited); 
 export const TEAM_FACTOR = 0.5
 const TEAM_K = [0.4, 0.35, 0.3, 0.25, 0.2]
 
-/** Sets of a complete Duo match (owner, 2026-12-22: 3, was 4); all of them are played. */
+/** Most sets of a Duo match (owner, 2026-12-22: 3, was 4). */
 export const DUO_SETS = 3
+/** New Duo matches are best of 3 (owner, 2026-12-22): over as soon as a pair has won 2 sets. 0: every set is played, as in the
+ *  other formats and in Duo matches made before 2.72.0. Stored in the match as team.bestOf. */
+export const teamBestOf = (n, legs = 2) => (n === 2 && legs !== 1 ? DUO_SETS : 0)
 /** How a new team match is won: Duo by most sets (owner, 2026-12-22), the others by most games unless a brand says otherwise.
  *  The rule is stored in the match, so matches made before keep the rule they were made with. */
 export const teamWinBy = (n, winBy = 'games') => (n === 2 || winBy === 'sets' ? 'sets' : 'games')
@@ -275,15 +278,16 @@ export const teamCourts = (n) => Math.max(...teamWaves(n).map((w) => w.length))
 
 /** Result of one team match from its sets (records of one group): most games, then most sets, then the super tie-break.
  *  total: sets of this match when it was made with more than the format has now (Duo before 2.60.0).
+ *  bestOf: the match is complete once a team has won more than half of these sets (0: all sets are played).
  *  winner: 0 | 1 | null (not decided yet: sets missing or a super tie-break is needed). */
-export function teamResult(sets, n, decider = null, { legs = 2, winBy = 'games', total = teamSets(n, legs) } = {}) {
+export function teamResult(sets, n, decider = null, { legs = 2, winBy = 'games', bestOf = 0, total = teamSets(n, legs) } = {}) {
   const games = [0, 0]
   const won = [0, 0]
   for (const m of sets) {
     games[0] += m.score[0]; games[1] += m.score[1]
     if (m.result === 0 || m.result === 1) won[m.result]++
   }
-  const complete = sets.length >= total
+  const complete = sets.length >= total || (bestOf > 0 && Math.max(...won) > bestOf / 2)
   let winner = null
   let by = null
   if (complete) {
@@ -304,12 +308,12 @@ export function computeTeamRatings(teams, matches) {
   for (const m of matches) if (m.group && m.team) (groups[m.group] ||= []).push(m)
   const done = []
   for (const [id, list] of Object.entries(groups)) {
-    const { a, b, n, legs, winBy } = list[0].team
+    const { a, b, n, legs, winBy, bestOf } = list[0].team
     if (!out[a] || !out[b] || a === b) continue
     const sets = list.filter((m) => !m.decider)
     const decider = list.find((m) => m.decider) || null
     if (!sets.every(counts) || (decider && !counts(decider))) continue
-    const res = teamResult(sets, n, decider, { legs, winBy })
+    const res = teamResult(sets, n, decider, { legs, winBy, bestOf })
     if (res.winner === null) continue
     const date = list.map((m) => m.date).sort().at(-1)
     done.push({ id, a, b, n, date, res, event: list[0].event })
@@ -378,7 +382,7 @@ export function recordTournament(matches, t, now = new Date().toISOString(), { a
     // Ranked Team: every set belongs to the team match; a super tie-break only decides the team result
     if (t.kind === 'team' && t.team) {
       Object.assign(rec, { group: t.id, factor: r.decider ? 0 : TEAM_FACTOR, team: { a: t.team.a, b: t.team.b, n: t.team.n,
-        ...(t.team.legs === 1 ? { legs: 1 } : {}), ...(t.team.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(t.team.brand ? { brand: t.team.brand } : {}) } })
+        ...(t.team.legs === 1 ? { legs: 1 } : {}), ...(t.team.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(t.team.bestOf ? { bestOf: t.team.bestOf } : {}), ...(t.team.brand ? { brand: t.team.brand } : {}) } })
       if (r.decider) rec.decider = true
       // the 24 hours to dispute start when this score was entered; a correction starts them again
       const same = old[id] && signature(old[id]) === signature(rec)
