@@ -61,6 +61,9 @@ export function nameScore(name, query) {
   return words.every((w) => n.includes(w)) ? 1 : 0
 }
 
+/** True when a player's own photo may stand on a picture that is shared: never of a private, deleted or blocked account. */
+export const photoOnCard = (player, blocked = []) => !!player?.photo && !player.deleted && player.visibility !== 'private' && !blocked.includes(player.id)
+
 /**
  * Players for the search list. players: synced accounts ({ id, name, online, deleted, city, visibility }),
  * ratings: computeRatings(), viewer: own account id, blocked: ids the viewer blocked.

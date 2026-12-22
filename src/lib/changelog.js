@@ -1,5 +1,12 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.69.0', date: '2026-12-22', title: 'Score card for Instagram', changes: [
+    ['new', 'Team matches: the result card is a score card for Instagram, as a feed post or a story. Add a photo of the match, or keep the profile photos of the players; the winners wear a crown'],
+    ['new', 'Duo shows the score of every set. Larger teams show sets and games, and "Every set" lists all the scores'],
+    ['fixed', 'The result card of a team match no longer lists the players as in a Mexicano'],
+    ['better', 'The result card of a ranked match shows the score of the match, and team matches have a result card on their shared page'],
+    ['better', 'A player with a private profile is shown with initials, never with the photo'],
+  ] },
   { version: '2.68.0', date: '2026-12-22', title: 'New Duo scoreboard', changes: [
     ['new', 'Duo (2 vs 2): the scoreboard on the TV and in the app shows the score of every set next to each pair, large and without totals or standings. The winner gets a green box with a trophy'],
     ['better', 'New Duo matches are won by the team with the most sets. All 3 sets are played. Results of earlier matches stay as they are'],

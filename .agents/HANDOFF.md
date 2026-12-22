@@ -34,6 +34,12 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Score card Instagram untuk match tim (2.69.0)
+- Sedang dikerjakan: branch `claude/project-thread-nugl9x`, PR #84 (permintaan pemilik)
+- Selesai: `resultCard()` di `card.js` memilih kartu; match tim memakai `scorePost.js` (feed/story, foto match atau foto profil). Foto profil privat/diblokir/dihapus tidak pernah dipakai: `photoOnCard()` di `social.js`
+- Versi: 2.69.0 (versionCode 89, iOS build 81), setelah PR #83 (2.67.0) dan papan skor Duo (2.68.0)
+- File yang disentuh: src/lib/card.js, src/lib/scorePost.js, src/components/ResultCard.jsx, src/lib/social.js, src/pages/View.jsx, src/pages/Tournament.jsx, PRIVACY.md
+
 ### 2026-12-22 — Claude — Papan skor Duo per set, set terbanyak menang (2.68.0)
 - Sedang dikerjakan: branch `claude/project-thread-sjuyyf` (disetujui pemilik); PR #84 menyusul sebagai 2.69.0
 - Selesai: `DuoBoard.jsx` untuk TV dan aplikasi; match Duo baru menyimpan `winBy: 'sets'` (`teamWinBy()`), match lama tetap
