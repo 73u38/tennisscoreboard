@@ -1,4 +1,4 @@
-// Push notifications (2.54.0): PushHost keeps the phone registered while somebody is logged in, PushPanel is the switch
+// Push notifications (2.57.0): PushHost keeps the phone registered while somebody is logged in, PushPanel is the switch
 // (Notifications page) and the question on Home. See lib/push.js; without push in this app nothing is shown.
 import { useEffect, useState } from 'react'
 import { dropDevice, saveDevice, sync, useAccount } from '../lib/cloud.js'

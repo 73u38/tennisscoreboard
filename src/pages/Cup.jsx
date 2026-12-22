@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bracket, CourtBoard, GroupTables, PlanStats } from '../components/CupParts.jsx'
+import { Bracket, CategoryChips, CourtBoard, GroupTables, PerCategory, PlanStats } from '../components/CupParts.jsx'
 import { PlanFields } from '../components/CupWizard.jsx'
 import GettingReady from '../components/GettingReady.jsx'
 import Icon from '../components/Icon.jsx'
@@ -7,7 +7,7 @@ import Organisers from '../components/Organisers.jsx'
 import ScreenRemote from '../components/ScreenRemote.jsx'
 import ShareLink from '../components/ShareLink.jsx'
 import { flush, isMine, isOwner, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
-import { cupChecks, editCup, findTeams, matchLabel, nowAndNext, playable, podium, resolve, schedule, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
+import { catOf, catsOf, cupChecks, editCup, findTeams, matchLabel, nowAndNext, playable, podium, resolve, schedule, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
 import { cupGuide } from '../lib/guide.js'
 import { isNative } from '../lib/native.js'
 import { finishTournament, reopenTournament } from '../lib/padel.js'
@@ -38,6 +38,17 @@ function Pair({ t, m, p }) {
   return <div className={`team ${win ? 'win' : ''} ${players ? '' : 'tbd'}`}>{players ? teamName(players) : sourceLabel(t, m.src?.[p])}</div>
 }
 
+const hasStage = (t, group) => (ci) => t.rounds.some((r) => catOf(r) === ci && (r.stage === 'group') === group)
+
+/** Champions so far, per category. */
+function Medals({ t, cat = null }) {
+  return catsOf(t).map((c, i) => {
+    const top = cat === null || cat === i ? podium(t, i) : []
+    return top.length > 0 && <div key={i} className="podium-line">{c.name && <b>{c.name}</b>}
+      {top.map((x) => <span key={`${x.rank}${x.team}`} className={`medal r${x.rank}`}>{['🥇', '🥈', '🥉'][x.rank - 1]} {x.name}</span>)}</div>
+  })
+}
+
 export default function Cup({ id }) {
   const [t, saveT] = useShared(`tournament:${id}`, null)
   const setT = (next) => { saveT(next); queueTournament(next) }
@@ -48,11 +59,13 @@ export default function Cup({ id }) {
   const [info, setInfo] = useState(false)
   const [plan, setPlan] = useState(false)
   const [team2, setTeam2] = useState(false)
+  const asking = useShared('cloud.joins', [])[0].filter((x) => x.tournament === id).length   // people waiting for approval
   const [link, setLink] = useState(null)
   const [err, setErr] = useState('')
   const [onlyOpen, setOnlyOpen] = useState(false)
   const [remote, setRemote] = useState(false)
   const [asPlayer, setAsPlayer] = useState(false)
+  const [cat, setCat] = useState(null)
   if (!t) return <div className="panel">{_t('Tournament not found on this device.')} <a href="#/cup">{_t('Back')}</a></div>
   const rt = resolve(t)
   const mine = isMine(t)
@@ -61,7 +74,6 @@ export default function Cup({ id }) {
   const hasKo = t.rounds.some((r) => r.stage !== 'group')
   const tl = timeline(t)
   const done = tl.filter((x) => x.m.score).length
-  const top = podium(t)
   const save = (fn) => { try { setT(fn()); setErr('') } catch (e) { setErr(e.message) } }
   const openLink = async () => {
     if (mine) {
@@ -98,13 +110,13 @@ export default function Cup({ id }) {
     schedule: { label: _t('🕘 Schedule'), onClick: () => setPlan(true) },
     online: me.user ? { label: _t('🔗 Share link'), onClick: openLink } : { label: _t('Log in'), href: '#/account' },
     play: { label: _t('Open the schedule'), onClick: () => { setTab('schedule'); setTimeout(() => document.querySelector('.schedule')?.scrollIntoView({ block: 'start' })) } } }[s.key])
-  const rows = onlyOpen ? tl.filter((x) => !x.m.score) : tl
+  const rows = tl.filter(({ m }) => (!onlyOpen || !m.score) && (cat === null || catOf(m) === cat))
   return (
     <div className="tournament cup">
       <div className="t-head">
         <div>
           <h1>{t.name}</h1>
-          <div className="muted">{t.teams.length} {_t('pairs')}{hasGroups ? _t(' · {0} group{1}, {2} through', [t.groups.length, t.groups.length > 1 ? _t('s') : '', t.advance]) : _t(' · knockout')} · {rulesSummary(t)}</div>
+          <div className="muted">{t.teams.length} {_t('pairs')}{t.cats ? ` · ${t.cats.map((c) => c.name).join(', ')}` : hasGroups ? _t(' · {0} group{1}, {2} through', [t.groups.length, t.groups.length > 1 ? _t('s') : '', t.advance]) : _t(' · knockout')} · {rulesSummary(t)}</div>
           <VenueLine t={t} />
         </div>
         <div className="row">
@@ -114,7 +126,7 @@ export default function Cup({ id }) {
           {edit && <button onClick={() => setInfo(!info)}>{_t('✏️ Venue & date')}</button>}
           {edit && <button onClick={() => setPlan(!plan)}>{_t('🕘 Schedule')}</button>}
           {edit && <button onClick={finish}>{_t('🏁 Finish tournament')}</button>}
-          {isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}</button>}
+          {isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}{asking > 0 && <span className="count-badge" aria-label={_t('{0} waiting for approval', [asking])}>{asking}</span>}</button>}
           <button onClick={openLink}>{_t('🔗 Share link')}</button>
         </div>
       </div>
@@ -123,17 +135,14 @@ export default function Cup({ id }) {
       {!isOwner(t) && <div className="hint">{_t('You are co-organiser of this tournament.')} <button className="link danger"
         onClick={async () => (await ask(_t('Stop organising this tournament?'), { danger: true, ok: _t('Stop') })) && removeOrganiser(t.id, me.user.uid).catch((e) => setErr(e.message))}>{_t('Stop organising')}</button></div>}
       {err && <div className="error">{err}</div>}
-      {top.length > 0 && (
-        <div className="podium-line">
-          {top.map((x) => <span key={`${x.rank}${x.team}`} className={`medal r${x.rank}`}>{['🥇', '🥈', '🥉'][x.rank - 1]} {x.name}</span>)}
-        </div>
-      )}
+      <Medals t={t} />
       {edit && !steps.ready && <GettingReady id="cup" title={_t('Getting the tournament ready')} guide={steps} action={guideAction} />}
       {info && edit && <InfoForm t={t} onSave={(c) => { save(() => editCup(t, c)); setInfo(false) }} onClose={() => setInfo(false)} />}
       {plan && edit && <PlanForm t={t} onSave={(o) => { save(() => schedule(t, o)); setPlan(false) }} onClose={() => setPlan(false)} />}
       <div className="progress-line"><span style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /><b>{done} / {tl.length} {_t('matches played')}</b></div>
       {checks.length > 0 && <div className="hint warn"><b>{_t('Check the schedule')}</b><ul>{checks.slice(0, 6).map((c) => <li key={c}>{c}</li>)}</ul>{checks.length > 6 && _t('and {0} more', [checks.length - 6])}</div>}
       <Tabs label={_t('Tournament')} value={tab} onChange={setTab} items={[['schedule', _t('Schedule')], ['courts', _t('Courts')], hasGroups && ['groups', _t('Groups')], hasKo && ['bracket', _t('Bracket')]]} />
+      <CategoryChips t={t} value={cat} onChange={setCat} />
       {tab === 'schedule' && (
         <>
           <label className="check"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />{_t('Only matches without a score')}</label>
@@ -179,11 +188,11 @@ export default function Cup({ id }) {
       {tab === 'courts' && (
         <>
           {edit && !checks.length && <p className="muted">{_t('No overlaps found. Tap a match to score it; change times in the Schedule tab.')}</p>}
-          <CourtBoard t={rt} onOpen={edit ? openScore : undefined} />
+          <CourtBoard t={rt} onOpen={edit ? openScore : undefined} cat={cat} />
         </>
       )}
-      {tab === 'groups' && <GroupTables t={rt} />}
-      {tab === 'bracket' && <div className="scroll"><Bracket t={rt} onOpen={edit ? openScore : undefined} /></div>}
+      {tab === 'groups' && <PerCategory t={t} value={cat} has={hasStage(t, true)}>{(ci) => <GroupTables t={rt} cat={ci} />}</PerCategory>}
+      {tab === 'bracket' && <PerCategory t={t} value={cat} has={hasStage(t, false)}>{(ci) => <div className="scroll"><Bracket t={rt} cat={ci} onOpen={edit ? openScore : undefined} /></div>}</PerCategory>}
       {live && edit && <LiveScorer t={rt} r={live[0]} c={live[1]} title={matchLabel(t, rt.rounds[live[0]].matches[live[1]])} onSave={setT} onClose={() => setLive(null)} />}
       {team2 && <Organisers t={t} onClose={() => setTeam2(false)} />}
       {remote && <ScreenRemote t={t} onClose={() => setRemote(false)} />}
@@ -245,16 +254,20 @@ const liveText = (m) => m.live.sets.map((s) => s.games.join('-')).concat(m.live.
 export function CupView({ t, children }) {
   const [tab, setTab] = useState('schedule')
   const [who, setWho] = useShared(`cup.who.${t.id}`, '')
+  const [cat, setCat] = useState(null)
   const rt = resolve(t)
-  const top = podium(t)
+  const inCat = ({ m }) => cat === null || catOf(m) === cat
   const teams = findTeams(t, who)
-  const tl = timeline(t).filter(({ m }) => !who.trim() || teams.includes(m.ta) || teams.includes(m.tb))
-  const { live, next } = nowAndNext(t)
+  const tl = timeline(t).filter((x) => inCat(x) && (!who.trim() || teams.includes(x.m.ta) || teams.includes(x.m.tb)))
+  const all = nowAndNext(t)
+  const live = all.live.filter(inCat)
+  const next = all.next.filter(inCat)
   return (
     <div className="tournament cup">
       <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.teams.length} {_t('pairs ·')} {rulesSummary(t)}</div><VenueLine t={t} /></div>{children && <div className="row">{children}</div>}</div>
       {t.finished && <div className="hint finished">{_t('🏁 Final results')}</div>}
-      {top.length > 0 && <div className="podium-line">{top.map((x) => <span key={`${x.rank}${x.team}`} className={`medal r${x.rank}`}>{['🥇', '🥈', '🥉'][x.rank - 1]} {x.name}</span>)}</div>}
+      <Medals t={t} cat={cat} />
+      <CategoryChips t={t} value={cat} onChange={setCat} />
       <label className="cup-find">{_t('Find your matches')}<input type="search" value={who} placeholder={_t('Type your name')} onChange={(e) => setWho(e.target.value)} /></label>
       {who.trim() && !teams.length && <p className="muted" role="status">{_t('No player with this name.')}</p>}
       {!who.trim() && !t.finished && live.length > 0 && <section><h3>{_t('Playing now')}</h3><div className="now-cards">{live.map(({ m }) => <MatchCard key={m.id} t={t} m={m} live />)}</div></section>}
@@ -278,9 +291,9 @@ export function CupView({ t, children }) {
           })}
         </div>
       )}
-      {tab === 'courts' && <CourtBoard t={rt} teams={teams} />}
-      {tab === 'groups' && <GroupTables t={rt} />}
-      {tab === 'bracket' && <div className="scroll"><Bracket t={rt} /></div>}
+      {tab === 'courts' && <CourtBoard t={rt} teams={teams} cat={cat} />}
+      {tab === 'groups' && <PerCategory t={t} value={cat} has={hasStage(t, true)}>{(ci) => <GroupTables t={rt} cat={ci} />}</PerCategory>}
+      {tab === 'bracket' && <PerCategory t={t} value={cat} has={hasStage(t, false)}>{(ci) => <div className="scroll"><Bracket t={rt} cat={ci} /></div>}</PerCategory>}
     </div>
   )
 }

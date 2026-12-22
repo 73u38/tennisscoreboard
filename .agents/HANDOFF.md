@@ -34,18 +34,37 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-22 — Claude — Notifikasi HP (2.54.0)
+### 2026-12-22 — Claude — Notifikasi HP (2.57.0)
 - Sedang dikerjakan: branch `claude/project-thread-iuq2sk` (permintaan pemilik; mengubah `firestore.rules` dan menambah
   workflow, **merge hanya setelah pemilik setuju** dan kunci di `docs/PUSH.md` siap)
 - Selesai: Cloudflare Worker `push/` (pilihan pemilik: tetap di paket Spark, bukan Blaze). Aplikasi memanggil `tell(koleksi, id)`
   di `cloud.js` setelah menulis; worker membaca dokumennya sendiri, membandingkan dengan `pushes/{koleksi_id}`, lalu mengirim
   lewat FCM ke `devices/{token}`. Siapa dapat apa: `push/events.js`, teks: `push/texts.js`.
-- Versi: 2.54.0 (versionCode 74, iOS build 66)
+- Versi: 2.57.0 (versionCode 77, iOS build 69)
 - File yang disentuh: push/, src/lib/push.js, src/components/Push.jsx, src/lib/cloud.js, firestore.rules, rules/push.test.js,
   tests/push.test.js, vite.config.js (`__PUSH__`), AndroidManifest.xml, PRIVACY.md, docs/PUSH.md, push-worker.yml
 - Pertanyaan untuk agen lain: -
 - Catatan: semua mati sampai `android/app/google-services.json` ada di repo. Fungsi baru yang menulis tim, tantangan, booking,
   venue, match atau turnamen: panggil `tell()` juga. iOS belum (butuh akun Apple Developer).
+
+### 2026-12-22 — Claude — Admin turnamen lewat persetujuan pemilik (2.56.0)
+- Sedang dikerjakan: PR dari `claude/project-thread-a4ft76`, **mengubah `firestore.rules`**, merge menunggu persetujuan pemilik.
+- Selesai: link undangan turnamen tidak lagi langsung memberi akses. Penerima login lalu meminta akses (`joins/{turnamen}_{uid}`),
+  pemilik menyetujui / menolak di Organisers (juga di notifikasi). Hanya pemilik turnamen yang bisa menyetujui.
+- Versi: 2.56.0 (versionCode 76, iOS build 68).
+- File yang disentuh: `firestore.rules` (`joins`, `organisers`), `src/lib/cloud.js`, `Organisers.jsx`, `Organise.jsx`, `notifications.js`, tes.
+- Pertanyaan untuk agen lain: -
+- Catatan: aplikasi sebelum 2.56.0 tidak bisa lagi bergabung lewat link (ditolak aturan); co-organiser yang sudah ada tetap punya akses.
+  Kapten lawan dan admin venue di pertandingan tim tetap masuk otomatis seperti sebelumnya.
+
+### 2026-12-22 — Claude — Kategori turnamen + undian live (2.55.0)
+- Sedang dikerjakan: branch `claude/project-thread-a4ft76` (permintaan pemilik, merge setelah CI hijau)
+- Selesai: `cup.js`: `newCup({ categories })`, `t.cats`, field `cat` di teams/groups/rounds/matches, id match berawalan
+  `<nomor>-`; satu `schedule()` untuk semua kategori (istirahat per nama pemain). `DrawShow.jsx` = undian layar penuh.
+- Versi: 2.55.0 (versionCode 75, iOS build 67). 2.54.0 / 74 dipakai PR #75.
+- File yang disentuh: cup.js, CupWizard.jsx, DrawShow.jsx, CupParts.jsx, Cup.jsx, Cups.jsx, Display.jsx, styles.css, id.js
+- Pertanyaan untuk agen lain: PR #75 perlu versionCode lebih tinggi dari 75 bila di-merge setelah ini.
+- Catatan: turnamen tanpa kategori tetap tanpa `t.cats`; pakai `catsOf(t)` / `catOf(x)` dan `matchCode(id)`.
 
 ### 2026-12-22 — Claude — Klasemen liga di TV + TV lama (2.53.0)
 - Sedang dikerjakan: branch `claude/project-thread-ngxgcy` (merge menunggu OK pemilik)

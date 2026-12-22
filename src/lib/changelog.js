@@ -1,10 +1,20 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.54.0', date: '2026-12-22', title: 'Notifications on your phone', changes: [
-    ['new', 'Players: a message on your phone for team invitations, challenges, new, confirmed or cancelled matches, revealed lineups, tournaments you are added to and results to confirm. Tap it to open the right screen'],
-    ['new', 'Venue admins: a message for every new court booking and every booking the captain withdraws'],
-    ['new', 'Viborix administrators: a message for new bookings, venue registrations and reports'],
-    ['new', 'Turn them on or off under Notifications in the menu; sounds and kinds can be chosen in the phone settings (Android app)'],
+  { version: '2.57.0', date: '2026-12-22', title: 'Prepared for phone notifications', changes: [
+    ['better', 'Viborix is ready for messages on your phone: new matches, team invitations, court bookings and results to confirm. They are switched on in a later update; nothing changes until then'],
+  ] },
+  { version: '2.56.0', date: '2026-12-22', title: 'Approve tournament admins', changes: [
+    ['new', 'Run a tournament with several people: whoever opens your invitation link logs in and asks for access, and you approve or decline each person under Organisers. A leaked link alone gives no access'],
+    ['new', 'Requests waiting for you show up in the notifications and as a number on the Organisers button'],
+    ['better', 'The person who asked sees on the same page whether the request is waiting, approved or declined'],
+  ] },
+  { version: '2.55.0', date: '2026-12-22', title: 'Tournament categories and a live draw', changes: [
+    ['new', 'Tournament: several categories in one tournament (for example Men Rookie, Men Bronze Open, Men Gold Open), with names you type yourself. Each has its own pairs, groups, bracket and champion'],
+    ['new', 'One schedule for all categories on the same courts. A player in two categories is never planned on two courts at once and gets the rest time in between'],
+    ['new', 'Live draw for the technical meeting: full screen, the names roll, stop at a pair and it takes its place in the group. Draw one by one or let it run; it goes on where it was after a break'],
+    ['new', 'Seeded pairs: the top pairs of the list are kept apart, the others are drawn'],
+    ['better', 'Schedule, courts, groups and bracket can be shown per category for organisers, players and guests; the big screen shows the categories in turn'],
+    ['fixed', 'The time field in the tournament schedule is wide enough for times with AM / PM'],
   ] },
   { version: '2.53.0', date: '2026-12-22', title: 'League table on the TV', changes: [
     ['new', 'League table on the big screen: open League → Remote screen and type the code on the TV. From a team match the same code switches the TV between the scoreboard and the league table'],

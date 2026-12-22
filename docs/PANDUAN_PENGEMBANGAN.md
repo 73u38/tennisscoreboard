@@ -112,10 +112,12 @@ android/, ios/        proyek Capacitor; jangan diedit manual kecuali konfigurasi
   rata-ratanya sendiri per pertandingan yang tidak dimainkan (poin; mode games juga menang & selisih). Bisa dimatikan di
   pengaturan turnamen ("Fewer matches"). Turnamen lama tanpa pengaturan ini tidak berubah. Pemain yang keluar tidak dikompensasi.
 - **Co-organiser**: pemilik turnamen online → **👥 Organisers** → *Create invitation link* (berlaku 7 hari, bisa dipakai
-  beberapa orang) → kirim lewat WhatsApp. Penerima login lalu **Join**; ia bisa mengisi skor, menambah ronde, dan mengubah
+  beberapa orang) → kirim lewat WhatsApp. Sejak 2.56.0 link saja tidak memberi akses: penerima login
+  (akun dengan e-mail terverifikasi) lalu **Ask for access**, dan pemilik menekan **Approve** / **Decline** di Organisers
+  (juga muncul di notifikasi). Setelah disetujui ia bisa mengisi skor, menambah ronde, dan mengubah
   pengaturan. Skor dari beberapa HP digabung per lapangan (yang terbaru menang) dan muncul langsung di HP lain. Pemilik bisa
   mencabut link (*Stop link*) atau mengeluarkan organiser (*Remove*); hanya pemilik yang bisa menghapus turnamen.
-  Firestore: `invites/{token}` dan `organisers/{turnamen}_{uid}`.
+  Firestore: `invites/{token}`, `joins/{turnamen}_{uid}` (permintaan) dan `organisers/{turnamen}_{uid}`.
 - **Turnamen selesai**: tombol **🏁 Finish tournament** (pemilik atau co-organiser) mengunci skor, ronde, dan pengaturan di semua HP.
   Hanya pemilik yang bisa **Open again**. Dijaga juga oleh aturan Firestore (field `finished` di dokumen turnamen): co-organiser
   tidak bisa menulis turnamen / pertandingan yang sudah selesai. Konfirmasi skor oleh pemain tetap bisa.

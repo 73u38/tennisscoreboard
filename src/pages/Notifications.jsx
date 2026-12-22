@@ -2,7 +2,7 @@
 // the "Needs you" block on Home. Built from synced data only; an item disappears once it is done.
 import { useEffect, useState } from 'react'
 import { useAccount } from '../lib/cloud.js'
-import { useShared } from '../lib/store.js'
+import { readLocal, useShared } from '../lib/store.js'
 import { notifications } from '../lib/notifications.js'
 import { useTeamMode } from '../lib/venues.js'
 import { waitingFor } from './Confirm.jsx'
@@ -17,12 +17,15 @@ export function useNotifications() {
   const [teams] = useShared('teams', [])
   const [challenges] = useShared('challenges', [])
   const [matches] = useShared('matches', [])
+  const [joins] = useShared('cloud.joins', [])
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t) }, [])
   const uid = user?.uid
   // no team invitations or challenges where Ranked Team is hidden (home city without an exclusive partner venue)
   const teamMode = useTeamMode()
-  return notifications({ uid, teams: teamMode ? teams : [], challenges: teamMode ? challenges : [], confirm: uid ? waitingFor(matches, uid).length : 0, now })
+  // only tournaments that are still on this device (a deleted one needs no answer)
+  const asking = joins.map((j) => ({ ...j, title: readLocal(`tournament:${j.tournament}`)?.name })).filter((j) => j.title)
+  return notifications({ uid, joins: asking, teams: teamMode ? teams : [], challenges: teamMode ? challenges : [], confirm: uid ? waitingFor(matches, uid).length : 0, now })
 }
 
 const LEVEL = { late: _t('Time is up'), soon: _t('Urgent'), today: _t('Today') }

@@ -22,7 +22,7 @@ Aturannya di `push/events.js`, teks (Indonesia dan Inggris) di `push/texts.js`.
    Aplikasi tidak bisa mengarang pesan, dan satu perubahan hanya dikabarkan sekali.
 4. Pemain yang memblokir pengirim tidak mendapat pesannya. Token HP yang sudah tidak aktif dihapus.
 
-Batasan: pesan dikirim hanya bila perubahan dibuat dari aplikasi/web versi 2.54.0 ke atas. iOS belum (butuh akun Apple Developer).
+Batasan: pesan dikirim hanya bila perubahan dibuat dari aplikasi/web versi 2.57.0 ke atas. iOS belum (butuh akun Apple Developer).
 
 ## Pemasangan (sekali, oleh pemilik)
 
