@@ -140,6 +140,7 @@ export default function Tournament({ id }) {
   const [accounts] = useShared('players', [])
   const me = useAccount()
   const [team2, setTeam2] = useState(false)
+  const asking = useShared('cloud.joins', [])[0].filter((x) => x.tournament === id).length   // people waiting for approval
   // scores entered by the other organisers appear here at once
   const online = !!(t?.owner && me.user)
   useEffect(() => {
@@ -211,7 +212,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
           {mine && <button onClick={() => setRemote(true)}>{_t('🎮 Remote screen')}</button>}
           {edit && !ranked && !teamMode && <button onClick={() => setSettings(true)}>{_t('⚙ Settings')}</button>}
           {edit && <button onClick={finish}>🏁 {ranked || teamMode ? _t('Finish match') : _t('Finish tournament')}</button>}
-          {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}</button>}
+          {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}{asking > 0 && <span className="count-badge" aria-label={_t('{0} waiting for approval', [asking])}>{asking}</span>}</button>}
           <button onClick={() => openLink(t.name, tournamentLink(t.id))}>{_t('🔗 Share link')}</button>
           <button onClick={() => setCard({ data: tournamentCard(t, st), url: t.owner ? tournamentLink(t.id) : null })}>{_t('🖼 Result card')}</button>
           {!ranked && !teamMode && <button onClick={share}>{note || _t('↗ Share standings')}</button>}

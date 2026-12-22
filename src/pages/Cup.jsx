@@ -59,6 +59,7 @@ export default function Cup({ id }) {
   const [info, setInfo] = useState(false)
   const [plan, setPlan] = useState(false)
   const [team2, setTeam2] = useState(false)
+  const asking = useShared('cloud.joins', [])[0].filter((x) => x.tournament === id).length   // people waiting for approval
   const [link, setLink] = useState(null)
   const [err, setErr] = useState('')
   const [onlyOpen, setOnlyOpen] = useState(false)
@@ -125,7 +126,7 @@ export default function Cup({ id }) {
           {edit && <button onClick={() => setInfo(!info)}>{_t('✏️ Venue & date')}</button>}
           {edit && <button onClick={() => setPlan(!plan)}>{_t('🕘 Schedule')}</button>}
           {edit && <button onClick={finish}>{_t('🏁 Finish tournament')}</button>}
-          {isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}</button>}
+          {isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}{asking > 0 && <span className="count-badge" aria-label={_t('{0} waiting for approval', [asking])}>{asking}</span>}</button>}
           <button onClick={openLink}>{_t('🔗 Share link')}</button>
         </div>
       </div>
