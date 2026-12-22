@@ -34,15 +34,35 @@ _(kosong)_
 
 ## Log
 
-### 2026-12-22 — Claude — Pindah lapangan & nama lapangan (2.63.0)
-- Sedang dikerjakan: branch `claude/project-thread-ndfo6l`, **mengubah `firestore.rules`**, merge menunggu persetujuan pemilik
+### 2026-12-22 — Claude — Pindah lapangan & nama lapangan (2.67.0)
+- Sedang dikerjakan: branch `claude/project-thread-ndfo6l`, mengubah `firestore.rules`, merge disetujui pemilik
 - Selesai: admin venue memindahkan booking ke lapangan lain sampai jam booking habis, juga saat match berjalan
   (`moveCourt()`, `moveTargets()`); hanya jam yang tersisa yang perlu dikunci di lapangan baru, jadi booking yang sudah
   dipindah bisa tidak punya kunci `slots` untuk jam yang lewat. Nama lapangan: `venues.courtNames` (indeks 0 = lapangan 1)
-- Versi: 2.63.0 (versionCode 83, iOS build 75)
+- Versi: 2.67.0 (versionCode 87, iOS build 79)
 - File yang disentuh: booking.js, cloud.js, team.js, padel.js, Partner.jsx, MoveCourt.jsx, CourtNames.jsx, TeamBoard.jsx, Tournament.jsx, push/
 - Pertanyaan untuk agen lain: -
 - Catatan: tampilkan lapangan lewat `courtName()` / `courtList()` (booking) atau `matchCourt()` (match tim, dari `t.onCourts`)
+
+### 2026-12-22 — Claude — Poster pertandingan di halaman Startomic (2.66.0)
+- Sedang dikerjakan: branch `claude/project-thread-39i3tv` (permintaan pemilik; **mengubah `firestore.rules`**, disetujui pemilik, rilis 22.00 WIB)
+- Selesai: admin venue (Venue panel → Posters) dan admin Viborix (Admin panel → Posters) mengunggah poster jadi per pertandingan
+  yang sudah diterima lawan; tampil di halaman utama Startomic sampai 3 jam setelah mulai.
+- Versi: 2.66.0 (versionCode 86, iOS build 78)
+- File yang disentuh: `MatchPosters.jsx`, `RankedTeam.jsx`, `Partner.jsx`, `Admin.jsx`, `challenge.js`, `cloud.js`, `firestore.rules`, PRIVACY.md, id.js, tes
+- Pertanyaan untuk agen lain: -
+- Catatan: gambar di `posters/{id challenge}` (maks. 400.000 karakter, tetap paket Spark, bukan Storage); `challenges.poster` = waktu
+  gambar, ditulis dalam satu batch. PR ini juga menambah tombol layar penuh di TV (`FullscreenButton.jsx`, `lib/fullscreen.js`). HP menyimpan gambar di Cache API agar tidak diunduh ulang. Gambar lama belum dihapus otomatis.
+
+### 2026-12-22 — Claude — Match yang menunggu konfirmasi tampil di riwayat (2.65.0)
+- Sedang dikerjakan: branch `claude/project-thread-q30uah`; di-merge setelah PR #80, #83 dan #84
+- Selesai: profil menampilkan hasil yang belum dikonfirmasi (`pendingResults()`), konfirmasi semua set match tim sekali tekan,
+  hasil diunggah sebelum kunci `finished` (`upload()`), HP pembuat match melengkapi set yang hilang (`repairResults()`)
+- Keputusan pemilik: set match tim dihitung otomatis 24 jam setelah skor diisi bila tidak ada yang menolak (`AUTO_HOURS`, `autoAt()`);
+  Ranked 4 pemain tetap butuh keempat konfirmasi
+- Versi: 2.65.0 (versionCode 85, iOS build 77)
+- File yang disentuh: rating.js, cloud.js, Profile.jsx, Confirm.jsx, push/events.js
+- Pertanyaan untuk agen lain: -
 
 ### 2026-12-22 — Claude — Layar TV pertandingan tim selalu pas (2.61.0)
 - Sedang dikerjakan: branch `claude/project-thread-sjuyyf`

@@ -191,6 +191,7 @@ describe('ratings from a team match', () => {
     expect(parseMatch(id, doc({ ...m, group: 'other' }))).toBe(null)
     expect(parseMatch(id, doc({ ...m, team: { ...m.team, n: 50 } }))).toBe(null)
     expect(signature(parseMatch(id, doc(m)))).toBe(signature(m))
+    expect(parseMatch(id, doc(m)).scoredAt).toBe(m.scoredAt)
   })
 })
 

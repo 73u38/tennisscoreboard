@@ -75,13 +75,17 @@ it('administrators: venue registrations and reports; the owner of the venue hear
 })
 
 it('results: players who still have to confirm, again after a corrected score, not for votes', async () => {
-  const m = (score, extra = {}) => ({ owner: 'a', players: ['a', 'b', 'c', 'd'], deleted: false, votes: { a: 'ok' }, json: JSON.stringify({ event: 'Friday', score, sets: null }), ...extra })
+  const [a, b] = [['a', 'b'], ['c', 'd']]
+  const ok = (score) => `ok:${JSON.stringify([a, b, score, 0])}`
+  const m = (score, extra = {}) => ({ owner: 'a', players: [...a, ...b], deleted: false, votes: { a: ok(score) }, json: JSON.stringify({ event: 'Friday', a, b, score, sets: null, result: 0 }), ...extra })
   const first = await matchEvents('m', null, m([6, 4]))
   expect(brief(first)).toEqual([['match.confirm', ['b', 'c', 'd'], 'result']])
   expect(render(first[0].key, first[0].values, 'en').body).toContain('Friday: 6-4.')
-  expect(await matchEvents('m', m([6, 4]), m([6, 4], { votes: { a: 'ok', b: 'ok' } }))).toEqual([])
+  expect(await matchEvents('m', m([6, 4]), m([6, 4], { votes: { a: ok([6, 4]), b: ok([6, 4]) } }))).toEqual([])
   expect(brief(await matchEvents('m', m([6, 4]), m([6, 3])))).toEqual([['match.confirm', ['b', 'c', 'd'], 'result']])
   expect(await matchEvents('m', m([6, 4]), m([6, 4], { deleted: true }))).toEqual([])
+  // entered by the venue admin: the organiser who plays has to confirm too
+  expect(brief(await matchEvents('m', null, m([6, 4], { votes: {} })))).toEqual([['match.confirm', ['a', 'b', 'c', 'd'], 'result']])
 })
 
 it('tournaments: only players who were added; team matches have their own messages', async () => {

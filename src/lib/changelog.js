@@ -1,10 +1,22 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.63.0', date: '2026-12-22', title: 'Move a match, name the courts', changes: [
+  { version: '2.67.0', date: '2026-12-22', title: 'Move a match, name the courts', changes: [
     ['new', 'Venue panel: move a booking to another free court, also while the match is being played (leaking roof, broken light). Time, lineups and scores stay as they are, and the old court can be closed at once'],
     ['new', 'Players of both teams get a message on their phone when the venue changes their court'],
     ['new', 'Venue panel → Venue: give every court its own name instead of Court 1, 2, 3. Players see it in their bookings, on the score page and on the TV'],
     ['better', 'Bookings and challenges now show the court'],
+  ] },
+  { version: '2.66.0', date: '2026-12-22', title: 'Match posters', changes: [
+    ['new', 'Posters of upcoming team matches on the main Startomic / Ranked Team page: swipe through them, tap one to see it large, save it or share it. A poster disappears by itself after the match'],
+    ['new', 'Venue admins (Venue panel → Posters) and Viborix administrators (Admin panel → Posters) upload the finished poster of a match, replace it or remove it'],
+    ['new', 'Big screen on a TV: a Full screen button hides the address bar of the browser. After typing the screen code the TV goes to full screen by itself'],
+  ] },
+  { version: '2.65.0', date: '2026-12-22', title: 'See matches that wait for confirmation', changes: [
+    ['new', 'Your level page shows ranked and team matches right after they are played: the score, who still has to confirm, and the level change to expect'],
+    ['new', 'Team matches count by themselves 24 hours after the score was entered, unless a player disputes it. Confirming earlier still changes the levels at once'],
+    ['new', 'Confirm all sets of a team match with one tap; a wrong set can still be rejected on its own'],
+    ['fixed', 'The last set of a team match could miss from the results to confirm when the venue admin or the other captain entered it and finished the match. Recent matches are completed when the player who started them opens the app'],
+    ['fixed', 'The player who started the match is also asked to confirm scores somebody else entered'],
   ] },
   { version: '2.61.0', date: '2026-12-22', title: 'Team matches fill the TV', changes: [
     ['better', 'The big screen of a team match always fits the TV without scrolling, from 2 vs 2 to 6 vs 6, also with the address bar of the TV browser or another zoom'],

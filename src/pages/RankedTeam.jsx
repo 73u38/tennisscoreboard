@@ -19,6 +19,7 @@ import { ask } from '../lib/dialog.js'
 import { DataTable } from '../components/ui.jsx'
 import PlayerPicker from '../components/PlayerPicker.jsx'
 import Icon from '../components/Icon.jsx'
+import { MatchPosters } from '../components/MatchPosters.jsx'
 import GettingReady from '../components/GettingReady.jsx'
 import { _t, locale } from '../lib/i18n.js'
 
@@ -208,6 +209,7 @@ export default function RankedTeam({ section }) {
           </details>
         </section>
         {!me.user && login}
+        {me.user && <MatchPosters challenges={challenges} />}
         {guideCard}
         {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
         <SectionMenu items={me.user ? items : items.filter(([id]) => !['teams', 'challenges', 'booking'].includes(id))} />
@@ -300,7 +302,7 @@ function League({ brand, history, teams }) {
       {remote && <ScreenRemote t={{ id: `league:${brand.id}`, kind: 'league', brand: brand.id, name: _t('{0} league', [brand.name]), owner: me.user.uid }} onClose={() => setRemote(false)} />}
       {list.length > 1 && <div className="row">{list.slice(0, 12).map((x) => (
         <button key={x.key} className={x.key === season.key ? 'primary small' : 'small'} onClick={() => setKey(x.key)}>{x.label}</button>))}</div>}
-      {!season.rows.length ? <p className="muted">{_t('No league matches yet this season. Every team match at a')} {brand.name} {_t('venue counts once all sets are confirmed.')}</p> : (
+      {!season.rows.length ? <p className="muted">{_t('No league matches yet this season. Every team match at a')} {brand.name} {_t('venue counts once all sets are confirmed, or after 24 hours when nobody disputes them.')}</p> : (
         <DataTable label={_t('League table')}><table className="standings">
           <thead><tr><th>#</th><th>{_t('Team')}</th><th>{_t('Points')}</th><th>{_t('Played')}</th><th>W</th><th>L</th><th>{_t('Games')}</th></tr></thead>
           <tbody>{season.rows.map((r, i) => (

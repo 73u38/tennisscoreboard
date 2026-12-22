@@ -20,6 +20,7 @@ export const TEXTS = {
     'venue.approved': ['Venue kamu disetujui', '{venue} sekarang venue mitra Viborix.'],
     'report.new': ['Laporan baru', 'Ada laporan pemain atau tim untuk ditinjau.'],
     'match.confirm': ['Hasil untuk dikonfirmasi', '{event}: {score}. Cek skornya, rating berubah setelah semua pemain konfirmasi.'],
+    'match.confirm24': ['Hasil untuk dikonfirmasi', '{event}: {score}. Salah? Tolak dalam 24 jam. Setelah itu rating berubah otomatis.'],
     'tournament.added': ['Match baru', 'Kamu terdaftar di {name}.'],
   },
   en: {
@@ -42,6 +43,7 @@ export const TEXTS = {
     'venue.approved': ['Your venue is approved', '{venue} is now a Viborix partner venue.'],
     'report.new': ['New report', 'A player or team was reported and needs a review.'],
     'match.confirm': ['Result to confirm', '{event}: {score}. Check the score, ratings change once every player confirmed.'],
+    'match.confirm24': ['Result to confirm', '{event}: {score}. Wrong? Dispute it within 24 hours. After that ratings change by themselves.'],
     'tournament.added': ['New match', 'You are playing in {name}.'],
   },
 }

@@ -58,7 +58,7 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 - Setelah lineup dibuka, kapten yang membuka menjadi tuan rumah pertandingan tim; **kapten lawan bergabung sebagai
   co-organiser tanpa link undangan** (sejak 2.43.2, token `challenge:<id>` di `organisers`, dicek di rules). Token
   undangan tidak lagi disimpan di `challenges` (dokumen itu terbaca semua pemain); tuan rumah menghapus token lama.
-- **Pindah lapangan & nama lapangan** (permintaan pemilik 2026-12-22, 2.63.0): admin venue memindahkan booking ke lapangan
+- **Pindah lapangan & nama lapangan** (permintaan pemilik 2026-12-22, 2.67.0): admin venue memindahkan booking ke lapangan
   lain yang kosong (Venue panel → Bookings / Scores), juga saat match berjalan; jam, lineup dan skor tetap. Nama lapangan
   diisi admin venue di Venue panel → Venue dan tampil di booking, halaman skor, TV dan notifikasi.
 - **Admin venue mengisi skor** (permintaan pemilik 2026-12-22, 2.51.0): Venue panel → Scores memuat semua pertandingan tim
@@ -104,3 +104,5 @@ melihat di Reports), block (`blocks/{uid}`). Belum: follow, feed. Notifikasi HP:
 
 ## Celah keamanan yang diketahui
 Tidak ditulis di repo publik. Lihat catatan lokal pemilik (`viborix-bisnis.local.md`).
+- **Konfirmasi skor (2.65.0, keputusan pemilik 2026-12-22):** set pertandingan tim dihitung setelah keempat pemain setuju, atau otomatis
+  24 jam setelah skor diisi bila tidak ada yang menolak (`autoAt()` di `rating.js`). Ranked 4 pemain tetap butuh keempatnya.

@@ -41,6 +41,8 @@ iOS may include them; uninstalling the app removes them from the device.
   results. The messages are sent through Cloudflare (our server) and Google. The token is deleted when you turn notifications off,
   log out or delete your account.
 - **Photos** for result cards are processed on your device and are never uploaded. Only a profile photo you choose is uploaded.
+- **Match posters**: a venue admin or Viborix can upload a poster of an upcoming team match, which may show the teams and
+  players. Logged-in players see it until the match has been played; the venue or Viborix can remove it at any time.
 - **Optional remote sync**: if you enter your own Firebase Realtime Database URL, the match score and names on it are sent
   there.
 - **Sharing** opens your device's share sheet; the text goes only to the app you choose.
@@ -134,6 +136,9 @@ yang dibuat Android atau iOS dapat ikut menyimpannya; menghapus aplikasi menghap
   dan hasil Anda. Pesan dikirim lewat Cloudflare (server kami) dan Google. Token dihapus saat Anda mematikan notifikasi, keluar
   dari akun, atau menghapus akun.
 - **Foto** untuk kartu hasil diproses di perangkat Anda dan tidak pernah diunggah. Hanya foto profil yang Anda pilih yang diunggah.
+- **Poster pertandingan**: admin venue atau Viborix dapat mengunggah poster pertandingan tim yang akan datang, yang mungkin
+  menampilkan tim dan pemain. Pemain yang login melihatnya sampai pertandingan selesai; venue atau Viborix dapat menghapusnya
+  kapan saja.
 - **Sinkronisasi jarak jauh opsional**: bila Anda memasukkan URL Firebase Realtime Database milik Anda sendiri, skor dan nama
   pada pertandingan dikirim ke sana.
 - **Berbagi** membuka menu bagikan perangkat; teks hanya dikirim ke aplikasi yang Anda pilih.

@@ -292,7 +292,7 @@ service cloud.firestore {
     function teamDoc(tid) { return get(path('teams', tid)).data; }
     function captainOf(tid) { return signedIn() && tid != '' && teamDoc(tid).owner == request.auth.uid && teamDoc(tid).deleted == false; }
     function validChallenge(d) {
-      return d.keys().hasOnly(['a', 'b', 'names', 'n', 'booking', 'venue', 'date', 'time', 'status', 'locks', 'host', 'match', 'invite', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['a', 'b', 'names', 'n', 'booking', 'venue', 'date', 'time', 'status', 'locks', 'host', 'match', 'invite', 'poster', 'createdAt', 'updatedAt'])
         && d.locks is list && d.locks.size() == 2 && d.locks[0] is bool && d.locks[1] is bool
         && d.a is string && d.a.size() > 0 && d.b is string && d.names is list && d.names.size() == 2
         && d.names[0] is string && d.names[0].size() <= 30 && d.names[1] is string && d.names[1].size() <= 30
@@ -315,7 +315,7 @@ service cloud.firestore {
       allow create: if validChallenge(request.resource.data) && captainOf(request.resource.data.a)
         && request.resource.data.createdAt == request.time
         && request.resource.data.host == '' && request.resource.data.match == '' && request.resource.data.invite == ''
-        && request.resource.data.locks == [false, false]
+        && request.resource.data.locks == [false, false] && !('poster' in request.resource.data)
         && request.resource.data.names[0] == teamDoc(request.resource.data.a).name
         // the booking of the own team, still open or confirmed, with the same format and day
         && bookingOf(request.resource.data).team == request.resource.data.a
@@ -359,6 +359,12 @@ service cloud.firestore {
         // the host clears an invitation token an older app (before 2.43.2) stored here; a new one is never written
         || resource.data.status == 'revealed' && resource.data.host == request.auth.uid && request.resource.data.invite == ''
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invite', 'updatedAt']));
+      // the match poster was uploaded, replaced or removed (posters/{id}); poster = the time of the picture
+      allow update: if validChallenge(request.resource.data) && runsPoster(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['poster', 'updatedAt'])
+        && (request.resource.data.get('poster', null) == null
+          || resource.data.status in ['accepted', 'revealed'] && request.resource.data.poster == request.time
+            && getAfter(path('posters', id)).data.updatedAt == request.time);
       allow delete: if isAdmin();
 
       function challenge() { return get(path('challenges', id)).data; }
@@ -398,6 +404,21 @@ service cloud.firestore {
           && (!exists(/databases/$(database)/documents/challenges/$(id)/lineups/$(resource.data.side))
             || lineupDoc(id, resource.data.side).locked == false || !(uid in lineupDoc(id, resource.data.side).players));
       }
+    }
+
+    // Poster of an upcoming team match (same id as its challenge): a finished picture as a data URL, uploaded by a Viborix
+    // administrator or an admin of the venue where the match is played, and shown to players on the team page.
+    function runsPoster(c) { return isAdmin() || signedIn() && venueAdmin(bookingOf(c).venue); }
+    match /posters/{id} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create, update: if signedIn() && runsPoster(get(path('challenges', id)).data)
+        && request.resource.data.keys().hasOnly(['data', 'by', 'updatedAt'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 400000
+        && request.resource.data.data.matches('data:image/(jpeg|webp);base64,[A-Za-z0-9+/=]+')
+        && request.resource.data.by == request.auth.uid && request.resource.data.updatedAt == request.time
+        && getAfter(path('challenges', id)).data.get('poster', null) == request.time;
+      allow delete: if isAdmin() || signedIn() && runsPoster(get(path('challenges', id)).data);
     }
 
     // Single match from Match control, shared by link.

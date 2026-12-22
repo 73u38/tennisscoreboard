@@ -85,7 +85,7 @@ export function parseChallenge(id, d) {
     && str(d.host, 128) && str(d.match, 64) && str(d.invite, 64)
   if (!ok) return null
   return { id, a: d.a, b: d.b, names: [...d.names], n: d.n, booking: d.booking, venue: d.venue, date: d.date, time: d.time, status: d.status, locks: [...d.locks],
-    host: d.host, match: d.match, invite: d.invite, createdAt: d.createdAt?.toMillis?.() ?? null, updatedAt: d.updatedAt?.toMillis?.() ?? null }
+    host: d.host, match: d.match, invite: d.invite, poster: d.poster?.toMillis?.() ?? 0, createdAt: d.createdAt?.toMillis?.() ?? null, updatedAt: d.updatedAt?.toMillis?.() ?? null }
 }
 
 /** "2 days left", "5 h left", "35 min left" or "time is up" until a deadline (ms). */
@@ -122,6 +122,10 @@ export function upcomingMatches(challenges, now = Date.now(), hours = 3) {
   return challenges.filter((c) => ['accepted', 'revealed'].includes(c.status) && c.b && startsAt(c) > now - hours * H)
     .sort((x, y) => startsAt(x) - startsAt(y) || x.id.localeCompare(y.id))
 }
+
+/** Upcoming matches that have a poster (poster = time of the uploaded picture), the soonest first. A poster disappears by
+ *  itself: with the match, a few hours after the start or when the match is cancelled. */
+export const matchPosters = (challenges, now = Date.now()) => upcomingMatches(challenges, now).filter((c) => c.poster > 0)
 
 const RANK = { revealed: 3, accepted: 2, sent: 1, open: 1 }
 /** Venue panel → Scores: the team matches on the venue's confirmed courts and whether their scores can be entered.
