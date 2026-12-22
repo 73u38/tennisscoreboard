@@ -48,17 +48,27 @@ export async function challengeEvents(id, before, after, look) {
   return [{ ...base, to: uniq([owners[1 - side]]), key: 'challenge.lock' }]
 }
 
+/** The courts of a booking as the venue calls them: { courts: [numbers], names } (written out in texts.js). */
+const courtsOf = (b, venue) => ({ courts: b.courts || [], names: venue?.courtNames || [] })
+
 /** bookings/{id}: a new booking or a withdrawn one for the venue admins and Viborix administrators; the answer of the
- *  venue for the captain (and the captain of the opponent, once known). start and expiresAt in ms. */
+ *  venue for the captain (and the captain of the opponent, once known); another court for all players. start and expiresAt in ms. */
 export async function bookingEvents(id, before, after, look) {
   if (!after) return []
   const was = before?.status || ''
   const now = after.status
-  if (was === now) return []
+  // the venue moved the booking to another court (leak, broken light), maybe during the match
+  const moved = was === now && ['pending', 'confirmed'].includes(now) && String(before.courts) !== String(after.courts)
+  if (was === now && !moved) return []
   const [venue, team] = await Promise.all([look.venue(after.venue), look.team(after.team)])
   const base = { cat: 'match', tag: `booking-${id}`, href: '#/team',
-    values: { venue: venue?.name || '', team: team?.name || '', courts: (after.courts || []).join(', '), reason: after.reason || '',
+    values: { venue: venue?.name || '', team: team?.name || '', courts: courtsOf(after, venue), reason: after.reason || '',
       when: { date: after.date, time: `${String(after.hour).padStart(2, '0')}:00` }, until: atVenue(after.expiresAt, venue?.tz) } }
+  if (moved) {
+    const opponent = after.opponent ? await look.team(after.opponent) : null
+    return [{ ...base, to: uniq([...(team?.members || [after.captain]), ...(opponent?.members || [])]), key: 'booking.moved',
+      values: { ...base.values, old: courtsOf(before, venue) } }]
+  }
   // the captain can only withdraw; every decision of the venue carries decidedBy
   if (now === 'pending' || (now === 'cancelled' && !after.decidedBy)) {
     const key = now === 'pending' ? 'booking.new' : 'booking.withdrawn'

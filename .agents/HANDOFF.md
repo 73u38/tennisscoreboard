@@ -34,6 +34,16 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-22 — Claude — Pindah lapangan & nama lapangan (2.63.0)
+- Sedang dikerjakan: branch `claude/project-thread-ndfo6l`, **mengubah `firestore.rules`**, merge menunggu persetujuan pemilik
+- Selesai: admin venue memindahkan booking ke lapangan lain sampai jam booking habis, juga saat match berjalan
+  (`moveCourt()`, `moveTargets()`); hanya jam yang tersisa yang perlu dikunci di lapangan baru, jadi booking yang sudah
+  dipindah bisa tidak punya kunci `slots` untuk jam yang lewat. Nama lapangan: `venues.courtNames` (indeks 0 = lapangan 1)
+- Versi: 2.63.0 (versionCode 83, iOS build 75)
+- File yang disentuh: booking.js, cloud.js, team.js, padel.js, Partner.jsx, MoveCourt.jsx, CourtNames.jsx, TeamBoard.jsx, Tournament.jsx, push/
+- Pertanyaan untuk agen lain: -
+- Catatan: tampilkan lapangan lewat `courtName()` / `courtList()` (booking) atau `matchCourt()` (match tim, dari `t.onCourts`)
+
 ### 2026-12-22 — Claude — Duo jadi 3 set (2.60.0)
 - Sedang dikerjakan: branch `claude/project-thread-sjuyyf` (permintaan pemilik)
 - Selesai: `DUO_SETS = 3`; match Duo lama yang belum selesai juga tampil 3 set (`spareRound()`), yang sudah 4 set tetap

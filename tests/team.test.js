@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { setSets } from '../src/lib/padel.js'
+import { mergeTournament, setSets } from '../src/lib/padel.js'
 import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
-import { addDecider, canPlay, teamBoard, newTeamMatch, rosterChange, teamLevel, teamPlan, teamRecord, teamResultText, teamStandings, teamStatus } from '../src/lib/team.js'
+import { addDecider, canPlay, matchCourt, matchCourts, setCourts, teamBoard, newTeamMatch, rosterChange, teamLevel, teamPlan, teamRecord, teamResultText, teamStandings, teamStatus } from '../src/lib/team.js'
 import { teamSide } from '../src/lib/rating.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
@@ -312,5 +312,27 @@ describe('team board (live view and poster)', () => {
     expect(d.sets).toHaveLength(4)
     expect(d.sides[0]).toHaveLength(4)
     expect(d.date).toBe('Saturday')
+  })
+})
+
+describe('courts of the venue', () => {
+  const T = (rounds = []) => ({ id: 't', kind: 'team', rounds, courts: 2 })
+  it('shows the real courts, by name when the venue gave one', () => {
+    const t = setCourts(T(), [3, 4], ['', '', 'Center'])
+    expect([matchCourt(t, 1), matchCourt(t, 2), matchCourts(t)]).toEqual(['Center', 'Court 4', 'Center, Court 4'])
+    expect([matchCourt(T(), 2), matchCourts(T())]).toEqual(['Court 2', ''])
+    expect(setCourts(t, [3, 4], ['', '', 'Center'])).toBe(t)
+  })
+  it('a move during the match keeps every score, whichever phone uploads last', () => {
+    const m = (score, at) => ({ court: 1, a: ['a', 'b'], b: ['c', 'd'], score, at })
+    const before = T([{ matches: [m(null, 0)] }])
+    const moved = setCourts(before, [2])
+    const scored = { ...setCourts(before, [1]), onCourtsAt: 1, rounds: [{ matches: [m([6, 4], 5)] }] }
+    for (const out of [mergeTournament(moved, scored), mergeTournament(scored, moved)]) {
+      expect(out.rounds[0].matches[0].score).toEqual([6, 4])
+      expect(matchCourts(out)).toBe('Court 2')
+    }
+    // an older app that does not know the courts does not remove them
+    expect(matchCourts(mergeTournament(before, moved))).toBe('Court 2')
   })
 })

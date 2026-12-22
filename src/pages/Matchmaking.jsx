@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { go } from '../App.jsx'
 import { hostMatch, loadChallenge, revealChallenge, saveLineup, sendChallenge, setBookingOpponent, setPick, updateChallenge } from '../lib/cloud.js'
-import { STATUS, bookingCode, bookingLegs, hourLabel, liveStatus } from '../lib/booking.js'
+import { STATUS, bookingCode, courtList, bookingLegs, hourLabel, liveStatus } from '../lib/booking.js'
 import { useBookingFormat } from '../lib/brands.js'
 import { formatName, sizeName } from '../lib/brand.js'
 import { canPlay, newTeamMatch, teamLevel, teamPlan } from '../lib/team.js'
@@ -263,7 +263,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
         {st.phase === 'walkover' && !late && (st.walkover === 'none' ? _t(' · no lineup was locked in time, the match does not count')
           : _t(' · {0} wins, the other lineup was not locked {1}. Ratings do not change.', [c.names[st.walkover === 'a' ? 0 : 1], LOCK_HOURS ? `${LOCK_HOURS} hours before the start` : 'before the start']))}
       </div>
-      {court && <div className="muted">{_t('Court booking')} {bookingCode(c.booking)}: <b>{court === 'expired' ? _t('expired, the venue did not confirm in time') : STATUS[court]}</b>
+      {court && <div className="muted">{_t('Court booking')} {bookingCode(c.booking)}: <b>{court === 'expired' ? _t('expired, the venue did not confirm in time') : STATUS[court]}</b> · {courtList(venues.find((v) => v.id === booking.venue), booking.courts)}
         {court === 'pending' && _t(' · the lineups are revealed once the venue confirmed')}</div>}
       {gap?.warn && ['sent', 'accepted'].includes(st.phase) && (
         <Warning gap={gap.gap} ra={rate(c.a, c.n)} rb={rate(c.b, c.n)} na={c.names[0]} nb={c.names[1]} />

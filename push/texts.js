@@ -10,11 +10,12 @@ export const TEXTS = {
     'challenge.lock': ['Lineup lawan sudah dikunci', '{a} vs {b}, {when}. Kunci lineup kamu sebelum match dimulai.'],
     'challenge.ready': ['Kedua lineup terkunci', '{a} vs {b}, {when}. Buka lineup dan mulai match.'],
     'challenge.revealed': ['Lineup dibuka: {a} vs {b}', 'Lihat siapa melawan siapa.'],
-    'booking.new': ['Booking baru: {venue}', '{team}, {when}, lapangan {courts}. Konfirmasi sebelum {until}.'],
-    'booking.withdrawn': ['Booking dibatalkan kapten: {venue}', '{team}, {when}, lapangan {courts}.'],
-    'booking.confirmed': ['Lapangan dikonfirmasi', '{venue}, {when}, lapangan {courts}.'],
+    'booking.new': ['Booking baru: {venue}', '{team}, {when}, {courts}. Konfirmasi sebelum {until}.'],
+    'booking.withdrawn': ['Booking dibatalkan kapten: {venue}', '{team}, {when}, {courts}.'],
+    'booking.confirmed': ['Lapangan dikonfirmasi', '{venue}, {when}, {courts}.'],
     'booking.rejected': ['Booking ditolak', '{venue}, {when}. {reason}'],
     'booking.cancelled': ['Booking dibatalkan venue', '{venue}, {when}. {reason}'],
+    'booking.moved': ['Pindah lapangan: {venue}', '{team}, {when}: sekarang di {courts} (sebelumnya {old}).'],
     'venue.request': ['Pendaftaran venue baru', '{venue} ({city}) menunggu persetujuan.'],
     'venue.approved': ['Venue kamu disetujui', '{venue} sekarang venue mitra Viborix.'],
     'report.new': ['Laporan baru', 'Ada laporan pemain atau tim untuk ditinjau.'],
@@ -31,11 +32,12 @@ export const TEXTS = {
     'challenge.lock': ['Your opponent locked the lineup', '{a} vs {b}, {when}. Lock yours before the match starts.'],
     'challenge.ready': ['Both lineups are locked', '{a} vs {b}, {when}. Reveal the lineups and start the match.'],
     'challenge.revealed': ['Lineups revealed: {a} vs {b}', 'See who plays whom.'],
-    'booking.new': ['New booking: {venue}', '{team}, {when}, court {courts}. Confirm before {until}.'],
-    'booking.withdrawn': ['Booking cancelled by the captain: {venue}', '{team}, {when}, court {courts}.'],
-    'booking.confirmed': ['Court confirmed', '{venue}, {when}, court {courts}.'],
+    'booking.new': ['New booking: {venue}', '{team}, {when}, {courts}. Confirm before {until}.'],
+    'booking.withdrawn': ['Booking cancelled by the captain: {venue}', '{team}, {when}, {courts}.'],
+    'booking.confirmed': ['Court confirmed', '{venue}, {when}, {courts}.'],
     'booking.rejected': ['Booking rejected', '{venue}, {when}. {reason}'],
     'booking.cancelled': ['Booking cancelled by the venue', '{venue}, {when}. {reason}'],
+    'booking.moved': ['Court changed: {venue}', '{team}, {when}: now on {courts} (was {old}).'],
     'venue.request': ['New venue registration', '{venue} ({city}) is waiting for approval.'],
     'venue.approved': ['Your venue is approved', '{venue} is now a Viborix partner venue.'],
     'report.new': ['New report', 'A player or team was reported and needs a review.'],
@@ -61,12 +63,19 @@ export function atVenue(ms, tz) {
   return { date: d.toISOString().slice(0, 10), time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` }
 }
 
-/** { title, body } of a message; values that are { date, time } are written in the language. */
+/** The courts of a booking: 'lapangan 1, 2', or with the names the venue gave them 'Center, lapangan 2'. */
+export function courtText({ courts, names = [] }, lang) {
+  const word = lang === 'en' ? 'court' : 'lapangan'
+  if (!courts.some((n) => names[n - 1])) return `${word} ${courts.join(', ')}`
+  return courts.map((n) => names[n - 1] || `${word} ${n}`).join(', ')
+}
+
+/** { title, body } of a message; values that are { date, time } or { courts, names } are written in the language. */
 export function render(key, values = {}, lang = 'id') {
   const [title, body] = (TEXTS[lang] || TEXTS.id)[key]
   const fill = (s) => s.replace(/\{(\w+)\}/g, (m, k) => {
     const v = values[k]
-    return v == null ? '' : typeof v === 'object' ? dayTime(v, lang) : String(v)
+    return v == null ? '' : typeof v === 'object' ? (v.courts ? courtText(v, lang) : dayTime(v, lang)) : String(v)
   }).trim()
   return { title: fill(title), body: fill(body) }
 }

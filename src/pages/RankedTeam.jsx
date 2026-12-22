@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { answerInvite, createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
-import { ALL_FORMATS, STATUS, bookingCode, freeStarts, hourLabel, liveStatus, newBooking, safeLink, teamVenues, venueToday, whatsappLink } from '../lib/booking.js'
+import { ALL_FORMATS, STATUS, bookingCode, courtList, freeStarts, hourLabel, liveStatus, newBooking, safeLink, teamVenues, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
 import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
 import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
@@ -641,7 +641,7 @@ function TeamBookings({ bookings, mine, teams, venues, uid }) {
         return (
           <div key={b.id} className="t-item booking">
             <b>{bookingCode(b.id)}</b>
-            <span>{fmtOf(b)?.label} · {b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {v?.name || ''}</span>
+            <span>{fmtOf(b)?.label} · {b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {v?.name || ''} · {courtList(v, b.courts)}</span>
             <span className="muted">{team(mineHome ? b.team : b.opponent)} · {mineHome ? (b.opponent ? `vs ${team(b.opponent)}` : _t('opponent not chosen')) : _t('away at {0}', [team(b.team)])}</span>
             <span className={`tag status-${s}`}>{s === 'expired' ? _t('Expired: the venue did not confirm in time') : STATUS[s]}{b.reason ? `: ${b.reason}` : ''}</span>
             {s === 'pending' && b.captain === uid && v && <a className="btn" href={whatsappLink(v, b, team(b.team))} target="_blank" rel="noreferrer">{_t('Pay via WhatsApp')}</a>}

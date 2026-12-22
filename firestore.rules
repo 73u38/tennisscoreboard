@@ -448,7 +448,9 @@ service cloud.firestore {
 
     // A partner venue: only Viborix administrators add and change it. Anybody can see the partner list.
     function validVenue(d) {
-      return d.keys().hasOnly(['name', 'city', 'address', 'maps', 'whatsapp', 'courts', 'open', 'close', 'tz', 'formats', 'priceNote', 'admins', 'active', 'exclusive', 'pending', 'requestedBy', 'updatedAt'])
+      return d.keys().hasOnly(['name', 'city', 'address', 'maps', 'whatsapp', 'courts', 'open', 'close', 'tz', 'formats', 'priceNote', 'admins', 'active', 'exclusive', 'pending', 'requestedBy', 'courtNames', 'updatedAt'])
+        // the venue's own names of its courts (index 0 = court 1), 20 characters each
+        && d.get('courtNames', []) is list && d.get('courtNames', []).size() <= 20 && d.get('courtNames', []).join('').size() <= 400
         && d.get('exclusive', false) is bool && d.get('pending', false) is bool
         && d.get('requestedBy', '') is string && d.get('requestedBy', '').size() <= 128
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 60 && d.city is string && d.city.size() <= 40
@@ -475,7 +477,10 @@ service cloud.firestore {
     match /venues/{id} {
       allow read: if resource.data.active == true || isAdmin() || signedIn() && request.auth.uid in resource.data.admins;
       allow create: if (isAdmin() && validVenue(request.resource.data)) || (signedIn() && venueRequest(request.resource.data));
-      allow update: if (isAdmin() && validVenue(request.resource.data)) || (ownRequest() && venueRequest(request.resource.data));
+      allow update: if (isAdmin() && validVenue(request.resource.data)) || (ownRequest() && venueRequest(request.resource.data))
+        // the venue admin names the courts, nothing else
+        || signedIn() && request.auth.uid in resource.data.admins && validVenue(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courtNames', 'updatedAt']);
       allow delete: if isAdmin() || ownRequest();
     }
     // City brands ("<name> powered by Viborix"): logo, colours, cities, formats and rules of a brand. Public, so the app can
@@ -569,6 +574,16 @@ service cloud.firestore {
         // the courts are locked in the same write: the first lock here, each lock checks the next one (see slots)
         && getAfter(path('slots', slotOf(d, d.hour, d.courts[0]))).data.booking == id;
     }
+    // One court is replaced by another, and that one is locked for the booking in the same write for every hour that is
+    // not over yet (at most 3 hours). The other courts keep their locks: see slots.
+    function movedCourt(old, d, id) {
+      let c = d.courts.removeAll(old.courts);
+      return c.size() == 1 && c[0] is int && c[0] >= 1 && c[0] <= get(path('venues', d.venue)).data.courts
+        && hourLocked(d, id, c[0], 0) && (d.hours < 2 || hourLocked(d, id, c[0], 1)) && (d.hours < 3 || hourLocked(d, id, c[0], 2));
+    }
+    function hourLocked(d, id, court, i) {
+      return request.time >= d.start + duration.value(i + 1, 'h') || getAfter(path('slots', slotOf(d, d.hour + i, court))).data.booking == id;
+    }
     match /bookings/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && validBooking(request.resource.data) && newBooking(request.resource.data, id);
@@ -583,7 +598,12 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reason', 'decidedBy', 'updatedAt'])
           && (resource.data.status == 'pending' && resource.data.expiresAt > request.time && request.resource.data.status in ['confirmed', 'rejected']
             || resource.data.status == 'confirmed' && request.resource.data.status in ['done', 'noshow', 'cancelled']
-            || resource.data.status in ['done', 'noshow'] && request.resource.data.status in ['done', 'noshow']));
+            || resource.data.status in ['done', 'noshow'] && request.resource.data.status in ['done', 'noshow'])
+        // the venue admin moves it to another court until it is over, also during the match (leak, broken light)
+        || venueAdmin(resource.data.venue) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courts', 'updatedAt'])
+          && (resource.data.status == 'confirmed' || resource.data.status == 'pending' && resource.data.expiresAt > request.time)
+          && request.time < resource.data.start + duration.value(resource.data.hours, 'h')
+          && movedCourt(resource.data, request.resource.data, id));
       allow delete: if isAdmin();
     }
 
@@ -609,6 +629,14 @@ service cloud.firestore {
         ? getAfter(path('slots', slotOf(s, s.hour + 1, s.court))).data.booking == s.booking
         : c == 0 || getAfter(path('slots', slotOf(s, b.hour, c))).data.booking == s.booking;
     }
+    // the venue admin moves a booking: he locks the new court, and frees or closes the one the booking no longer uses
+    function movedHere(b, s) {
+      return venueAdmin(b.venue) && b.status in ['pending', 'confirmed'] && b.venue == s.venue && b.date == s.date
+        && s.court in b.courts && s.hour >= b.hour && s.hour < b.hour + b.hours;
+    }
+    function movedAway(s) {
+      return s.booking != '' && venueAdmin(s.venue) && !(s.court in getAfter(path('bookings', s.booking)).data.courts);
+    }
     match /slots/{id} {
       allow read: if signedIn();
       allow create: if signedIn()
@@ -619,11 +647,14 @@ service cloud.firestore {
         && (request.resource.data.booking == '' && venueAdmin(request.resource.data.venue)
             && request.resource.data.court >= 1 && request.resource.data.court <= get(path('venues', request.resource.data.venue)).data.courts
           || request.resource.data.booking != '' && covers(getAfter(path('bookings', request.resource.data.booking)).data, request.resource.data)
-            && nextLocked(getAfter(path('bookings', request.resource.data.booking)).data, request.resource.data));
-      allow update: if false;
+            && nextLocked(getAfter(path('bookings', request.resource.data.booking)).data, request.resource.data)
+          || request.resource.data.booking != '' && movedHere(getAfter(path('bookings', request.resource.data.booking)).data, request.resource.data));
+      allow update: if signedIn() && movedAway(resource.data) && request.resource.data.booking == '' && request.resource.data.by == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['booking', 'by']);
       allow delete: if isAdmin()
         || resource.data.booking == '' && venueAdmin(resource.data.venue)
-        || signedIn() && resource.data.booking != '' && released(getAfter(path('bookings', resource.data.booking)).data);
+        || signedIn() && resource.data.booking != '' && released(getAfter(path('bookings', resource.data.booking)).data)
+        || signedIn() && movedAway(resource.data);
     }
 
     // ---------------------------------------------------------------- Premium (Viborix Plus / Club)

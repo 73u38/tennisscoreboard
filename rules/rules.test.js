@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 let env
 beforeAll(async () => {
@@ -757,6 +757,80 @@ describe('partner courts (Startomic)', () => {
     await assertSucceeds(book('a', 'bk2', { venue: 'v2' }))
     await assertFails(setDoc(doc(db('a'), 'cities', 'surabaya'), { venues: ['v1'], updatedAt: serverTimestamp() }))
     await assertSucceeds(setDoc(doc(db('boss'), 'cities', 'surabaya'), { venues: ['v1'], updatedAt: serverTimestamp() }))
+  })
+  // moves bk1 (or b) from one court to another; hours: locked on the new court; close: the old court is closed, else freed
+  const move = (uid, { from = 1, to = 3, b = booking(), hours = null, courts = null, close = false, old = true, extra = {} } = {}) => {
+    const d = db(uid)
+    const w = writeBatch(d)
+    const slot = (h, c) => doc(d, 'slots', `v1_${b.date}_${pad(h)}_${c}`)
+    w.update(doc(d, 'bookings', 'bk1'), { courts: courts || b.courts.map((c) => (c === from ? to : c)), updatedAt: serverTimestamp(), ...extra })
+    for (const h of hours || [b.hour, b.hour + 1]) {
+      w.set(slot(h, to), { venue: 'v1', date: b.date, hour: h, court: to, booking: 'bk1', by: uid })
+      if (old) { if (close) w.update(slot(h, from), { booking: '', by: uid }); else w.delete(slot(h, from)) }
+    }
+    return w.commit()
+  }
+  const slotOf = async (h, c, day = date) => (await getDoc(doc(db('adm'), 'slots', `v1_${day}_${pad(h)}_${c}`))).data()?.booking
+  it('the venue admin moves a booking to a free court; nobody else does', async () => {
+    await book('a', 'bk1')
+    await assertFails(move('a'))
+    await assertFails(move('z'))
+    await assertFails(move('boss'))
+    await assertSucceeds(move('adm'))                                  // still waiting for confirmation
+    expect([await slotOf(18, 3), await slotOf(19, 3), await slotOf(18, 1), await slotOf(18, 2)]).toEqual(['bk1', 'bk1', undefined, 'bk1'])
+    await assertSucceeds(updateDoc(doc(db('adm'), 'bookings', 'bk1'), { status: 'confirmed', decidedBy: 'adm', updatedAt: serverTimestamp() }))
+    await assertSucceeds(move('adm', { from: 3, to: 1, b: booking({ courts: [3, 2] }), close: true }))
+    expect([await slotOf(18, 1), await slotOf(18, 3)]).toEqual(['bk1', ''])
+    await assertFails(book('z', 'bk2', { team: 'tB', format: 'duo', courts: [3] }))      // the leaking court is closed
+  })
+  it('a move locks every hour of an existing, free court and changes nothing else', async () => {
+    await book('a', 'bk1')
+    await assertFails(move('adm', { hours: [18] }))
+    await assertFails(move('adm', { hours: [19] }))
+    await assertFails(move('adm', { to: 4 }))
+    await assertFails(move('adm', { courts: [3, 1] }))                 // court 1 freed but still in the booking
+    await assertFails(move('adm', { extra: { hour: 19 } }))
+    await assertFails(move('adm', { extra: { team: 'tB' } }))
+    await assertFails(updateDoc(doc(db('adm'), 'bookings', 'bk1'), { courts: [3, 2], updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(db('adm'), 'slots', `v1_${date}_18_1`)))
+    await assertFails(updateDoc(doc(db('adm'), 'slots', `v1_${date}_18_1`), { booking: '', by: 'adm' }))
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'slots', `v1_${date}_19_3`), { venue: 'v1', date, hour: 19, court: 3, booking: 'other', by: 'z' }))
+    await assertFails(move('adm'))                                     // taken for the second hour
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'bookings', 'bk1'), { status: 'done' }))
+    await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), 'slots', `v1_${date}_19_3`)))
+    await assertFails(move('adm'))                                     // already played
+  })
+  it('during the match only the hours that are left need the new court; not after it', async () => {
+    const running = async (startMs) => {
+      const day = new Date(startMs + 7 * H).toISOString().slice(0, 10)
+      const hour = new Date(startMs + 7 * H).getUTCHours()
+      const b = { ...booking(), date: day, month: day.slice(0, 7), hour, start: Timestamp.fromMillis(startMs), status: 'confirmed', decidedBy: 'adm', createdAt: Timestamp.now(), updatedAt: Timestamp.now() }
+      await env.withSecurityRulesDisabled(async (c) => {
+        const f = c.firestore()
+        await setDoc(doc(f, 'bookings', 'bk1'), b)
+        for (const s of locks(b)) await setDoc(doc(f, 'slots', `v1_${day}_${pad(s.hour)}_${s.court}`), { ...s, booking: 'bk1', by: 'a' })
+        await setDoc(doc(f, 'slots', `v1_${day}_${pad(hour)}_3`), { venue: 'v1', date: day, hour, court: 3, booking: 'other', by: 'z' })
+      })
+      return b
+    }
+    const b = await running(Date.now() - 1.2 * H)                      // in its second hour; court 3 was taken in the first
+    await assertFails(move('adm', { b, hours: [], old: false }))
+    await assertSucceeds(move('adm', { b, hours: [b.hour + 1], close: true }))
+    expect([await slotOf(b.hour + 1, 3, b.date), await slotOf(b.hour + 1, 1, b.date)]).toEqual(['bk1', ''])
+    const over = await running(Date.now() - 2.1 * H)
+    await assertFails(move('adm', { b: over, hours: [], old: false }))
+  })
+  it('the venue admin names the courts of his venue and changes nothing else there', async () => {
+    const put = (uid, x) => updateDoc(doc(db(uid), 'venues', 'v1'), { updatedAt: serverTimestamp(), ...x })
+    await assertSucceeds(put('adm', { courtNames: ['Center', '', 'Garden'] }))
+    await assertSucceeds(put('boss', { courtNames: ['Center', '', ''] }))
+    await assertFails(put('a', { courtNames: ['Mine'] }))
+    await assertFails(put('adm', { courtNames: 'Center' }))
+    await assertFails(put('adm', { courtNames: Array(21).fill('x') }))
+    await assertFails(put('adm', { courtNames: ['x'.repeat(401)] }))
+    await assertFails(put('adm', { courtNames: ['Center'], courts: 9 }))
+    await assertFails(put('adm', { exclusive: true }))
+    await assertFails(put('adm', { admins: ['adm', 'z'] }))
   })
   it('the venue admin closes and opens a court hour', async () => {
     const lock = { venue: 'v1', date, hour: 9, court: 2, booking: '' }

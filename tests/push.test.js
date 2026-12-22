@@ -51,6 +51,13 @@ it('bookings: venue admins and administrators hear of a new one (once), the capt
   expect(await step({}, { status: 'confirmed', decidedBy: 'va', opponent: 'y' })).toEqual([['booking.confirmed', ['cx', 'cy'], 'match']])
   expect(await step({}, { status: 'rejected', decidedBy: 'va', reason: 'Full' })).toEqual([['booking.rejected', ['cx'], 'match']])
   expect(await step({ status: 'confirmed' }, { status: 'cancelled', decidedBy: 'va' })).toEqual([['booking.cancelled', ['cx'], 'match']])
+  // another court, also during the match: all players of both teams
+  expect(await step({ status: 'confirmed', opponent: 'y' }, { status: 'confirmed', opponent: 'y', courts: [3, 2] })).toEqual([['booking.moved', ['cx', 'x1', 'cy', 'y1'], 'match']])
+  expect(await step({ status: 'confirmed' }, { status: 'confirmed', opponent: 'y' })).toEqual([])
+  const named = { ...look, venue: async () => ({ ...venue, courtNames: ['', '', 'Center'] }) }
+  const [e] = await bookingEvents('b', { ...bk, status: 'confirmed' }, { ...bk, status: 'confirmed', courts: [3, 2] }, named)
+  expect(render(e.key, e.values, 'id').body).toBe('Xen, Sab, 26 Des 09:00: sekarang di Center, lapangan 2 (sebelumnya lapangan 1, 2).')
+  expect(render(e.key, e.values, 'en').body).toBe('Xen, Sat, 26 Dec 09:00: now on Center, court 2 (was court 1, 2).')
   expect(await step({}, { status: 'cancelled' })).toEqual([['booking.withdrawn', ['va'], 'venue'], ['booking.withdrawn', ['boss'], 'admin']])
   expect(await step({ status: 'confirmed' }, { status: 'done', decidedBy: 'va' })).toEqual([])
   expect(await step({}, { opponent: 'y' })).toEqual([])

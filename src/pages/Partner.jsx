@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { closedSlots, loadVenueBookings, scoreAsVenue, sync, setBookingStatus, setClosed, useAccount, watchVenueBookings } from '../lib/cloud.js'
-import { FORMATS, STATUS, bookingCode, hourLabel, liveStatus, monthRecap, safeLink, venueToday } from '../lib/booking.js'
+import { FORMATS, STATUS, bookingCode, courtList, courtName, hourLabel, liveStatus, monthRecap, safeLink, venueToday } from '../lib/booking.js'
 import { venueMatches } from '../lib/challenge.js'
 import { monthsBetween } from '../lib/metrics.js'
 import { readLocal, useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import { Dashboard } from './Metrics.jsx'
+import CourtNames from '../components/CourtNames.jsx'
+import MoveCourt from '../components/MoveCourt.jsx'
 import VenueRequest from '../components/VenueRequest.jsx'
 import { ask } from '../lib/dialog.js'
 import { DataTable, PageState, Tabs } from '../components/ui.jsx'
@@ -63,7 +65,10 @@ export default function Partner({ query = {} }) {
       {tab === 'scores' && <Scores key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'schedule' && <Closed key={venue.id} venue={venue} canAct={mine} />}
       {tab === 'metrics' && <Dashboard key={venue.id} venue={venue} />}
-      {tab === 'venue' && <VenueInfo venue={venue} />}
+      {tab === 'venue' && <>
+        <VenueInfo venue={venue} />
+        {(mine || me.admin) && <CourtNames key={`${venue.id} ${(venue.courtNames || []).join('|')}`} venue={venue} />}
+      </>}
       <p className="muted"><a href="#/partner?tab=register">{_t('+ Register another venue')}</a></p>
     </div>
   )
@@ -79,7 +84,7 @@ function VenueInfo({ venue: v }) {
       <table className="standings info-table"><tbody>
         <tr><td>{_t('City')}</td><td>{v.city || '–'}{v.exclusive && _t(' (exclusive: the only Ranked Team venues in this city)')}</td></tr>
         <tr><td>{_t('Address')}</td><td>{v.address || '–'}{safeLink(v.maps) && <> · <a href={safeLink(v.maps)} target="_blank" rel="noreferrer">{_t('Maps')}</a></>}</td></tr>
-        <tr><td>{_t('Courts')}</td><td>{v.courts}</td></tr>
+        <tr><td>{_t('Courts')}</td><td>{v.courts}{v.courtNames?.some(Boolean) && ` · ${Array.from({ length: v.courts }, (_, i) => courtName(v, i + 1)).join(', ')}`}</td></tr>
         <tr><td>{_t('Opening hours')}</td><td>{hourLabel(v.open)}-{hourLabel(v.close)} {TZ[v.tz] || ''}</td></tr>
         <tr><td>{_t('Formats')}</td><td>{v.formats.map((k) => FORMATS[k]?.label).filter(Boolean).join(', ')}</td></tr>
         <tr><td>{_t('Price note')}</td><td>{v.priceNote || '–'}</td></tr>
@@ -123,7 +128,7 @@ export function Bookings({ venue, canAct = true }) {
     return (
       <div key={b.id} className="t-item booking">
         <b>{bookingCode(b.id)}</b>
-        <span>{b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {f?.label} {_t('· court')} {b.courts.join(', ')}</span>
+        <span>{b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {f?.label} · {courtList(venue, b.courts)}</span>
         <span className="muted">{team(b.team)} {_t('(captain')} {person(b.captain)}){b.opponent ? ` vs ${team(b.opponent)}` : ''}</span>
         <span className={`tag status-${s}`}>{statusText(s)}{b.reason ? `: ${b.reason}` : ''}</span>
         {canAct && <span className="row">
@@ -135,6 +140,7 @@ export function Bookings({ venue, canAct = true }) {
           {s === 'done' && <button className="link" disabled={!!busy} onClick={act(b, 'noshow')}>{_t('mark no-show')}</button>}
           {s === 'noshow' && <button className="link" disabled={!!busy} onClick={act(b, 'done')}>{_t('mark played')}</button>}
         </span>}
+        {canAct && <MoveCourt venue={venue} booking={b} />}
         {reject?.id === b.id && (
           <span className="row">
             <input value={reject.text} maxLength={200} placeholder={_t('Reason, e.g. not paid, court closed')} onChange={(e) => setReject({ ...reject, text: e.target.value })} />
@@ -206,10 +212,11 @@ export function Scores({ venue, canAct = true }) {
     return (
       <div key={b.id} className="t-item booking">
         <b>{c ? c.names[0] : team(b.team)} {_t('vs')} {away}</b>
-        <span>{b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {FORMATS[b.format]?.label} {_t('· court')} {b.courts.join(', ')}</span>
+        <span>{b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {FORMATS[b.format]?.label} · {courtList(venue, b.courts)}</span>
         {state === 'lineups' && <span className="muted">{_t('Waiting for both captains to lock and reveal the lineups')}</span>}
         {state === 'opponent' && <span className="muted">{_t('No accepted challenge for this booking yet')}</span>}
         {state === 'ready' && canAct && <span className="row"><button className="primary" disabled={!!busy} onClick={open(c)}>{busy === c.id ? _t('Opening…') : _t('Enter scores')}</button></span>}
+        {canAct && state !== 'finished' && <MoveCourt venue={venue} booking={b} onMoved={load} />}
         {state === 'finished' && <span className="row"><a href={`#/padel/${c.match}`}>{_t('See the result')}</a></span>}
       </div>
     )
@@ -247,7 +254,7 @@ export function Closed({ venue, canAct = true }) {
       <label className="narrow">{_t('Date')}<input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
       {closed && (
         <DataTable label={_t('Courts and hours')}><table className="standings slots">
-          <thead><tr><th>{_t('Hour')}</th>{Array.from({ length: venue.courts }, (_, c) => <th key={c}>{_t('Court')} {c + 1}</th>)}</tr></thead>
+          <thead><tr><th>{_t('Hour')}</th>{Array.from({ length: venue.courts }, (_, c) => <th key={c}>{courtName(venue, c + 1)}</th>)}</tr></thead>
           <tbody>{hours.map((h) => (
             <tr key={h}><td>{hourLabel(h)}</td>{Array.from({ length: venue.courts }, (_, c) => (
               <td key={c}><button className={`link ${closed.has(`${h}_${c + 1}`) ? 'danger' : ''}`} disabled={!canAct} onClick={toggle(h, c + 1)}>{closed.has(`${h}_${c + 1}`) ? 'closed' : 'open'}</button></td>

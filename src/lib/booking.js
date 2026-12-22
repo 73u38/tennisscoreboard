@@ -72,6 +72,34 @@ export const slotId = (venue, date, hour, court) => `${venue}_${date}_${pad(hour
 export const bookingCode = (id) => _t('VBX-{0}', [id.slice(0, 5).toUpperCase()])
 export const hourLabel = (h) => `${pad(h)}:00`
 
+/** The venue's own names of its courts (index 0 = court 1; '' = no name), at most COURT_NAME characters. */
+export const COURT_NAME = 20
+export const cleanCourtNames = (list, courts = 20) => Array.from({ length: courts }, (_, i) => (
+  typeof list?.[i] === 'string' ? list[i].trim().replace(/\s+/g, ' ').slice(0, COURT_NAME) : ''))
+/** Checks the names typed in the Venue panel; two courts with one name would be impossible to tell apart. */
+export function checkCourtNames(list, courts) {
+  const names = cleanCourtNames(list, courts)
+  const seen = names.map((n, i) => (n || _t('Court {0}', [i + 1])).toLowerCase())
+  if (new Set(seen).size !== seen.length) throw new Error(_t('Two courts have the same name'))
+  return names
+}
+/** A court as people know it: its name, else 'Court 2'. */
+export const courtName = (venue, n) => venue?.courtNames?.[n - 1] || _t('Court {0}', [n])
+/** Several courts in one line: 'Court 1, 2' without names, else 'Center, Court 2'. */
+export const courtList = (venue, courts) => (courts.some((n) => venue?.courtNames?.[n - 1])
+  ? courts.map((n) => courtName(venue, n)).join(', ') : _t('Court {0}', [courts.join(', ')]))
+
+/** The hours of a booking that are not over yet: only these need a free court when it moves during the match. */
+export const hoursLeft = (b, now = Date.now()) => Array.from({ length: b.hours }, (_, i) => b.hour + i)
+  .filter((h) => now < b.start + (h - b.hour + 1) * H)
+/** The venue admin can move a booking to another court until it is over, also while the match is being played. */
+export const canMove = (b, now = Date.now()) => ['pending', 'confirmed'].includes(liveStatus(b, now)) && hoursLeft(b, now).length > 0
+/** Courts a booking can move to: free for all its hours that are left. taken: Set of 'hour_court' (see freeStarts). */
+export function moveTargets(venue, b, taken, now = Date.now()) {
+  const hours = hoursLeft(b, now)
+  return Array.from({ length: venue.courts }, (_, i) => i + 1).filter((c) => !b.courts.includes(c) && hours.every((h) => !taken.has(`${h}_${c}`)))
+}
+
 /** Every court-hour lock a booking needs. */
 export function slotsOf(b) {
   const out = []

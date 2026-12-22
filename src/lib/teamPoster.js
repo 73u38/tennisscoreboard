@@ -1,6 +1,6 @@
 // Results poster of a team match (2.48.0), drawn on a canvas in the Viborix palette: feed 1080 × 1350 (Instagram,
 // WhatsApp) or story 1080 × 1920. Same content as the team board: totals, match MVP, sets per court, pair standings.
-import { teamBoard } from './team.js'
+import { matchCourt, teamBoard } from './team.js'
 import { _t } from './i18n.js'
 
 export const POSTER_SIZES = { feed: [1080, 1350], story: [1080, 1920] }
@@ -13,7 +13,7 @@ const firstNames = (pair) => pair.map((p) => String(p).split(/\s+/)[0]).join(' /
 /** What the poster shows, from the team match and its day/time (see teamWhen in components/TeamBoard.jsx). */
 export function posterData(t, when) {
   const b = teamBoard(t)
-  return { names: t.team.names, games: b.games, won: b.won, winner: b.winner, mvp: b.mvp, sets: b.sets, courts: b.courts, sides: b.sides, date: when.date, time: when.time }
+  return { names: t.team.names, games: b.games, won: b.won, winner: b.winner, mvp: b.mvp, sets: b.sets, courts: b.courts, courtNames: Array.from({ length: b.courts }, (_, c) => matchCourt(t, c + 1)), sides: b.sides, date: when.date, time: when.time }
 }
 
 /** Draws the poster; logo: a loaded image of the dark Viborix logo (or null). */
@@ -143,7 +143,7 @@ function layout(ctx, d, W, story, draw, logo = null) {
     ctx.clip()
     if (head) {
       ctx.fillStyle = '#f5f7fa'; ctx.fillRect(M, y, CW, head)
-      for (let c = 0; c < d.courts; c++) text(ctx, _t('Court {0}', [c + 1]), M + lw + c * cw + 12, y + 21, 13, { color: C.muted, weight: 700, max: cw - 20 })
+      for (let c = 0; c < d.courts; c++) text(ctx, d.courtNames[c], M + lw + c * cw + 12, y + 21, 13, { color: C.muted, weight: 700, max: cw - 20 })
     }
     d.sets.forEach((x, i) => {
       const ry = y + head + i * lineH
