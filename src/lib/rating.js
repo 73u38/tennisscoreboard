@@ -223,9 +223,12 @@ export const ROSTER_MAX = 100   // no real limit (owner 2026-12-21: unlimited); 
 export const TEAM_FACTOR = 0.5
 const TEAM_K = [0.4, 0.35, 0.3, 0.25, 0.2]
 
+/** Sets of a complete Duo match (owner, 2026-12-22: 3, was 4), all played; the winner follows the same rule as the other formats. */
+export const DUO_SETS = 3
+
 /** Pairs of one round for N players a team: (1,2) (2,3) … (N,1), as waves of sets without a shared player
  *  (played at the same time on different courts). Returns [[[i, j], …], …] with 0-based player positions.
- *  Duo has a single pair, which plays two sets a round, so every player still plays 4 sets. */
+ *  Duo has a single pair, which plays DUO_SETS sets: two in round 1, the rest in round 2. */
 export function teamWaves(n) {
   if (!(n >= TEAM_MIN && n <= TEAM_MAX)) throw new Error(_t('A team match needs {0} to {1} players a team', [TEAM_MIN, TEAM_MAX]))
   if (n === 2) return [[[0, 1]], [[0, 1]]]
@@ -251,24 +254,25 @@ export const QUATRO_SETS = [
 export const teamSide = (n, i) => (n === 4 ? (i % 2 ? 'right' : 'left') : null)
 
 /** Who meets whom in round `leg` (1 or 2): waves of { a, b } (places of each team's pair). The other team's pair has the
- *  same numbers and round 2 repeats round 1, except in Quatro (sets 1-2, then 3-4 of QUATRO_SETS). */
+ *  same numbers and round 2 repeats round 1 (Duo: only its third set), except in Quatro (sets 1-2, then 3-4 of QUATRO_SETS). */
 export const teamMatchups = (n, leg = 1) => (n === 4 ? QUATRO_SETS.slice((leg - 1) * 2, leg * 2).map((w) => w.map((x) => ({ a: [...x.a], b: [...x.b] })))
-  : teamWaves(n).map((wave) => wave.map((a) => ({ a, b: a }))))
+  : teamWaves(n).slice(0, n === 2 && leg === 2 ? DUO_SETS - 2 : undefined).map((wave) => wave.map((a) => ({ a, b: a }))))
 
 /** Sets of a complete team match (two rounds), and the courts it needs at the same time. */
-export const teamSets = (n, legs = 2) => (n === 2 ? 4 : 2 * n) * (legs === 1 ? 1 : 2) / 2
+export const teamSets = (n, legs = 2) => (n === 2 ? (legs === 1 ? 2 : DUO_SETS) : n * (legs === 1 ? 1 : 2))
 export const teamCourts = (n) => Math.max(...teamWaves(n).map((w) => w.length))
 
 /** Result of one team match from its sets (records of one group): most games, then most sets, then the super tie-break.
+ *  total: sets of this match when it was made with more than the format has now (Duo before 2.60.0).
  *  winner: 0 | 1 | null (not decided yet: sets missing or a super tie-break is needed). */
-export function teamResult(sets, n, decider = null, { legs = 2, winBy = 'games' } = {}) {
+export function teamResult(sets, n, decider = null, { legs = 2, winBy = 'games', total = teamSets(n, legs) } = {}) {
   const games = [0, 0]
   const won = [0, 0]
   for (const m of sets) {
     games[0] += m.score[0]; games[1] += m.score[1]
     if (m.result === 0 || m.result === 1) won[m.result]++
   }
-  const complete = sets.length >= teamSets(n, legs)
+  const complete = sets.length >= total
   let winner = null
   let by = null
   if (complete) {

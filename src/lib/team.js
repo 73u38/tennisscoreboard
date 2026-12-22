@@ -1,13 +1,13 @@
 // Startomic (team mode): two teams of N players (Duo 2, Trio 3, Quatro 4, Sextet 6) play two rounds of doubles sets. Pairs (1,2) (2,3) … (N,1) of each team meet the
 // pair with the same numbers of the other team; the second round repeats the first. Quatro (2.45.0) follows the owner's
-// poster instead: 1 and 3 play left, 2 and 4 right, four different sets (QUATRO_SETS in rating.js). Every player plays 4 sets.
+// poster instead: 1 and 3 play left, 2 and 4 right, four different sets (QUATRO_SETS in rating.js). Every player plays 4 sets, in Duo 3 (DUO_SETS).
 // MVP (2.45.0): the pair of a team with the most games won (then game difference, then sets won); the match MVP is the
 // MVP pair of the winning team.
 // The team with the most games wins (then the most sets, then a super tie-break to 10). A team match is a tournament of
 // kind 'team': every set is a rated match of 4 accounts, so votes, upload and ratings work as for a ranked match.
 import { newId, stamp } from './padel.js'
 import { PRESETS } from './scoring.js'
-import { TEAM_SIZES, teamCourts, teamMatchups, teamResult, teamSets, teamWaves } from './rating.js'
+import { DUO_SETS, TEAM_SIZES, teamCourts, teamMatchups, teamResult, teamSets, teamWaves } from './rating.js'
 import { _t } from './i18n.js'
 
 /** One official FIP set: race to 6 games, 5-5 → play to 7, tiebreak at 6-6, Star Point. */
@@ -41,16 +41,23 @@ export function newTeamMatch({ teamA, teamB, lineupA, lineupB, profiles, venue =
 
 /** Sets and courts of a format, and the time it takes when one set lasts `minutes`. */
 export function teamPlan(n, minutes = 30, legs = 2) {
-  const waves = (legs === 1 ? 1 : 2) * teamWaves(n).length
+  const waves = n === 2 ? teamSets(n, legs) : (legs === 1 ? 1 : 2) * teamWaves(n).length
   return { sets: teamSets(n, legs), courts: teamCourts(n), waves, minutes: waves * minutes }
 }
 
+/** A Duo match made before 2.60.0 still stores a 4th set. It is not part of the match unless it was played or is being
+ *  scored; it stays in the stored rounds, so older apps and the other organisers' phones keep the same set numbers. */
+export const spareRound = (t, i) => t.kind === 'team' && t.team?.n === 2 && i >= DUO_SETS && !t.rounds[i].decider
+  && t.rounds[i].matches.every((m) => !m.score && !liveGames(m))
+/** The rounds that count, as shown everywhere (without the spare 4th set of an old Duo match). */
+export const matchRounds = (t) => t.rounds.filter((_, i) => !spareRound(t, i))
+
 /** Where the team match stands: totals, winner, and whether a super tie-break is needed. */
 export function teamStatus(t) {
-  const sets = t.rounds.filter((r) => !r.decider).flatMap((r) => r.matches)
+  const sets = matchRounds(t).filter((r) => !r.decider).flatMap((r) => r.matches)
   const played = sets.filter((m) => m.score)
   const decider = t.rounds.find((r) => r.decider)?.matches[0] || null
-  const res = teamResult(played, t.team.n, decider?.score ? decider : null, { legs: t.team.legs, winBy: t.team.winBy })
+  const res = teamResult(played, t.team.n, decider?.score ? decider : null, { legs: t.team.legs, winBy: t.team.winBy, total: sets.length })
   return { ...res, played: played.length, total: sets.length, decider }
 }
 
@@ -66,7 +73,7 @@ export function teamStandings(t) {
   const s = teamStatus(t)
   const sides = [{}, {}]
   const row = (side, players) => (sides[side][pairKey(players)] ||= { players: [...players], p: 0, w: 0, l: 0, gf: 0, ga: 0 })
-  t.rounds.filter((r) => !r.decider).forEach((r) => r.matches.forEach((m) => {
+  matchRounds(t).filter((r) => !r.decider).forEach((r) => r.matches.forEach((m) => {
     row(0, m.a); row(1, m.b)
     if (!m.score) return
     for (const side of [0, 1]) {
@@ -100,7 +107,7 @@ export function teamBoard(t) {
   const { sides } = teamStandings(t)
   const games = [...s.games]
   let wave = 0
-  const sets = t.rounds.map((r) => {
+  const sets = matchRounds(t).map((r) => {
     const matches = r.matches.map((m) => {
       const lg = liveGames(m)
       if (lg) { games[0] += lg[0]; games[1] += lg[1] }
@@ -147,7 +154,8 @@ export function addDecider(t, pairA, pairB) {
   return n
 }
 
-export const roundLabel = (r, i) => (r.decider ? _t('Super tie-break') : r.leg ? _t('Round {0} · wave {1}', [r.leg, r.wave]) : _t('Round {0}', [i + 1]))
+/** n: players a side; Duo has one pair, so its rounds are simply sets. */
+export const roundLabel = (r, i, n = 0) => (r.decider ? _t('Super tie-break') : n === 2 ? _t('Set {0}', [i + 1]) : r.leg ? _t('Round {0} · wave {1}', [r.leg, r.wave]) : _t('Round {0}', [i + 1]))
 
 /**
  * The captain's roster edit, as the security rules allow it: nobody becomes a member without saying yes. wanted: the

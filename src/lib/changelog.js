@@ -1,8 +1,12 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.59.0', date: '2026-12-22', title: 'Match posters', changes: [
+  { version: '2.62.0', date: '2026-12-22', title: 'Match posters', changes: [
     ['new', 'Posters of upcoming team matches on the main Startomic / Ranked Team page: swipe through them, tap one to see it large, save it or share it. A poster disappears by itself after the match'],
     ['new', 'Venue admins (Venue panel → Posters) and Viborix administrators (Admin panel → Posters) upload the finished poster of a match, replace it or remove it'],
+  ] },
+  { version: '2.60.0', date: '2026-12-22', title: 'Duo is played over 3 sets', changes: [
+    ['better', 'Duo (2 vs 2) team matches have 3 sets instead of 4. The team with the most games still wins'],
+    ['better', 'Duo matches that were already planned show 3 sets too, and get their winner, MVP and poster after set 3. Duo matches already played over 4 sets keep their result'],
   ] },
   { version: '2.58.0', date: '2026-12-22', title: 'Notifications on your phone', changes: [
     ['new', 'Players: a message on your phone for team invitations, challenges, new, confirmed or cancelled matches, revealed lineups, tournaments you are added to and results to confirm. Tap it to open the right screen'],

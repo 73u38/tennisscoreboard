@@ -15,7 +15,7 @@ import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/na
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { matchStatus, recordTournament } from '../lib/rating.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
-import { addDecider, roundLabel, teamResultText, teamStatus } from '../lib/team.js'
+import { addDecider, matchRounds, roundLabel, spareRound, teamResultText, teamStatus } from '../lib/team.js'
 import TeamBoard from '../components/TeamBoard.jsx'
 import TeamPoster from '../components/TeamPoster.jsx'
 import { toast } from '../lib/toast.js'
@@ -126,8 +126,8 @@ export default function Tournament({ id }) {
   const [tab, setTab] = useState('rounds')
   const [sel, setSel] = useState(() => {
     if (!t) return 0
-    const c = t.rounds.findIndex((x) => !roundComplete(x))
-    return c === -1 ? t.rounds.length - 1 : c
+    const c = t.rounds.findIndex((x, i) => !roundComplete(x) && !spareRound(t, i))
+    return c === -1 ? t.rounds.map((_, i) => i).filter((i) => !spareRound(t, i)).pop() : c
   })
   const [live, setLiveOpen] = useState(null)
   const [err, setErr] = useState('')
@@ -170,7 +170,7 @@ export default function Tournament({ id }) {
   // a finished tournament is locked: nobody enters scores any more (the owner can open it again)
   const edit = mine && !t.finished
   const finish = async () => {
-    const open = t.rounds.flatMap((x) => x.matches).filter((m) => !m.score).length
+    const open = matchRounds(t).flatMap((x) => x.matches).filter((m) => !m.score).length
     if (!(await ask(_t('Finish “{0}”? Scores, rounds and settings are locked afterwards.{1}', [t.name, open ? `
 ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finish') }))) return
     setT(finishTournament(t)); setLiveOpen(null); setTab('standings')
@@ -229,15 +229,15 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
       {tab === 'rounds' && (
         <>
           <div className="chips">
-            {t.rounds.map((x, i) => (
-              <button key={i} className={`${i === r ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(i)}>{teamMode ? (x.decider ? _t('Super tie-break') : `R${x.leg} · W${x.wave}`) : `R${i + 1}`}{roundComplete(x) ? ' ✓' : ''}</button>
+            {t.rounds.map((x, i) => !spareRound(t, i) && (
+              <button key={i} className={`${i === r ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(i)}>{teamMode ? (x.decider ? _t('Super tie-break') : t.team.n === 2 ? roundLabel(x, i, 2) : `R${x.leg} · W${x.wave}`) : `R${i + 1}`}{roundComplete(x) ? ' ✓' : ''}</button>
             ))}
             {edit && !teamMode && <button onClick={next}>{t.format === 'mexicano' ? _t('+ Next round from standings') : _t('+ Extra round')}</button>}
           </div>
           <div className="courts">
             {round.matches.map((m, c) => (
               <div key={c} className={`court ${m.score ? 'scored' : ''}`}>
-                <div className="court-head">{ranked ? _t('Ranked match') : teamMode ? _t('{0} · Court {1}', [roundLabel(round, r), m.court]) : _t('Court {0}', [m.court])}{m.live && m.live.winner === null ? <span className="live">{_t('LIVE')}</span> : null}</div>
+                <div className="court-head">{ranked ? _t('Ranked match') : teamMode ? _t('{0} · Court {1}', [roundLabel(round, r, t.team.n), m.court]) : _t('Court {0}', [m.court])}{m.live && m.live.winner === null ? <span className="live">{_t('LIVE')}</span> : null}</div>
                 <div className={`team ${m.result === 0 ? 'win' : ''}`}>{team(m.a)}</div>
                 <div className="vs">{_t('vs')}</div>
                 <div className={`team ${m.result === 1 ? 'win' : ''}`}>{team(m.b)}</div>
@@ -277,7 +277,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
       {settings && <TournamentSettings t={t} onSave={saveSettings} onClose={() => setSettings(false)} />}
       {card && <ResultCard {...card} onClose={() => setCard(null)} />}
       {link && <ShareLink {...link} onClose={() => setLink(null)} />}
-      {live !== null && edit && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} title={teamMode ? _t('{0} · Court {1}', [roundLabel(round, r), round.matches[live].court]) : undefined} />}
+      {live !== null && edit && <LiveScorer t={t} r={r} c={live} onSave={setT} onClose={() => setLiveOpen(null)} title={teamMode ? _t('{0} · Court {1}', [roundLabel(round, r, t.team.n), round.matches[live].court]) : undefined} />}
     </div>
   )
 }
