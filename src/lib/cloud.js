@@ -25,7 +25,7 @@ import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
 import { FORMATS, cityKey, cleanCity, cleanMaps, cleanVenueRequest, hourLabel, slotId, slotsOf, canMove, checkCourtNames, cleanCourtNames, hoursLeft } from './booking.js'
 import { PHOTO_MAX, leaksPrivate, publicFields, reportBody, splitProfile, toggleBlock } from './social.js'
-import { rosterChange } from './team.js'
+import { rosterChange, runsTeam } from './team.js'
 import { LOGO_MAX, parseBrand } from './brandRules.js'
 import { IMAGE_MAX, cleanAnnouncements } from './announcements.js'
 import { ask } from './dialog.js'
@@ -676,7 +676,8 @@ export function parseTeam(id, d) {
     && Number.isFinite(d.start) && d.start >= 0.5 && d.start <= 7
   if (!ok) return null
   const invites = Array.isArray(d.invites) ? d.invites.filter((x) => typeof x === 'string') : []
-  return { id, name: d.name, owner: d.owner, members: [...d.members], invites, start: d.start, deleted: !!d.deleted,
+  const vices = Array.isArray(d.vices) ? d.vices.filter((x) => x !== d.owner && d.members.includes(x)) : []
+  return { id, name: d.name, owner: d.owner, members: [...d.members], invites, vices, start: d.start, deleted: !!d.deleted,
     createdAt: d.createdAt?.toMillis?.() ?? null }
 }
 
@@ -704,6 +705,8 @@ export async function saveTeam({ id = null, name, members, start, max = ROSTER_M
   }
   const roster = rosterChange(list, now, uid)
   const body = { owner: uid, name: clean, members: roster.members, invites: roster.invites, deleted: false, updatedAt: F.serverTimestamp() }
+  // a vice-captain taken out of the roster is no longer one, also when he is invited again later
+  if (now?.vices) body.vices = now.vices.filter((x) => roster.members.includes(x))
   try {
     if (id) await F.updateDoc(ref, body)
     else await F.setDoc(ref, { ...body, start: Math.round(Number(start) * 100) / 100, createdAt: F.serverTimestamp() })
@@ -730,6 +733,16 @@ export async function answerInvite(team, yes) {
   await sync()
 }
 
+/** The captain names a member vice-captain (on = true) or takes the role back. */
+export async function setVice(team, player, on) {
+  const { F, db } = await sdk()
+  if (!state.user) throw new Error(_t('Log in first'))
+  try {
+    await F.updateDoc(F.doc(db, 'teams', team.id), { vices: on ? F.arrayUnion(player) : F.arrayRemove(player), updatedAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
+  await sync()
+}
+
 /** The captain deletes the team (its matches and ratings stay), or a player leaves it. */
 export async function leaveTeam(team) {
   const { F, db } = await sdk()
@@ -737,7 +750,7 @@ export async function leaveTeam(team) {
   const ref = F.doc(db, 'teams', team.id)
   try {
     if (team.owner === uid) await F.updateDoc(ref, { deleted: true, updatedAt: F.serverTimestamp() })
-    else await F.updateDoc(ref, { members: team.members.filter((x) => x !== uid), updatedAt: F.serverTimestamp() })
+    else await F.updateDoc(ref, { members: team.members.filter((x) => x !== uid), ...((team.vices || []).includes(uid) ? { vices: F.arrayRemove(uid) } : {}), updatedAt: F.serverTimestamp() })
   } catch (e) { throw fail(e) }
   await sync()
 }
@@ -1020,14 +1033,14 @@ async function clearChallengeInvite(c) {
 }
 
 /** The other captain of a revealed challenge becomes co-organiser of its team match by himself (no invitation needed:
- *  the security rules check that he captains one of the two teams). The host clears tokens of older apps. */
+ *  the security rules check that he is captain or vice-captain of one of the two teams). The host clears tokens of older apps. */
 async function joinRevealed(uid) {
   const teams = new Map(readLocal('teams', []).map((t) => [t.id, t]))
   const organising = readLocal('cloud.organising', [])
   for (const c of readLocal('challenges', [])) {
     if (c.status === 'revealed' && c.invite && c.host === uid) await clearChallengeInvite(c)
     if (c.status !== 'revealed' || !c.match || c.host === uid || organising.includes(c.match)) continue
-    if (![teams.get(c.a)?.owner, teams.get(c.b)?.owner].includes(uid)) continue
+    if (!runsTeam(teams.get(c.a), uid) && !runsTeam(teams.get(c.b), uid)) continue
     if (c.updatedAt && c.updatedAt < Date.now() - 7 * 86400000) continue
     try { await joinTournament(c.match, `challenge:${c.id}`) } catch { /* try again at the next sync */ }
   }
@@ -1396,7 +1409,8 @@ export async function setBookingStatus(b, status, reason = '') {
   const uid = state.user?.uid
   const w = F.writeBatch(db)
   const ref = F.doc(db, 'bookings', b.id)
-  const captain = b.captain === uid && status === 'cancelled' && b.status === 'pending'
+  // only the home team (captain or vice-captain) withdraws a pending booking; the venue rejects it instead
+  const captain = status === 'cancelled' && b.status === 'pending'
   w.update(ref, captain ? { status, updatedAt: F.serverTimestamp() }
     : { status, reason: String(reason).slice(0, 200), decidedBy: uid, updatedAt: F.serverTimestamp() })
   if (['cancelled', 'rejected'].includes(status)) {

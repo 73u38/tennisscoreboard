@@ -27,6 +27,9 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   Startomic 8). Roster fleksibel: satu pemain boleh di beberapa tim, tapi hanya di satu sisi per match.
 - **Tidak ada yang masuk roster tanpa persetujuan** (sejak 2.29.0): kapten hanya mengundang (`teams.invites`), pemain
   bergabung/menolak sendiri ("Team invitations"); rules menolak kapten menambah `members`. `rosterChange()` di `team.js`.
+- **Wakil kapten** (sejak 2.78.0, keputusan pemilik): kapten menunjuk satu atau beberapa anggota (`teams.vices`) yang boleh
+  menyiapkan match seperti kapten (booking, tantang/terima, lineup, buka lineup, skor). Nama tim, roster dan wakil kapten
+  tetap hanya kapten. Pakai `runsTeam()` di `team.js`, `runs()` di rules.
 - Tanpa brand: semua ukuran **2vs2 … 10vs10** (dropdown), nama format "2vs2".."10vs10".
 - Pola: pasangan siklis A1A2..ANA1 vs pasangan B bernomor sama, 2 ronde; tiap rubber = aturan FIP resmi (1 set ke 6,
   5-5 ke 7, 6-6 tiebreak ke 7, Star Point). Pemenang = total game terbanyak.

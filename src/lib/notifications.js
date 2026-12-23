@@ -2,6 +2,7 @@
 // to confirm, team invitations, challenges and lineup locks). No extra reads, no push messages; an item disappears
 // once it is done. Every item: { id, icon, title, text, href, at (deadline or time, ms), level: 'soon' | 'today' | 'ok' }
 import { challengeState, timeLeft, urgency } from './challenge.js'
+import { runsTeam } from './team.js'
 import { _t, locale } from './i18n.js'
 
 const when = (ms) => new Date(ms).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -33,7 +34,7 @@ export function notifications({ uid, teams = [], challenges = [], joins = [], co
     const st = challengeState(c, { a: c.locks[0], b: c.locks[1] }, now)
     const match = `${c.names[0]} vs ${c.names[1] || '…'}`
     for (const side of sides) {
-      const captain = byId[c[side]].owner === uid
+      const captain = runsTeam(byId[c[side]], uid)
       const mine = c.locks[side === 'a' ? 0 : 1]
       const id = `${c.id}:${side}`
       if (st.phase === 'sent' && side === 'b' && captain) {

@@ -26,6 +26,14 @@ it('the captain answers a challenge; nobody else is asked to', () => {
   expect(notifications({ uid: 'cap', teams, challenges: [sent], now })).toEqual([])
 })
 
+it('a vice-captain gets what the captain gets', () => {
+  const vt = teams.map((t) => (t.id === 'y' ? { ...t, vices: ['q1'] } : t))
+  const sent = { ...ch, status: 'sent', updatedAt: start - 50 * H }
+  expect(notifications({ uid: 'q1', teams: vt, challenges: [sent], now: start - 40 * H })).toMatchObject([{ title: 'Xen challenged Yaw' }])
+  const both = { ...ch, status: 'accepted', locks: [true, true], updatedAt: start - 50 * H }
+  expect(notifications({ uid: 'q1', teams: vt, challenges: [both], now: start - 2 * H })).toMatchObject([{ icon: 'eye' }])
+})
+
 it('an accepted match asks every team that has not locked; the urgency grows towards the start', () => {
   const acc = { ...ch, status: 'accepted', locks: [false, true], updatedAt: start - 50 * H }
   const far = notifications({ uid: 'cap', teams, challenges: [acc], now: start - 30 * H })

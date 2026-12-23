@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeTournament, setSets } from '../src/lib/padel.js'
 import { TEAM_FACTOR, computeRatings, computeTeamRatings, recordTournament, signature, teamResult, teamUsage, teamWaves } from '../src/lib/rating.js'
-import { addDecider, canPlay, matchCourt, matchCourts, matchRounds, setCourts, teamBoard, newTeamMatch, rosterChange, teamLevel, teamPlan, teamRecord, teamResultText, teamStandings, teamStatus } from '../src/lib/team.js'
+import { addDecider, canPlay, matchCourt, matchCourts, matchRounds, setCourts, teamBoard, newTeamMatch, rosterChange, runsTeam, sideRun, teamLevel, teamPlan, teamRecord, teamResultText, teamStandings, teamStatus, vicesOf } from '../src/lib/team.js'
 import { teamSide } from '../src/lib/rating.js'
 
 const lineup = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`)
@@ -253,6 +253,18 @@ describe('usage per month', () => {
 })
 
 describe('roster changes need the player\'s yes', () => {
+  it('the captain and his vice-captains run the team, as long as they are members (2.78.0)', () => {
+    const t = { owner: 'cap', members: ['cap', 'v', 'p'], vices: ['v', 'gone'] }
+    expect(vicesOf(t)).toEqual(['v'])
+    expect(['cap', 'v', 'p', 'gone', undefined].map((u) => runsTeam(t, u))).toEqual([true, true, false, false, false])
+    expect(runsTeam({ owner: 'cap', members: ['cap'] }, 'x')).toBe(false)   // teams of older apps have no vices
+    expect(runsTeam(undefined, 'x')).toBe(false)
+  })
+  it('somebody who runs both teams of a match acts for his own team first', () => {
+    const own = { owner: 'me', members: ['me'] }
+    const vice = { owner: 'x', members: ['x', 'me'], vices: ['me'] }
+    expect([sideRun(vice, own, 'me'), sideRun(own, vice, 'me'), sideRun(vice, null, 'me'), sideRun(vice, own, 'z')]).toEqual(['b', 'a', 'a', null])
+  })
   it('a new team: only the captain is a member, everybody else is invited', () => {
     expect(rosterChange(['a', 'b', 'c'])).toEqual({ members: ['a'], invites: ['b', 'c'] })
   })

@@ -584,6 +584,74 @@ describe('Startomic challenges', () => {
     await assertFails(set('a', { invite: 'tok' }))
     await assertFails(set('p', { invite: 'tok' }))
   })
+  describe('vice-captains (2.78.0)', () => {
+    const vices = (id, list) => env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'teams', id), { vices: list }))
+    beforeEach(async () => { await vices('x', ['b']); await vices('y', ['q']) })
+    it('a vice-captain does the whole match: challenge, answer, lineup, lock, reveal, scores', async () => {
+      await assertFails(setDoc(at('c'), ch()))                       // a normal member still cannot
+      await assertSucceeds(setDoc(at('b'), ch()))
+      await assertFails(set('r', { status: 'accepted' }))
+      await assertSucceeds(set('q', { status: 'accepted' }))
+      await assertFails(lineup('c', 'a', ['b', 'c'], false))
+      await assertFails(lineup('b', 'b', ['p', 'q'], false))
+      await assertSucceeds(lineup('b', 'a', ['b', 'c'], false))      // the captain does not have to play
+      await assertSucceeds(pick('b', 'a'))
+      await assertSucceeds(pick('c', 'a'))
+      await assertSucceeds(getDoc(at('b', 'picks', 'c')))
+      await assertFails(getDoc(at('q', 'picks', 'c')))
+      await assertSucceeds(lineup('b', 'a', ['b', 'c'], true))
+      await assertFails(set('b', { locks: [true, true] }))
+      await assertSucceeds(set('b', { locks: [true, false] }))
+      await pick('q', 'b')
+      await pick('r', 'b')
+      await assertSucceeds(lineup('q', 'b', ['q', 'r'], true))
+      await assertSucceeds(set('q', { locks: [true, true] }))
+      await bookingStatus('confirmed')
+      await assertFails(set('c', { status: 'revealed', host: 'c', match: 'tcc1' }))
+      await assertSucceeds(set('b', { status: 'revealed', host: 'b', match: 'tcc1' }))
+      await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'tournaments', 'tcc1'), { owner: 'b', name: 'T', members: [], deleted: false, shared: true, updatedAt: Timestamp.now(), json: '{}' }))
+      const join = (uid) => setDoc(doc(db(uid), 'organisers', `tcc1_${uid}`), { tournament: 'tcc1', owner: 'b', uid, name: 'N', token: 'challenge:c1' })
+      await assertSucceeds(join('q'))
+      await assertSucceeds(join('a'))
+      await assertFails(join('r'))
+    })
+    it('a vice-captain takes an open slot and cancels', async () => {
+      await setDoc(at('b'), ch({ status: 'open', b: '', names: ['Xen', ''] }))
+      await assertFails(set('r', { status: 'accepted', b: 'y', names: ['Xen', 'Yaw'] }))
+      await assertSucceeds(set('q', { status: 'accepted', b: 'y', names: ['Xen', 'Yaw'] }))
+      await assertFails(set('r', { status: 'cancelled' }))
+      await assertSucceeds(set('b', { status: 'cancelled' }))
+    })
+    it('a block between captains also counts when a vice-captain acts, and so does his own', async () => {
+      await blocking('p', ['a'])
+      await assertFails(setDoc(at('b'), ch()))
+      await blocking('p', ['b'])
+      await assertFails(setDoc(at('b'), ch()))
+      await blocking('p', [])
+      await assertSucceeds(setDoc(at('b'), ch()))
+    })
+    it('the role ends when the captain takes it back or the player is no longer in the team', async () => {
+      await vices('x', [])
+      await assertFails(setDoc(at('b'), ch()))
+      await vices('x', ['b', 'z'])                                   // z never was a member
+      await assertFails(setDoc(at('z'), ch()))
+      await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'teams', 'x'), { members: ['a', 'c', 's'] }))
+      await assertFails(setDoc(at('b'), ch()))
+    })
+    it('only the captain names vice-captains; a vice-captain does not change the team', async () => {
+      const up = (uid, x) => updateDoc(doc(db(uid), 'teams', 'x'), { ...x, updatedAt: serverTimestamp() })
+      await assertSucceeds(up('a', { vices: ['b', 'c'] }))
+      await assertFails(up('b', { vices: ['b', 'c', 's'] }))
+      await assertFails(up('s', { vices: ['b', 'c', 's'] }))
+      await assertFails(up('b', { name: 'Mine' }))
+      await assertFails(up('b', { invites: ['z'] }))
+      await assertFails(up('b', { members: ['a', 'b', 's'] }))
+      await assertFails(up('b', { deleted: true }))
+      await assertFails(up('b', { members: ['a', 'c', 's'], vices: [] }))        // not the role of somebody else
+      await assertSucceeds(up('b', { members: ['a', 'c', 's'], vices: ['c'] }))  // leaves and gives up his own
+      await assertSucceeds(up('c', { members: ['a', 's'] }))                     // an older app leaves the entry behind
+    })
+  })
   it('the other captain joins the team match without an invitation; nobody else does', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const d = ctx.firestore()
@@ -787,6 +855,31 @@ describe('partner courts (Startomic)', () => {
     await assertSucceeds(set('adm', 'confirmed'))
     await assertFails(release('a', 'bk1', 'cancelled'))
     await assertSucceeds(set('adm', 'done'))
+  })
+  it('a vice-captain books, names the opponent and cancels, also a booking of the captain; other members do not', async () => {
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'teams', 'tA'), { members: ['a', 'b', 'c'], vices: ['b'] }))
+    const opponent = (uid, id) => updateDoc(doc(db(uid), 'bookings', id), { opponent: 'tB', updatedAt: serverTimestamp() })
+    await assertFails(book('c', 'bk1'))
+    await assertFails(book('b', 'bk1', { captain: 'a' }))      // under his own name
+    await assertSucceeds(book('b', 'bk1'))
+    await assertFails(opponent('c', 'bk1'))
+    await assertSucceeds(opponent('a', 'bk1'))
+    await assertSucceeds(release('a', 'bk1', 'cancelled'))
+    await assertSucceeds(book('a', 'bk2'))
+    await assertSucceeds(opponent('b', 'bk2'))
+    await assertFails(release('c', 'bk2', 'cancelled'))
+    await assertSucceeds(release('b', 'bk2', 'cancelled'))
+    // the role was taken back: his booking stays with the team
+    await assertSucceeds(book('b', 'bk3'))
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'teams', 'tA'), { vices: [] }))
+    await assertFails(release('b', 'bk3', 'cancelled'))
+  })
+  it('the largest format can be booked by a vice-captain', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), 'venues', 'v1'), { formats: ['n9'], courts: 4 })
+      await updateDoc(doc(c.firestore(), 'teams', 'tA'), { vices: ['b'] })
+    })
+    await assertSucceeds(book('b', 'bk9', { format: 'n9', hours: 3, courts: [4, 1, 3, 2] }))
   })
   it('cancel or reject frees the courts', async () => {
     await book('a', 'bk1')
