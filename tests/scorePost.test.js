@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { drawScorePost } from '../src/lib/scorePost.js'
 import { PALETTES } from '../src/lib/palettes.js'
 
-// a canvas that only remembers the fills and the circles it was asked to draw
+// a canvas that only remembers the fills, the texts and the circles it was asked to draw
 function draw(d, options) {
   const fills = []
   const rings = []
+  const texts = []
   let arc = null
   const ctx = new Proxy({}, {
     get(o, k) {
@@ -14,12 +15,13 @@ function draw(d, options) {
       if (k === 'createLinearGradient') return () => ({ addColorStop() {} })
       if (k === 'arc') return (x, y, r) => { arc = { x, y, r } }
       if (k === 'stroke') return () => { if (arc) rings.push({ ...arc, color: o.strokeStyle }) }
+      if (k === 'fillText') return (s) => texts.push(s)
       if (k === 'fillRect') return () => fills.push(o.fillStyle)
       return () => { if (k === 'beginPath') arc = null }
     },
   })
   drawScorePost({ getContext: () => ctx }, d, { photo: { width: 1080, height: 1350 }, ...options })
-  return { fills, circles: (color) => rings.filter((r) => r.color === color) }
+  return { fills, texts, circles: (color) => rings.filter((r) => r.color === color) }
 }
 
 const duo = { duo: true, teams: ['Reds', 'Blues'], players: [['A1', 'A2'], ['B1', 'B2']], lineups: ['A1, A2', 'B1, B2'], tag: 'Duo', when: '22 December 2026',
@@ -37,6 +39,13 @@ describe('score card', () => {
   })
   it('no circles while the match is not over', () => {
     expect(draw({ ...duo, winner: null }).circles(RING)).toHaveLength(0)
+  })
+  it('the venue is written only on a card without a brand logo', () => {
+    const d = { ...duo, venue: 'Court One' }
+    expect(draw(d).texts).toContain('22 DECEMBER 2026 · COURT ONE')
+    const branded = draw(d, { brandLogo: { width: 100, height: 100 } }).texts
+    expect(branded).toContain('22 DECEMBER 2026')
+    expect(branded.join()).not.toContain('COURT ONE')
   })
   it('Vintage has a cream box, Viborix a white one', () => {
     const { paper } = PALETTES.vintage.post

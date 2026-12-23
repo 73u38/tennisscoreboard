@@ -34,6 +34,13 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-23 — Claude — Tanggal di atas kotak skor, strip bawah dihapus di kartu hasil
+- Sedang dikerjakan: -
+- Selesai: `scorePost.js`: tanggal dan jam di kiri atas kotak skor, strip bawah hilang; nama venue hanya ditulis bila kartu tidak punya logo brand. Pilihan pemilik
+- Versi: 2.76.0 (versionCode 96, iOS build 88)
+- File yang disentuh: `src/lib/scorePost.js`, `tests/scorePost.test.js`
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-23 — Claude — Bar atas tetap terlihat saat scroll
 - Sedang dikerjakan: -
 - Selesai: `.nav` sekarang `position: sticky` di semua halaman (kecuali layar pendek ≤ 480px, HP miring). Tingginya ada di `--nav-h` (diukur `useBarHeight` di App.jsx); bar lengket di dalam halaman (`.rt-bar`, `.jump-bar`) memakai `top: var(--bar-top)`

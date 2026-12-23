@@ -12,7 +12,7 @@ const BASE = { navy: '#132d46', deep: '#0c1f31', top: '#1d4263', teal: '#265f58'
 let C = BASE
 const M = 60          // side margin of the panel
 const STRIP = 54      // upright strip with "Final score"
-const FOOT = 58       // date, time and venue
+const FOOT = 60       // space under the panel
 
 const initials = (name) => String(name || '?').split(/[^\p{L}\p{N}]+/u).filter((w) => w && w.toLowerCase() !== 'x').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 
@@ -131,7 +131,7 @@ function drawLogos(ctx, W, y, h, logos) {
 
 /** d: teamCard() data; faces: profile photos for a card without a match photo; photo: image or canvas (null: a drawn court); logo: the light Viborix logo; brandLogo:
  *  the logo of the city brand of the match (or null). */
-export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null, palette = null, date = 'text' } = {}) {
+export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null, palette = null } = {}) {
   C = { ...BASE, ...(palette?.post || {}) }
   const [W, H] = POST_SIZES[kind] || POST_SIZES.feed
   canvas.width = W
@@ -153,7 +153,9 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
     ctx.fillRect(0, Math.min(from, to), W, Math.abs(to - from))
   }
   shade(0, story ? 520 : 330, 0.8, 0)
-  shade(y0 - 260, H, 0, 0.9)
+  // dark enough behind the date for a bright photo
+  shade(y0 - 260, y0 - 50, 0, 0.6)
+  shade(y0 - 50, H, 0.6, 0.9)
   drawLogos(ctx, W, story ? 170 : 34, story ? 210 : 172, [logo, brandLogo].filter(Boolean))
 
   if (!photo) drawFaces(ctx, W, story ? 850 : d.duo ? 520 : 560, d, faces)
@@ -166,17 +168,11 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
   const tw = tag ? Math.min(ctx.measureText(tag).width + 56 + tag.length, PW * 0.5) : 0
   // date and time at the left, level with the label; the venue only on a card without a brand logo (the logo names it)
   const when = [d.when, !brandLogo && d.venue].filter(Boolean).join(' · ').toUpperCase()
-  if (when && date === 'text') {
+  if (when) {
     ctx.save()
     ctx.shadowColor = `rgba(${C.shade},.9)`; ctx.shadowBlur = 14
     write(ctx, when, M, y0 - 17, 27, { weight: 700, max: PW - tw - 24, spacing: 0.5 })
     ctx.restore()
-  } else if (when) {
-    ctx.font = '700 25px Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
-    const dw = Math.min(ctx.measureText(when).width + 44 + when.length * 0.5, PW - tw - 24)
-    ctx.fillStyle = C.navy
-    ctx.fillRect(M, y0 - 52, dw, 52)
-    write(ctx, when, M + 22, y0 - 17, 25, { weight: 700, max: dw - 36, spacing: 0.5 })
   }
   if (tag) {
     ctx.fillStyle = over ? C.mark : C.gold
