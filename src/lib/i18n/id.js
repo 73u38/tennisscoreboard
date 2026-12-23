@@ -1,6 +1,8 @@
 // Indonesian translation (2.39.0). Key: the English text in the code; value: what Indonesian users see.
 // A missing key shows the English text. Keep {0}, {1} … in the translation; an empty string hides the text.
 export default {
+  "Vice-captain": "Wakil kapten",
+  "Can become vice-captain after accepting your invitation.": "Bisa dijadikan wakil kapten setelah menerima undanganmu.",
   "vice-captain": "wakil kapten",
   " · vice-captain": " · wakil kapten",
   "Make vice-captain": "Jadikan wakil kapten",

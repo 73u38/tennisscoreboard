@@ -685,8 +685,8 @@ const teamText = (name) => String(name || '').trim().replace(/\s+/g, ' ')
 
 /** The captain creates a team. members: account ids (the captain included), start: average level of the roster now
  *  (kept for the record; the team's strength is always the average level of its players). A team has no format: it
- *  is chosen per match (2.47.0). */
-export async function saveTeam({ id = null, name, members, start, max = ROSTER_MAX }) {
+ *  is chosen per match (2.47.0). vices: the vice-captains (null = as they are); only members count. */
+export async function saveTeam({ id = null, name, members, start, max = ROSTER_MAX, vices = null }) {
   const { F, db } = await sdk()
   const uid = state.user?.uid
   if (!uid) throw new Error(_t('Log in first'))
@@ -706,7 +706,8 @@ export async function saveTeam({ id = null, name, members, start, max = ROSTER_M
   const roster = rosterChange(list, now, uid)
   const body = { owner: uid, name: clean, members: roster.members, invites: roster.invites, deleted: false, updatedAt: F.serverTimestamp() }
   // a vice-captain taken out of the roster is no longer one, also when he is invited again later
-  if (now?.vices) body.vices = now.vices.filter((x) => roster.members.includes(x))
+  const deputies = vices || now?.vices
+  if (id && deputies) body.vices = deputies.filter((x) => x !== uid && roster.members.includes(x))
   try {
     if (id) await F.updateDoc(ref, body)
     else await F.setDoc(ref, { ...body, start: Math.round(Number(start) * 100) / 100, createdAt: F.serverTimestamp() })

@@ -34,8 +34,15 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-23 — Claude — Wakil kapten di formulir Ubah tim
+- Sedang dikerjakan: -
+- Selesai: centang "Wakil kapten" di bawah tiap pemain pada Ubah tim (disimpan bersama tim); pemain yang masih diundang diberi keterangan
+- Versi: 2.78.1 (versionCode 99, iOS build 91)
+- File yang disentuh: `src/pages/RankedTeam.jsx`, `src/lib/cloud.js` (`saveTeam`)
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-23 — Claude — Wakil kapten tim
-- Sedang dikerjakan: PR wakil kapten, menunggu izin pemilik karena mengubah `firestore.rules`
+- Sedang dikerjakan: -
 - Selesai: kapten menunjuk anggota menjadi wakil kapten (`teams.vices`, boleh beberapa). Wakil kapten punya izin match yang sama: booking, tantang/terima, lineup, buka lineup, skor. Nama tim, roster dan wakil kapten tetap hanya kapten. Permintaan pemilik
 - Versi: 2.78.0 (versionCode 98, iOS build 90); 2.77.0 dipakai PR #94
 - File yang disentuh: `firestore.rules`, `src/lib/team.js`, `src/lib/cloud.js`, `src/pages/RankedTeam.jsx`, `src/pages/Matchmaking.jsx`, `src/lib/guide.js`, `src/lib/notifications.js`, `push/events.js`

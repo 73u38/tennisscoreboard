@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.78.1', date: '2026-12-23', title: 'Vice-captains in Edit team', changes: [
+    ['better', 'Edit team: tick Vice-captain under a player. An invited player shows that he can become vice-captain after accepting the invitation'],
+  ] },
   { version: '2.78.0', date: '2026-12-23', title: 'Vice-captains', changes: [
     ['new', 'Ranked Team / Startomic: the captain can make members vice-captain, as many as he likes, under Teams. A vice-captain prepares matches like the captain: book a court, challenge or accept, pick and lock the lineup, reveal and enter the scores'],
     ['better', 'Vice-captains get the same reminders and phone messages about matches as the captain. Name, players and vice-captains of the team stay with the captain'],

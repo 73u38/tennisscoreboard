@@ -400,7 +400,8 @@ function Invitations({ teams, byId }) {
   )
 }
 
-function Roster({ names, setNames, options, ratings, captain, max = ROSTER_MAX }) {
+/** The players of a team as fields. role(account): what stands under a chosen player (vice-captain, when editing). */
+function Roster({ names, setNames, options, ratings, captain, max = ROSTER_MAX, role = null }) {
   const set = (i, v) => { const x = [...names]; x[i] = v; setNames(x) }
   return (
     <div className="roster">
@@ -409,6 +410,7 @@ function Roster({ names, setNames, options, ratings, captain, max = ROSTER_MAX }
         <div key={i} className="field">{_t('Player')} {i + 2}
           <PlayerPicker value={n} label={_t('Player {0}', [i + 2])} pool={options} ratings={ratings}
             taken={[captain, ...names.filter((_, j) => j !== i)]} onChange={(v) => set(i, v)} />
+          {role && accountNamed(options, n) && role(accountNamed(options, n))}
         </div>
       ))}
       {names.length < max - 1 && <button className="link" onClick={() => setNames([...names, ''])}>{_t('+ player')}</button>}
@@ -475,9 +477,15 @@ function MyTeam({ team, uid, pool, byId, ratings, rec }) {
   const r = useRoster(pool, uid, [...team.members, ...invited].filter((x) => x !== uid).map((x) => byId[x]?.name || ''))
   const save = async () => {
     setErr(''); setBusy(true)
-    try { await saveTeam({ id: team.id, name, members: r.resolve(), max }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+    try { await saveTeam({ id: team.id, name, members: r.resolve(), max, vices: picked }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const vices = vicesOf(team)
+  const [picked, setPicked] = useState([])   // vice-captains ticked in the edit form, saved with the team
+  // only members: an invited player first has to say yes
+  const role = (a) => (team.members.includes(a.id) ? (
+    <label className="check"><input type="checkbox" checked={picked.includes(a.id)} aria-label={`${_t('Vice-captain')}: ${a.name}`}
+      onChange={(e) => setPicked(e.target.checked ? [...picked, a.id] : picked.filter((x) => x !== a.id))} /> {_t('Vice-captain')}</label>
+  ) : <span className="muted">{_t('Can become vice-captain after accepting your invitation.')}</span>)
   const vice = (id, on) => async () => {
     setErr(''); setBusy(true)
     try { await setVice(team, id, on) } catch (e) { setErr(e.message) } finally { setBusy(false) }
@@ -504,20 +512,20 @@ function MyTeam({ team, uid, pool, byId, ratings, rec }) {
                 {vices.includes(id) ? _t('Remove as vice-captain') : _t('Make vice-captain')}</button>}</li>
           ))}
           {captain && invited.map((id) => (
-            <li key={id} className="muted">{byId[id]?.name || '?'} {_t('· invited, not answered yet')}</li>
+            <li key={id} className="muted">{byId[id]?.name || '?'} {_t('· invited, not answered yet')}. {_t('Can become vice-captain after accepting your invitation.')}</li>
           ))}
         </ul>
       )}
-      {!edit && captain && team.members.length > 1 && <p className="muted">{_t('Vice-captains can prepare matches like you: book a court, challenge or accept, pick and lock the lineup. Only you change the team and its players.')}</p>}
+      {captain && team.members.length + invited.length > 1 && <p className="muted">{_t('Vice-captains can prepare matches like you: book a court, challenge or accept, pick and lock the lineup. Only you change the team and its players.')}</p>}
       {edit && (
         <>
           <label>{_t('Team name')}<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>
-          <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={byId[uid]?.name || _t('You')} max={max} />
+          <Roster names={r.names} setNames={r.setNames} options={r.options} ratings={ratings} captain={byId[uid]?.name || _t('You')} max={max} role={role} />
         </>
       )}
       {err && <div className="error">{err}</div>}
       <div className="row">
-        {captain && !edit && <button onClick={() => setEdit(true)}>{_t('✎ Edit team')}</button>}
+        {captain && !edit && <button onClick={() => { setPicked(vices); setEdit(true) }}>{_t('✎ Edit team')}</button>}
         {captain && edit && <button className="primary" disabled={busy} onClick={save}>{_t('Save team')}</button>}
         {captain && edit && <button className="link" onClick={() => setEdit(false)}>{_t('Cancel')}</button>}
         <button className="link danger" disabled={busy} onClick={leave}>{captain ? _t('Delete team') : _t('Leave team')}</button>
