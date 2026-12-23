@@ -34,6 +34,13 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-23 — Claude — Kartu hasil Duo tanpa nama tim
+- Sedang dikerjakan: -
+- Selesai: `scorePost.js`: baris Duo hanya menulis nama kedua pemain (sedikit lebih besar); lencana inisial tim dan format lain tetap. Permintaan pemilik
+- Versi: 2.77.0 (versionCode 97, iOS build 89)
+- File yang disentuh: `src/lib/scorePost.js`, `tests/scorePost.test.js`
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-23 — Claude — Tanggal di atas kotak skor, strip bawah dihapus di kartu hasil
 - Sedang dikerjakan: -
 - Selesai: `scorePost.js`: tanggal dan jam di kiri atas kotak skor, strip bawah hilang; nama venue hanya ditulis bila kartu tidak punya logo brand. Pilihan pemilik

@@ -47,6 +47,12 @@ describe('score card', () => {
     expect(branded).toContain('22 DECEMBER 2026')
     expect(branded.join()).not.toContain('COURT ONE')
   })
+  it('Duo names the players, larger teams the team', () => {
+    const pair = draw(duo).texts
+    expect(pair).toEqual(expect.arrayContaining(['A1', 'A2', 'B1', 'B2']))
+    expect(pair.join().toUpperCase()).not.toContain('REDS')
+    expect(draw({ ...duo, duo: false }).texts).toContain('REDS')
+  })
   it('Vintage has a cream box, Viborix a white one', () => {
     const { paper } = PALETTES.vintage.post
     expect(draw(duo, { palette: PALETTES.vintage }).fills.filter((f) => f === paper)).toHaveLength(2)

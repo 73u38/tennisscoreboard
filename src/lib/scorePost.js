@@ -213,8 +213,8 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
     write(ctx, initials(name), M + STRIP + 64, mid + 11, 31, { align: 'center', weight: 800, color: won ? C.onMark : C.white })
     const max = cupX - 34 - textX
     if (duo) {
-      write(ctx, name, textX, mid - 36, 22, { color: over ? C.quiet : C.gold, weight: 700, max })
-      d.players[i].forEach((p, k) => write(ctx, p.toUpperCase(), textX, mid + 3 + k * 38, 30, { color: ink, weight: won ? 800 : 600, max }))
+      // a pair is known by its players: no team name
+      d.players[i].forEach((p, k) => write(ctx, p.toUpperCase(), textX, mid - 10 + k * 43, 33, { color: ink, weight: won ? 800 : 600, max }))
     } else {
       // the names stand under the faces already
       write(ctx, name.toUpperCase(), textX, mid + (photo ? 2 : 13), 36, { color: ink, weight: 800, max })
