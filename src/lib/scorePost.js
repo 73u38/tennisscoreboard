@@ -129,7 +129,7 @@ function drawLogos(ctx, W, y, h, logos) {
 
 /** d: teamCard() data; faces: profile photos for a card without a match photo; photo: image or canvas (null: a drawn court); logo: the light Viborix logo; brandLogo:
  *  the logo of the city brand of the match (or null). */
-export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null, palette = null, mark = '' } = {}) {
+export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null, palette = null, mark = '', box = '' } = {}) {
   C = { ...BASE, ...(palette?.post || {}) }
   const [W, H] = POST_SIZES[kind] || POST_SIZES.feed
   canvas.width = W
@@ -191,9 +191,13 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
     const mid = y + rowH / 2
     const won = d.winner === i
     const lost = d.winner === 1 - i
-    const ink = lost ? C.navy : C.white
-    const soft = lost ? C.muted : C.dim
-    if (won || lost) { ctx.fillStyle = won ? C.teal : C.white; ctx.fillRect(M + STRIP, y, PW - STRIP, rowH) }
+    // box: both rows on one background ('light' | 'dark'), otherwise the winner's row is teal and the other one white
+    const light = (won || lost) && (box ? box === 'light' : lost)
+    const dark = (won || lost) && !light
+    const ink = light ? C.navy : C.white
+    const soft = light ? C.muted : C.dim
+    if (won || lost) { ctx.fillStyle = dark ? C.teal : C.white; ctx.fillRect(M + STRIP, y, PW - STRIP, rowH) }
+    if (box && i && (won || lost)) { ctx.fillStyle = light ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.3)'; ctx.fillRect(M + STRIP + 24, y - 1, PW - STRIP - 48, 2) }
     else if (i) { ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(textX, y - 1, M + PW - textX, 2) }
     if (won) { ctx.fillStyle = C.gold; ctx.fillRect(M + STRIP, y, 8, rowH) }
     ctx.beginPath(); ctx.arc(M + STRIP + 64, mid, 40, 0, Math.PI * 2)
@@ -201,7 +205,7 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
     write(ctx, initials(name), M + STRIP + 64, mid + 11, 31, { align: 'center', weight: 800, color: won ? C.navy : C.white })
     const max = cupX - 34 - textX
     if (duo) {
-      write(ctx, name, textX, mid - 36, 22, { color: lost ? C.muted : won ? C.wonName : C.gold, weight: 700, max })
+      write(ctx, name, textX, mid - 36, 22, { color: light ? C.muted : dark ? C.wonName : C.gold, weight: 700, max })
       d.players[i].forEach((p, k) => write(ctx, p.toUpperCase(), textX, mid + 3 + k * 38, 30, { color: ink, weight: won ? 800 : 600, max }))
     } else {
       // the names stand under the faces already
@@ -213,8 +217,8 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
       // every number shows whether that set (or total) was won
       const better = c > cells(1 - i)[k] || (won && c === cells(1 - i)[k])
       const lit = mark && d.winner !== null && better
-      if (lit && mark === 'circle' && duo) { ctx.strokeStyle = lost ? C.wonDark : C.won; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(colX(k), mid, 43, 0, Math.PI * 2); ctx.stroke() }
-      const color = lit && mark === 'color' ? (lost ? C.wonDark : C.won) : won ? (better ? C.white : 'rgba(255,255,255,.65)') : lost ? (better ? C.teal : C.muted) : C.white
+      if (lit && mark === 'circle' && duo) { ctx.strokeStyle = light ? C.wonDark : C.won; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(colX(k), mid, 43, 0, Math.PI * 2); ctx.stroke() }
+      const color = lit && mark === 'color' ? (light ? C.wonDark : C.won) : dark ? (better ? C.white : 'rgba(255,255,255,.65)') : light ? (better ? C.teal : C.muted) : C.white
       write(ctx, c, colX(k), mid + 25, 70, { align: 'center', weight: 800, color, max: cw - 6 })
       if (heads && !i) write(ctx, heads[k], colX(k), y + 27, 18, { align: 'center', color: lost ? C.muted : won ? C.wonName : C.gold, spacing: 1, max: cw })
     })
