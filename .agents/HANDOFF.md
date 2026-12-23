@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-23 — Claude — Skor set yang menang dilingkari di kartu hasil
+- Sedang dikerjakan: -
+- Selesai: `scorePost.js`: kedua tim di satu latar terang (warna `paper`; krem di palet `vintage`), skor set yang menang dilingkari (`ring`), piala dan label memakai `mark`/`onMark`. Match yang belum selesai tetap berlatar gelap. Pilihan pemilik (C1a)
+- Versi: 2.74.0 (versionCode 94, iOS build 86)
+- File yang disentuh: `src/lib/scorePost.js`, `src/lib/palettes.js`, `tests/scorePost.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: papan skor Duo di TV (DuoBoard) tidak diubah, pemenangnya masih kotak hijau
+
 ### 2026-12-22 — Claude — Palet Vintage untuk Startomic
 - Sedang dikerjakan: -
 - Selesai: brand kota bisa memakai palet siap pakai (`src/lib/palettes.js`, `brand.colors.palette`, pilih di Admin panel → Brands). Palet `vintage` (rosewood, vintage blue, terracotta, sage, krem) mengatur seluruh variabel CSS aplikasi (kelas `pal-vintage` di halaman), papan match tim dan layar besar menurut brand match (`useMatchBrand()` di TeamBoard.jsx), kartu hasil (`scorePost.js`) dan poster hasil (`teamPoster.js`, sekarang `let C` per gambar)

@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.74.0', date: '2026-12-23', title: 'Winning sets circled on the score card', changes: [
+    ['better', 'Score card of a team match: both teams stand on one background and the score of every set won is circled. Larger teams: the number of sets of the winner is circled'],
+    ['better', 'The score card of a brand in the Vintage colours, for example Startomic, has a cream score box'],
+  ] },
   { version: '2.73.0', date: '2026-12-22', title: 'Startomic in the Vintage colours', changes: [
     ['new', 'Startomic has its own colours: rosewood, vintage blue, terracotta, dusty sage and warm cream, in the app, on the team match board, the big screen / TV, the result card and the results poster'],
     ['new', 'Admin panel → Brands: a city brand can use a ready-made colour palette instead of three own colours'],
