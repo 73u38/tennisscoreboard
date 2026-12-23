@@ -24,6 +24,12 @@ describe('team guide', () => {
     expect(g).toMatchObject({ done: 6, total: 6, ready: true, now: null, pending: false })
     expect(g.match.id).toBe('c1')
   })
+  it('a vice-captain books and finds the opponent; inviting players stays with the captain', () => {
+    const t = (x) => team({ owner: 'x', members: ['x', 'me'], vices: ['me'], ...x })
+    expect(at(run({ teams: [t()] }))).toEqual([3, 'court', 'now'])
+    expect(at(run({ teams: [t({ vices: [] })] }))).toEqual([3, 'court', 'wait'])
+    expect(at(run({ teams: [t()], min: 3 }))).toEqual([2, 'players', 'wait'])
+  })
   it('names the team that invited the player', () => {
     const g = run({ teams: [team({ owner: 'x', members: ['x'], invites: ['me'] })] })
     expect(g.now.text).toContain('PCR invited you')

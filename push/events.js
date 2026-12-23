@@ -7,6 +7,8 @@ import { atVenue } from './texts.js'
 
 const uniq = (list, except = []) => [...new Set(list.filter(Boolean))].filter((x) => !except.includes(x))
 const added = (after = [], before = []) => after.filter((x) => !before.includes(x))
+/** Who prepares the matches of a team: the captain and his vice-captains (as long as they are members). */
+const runners = (t) => (t ? [t.owner, ...(t.vices || []).filter((x) => t.members?.includes(x))] : [])
 const CHALLENGES = '#/team/challenges'
 
 /** teams/{id}: an invitation, and to the captain: somebody accepted. */
@@ -31,28 +33,28 @@ export async function challengeEvents(id, before, after, look) {
   const base = { values: { a: after.names[0], b: after.names[1], venue: after.venue, when: { date: after.date, time: after.time } }, cat: 'match', tag: `match-${id}`, href: CHALLENGES }
   const all = [...(a?.members || []), ...(b?.members || [])]
   if (was !== now) {
-    if (now === 'sent') return [{ ...base, to: uniq([b?.owner]), by: a?.owner, key: 'challenge.sent' }]
-    // team b accepted, or took an open slot: its captain knows already
-    if (now === 'accepted') return [{ ...base, to: uniq(all, [b?.owner]), key: 'challenge.accepted' }]
-    if (now === 'declined') return [{ ...base, to: uniq([a?.owner]), key: 'challenge.declined' }]
+    if (now === 'sent') return [{ ...base, to: uniq(runners(b)), by: a?.owner, key: 'challenge.sent' }]
+    // team b accepted, or took an open slot: its captain knows already, unless a vice-captain may have done it
+    if (now === 'accepted') return [{ ...base, to: uniq(all, runners(b).length > 1 ? [] : [b?.owner]), key: 'challenge.accepted' }]
+    if (now === 'declined') return [{ ...base, to: uniq(runners(a)), key: 'challenge.declined' }]
     if (now === 'cancelled' && was === 'accepted') return [{ ...base, to: uniq(all), key: 'challenge.cancelled' }]
-    if (now === 'cancelled' && was === 'sent') return [{ ...base, to: uniq([a?.owner, b?.owner]), key: 'challenge.cancelled' }]
+    if (now === 'cancelled' && was === 'sent') return [{ ...base, to: uniq([...runners(a), ...runners(b)]), key: 'challenge.cancelled' }]
     if (now === 'revealed') return [{ ...base, to: uniq(all, [after.host]), key: 'challenge.revealed' }]
     return []
   }
   if (now !== 'accepted') return []
   const side = [0, 1].find((i) => after.locks[i] && !before.locks[i])
   if (side === undefined) return []
-  const owners = [a?.owner, b?.owner]
-  if (after.locks[0] && after.locks[1]) return [{ ...base, to: uniq(owners), key: 'challenge.ready' }]
-  return [{ ...base, to: uniq([owners[1 - side]]), key: 'challenge.lock' }]
+  const both = [runners(a), runners(b)]
+  if (after.locks[0] && after.locks[1]) return [{ ...base, to: uniq(both.flat()), key: 'challenge.ready' }]
+  return [{ ...base, to: uniq(both[1 - side]), key: 'challenge.lock' }]
 }
 
 /** The courts of a booking as the venue calls them: { courts: [numbers], names } (written out in texts.js). */
 const courtsOf = (b, venue) => ({ courts: b.courts || [], names: venue?.courtNames || [] })
 
 /** bookings/{id}: a new booking or a withdrawn one for the venue admins and Viborix administrators; the answer of the
- *  venue for the captain (and the captain of the opponent, once known); another court for all players. start and expiresAt in ms. */
+ *  venue for the captain and vice-captains (and those of the opponent, once known); another court for all players. start and expiresAt in ms. */
 export async function bookingEvents(id, before, after, look) {
   if (!after) return []
   const was = before?.status || ''
@@ -80,7 +82,7 @@ export async function bookingEvents(id, before, after, look) {
   const key = now === 'confirmed' ? 'booking.confirmed' : now === 'rejected' ? 'booking.rejected' : now === 'cancelled' ? 'booking.cancelled' : ''
   if (!key) return []
   const opponent = after.opponent ? await look.team(after.opponent) : null
-  return [{ ...base, to: uniq([after.captain, opponent?.owner], [after.decidedBy]), key }]
+  return [{ ...base, to: uniq([after.captain, ...runners(team), ...runners(opponent)], [after.decidedBy]), key }]
 }
 
 /** venues/{id}: a registration for the administrators, the approval for the one who asked. */

@@ -193,6 +193,19 @@ export function rosterChange(wanted, team = null, owner = wanted[0]) {
   return { members, invites }
 }
 
+/** Vice-captains of a team (2.78.0): members named by the captain. Somebody who left the team no longer counts. */
+export const vicesOf = (team) => (team?.vices || []).filter((x) => x !== team.owner && team.members.includes(x))
+
+/** May this player prepare matches for the team (book, challenge, answer, lineup, reveal)? The captain and the
+ *  vice-captains; name, roster and vice-captains stay with the captain. */
+export const runsTeam = (team, uid) => !!team && !!uid && (team.owner === uid || vicesOf(team).includes(uid))
+
+/** The side of a challenge this player runs: 'a', 'b' or null. His own team goes before one he is vice-captain of. */
+export const sideRun = (ta, tb, uid) => {
+  if (!uid) return null
+  return ta?.owner === uid ? 'a' : tb?.owner === uid ? 'b' : runsTeam(ta, uid) ? 'a' : runsTeam(tb, uid) ? 'b' : null
+}
+
 /**
  * Teams are flexible (2.47.0, owner 2026-12-21): a team has no format of its own. The format (players a side) is chosen
  * per match, and the captain picks that many players of the roster for the lineup. A team can play a format when its

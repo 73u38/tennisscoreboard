@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-23 — Claude — Wakil kapten tim
+- Sedang dikerjakan: PR wakil kapten, menunggu izin pemilik karena mengubah `firestore.rules`
+- Selesai: kapten menunjuk anggota menjadi wakil kapten (`teams.vices`, boleh beberapa). Wakil kapten punya izin match yang sama: booking, tantang/terima, lineup, buka lineup, skor. Nama tim, roster dan wakil kapten tetap hanya kapten. Permintaan pemilik
+- Versi: 2.78.0 (versionCode 98, iOS build 90); 2.77.0 dipakai PR #94
+- File yang disentuh: `firestore.rules`, `src/lib/team.js`, `src/lib/cloud.js`, `src/pages/RankedTeam.jsx`, `src/pages/Matchmaking.jsx`, `src/lib/guide.js`, `src/lib/notifications.js`, `push/events.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: jangan cek `team.owner === uid` untuk tindakan match; pakai `runsTeam(team, uid)` (rules: `runs()` / `captainOf()`). `bookings.captain` = akun yang membooking
+
 ### 2026-12-23 — Claude — Tanggal di atas kotak skor, strip bawah dihapus di kartu hasil
 - Sedang dikerjakan: -
 - Selesai: `scorePost.js`: tanggal dan jam di kiri atas kotak skor, strip bawah hilang; nama venue hanya ditulis bila kartu tidak punya logo brand. Pilihan pemilik

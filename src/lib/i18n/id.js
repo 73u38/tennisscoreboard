@@ -1,6 +1,14 @@
 // Indonesian translation (2.39.0). Key: the English text in the code; value: what Indonesian users see.
 // A missing key shows the English text. Keep {0}, {1} … in the translation; an empty string hides the text.
 export default {
+  "vice-captain": "wakil kapten",
+  " · vice-captain": " · wakil kapten",
+  "Make vice-captain": "Jadikan wakil kapten",
+  "Remove as vice-captain": "Cabut wakil kapten",
+  "Vice-captains can prepare matches like you: book a court, challenge or accept, pick and lock the lineup. Only you change the team and its players.": "Wakil kapten bisa membuat match seperti kamu: booking lapangan, menantang atau menerima, memilih dan mengunci lineup. Hanya kamu yang bisa mengubah tim dan pemainnya.",
+  "Only a captain or vice-captain can book": "Hanya kapten atau wakil kapten yang bisa booking",
+  "Only a team captain or vice-captain can book. Create your team under Teams, or ask your captain to make you vice-captain: then this form appears here.": "Hanya kapten atau wakil kapten yang bisa membooking. Buat tim kamu di Tim, atau minta kaptenmu menjadikanmu wakil kapten: formulir ini lalu muncul di sini.",
+  "(booked by": "(dibooking",
   "Colour palette": "Palet warna",
   "Own colours (below)": "Warna sendiri (di bawah)",
   "Vintage (rosewood, blue, terracotta, sage, cream)": "Vintage (rosewood, biru, terracotta, sage, krem)",
@@ -1178,7 +1186,6 @@ export default {
   "To change these details or add a venue admin, contact the Viborix team.": "Untuk mengubah data ini atau menambah admin venue, hubungi tim Viborix.",
   "Cancel this confirmed booking? Settle any refund with the captain yourself.": "Batalkan booking yang sudah dikonfirmasi ini? Urus refund langsung dengan kaptennya.",
   "· court": "· lapangan",
-  "(captain": "(kapten",
   "Confirm (paid)": "Konfirmasi (sudah bayar)",
   "mark no-show": "tandai tidak datang",
   "mark played": "tandai sudah main",
@@ -1430,8 +1437,6 @@ export default {
   "Booked": "Dibooking",
   ". Now send the code to the venue to pay.": ". Sekarang kirim kodenya ke venue untuk membayar.",
   "Pay via WhatsApp": "Bayar lewat WhatsApp",
-  "Only a team captain can book": "Hanya kapten tim yang bisa booking",
-  "Only a team captain can book. Create your team under Teams: you become its captain, and this form appears here.": "Hanya kapten tim yang bisa membooking. Buat tim kamu di Tim: kamu menjadi kaptennya, dan formulir ini muncul di sini.",
   "Cancel booking {0}?": "Batalkan booking {0}?",
   "Court bookings": "Booking lapangan",
   "coming": "akan datang",

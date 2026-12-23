@@ -131,7 +131,7 @@ export function Bookings({ venue, canAct = true }) {
       <div key={b.id} className="t-item booking">
         <b>{bookingCode(b.id)}</b>
         <span>{b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {f?.label} · {courtList(venue, b.courts)}</span>
-        <span className="muted">{team(b.team)} {_t('(captain')} {person(b.captain)}){b.opponent ? ` vs ${team(b.opponent)}` : ''}</span>
+        <span className="muted">{team(b.team)} {_t('(booked by')} {person(b.captain)}){b.opponent ? ` vs ${team(b.opponent)}` : ''}</span>
         <span className={`tag status-${s}`}>{statusText(s)}{b.reason ? `: ${b.reason}` : ''}</span>
         {canAct && <span className="row">
           {s === 'pending' && <button className="primary" disabled={!!busy} onClick={act(b, 'confirmed')}>{_t('Confirm (paid)')}</button>}

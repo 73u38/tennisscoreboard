@@ -4,6 +4,7 @@
 //   'done' · 'now' (the next thing this person does) · 'wait' (the next thing, but somebody else does it) · 'todo'
 import { challengeState } from './challenge.js'
 import { liveStatus } from './booking.js'
+import { runsTeam } from './team.js'
 import { cupChecks } from './cup.js'
 import { _t } from './i18n.js'
 
@@ -26,7 +27,8 @@ function nextMatch(team, challenges, now) {
 }
 
 function teamSteps({ uid, team, invitations, bookings, challenges, picks, min, now }) {
-  const captain = !team || team.owner === uid
+  const owner = !team || team.owner === uid
+  const captain = owner || runsTeam(team, uid)   // a vice-captain prepares matches, only the captain invites players
   const m = team && nextMatch(team, challenges, now)
   const side = m && (m.c.a === team.id ? 0 : 1)
   const booking = team && (m ? bookings.find((b) => b.id === m.c.booking)
@@ -42,8 +44,8 @@ function teamSteps({ uid, team, invitations, bookings, challenges, picks, min, n
     { key: 'team', done: !!team, title: _t('Create or join a team'),
       text: invitations.length ? _t('{0} invited you: tap Join, or create your own team.', [invitations[0].name])
         : _t('Tap + New team: you become the captain. Or ask a captain to invite you.') },
-    { key: 'players', done: !!m || (team?.members.length || 0) >= min, wait: !captain || invited > 0, title: _t('Complete your team'),
-      text: !captain ? _t('Your captain invites the players.')
+    { key: 'players', done: !!m || (team?.members.length || 0) >= min, wait: !owner || invited > 0, title: _t('Complete your team'),
+      text: !owner ? _t('Your captain invites the players.')
         : invited ? _t('{0} invited: they join once they accept in their own app.', [invited])
           : _t('At least {0} players. Invite them with Edit team; they accept in their own app.', [min]) },
     { key: 'court', done: !!m || !!booking, wait: !captain, title: _t('Book a court'),

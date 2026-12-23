@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { answerInvite, createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
+import { answerInvite, createBooking, isMine, leaveTeam, queueTournament, saveTeam, setBookingStatus, setVice, takenSlots, useAccount, watchTeamBookings } from '../lib/cloud.js'
 import { ALL_FORMATS, STATUS, bookingCode, courtList, freeStarts, hourLabel, liveStatus, newBooking, safeLink, teamVenues, venueToday, whatsappLink } from '../lib/booking.js'
 import { useVenues } from '../lib/venues.js'
 import { brandSizeName, formatName, sizeName } from '../lib/brand.js'
 import { useBookingFormat, useBrand, useBrands, useModeName } from '../lib/brands.js'
 import { WIN_BY, brandVenues, formatInfo, venueBrand, venueFormats, visibleBrands } from '../lib/brandRules.js'
 import { ROSTER_MAX, cachedRatings, computeTeamRatings, teamUsage } from '../lib/rating.js'
-import { canPlay, teamLevel, teamRecord, teamStatus } from '../lib/team.js'
+import { canPlay, runsTeam, teamLevel, teamRecord, teamStatus, vicesOf } from '../lib/team.js'
 import { leagueSeasons, seasonOf } from '../lib/league.js'
 import ScreenRemote from '../components/ScreenRemote.jsx'
 import { upcomingMatches } from '../lib/challenge.js'
@@ -146,7 +146,8 @@ export default function RankedTeam({ section }) {
   // no team rating (owner 2026-12-21): a team is as strong as the average level of its players
   const rate = (id) => { const v = teamLevel(teams.find((t) => t.id === id), ratings); return Number.isFinite(v) ? v : 3 }
   const mine = live.filter((t) => t.members.includes(uid))
-  const captainOf = mine.filter((t) => t.owner === uid)
+  // teams this player prepares matches for: his own first, then those he is vice-captain of
+  const captainOf = mine.filter((t) => runsTeam(t, uid)).sort((x, y) => (y.owner === uid ? 1 : 0) - (x.owner === uid ? 1 : 0))
   const table = live.map((t) => ({ t, level: rate(t.id), f: teamRecord(teamRatings[t.id]) }))
     .sort((x, y) => (y.f.played ? 1 : 0) - (x.f.played ? 1 : 0) || y.level - x.level || x.t.name.localeCompare(y.t.name))
   const matches = list.filter((x) => x.kind === 'team')
@@ -362,7 +363,7 @@ function MyTeams({ mine, adding, setAdding, uid, pool, byId, ratings, teamRating
           <details key={t.id} className="team-row">
             <summary>
               <span className="team-name"><b>{t.name}</b>
-                <span className="muted">{t.owner === uid ? _t('captain') : _t('player')} · {t.members.length} {_t('players')}{(t.invites || []).length && t.owner === uid ? ` · ${_t('{0} invited', [t.invites.length])}` : ''}</span></span>
+                <span className="muted">{t.owner === uid ? _t('captain') : runsTeam(t, uid) ? _t('vice-captain') : _t('player')} · {t.members.length} {_t('players')}{(t.invites || []).length && t.owner === uid ? ` · ${_t('{0} invited', [t.invites.length])}` : ''}</span></span>
               {Number.isFinite(level) && <span className="team-rating"><b>{level.toFixed(2)}</b><small>{rec.played ? `${rec.won}-${rec.lost}` : _t('avg. level')}</small></span>}
             </summary>
             <MyTeam team={t} uid={uid} pool={pool} byId={byId} ratings={ratings} rec={rec} />
@@ -476,6 +477,11 @@ function MyTeam({ team, uid, pool, byId, ratings, rec }) {
     setErr(''); setBusy(true)
     try { await saveTeam({ id: team.id, name, members: r.resolve(), max }); setEdit(false) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
+  const vices = vicesOf(team)
+  const vice = (id, on) => async () => {
+    setErr(''); setBusy(true)
+    try { await setVice(team, id, on) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
   const leave = async () => {
     if (!(await ask(captain ? _t('Delete the team {0}? Its matches and ratings stay.', [team.name]) : _t('Leave {0}?', [team.name]), { danger: true, ok: captain ? _t('Delete team') : _t('Leave') }))) return
     setErr(''); setBusy(true)
@@ -492,13 +498,17 @@ function MyTeam({ team, uid, pool, byId, ratings, rec }) {
       {!edit && (
         <ul className="plain">
           {team.members.map((id) => (
-            <li key={id}><a href={`#/players/${id}`}>{byId[id]?.name || '?'}</a> <span className="muted">{_t('level')} {lvl(ratings[id])}{id === team.owner ? _t(' · captain') : ''}</span></li>
+            <li key={id} className="roster-row"><span><a href={`#/players/${id}`}>{byId[id]?.name || '?'}</a> <span className="muted">{_t('level')} {lvl(ratings[id])}{id === team.owner ? _t(' · captain') : vices.includes(id) ? _t(' · vice-captain') : ''}</span></span>
+              {captain && id !== uid && <button className="small" disabled={busy} onClick={vice(id, !vices.includes(id))}
+                aria-label={`${vices.includes(id) ? _t('Remove as vice-captain') : _t('Make vice-captain')}: ${byId[id]?.name || '?'}`}>
+                {vices.includes(id) ? _t('Remove as vice-captain') : _t('Make vice-captain')}</button>}</li>
           ))}
           {captain && invited.map((id) => (
             <li key={id} className="muted">{byId[id]?.name || '?'} {_t('· invited, not answered yet')}</li>
           ))}
         </ul>
       )}
+      {!edit && captain && team.members.length > 1 && <p className="muted">{_t('Vice-captains can prepare matches like you: book a court, challenge or accept, pick and lock the lineup. Only you change the team and its players.')}</p>}
       {edit && (
         <>
           <label>{_t('Team name')}<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>
@@ -553,7 +563,7 @@ function BookCourt({ mineList, teams, venues, id, startOpen = false }) {
     try {
       const pick = free?.find((x) => x.hour === hour)
       if (!pick) throw new Error(_t('Choose a start time'))
-      const b = newBooking({ venue, format, date, hour, courts: pick.courts, team: mine.id, captain: mine.owner, opponent: '', legs: fmt.legs, label: fmt.label })
+      const b = newBooking({ venue, format, date, hour, courts: pick.courts, team: mine.id, captain: me.user.uid, opponent: '', legs: fmt.legs, label: fmt.label })
       const id = await createBooking(b)
       setDone({ ...b, id })
       setAgain((x) => x + 1)
@@ -607,8 +617,8 @@ function BookingHowTo({ venues, id }) {
   const formats = useFormats()
   const list = brandVenues(teamVenues(venues), formats.brand)
   return (
-    <Fold id={id} title={_t('Book a partner court')} note={_t('Only a team captain can book')} open>
-      <p className="muted">{_t('Only a team captain can book. Create your team under Teams: you become its captain, and this form appears here.')}</p>
+    <Fold id={id} title={_t('Book a partner court')} note={_t('Only a captain or vice-captain can book')} open>
+      <p className="muted">{_t('Only a team captain or vice-captain can book. Create your team under Teams, or ask your captain to make you vice-captain: then this form appears here.')}</p>
       {!list.length ? <p className="muted">{_t('There are no partner courts')}{formats.brand ? _t(' for {0}', [formats.brand.name]) : ''} {_t('yet.')}</p> : (
         <ul className="plain">{list.map((v) => <li key={v.id}><b>{v.name}</b>{v.city && <span className="muted"> · {v.city}</span>}{v.address && <span className="muted"> · {v.address}</span>}</li>)}</ul>
       )}
@@ -639,15 +649,16 @@ function TeamBookings({ bookings, mine, teams, venues, uid }) {
       {shown.map((b) => {
         const v = venues.find((x) => x.id === b.venue)
         const s = liveStatus(b, now)
-        const mineHome = mine.some((t) => t.id === b.team)
+        const home = mine.find((t) => t.id === b.team)
+        const mineHome = !!home
         return (
           <div key={b.id} className="t-item booking">
             <b>{bookingCode(b.id)}</b>
             <span>{fmtOf(b)?.label} · {b.date} {hourLabel(b.hour)}-{hourLabel(b.hour + b.hours)} · {v?.name || ''} · {courtList(v, b.courts)}</span>
             <span className="muted">{team(mineHome ? b.team : b.opponent)} · {mineHome ? (b.opponent ? `vs ${team(b.opponent)}` : _t('opponent not chosen')) : _t('away at {0}', [team(b.team)])}</span>
             <span className={`tag status-${s}`}>{s === 'expired' ? _t('Expired: the venue did not confirm in time') : STATUS[s]}{b.reason ? `: ${b.reason}` : ''}</span>
-            {s === 'pending' && b.captain === uid && v && <a className="btn" href={whatsappLink(v, b, team(b.team))} target="_blank" rel="noreferrer">{_t('Pay via WhatsApp')}</a>}
-            {s === 'pending' && b.captain === uid && <button className="link danger" onClick={cancel(b)}>{_t('cancel')}</button>}
+            {s === 'pending' && runsTeam(home, uid) && v && <a className="btn" href={whatsappLink(v, b, team(b.team))} target="_blank" rel="noreferrer">{_t('Pay via WhatsApp')}</a>}
+            {s === 'pending' && runsTeam(home, uid) && <button className="link danger" onClick={cancel(b)}>{_t('cancel')}</button>}
           </div>
         )
       })}

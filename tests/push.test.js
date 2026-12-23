@@ -40,6 +40,18 @@ it('challenges: every step goes to the people it concerns', async () => {
   expect(await step({ status: 'revealed' }, { status: 'revealed' })).toEqual([])
 })
 
+it('vice-captains hear what the captain hears; somebody who left the team does not', async () => {
+  const vices = { ...look, team: async (id) => ({ ...teams[id], vices: id === 'x' ? ['x1', 'gone'] : ['y1'] }) }
+  const step = async (b, a) => brief(await challengeEvents('c', b && { ...ch, ...b }, { ...ch, ...a }, vices))
+  expect(await step(null, {})).toEqual([['challenge.sent', ['cy', 'y1'], 'match']])
+  // a vice-captain may have accepted, so the captain is told too
+  expect(await step({}, { status: 'accepted' })).toEqual([['challenge.accepted', ['cx', 'x1', 'cy', 'y1'], 'match']])
+  expect(await step({}, { status: 'declined' })).toEqual([['challenge.declined', ['cx', 'x1'], 'match']])
+  expect(await step({ status: 'accepted' }, { status: 'accepted', locks: [true, false] })).toEqual([['challenge.lock', ['cy', 'y1'], 'match']])
+  // booked by the vice-captain: the captain hears the answer of the venue as well
+  expect(brief(await bookingEvents('b', { ...bk, captain: 'x1' }, { ...bk, captain: 'x1', status: 'confirmed', decidedBy: 'va' }, vices))).toEqual([['booking.confirmed', ['x1', 'cx'], 'match']])
+})
+
 const bk = { venue: 'v', team: 'x', captain: 'cx', opponent: '', date: '2026-12-26', hour: 9, courts: [1, 2], status: 'pending', reason: '', decidedBy: '', expiresAt: Date.UTC(2026, 11, 25, 16, 30) }
 it('bookings: venue admins and administrators hear of a new one (once), the captain of the answer', async () => {
   const made = await bookingEvents('b', null, bk, look)

@@ -6,7 +6,7 @@ import { hostMatch, loadChallenge, revealChallenge, saveLineup, sendChallenge, s
 import { STATUS, bookingCode, courtList, bookingLegs, hourLabel, liveStatus } from '../lib/booking.js'
 import { useBookingFormat } from '../lib/brands.js'
 import { formatName, sizeName } from '../lib/brand.js'
-import { canPlay, newTeamMatch, teamLevel, teamPlan } from '../lib/team.js'
+import { canPlay, newTeamMatch, runsTeam, sideRun, teamLevel, teamPlan, vicesOf } from '../lib/team.js'
 import { ANSWER_HOURS, LATE_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, lockSteps, matchText, ratingGap, searchTeams, timeLeft, upcomingMatches, urgency } from '../lib/challenge.js'
 import { shareText } from '../lib/native.js'
 import Icon from '../components/Icon.jsx'
@@ -184,9 +184,9 @@ export function challengesWaiting(challenges, teams, uid, now = Date.now()) {
 /** Does this match wait for something from this player: an answer, "I play", a lock or the reveal? */
 function needsMe(c, teams, uid, now = Date.now()) {
   const t = (id) => teams.find((x) => x.id === id)
-  const capSide = t(c.a)?.owner === uid ? 'a' : t(c.b)?.owner === uid ? 'b' : null
+  const capSide = sideRun(t(c.a), t(c.b), uid)
   const st = challengeState(c, { a: c.locks[0], b: c.locks[1] }, now)
-  if (st.phase === 'sent') return capSide === 'b'
+  if (st.phase === 'sent') return runsTeam(t(c.b), uid)
   if (st.phase === 'accepted' || st.late) {
     if (capSide) return !c.locks[capSide === 'a' ? 0 : 1] || (c.locks[0] && c.locks[1])
     return true   // a player: maybe "I play"
@@ -195,8 +195,8 @@ function needsMe(c, teams, uid, now = Date.now()) {
 }
 
 /** The one line of a closed match card: what state it is in, in a few words. */
-function summaryState(c, st, late, capSide) {
-  if (st.phase === 'sent') return capSide === 'b' ? [_t('Your answer'), 'now'] : [_t('Waiting for an answer'), 'wait']
+function summaryState(c, st, late, answers) {
+  if (st.phase === 'sent') return answers ? [_t('Your answer'), 'now'] : [_t('Waiting for an answer'), 'wait']
   if (st.phase === 'accepted' || late) {
     const k = (c.locks[0] ? 1 : 0) + (c.locks[1] ? 1 : 0)
     if (k === 2) return [_t('Both locked'), 'ok']
@@ -210,7 +210,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
   const fi = useBookingFormat(venues)(booking)
   const teamOf = (side) => teams.find((t) => t.id === (side === 'a' ? c.a : c.b))
   const [ta, tb] = [teamOf('a'), teamOf('b')]
-  const capSide = ta?.owner === uid ? 'a' : tb?.owner === uid ? 'b' : null
+  const capSide = sideRun(ta, tb, uid)
   const memberSides = ['a', 'b'].filter((s) => teamOf(s)?.members.includes(uid))
   const st = challengeState(c, { a: c.locks[0], b: c.locks[1] })
   const [info, setInfo] = useState(null)
@@ -244,12 +244,12 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
   const lineupsOpen = st.phase === 'accepted' || late
   // the home captain names the opponent on his booking once the challenge is accepted
   useEffect(() => {
-    if (capSide === 'a' && booking && ['accepted', 'revealed'].includes(c.status) && c.b && booking.opponent !== c.b
+    if (runsTeam(ta, uid) && booking && ['accepted', 'revealed'].includes(c.status) && c.b && booking.opponent !== c.b
       && ['pending', 'confirmed'].includes(booking.status)) setBookingOpponent(booking.id, c.b).catch(() => {})
   }, [c.status, c.b, booking?.opponent, booking?.status])   // eslint-disable-line react-hooks/exhaustive-deps
   const hasMatch = !!readLocal(`tournament:${c.match}`)
   const [open, setOpen] = useState(startOpen)
-  const [label, tone] = summaryState(c, st, late, capSide)
+  const [label, tone] = summaryState(c, st, late, runsTeam(tb, uid))
   return (
     <details className="challenge" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
@@ -269,14 +269,14 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
         <Warning gap={gap.gap} ra={rate(c.a, c.n)} rb={rate(c.b, c.n)} na={c.names[0]} nb={c.names[1]} />
       )}
 
-      {st.phase === 'sent' && capSide === 'b' && (
+      {st.phase === 'sent' && runsTeam(tb, uid) && (
         <div className="row">
           <button className="primary small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'accepted'))}>{_t('Accept')}</button>
           <button className="small" disabled={busy} onClick={() => run(() => updateChallenge(c, 'declined'))}>{_t('Decline')}</button>
         </div>
       )}
       {lineupsOpen && <LockPanel c={c} st={st} late={late} info={info} side={capSide || memberSides[0]} captain={!!capSide}
-        owner={teamOf(capSide || memberSides[0])?.owner} byId={byId} />}
+        owner={capSide ? uid : teamOf(memberSides[0])?.owner} byId={byId} />}
       {lineupsOpen && info && (
         <div className="versus">
           {['a', 'b'].map((side, i) => (
@@ -293,7 +293,7 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, all, booking, venue
           )).flatMap((x, i) => (i ? [<div key="vs" className="versus-vs">{_t('VS')}</div>, x] : [x]))}
         </div>
       )}
-      {lineupsOpen && info && <MyPick c={c} capSide={capSide} info={info} uid={uid} all={all} busy={busy} run={run} />}
+      {lineupsOpen && info && <MyPick c={c} alone={capSide && !vicesOf(teamOf(capSide)).length ? capSide : null} info={info} uid={uid} all={all} busy={busy} run={run} />}
       {st.phase === 'accepted' && c.locks[0] && c.locks[1] && capSide && !confirmed && booking && (
         <p className="muted">{_t('Both lineups are locked. They are revealed once the venue confirmed the court booking.')}</p>)}
       {lineupsOpen && c.locks[0] && c.locks[1] && capSide && (confirmed || !booking) && (
@@ -444,7 +444,7 @@ function LockPanel({ c, st, late, info, side, captain, owner, byId }) {
 
 const pickLabel = (p, side) => (p === side ? _t('✓ plays') : p ? 'not available' : _t('waiting for “I play”'))
 
-/** The captain's own lineup: places 1 … N in order (1-2, 2-3 … are the pairs). Sealed until both teams locked. */
+/** The lineup of the team this captain or vice-captain runs: places 1 … N in order (1-2, 2-3 … are the pairs). Sealed until both teams locked. */
 function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
   const saved = info.lineups[side]
   const [players, setPlayers] = useState(saved?.players || [])
@@ -490,9 +490,11 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
   )
 }
 
-/** A player picked by his captain says "I play" (once per match, for one side only) or takes it back. */
-function MyPick({ c, capSide, info, uid, all, busy, run }) {
-  const sides = ['a', 'b'].filter((s) => s !== capSide && info.lineups[s]?.players.includes(uid))
+/** A player picked by his captain says "I play" (once per match, for one side only) or takes it back.
+ *  alone: the side only this captain runs; his own "I play" comes with the lock. With vice-captains somebody else may
+ *  lock, so he says it here like everybody. */
+function MyPick({ c, alone, info, uid, all, busy, run }) {
+  const sides = ['a', 'b'].filter((s) => s !== alone && info.lineups[s]?.players.includes(uid))
   if (!sides.length) return null
   const mine = info.picks[uid]
   const team = (s) => c.names[s === 'a' ? 0 : 1]
