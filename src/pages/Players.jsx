@@ -1,4 +1,4 @@
-import { LEVELS, cachedRatings, levelName } from '../lib/rating.js'
+import { LEVELS, START_MAX, cachedRatings, levelName } from '../lib/rating.js'
 import { useState } from 'react'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
@@ -20,6 +20,10 @@ export function LevelSelect({ value, onChange }) {
     </select>
   )
 }
+
+/** Under the level choice of a new account: a level above START_MAX has to be approved first. */
+export const StartHint = ({ value }) => (value > START_MAX
+  ? <p className="hint" role="status">{_t('A level above {0} needs approval. You start at {0}; once a Viborix administrator approves it, your level becomes {1}.', [START_MAX.toFixed(1), value.toFixed(1)])}</p> : null)
 
 export function Status({ r }) {
   return r.calibrating ? <span className="tag" title={_t('Provisional level: it becomes official once the results confirm it.')}>{_t('calibrating')}</span> : null

@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.79.0', date: '2026-12-23', title: 'Fairer starting levels', changes: [
+    ['new', 'New accounts choose a starting level up to 4.0. Choose a higher one and you start at 4.0 until a Viborix administrator approves it'],
+    ['new', 'Admin panel → Players: approve or decline starting levels above 4.0'],
+    ['better', 'Admin panel: the smurf check also flags accounts whose level falls a full level within 5 matches (registered far too high)'],
+  ] },
   { version: '2.78.1', date: '2026-12-23', title: 'Vice-captains in Edit team', changes: [
     ['better', 'Edit team: tick Vice-captain under a player. An invited player shows that he can become vice-captain after accepting the invitation'],
   ] },

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
-import { CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, confidence, expected, expectedShare, levelEligible, levelName,
+import { START_MAX, startFields, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, confidence, expected, expectedShare, levelEligible, levelName,
   cachedRatings, matchStatus, missingResults, newPlayer, nextUncertainty, pendingResults, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
@@ -154,6 +154,24 @@ describe('anti smurf', () => {
     expect(s(3).flags[0]).toMatchObject({ kind: 'climb', matchId: 'm1', step: 2 })
     expect(s(3).flags).toHaveLength(1)
     expect(levelEligible(s(3))).toBe(false)
+  })
+  it('falling a level or more in a few matches flags the account too (registered far too high)', () => {
+    const s = (n, score) => {
+      const others = Array.from({ length: 3 * n }, (_, i) => ({ id: `x${i}`, name: `X${i}`, start: 4 }))
+      const ms = Array.from({ length: n }, (_, i) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a: ['s', `x${3 * i}`],
+        b: [`x${3 * i + 1}`, `x${3 * i + 2}`], score, result: 1 }))
+      return computeRatings([{ id: 's', name: 'S', start: 4 }, ...others], ms).s
+    }
+    expect(s(3, [0, 12]).flags).toMatchObject([{ kind: 'drop' }])
+    expect(s(3, [0, 12]).flags[0].value).toBeGreaterThanOrEqual(CLIMB)
+    expect(s(3, [0, 12]).flagged).toBe(true)
+    // close losses are normal
+    expect(s(3, [10, 12]).flags).toHaveLength(0)
+  })
+  it(`a new account starts at ${START_MAX} at most; a higher level is a wish`, () => {
+    expect(startFields(2.5)).toEqual({ start: 2.5 })
+    expect(startFields(START_MAX)).toEqual({ start: START_MAX })
+    expect(startFields('6')).toEqual({ start: START_MAX, startWish: 6 })
   })
   // a and b: calibrated at level 2 (three close matches), then big wins against level 4.5 pairs
   const players = [...P(2, 2, 2, 2), ...Array.from({ length: 6 }, (_, i) => ({ id: `y${i}`, name: `Y${i}`, start: 4.5 }))]

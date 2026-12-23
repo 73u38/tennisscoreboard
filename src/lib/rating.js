@@ -24,12 +24,17 @@ import { _t } from './i18n.js'
 //  - Calibration ends when the uncertainty is at most U_DONE after at least CALIBRATION matches, or after
 //    CALIBRATION_MAX matches. After calibration K is K_PLAYER, as before 2.44.0.
 // Anti smurf (only for admins, never shown on public pages): a player is flagged when the rating climbs at least
-// CLIMB levels within CLIMB_WINDOW matches, or after UPSETS big wins in a row (games share at least UPSET_SHARE) against
+// CLIMB levels within CLIMB_WINDOW matches, falls as fast (registered far too high: 'drop', 2.79.0), or after UPSETS big wins in a row (games share at least UPSET_SHARE) against
 // a pair the player had at most UPSET_CHANCE to beat. A flag stays active for FLAG_KEEP matches. levelEligible() keeps
 // calibrating and flagged players out of anything limited to a level.
 
 export const MIN = 0.5
 export const MAX = 7
+/** Highest starting level a player may choose alone; above it the player starts here until an administrator approves the wish
+ *  (owner, 2026-12-23). Also in firestore.rules. */
+export const START_MAX = 4
+/** What a new account stores for the chosen level: { start } or { start: START_MAX, startWish }. */
+export const startFields = (level) => (Number(level) > START_MAX ? { start: START_MAX, startWish: Number(level) } : { start: Number(level) })
 /** Fewest matches before calibration can end (with results as expected, 3 matches are enough). */
 export const CALIBRATION = 3
 /** Calibration always ends after this many matches, however surprising the results. */
@@ -125,7 +130,7 @@ export const nextUncertainty = (u, surprise) => Math.max(U_MIN, Math.min(U_START
  *  history: [...] } }.
  *  The sets of one team match (same `group`) are one step: they are calculated from the ratings before the team match,
  *  count once for calibration and change the rating by `factor` (0.5) each. A super tie-break (`decider`) changes no rating.
- *  flags: [{ kind: 'climb' | 'upsets', matchId, date, step, value }] (for admins); flagged: a flag in the last FLAG_KEEP steps. */
+ *  flags: [{ kind: 'climb' | 'drop' | 'upsets', matchId, date, step, value }] (for admins); flagged: a flag in the last FLAG_KEEP steps. */
 export function computeRatings(players, matches) {
   const out = Object.fromEntries(players.map((p) => [p.id, { id: p.id, name: p.name, start: p.start, rating: p.start, played: 0,
     won: 0, drawn: 0, lost: 0, steps: 0, calibrating: true, uncertainty: U_START, flags: [], flagged: false, history: [] }]))
@@ -202,10 +207,12 @@ export function computeRatings(players, matches) {
       if (p.calibrating && ((p.steps >= CALIBRATION && p.uncertainty <= U_DONE) || p.steps >= CALIBRATION_MAX)) p.calibrating = false
       const t = trail[id]
       t.push(p.rating)
-      const low = Math.min(...t.slice(-CLIMB_WINDOW - 1))
-      const last = p.flags.filter((f) => f.kind === 'climb').at(-1)
-      if (p.rating - low >= CLIMB - 1e-9 && !(last && p.steps - last.step < CLIMB_WINDOW)) {
-        p.flags.push({ kind: 'climb', matchId: unit.at(-1).id, date: unit.at(-1).date, step: p.steps, value: r2(p.rating - low) })
+      const recent = t.slice(-CLIMB_WINDOW - 1)
+      for (const [kind, moved] of [['climb', p.rating - Math.min(...recent)], ['drop', Math.max(...recent) - p.rating]]) {
+        const last = p.flags.filter((f) => f.kind === kind).at(-1)
+        if (moved >= CLIMB - 1e-9 && !(last && p.steps - last.step < CLIMB_WINDOW)) {
+          p.flags.push({ kind, matchId: unit.at(-1).id, date: unit.at(-1).date, step: p.steps, value: r2(moved) })
+        }
       }
       p.flagged = p.flags.some((f) => p.steps - f.step < FLAG_KEEP)
     }

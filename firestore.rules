@@ -39,10 +39,13 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if me(uid)
-        && request.resource.data.keys().hasOnly(['name', 'key', 'start', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'key', 'start', 'startWish', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 30
         && request.resource.data.key == request.resource.data.name.lower()
-        && request.resource.data.start is number && request.resource.data.start >= 0.5 && request.resource.data.start <= 7
+        && request.resource.data.start is number && request.resource.data.start >= 0.5 && request.resource.data.start <= 4
+        // above 4.0 (START_MAX in rating.js): start at 4.0 and ask an administrator for the higher level
+        && (!('startWish' in request.resource.data) || request.resource.data.start == 4 && request.resource.data.startWish is number
+          && request.resource.data.startWish > 4 && request.resource.data.startWish <= 7)
         && request.resource.data.updatedAt == request.time
         // the name must be reserved for this user in the same write
         && getAfter(path('names', request.resource.data.key)).data.uid == uid;
@@ -60,6 +63,11 @@ service cloud.firestore {
         || isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['city', 'bio', 'photo', 'updatedAt'])
         && request.resource.data.get('city', '') == '' && request.resource.data.get('bio', '') == '' && request.resource.data.get('photo', false) == false
+        && request.resource.data.updatedAt == request.time
+        // an administrator answers the wish for a higher starting level: approved (start = the wish) or declined (start stays)
+        || isAdmin() && 'startWish' in resource.data && !('startWish' in request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['start', 'startWish', 'updatedAt'])
+        && request.resource.data.start in [resource.data.start, resource.data.startWish]
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
     }

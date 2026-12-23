@@ -174,6 +174,7 @@ export function Player({ id, mine }) {
         <div className="lc-level">{_t('Level')} <b>{r.rating.toFixed(2)}</b></div>
         <div className="lc-rel">{_t('Level reliability:')} {rel.pct}% <span className={`lc-pill ${rel.label.toLowerCase()}`}>{rel.label}</span></div>
         <div className="lc-meter"><i style={{ width: `${rel.pct}%` }} /></div>
+        {own && account.startWish && <div className="lc-note">{_t('You asked for level {0}: waiting for approval by Viborix.', [account.startWish.toFixed(1)])}</div>}
         {r.calibrating && <div className="lc-note">{_t('Calibrating: this level is still a provisional guess and moves faster. It becomes official once your results confirm it (usually after 3 to 5 matches); a result far from the expectation moves it more.')}</div>}
       </section>
 

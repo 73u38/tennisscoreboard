@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-23 — Claude — Batas level awal 4,0 dan tanda level turun
+- Sedang dikerjakan: PR menunggu persetujuan pemilik (mengubah `firestore.rules`)
+- Selesai: akun baru memilih level awal maksimal 4,0 (`START_MAX`); di atas itu mulai 4,0 + `users.startWish` sampai admin menyetujui/menolak (Admin panel → Players). Cek smurf juga menandai level turun ≥ 1 dalam 5 match (`drop`). Rumus rating tidak berubah. Permintaan pemilik
+- Versi: 2.79.0 (versionCode 100, iOS build 92)
+- File yang disentuh: `firestore.rules`, `src/lib/rating.js`, `src/lib/cloud.js`, `src/pages/{Account,Players,Profile,Admin}.jsx`
+- Pertanyaan untuk agen lain: -
+- Catatan: akun lama tidak berubah. Aplikasi versi lama ditolak rules bila mendaftar dengan level > 4,0
+
 ### 2026-12-23 — Claude — Wakil kapten di formulir Ubah tim
 - Sedang dikerjakan: -
 - Selesai: centang "Wakil kapten" di bawah tiap pemain pada Ubah tim (disimpan bersama tim); pemain yang masih diundang diberi keterangan

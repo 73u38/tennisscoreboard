@@ -20,7 +20,7 @@
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
-import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, missingResults, recordTournament, signature } from './rating.js'
+import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, missingResults, recordTournament, signature, startFields } from './rating.js'
 import { readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
 import { FORMATS, cityKey, cleanCity, cleanMaps, cleanVenueRequest, hourLabel, slotId, slotsOf, canMove, checkCourtNames, cleanCourtNames, hoursLeft } from './booking.js'
@@ -194,7 +194,7 @@ export async function createProfile(name, start) {
   const uid = state.user.uid
   if ((await F.getDoc(F.doc(db, 'names', key))).exists()) throw new Error(_t('The name {0} is already taken', [clean]))
   const b = F.writeBatch(db)
-  b.set(F.doc(db, 'users', uid), { name: clean, key, start: Number(start), updatedAt: F.serverTimestamp() })
+  b.set(F.doc(db, 'users', uid), { name: clean, key, ...startFields(start), updatedAt: F.serverTimestamp() })
   b.set(F.doc(db, 'names', key), { uid })
   try { await b.commit() } catch (e) { throw fail(e) }
   await loadProfile()
@@ -587,7 +587,7 @@ async function doSync() {
     const map = new Map(readLocal('players', []).map((p) => [p.id, p]))
     for (const s of users) {
       const d = s.data()
-      map.set(s.id, { id: s.id, name: d.name, start: d.start, online: true, deleted: !!d.deleted, ...publicFields(d), photo: !!d.photo,
+      map.set(s.id, { id: s.id, name: d.name, start: d.start, ...(d.startWish ? { startWish: d.startWish } : {}), online: true, deleted: !!d.deleted, ...publicFields(d), photo: !!d.photo,
         photoAt: d.photo ? d.updatedAt.toMillis() : 0,
         ...(d.plan ? { plan: d.plan, planUntil: d.planUntil?.toMillis() || 0 } : {}) })
     }
@@ -877,6 +877,16 @@ export async function clearPublicProfile(uid) {
   b.delete(F.doc(db, 'users', uid, 'private', 'profile'))
   try { await b.commit() } catch (e) { throw fail(e) }
   photos.delete(uid)
+  await sync()
+}
+
+/** Administrator: approves the starting level above START_MAX a player asked for, or declines it (the player keeps the
+ *  level he started with). Ratings are replayed from the start, so matches already played are recalculated too. */
+export async function decideStart(uid, startWish, approve) {
+  const { F, db } = await sdk()
+  try {
+    await F.updateDoc(F.doc(db, 'users', uid), { ...(approve ? { start: startWish } : {}), startWish: F.deleteField(), updatedAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
   await sync()
 }
 
