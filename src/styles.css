@@ -786,7 +786,7 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 .picker { position: relative; display: block; }
 .picker.picked { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; background: var(--surface); min-height: 40px; }
 .picker input[aria-invalid="true"] { border-color: var(--warn, #c77700); }
-.picker-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 2px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 18px rgba(0, 0, 0, .14); max-height: 280px; overflow-y: auto; }
+.picker-list { position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 2px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 18px rgba(0, 0, 0, .14); max-height: 280px; overflow-y: auto; }
 .picker-list button { display: flex; justify-content: space-between; gap: 8px; border: 0; border-radius: 0; text-align: left; padding: 10px 12px; min-height: 44px; align-items: center; }
 .picker-list button + button { border-top: 1px solid var(--line); }
 .picker-list button.on, .picker-list button:hover { background: var(--surface-2); }
@@ -813,6 +813,12 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 /* the links wrap inside their own row, the bell stays at the right end of the first line */
 @media (min-width: 701px) { .nav { flex-wrap: nowrap; gap: 12px; } .nav nav { flex: 1 1 auto; min-width: 0; } .nav .logo { flex: none; } }
 @media (max-width: 700px) { .bell { margin-right: var(--s-2); } .nav { gap: var(--s-2); } }
+/* 2.75.0: the menu bar stays in view while the page scrolls. Above the page (picker 10), below windows and messages (18+).
+   --nav-h = its height (App.jsx); --bar-top = where the bars of a page stick. Low screens (phone on its side) keep the room. */
+:root { --bar-top: var(--nav-h, 0px); }
+html { scroll-padding-top: var(--bar-top); }
+.nav { position: sticky; top: 0; z-index: 15; }
+@media (max-height: 480px) { :root { --bar-top: var(--sat); } .nav { position: static; } }
 
 /* phone menu: icons in the brand colour, the active tile keeps them light */
 .menu-grid a .menu-glyph { display: grid; place-items: center; height: 30px; color: var(--accent); }
@@ -1034,7 +1040,7 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 .hero-more { margin-top: 10px; }
 .hero-more summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--on-dark); opacity: .9; text-decoration: underline; text-underline-offset: 3px; }
 .hero-more p { font-size: 14px; }
-.jump-bar { position: sticky; top: calc(var(--sat, 0px)); z-index: 5; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+.jump-bar { position: sticky; top: var(--bar-top); z-index: 5; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
   margin: 0 -14px 12px; padding: 8px 14px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); }
 .jump-bar::-webkit-scrollbar { display: none; }
 .jump-bar button { flex: 0 0 auto; min-height: 36px; padding: 6px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; background: var(--surface); }
@@ -1092,7 +1098,7 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .rt-menu-text b { font-size: 16px; }
 .rt-menu-text small { color: var(--muted); font-size: 13px; }
 .rt-menu-go { flex: none; color: var(--muted); }
-.rt-bar { position: sticky; top: calc(var(--sat, 0px)); z-index: 5; margin: 0 -14px 12px; padding: 6px 14px 0;
+.rt-bar { position: sticky; top: var(--bar-top); z-index: 5; margin: 0 -14px 12px; padding: 6px 14px 0;
   background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); }
 .rt-bar .page-back { display: inline-flex; align-items: center; min-height: var(--touch); font-weight: 600; }
 .rt-bar .jump-bar { position: static; margin: 0 -14px; background: none; backdrop-filter: none; }

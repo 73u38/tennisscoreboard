@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Home from './pages/Home.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { LeagueFeed } from './components/ScreenRemote.jsx'
@@ -97,6 +97,20 @@ function useBrandTheme(brand) {
   }, [key])   // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+// The menu bar stays at the top while the page scrolls. Its height (one or more rows, city brand, status bar) goes to
+// --nav-h, so that the bars of a page stick right below it.
+function useBarHeight(ref) {
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const set = () => root.style.setProperty('--nav-h', `${ref.current?.offsetHeight || 0}px`)
+    set()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(set)
+    ro?.observe(ref.current, { box: 'border-box' })   // with the border of a city brand
+    window.addEventListener('resize', set)
+    return () => { ro?.disconnect(); window.removeEventListener('resize', set); root.style.removeProperty('--nav-h') }
+  }, [ref])
+}
+
 export function Nav() {
   const { path } = useRoute()
   const { user, profile, unverified, admin } = useAccount()
@@ -134,8 +148,11 @@ export function Nav() {
   // features turned off in Admin panel → Features are not in the menu (administrators still see them)
   const items = visibleItems(all, features, !!admin)
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
+  const bar = useRef(null)
+  useBarHeight(bar)
   return (
-    <header className="nav">
+    <>
+    <header className="nav" ref={bar}>
       {brand
         ? <a href="#/" className="logo brand-logo" title={brandTitle(brand)}>{brand.logo ? <img src={brand.logo} alt="" /> : <img src="./icon-light-192.png" alt="" />}
           <span>{brand.name}{brand.poweredBy && <small>{_t('powered by Viborix')}</small>}</span>{brand.status === 'beta' && <i className="beta-tag">{_t('beta')}</i>}</a>
@@ -152,8 +169,10 @@ export function Nav() {
       <button className="menu-btn" aria-label={_t('Menu')} aria-expanded={menu} onClick={() => setMenu(true)}>
         <span className="menu-now">{current[2]}</span><span className="burger"><b /><b /><b /></span>
       </button>
-      {menu && <MenuSheet items={items} active={active} open={open} onClose={() => setMenu(false)} />}
     </header>
+    {/* outside the frozen bar: inside it the window could not cover the messages above the page */}
+    {menu && <MenuSheet items={items} active={active} open={open} onClose={() => setMenu(false)} />}
+    </>
   )
 }
 

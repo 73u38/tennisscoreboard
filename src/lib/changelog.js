@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.75.0', date: '2026-12-23', title: 'The top bar stays in view', changes: [
+    ['better', 'The bar at the top (logo, notifications, menu) stays in view while you scroll, on every page. On a phone held on its side it still scrolls away, to keep room for the page'],
+  ] },
   { version: '2.74.0', date: '2026-12-23', title: 'Winning sets circled on the score card', changes: [
     ['better', 'Score card of a team match: both teams stand on one background and the score of every set won is circled. Larger teams: the number of sets of the winner is circled'],
     ['better', 'The score card of a brand in the Vintage colours, for example Startomic, has a cream score box'],

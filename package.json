@@ -2,7 +2,7 @@
   "name": "viborix",
   "private": true,
   "author": "Kakatoa Network",
-  "version": "2.74.0",
+  "version": "2.75.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
