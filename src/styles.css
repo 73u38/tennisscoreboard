@@ -1084,6 +1084,7 @@ details.team-row > summary::-webkit-details-marker { display: none; }
 details.team-row .team-card { padding: 0 0 12px; }
 .roster-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .roster-row > button { flex: none; }
+.roster .field > label.check { flex: none; min-height: 44px; margin: 0; }
 details.team-row .team-card > h3, details.team-row .team-card > .team-stats { display: none; }
 .new-team-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
 /* lineup editor: number and player on one line */
