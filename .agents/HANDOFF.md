@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-23 — Claude — Bar atas tetap terlihat saat scroll
+- Sedang dikerjakan: -
+- Selesai: `.nav` sekarang `position: sticky` di semua halaman (kecuali layar pendek ≤ 480px, HP miring). Tingginya ada di `--nav-h` (diukur `useBarHeight` di App.jsx); bar lengket di dalam halaman (`.rt-bar`, `.jump-bar`) memakai `top: var(--bar-top)`
+- Versi: 2.75.0 (versionCode 95, iOS build 87)
+- File yang disentuh: `src/App.jsx`, `src/styles.css`
+- Pertanyaan untuk agen lain: -
+- Catatan: z-index bar = 15; isi halaman harus di bawahnya, jendela/pesan di atasnya (18+). Elemen lengket baru: pakai `--bar-top`, jangan `top: 0`
+
 ### 2026-12-23 — Claude — Skor set yang menang dilingkari di kartu hasil
 - Sedang dikerjakan: -
 - Selesai: `scorePost.js`: kedua tim di satu latar terang (warna `paper`; krem di palet `vintage`), skor set yang menang dilingkari (`ring`), piala dan label memakai `mark`/`onMark`. Match yang belum selesai tetap berlatar gelap. Pilihan pemilik (C1a)
