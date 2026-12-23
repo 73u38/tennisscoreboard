@@ -4,7 +4,7 @@ import { fit } from './card.js'
 import { _t } from './i18n.js'
 
 export const POST_SIZES = { feed: [1080, 1350], story: [1080, 1920] }
-const BASE = { navy: '#132d46', deep: '#0c1f31', top: '#1d4263', teal: '#265f58', gold: '#d29d2b', crown: '#f0c04a', wonName: '#f2d38f',
+const BASE = { navy: '#132d46', deep: '#0c1f31', top: '#1d4263', teal: '#265f58', gold: '#d29d2b', crown: '#f0c04a', won: '#ffcf4a', wonDark: '#b14a21', wonName: '#f2d38f',
   dim: '#c9d6e3', muted: '#5f6b78', white: '#fff', shade: '12,31,49' }
 // the colours of the card being drawn: Viborix, or the palette of the match's brand (palettes.js)
 let C = BASE
@@ -129,7 +129,7 @@ function drawLogos(ctx, W, y, h, logos) {
 
 /** d: teamCard() data; faces: profile photos for a card without a match photo; photo: image or canvas (null: a drawn court); logo: the light Viborix logo; brandLogo:
  *  the logo of the city brand of the match (or null). */
-export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null, palette = null } = {}) {
+export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null, palette = null, mark = '' } = {}) {
   C = { ...BASE, ...(palette?.post || {}) }
   const [W, H] = POST_SIZES[kind] || POST_SIZES.feed
   canvas.width = W
@@ -212,7 +212,9 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
     cells(i).forEach((c, k) => {
       // every number shows whether that set (or total) was won
       const better = c > cells(1 - i)[k] || (won && c === cells(1 - i)[k])
-      const color = won ? (better ? C.white : 'rgba(255,255,255,.65)') : lost ? (better ? C.teal : C.muted) : C.white
+      const lit = mark && d.winner !== null && better
+      if (lit && mark === 'circle' && duo) { ctx.strokeStyle = lost ? C.wonDark : C.won; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(colX(k), mid, 43, 0, Math.PI * 2); ctx.stroke() }
+      const color = lit && mark === 'color' ? (lost ? C.wonDark : C.won) : won ? (better ? C.white : 'rgba(255,255,255,.65)') : lost ? (better ? C.teal : C.muted) : C.white
       write(ctx, c, colX(k), mid + 25, 70, { align: 'center', weight: 800, color, max: cw - 6 })
       if (heads && !i) write(ctx, heads[k], colX(k), y + 27, 18, { align: 'center', color: lost ? C.muted : won ? C.wonName : C.gold, spacing: 1, max: cw })
     })

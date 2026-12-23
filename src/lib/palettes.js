@@ -19,7 +19,7 @@ export const PALETTES = {
       line: '#e4d6c2', soft: '#e6ecdf', top: '#f1e3cb', live: '#f7e4dc', white: '#fffbf5', dim: '#ead9c2', winName: '#e8d3b0',
       ring: 'rgba(232,211,176,.4)', head: '#f7efe3' },
     // score card for Instagram (scorePost.js)
-    post: { navy: '#7a2a1e', deep: '#4a160f', top: '#8f3826', teal: '#2f6e68', gold: '#e8d3b0', crown: '#e8d3b0', wonName: '#f1e3cb',
+    post: { navy: '#7a2a1e', deep: '#4a160f', top: '#8f3826', teal: '#2f6e68', gold: '#e8d3b0', crown: '#e8d3b0', won: '#ffcb6b', wonDark: '#b0533a', wonName: '#f1e3cb',
       dim: '#ead9c2', muted: '#b9a495', white: '#fff', shade: '74,22,15' },
   },
 }
