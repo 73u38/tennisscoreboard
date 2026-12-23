@@ -24,11 +24,11 @@ function write(ctx, s, x, y, size, { color = C.white, weight = 700, align = 'lef
 }
 
 /** Trophy, 48 wide and 50 high, with its middle at x, y. */
-function trophy(ctx, x, y, k = 1) {
+function trophy(ctx, x, y, k = 1, color = C.gold) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(k, k)
-  ctx.fillStyle = ctx.strokeStyle = C.gold
+  ctx.fillStyle = ctx.strokeStyle = color
   ctx.lineWidth = 5
   ctx.beginPath(); ctx.arc(-15, -13, 8, Math.PI * 0.4, Math.PI * 1.6); ctx.stroke()
   ctx.beginPath(); ctx.arc(15, -13, 8, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke()
@@ -160,11 +160,16 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
   const PW = W - 2 * M
   ctx.font = '800 27px Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
   const tag = String(d.tag || '').toUpperCase()
+  // on a cream box ('light' with a paper colour) the gold of the palette would vanish: its marks take a stronger colour
+  const paper = box === 'light' && d.winner !== null ? C.paper : null
+  const quiet = paper ? C.quiet : C.muted
+  const accent = paper ? C.mark : C.gold
+  const onAccent = paper ? C.paper : C.navy
   if (tag) {
     const tw = Math.min(ctx.measureText(tag).width + 56 + tag.length, PW - STRIP)
-    ctx.fillStyle = C.gold
+    ctx.fillStyle = accent
     ctx.fillRect(M + PW - tw, y0 - 52, tw, 52)
-    write(ctx, tag, M + PW - tw / 2, y0 - 16, 27, { color: C.navy, weight: 800, align: 'center', max: tw - 40, spacing: 1 })
+    write(ctx, tag, M + PW - tw / 2, y0 - 16, 27, { color: onAccent, weight: 800, align: 'center', max: tw - 40, spacing: 1 })
   }
 
   // panel: the winner's box is teal, the other one white (both navy while nobody has won)
@@ -195,32 +200,32 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
     const light = (won || lost) && (box ? box === 'light' : lost)
     const dark = (won || lost) && !light
     const ink = light ? C.navy : C.white
-    const soft = light ? C.muted : C.dim
-    if (won || lost) { ctx.fillStyle = dark ? C.teal : C.white; ctx.fillRect(M + STRIP, y, PW - STRIP, rowH) }
+    const soft = light ? quiet : C.dim
+    if (won || lost) { ctx.fillStyle = dark ? C.teal : paper || C.white; ctx.fillRect(M + STRIP, y, PW - STRIP, rowH) }
     if (box && i && (won || lost)) { ctx.fillStyle = light ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.3)'; ctx.fillRect(M + STRIP + 24, y - 1, PW - STRIP - 48, 2) }
     else if (i) { ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(textX, y - 1, M + PW - textX, 2) }
-    if (won) { ctx.fillStyle = C.gold; ctx.fillRect(M + STRIP, y, 8, rowH) }
+    if (won) { ctx.fillStyle = accent; ctx.fillRect(M + STRIP, y, 8, rowH) }
     ctx.beginPath(); ctx.arc(M + STRIP + 64, mid, 40, 0, Math.PI * 2)
-    ctx.fillStyle = won ? C.gold : lost ? C.navy : 'rgba(255,255,255,.14)'; ctx.fill()
-    write(ctx, initials(name), M + STRIP + 64, mid + 11, 31, { align: 'center', weight: 800, color: won ? C.navy : C.white })
+    ctx.fillStyle = won ? accent : lost ? C.navy : 'rgba(255,255,255,.14)'; ctx.fill()
+    write(ctx, initials(name), M + STRIP + 64, mid + 11, 31, { align: 'center', weight: 800, color: won ? onAccent : C.white })
     const max = cupX - 34 - textX
     if (duo) {
-      write(ctx, name, textX, mid - 36, 22, { color: light ? C.muted : dark ? C.wonName : C.gold, weight: 700, max })
+      write(ctx, name, textX, mid - 36, 22, { color: light ? quiet : dark ? C.wonName : C.gold, weight: 700, max })
       d.players[i].forEach((p, k) => write(ctx, p.toUpperCase(), textX, mid + 3 + k * 38, 30, { color: ink, weight: won ? 800 : 600, max }))
     } else {
       // the names stand under the faces already
       write(ctx, name.toUpperCase(), textX, mid + (photo ? 2 : 13), 36, { color: ink, weight: 800, max })
       if (photo) write(ctx, d.lineups[i], textX, mid + 38, 23, { weight: 500, color: soft, max })
     }
-    if (won) trophy(ctx, cupX, mid, 1.15)
+    if (won) trophy(ctx, cupX, mid, 1.15, accent)
     cells(i).forEach((c, k) => {
       // every number shows whether that set (or total) was won
       const better = c > cells(1 - i)[k] || (won && c === cells(1 - i)[k])
       const lit = mark && d.winner !== null && better
       if (lit && mark === 'circle' && duo) { ctx.strokeStyle = light ? C.wonDark : C.won; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(colX(k), mid, 43, 0, Math.PI * 2); ctx.stroke() }
-      const color = lit && mark === 'color' ? (light ? C.wonDark : C.won) : dark ? (better ? C.white : 'rgba(255,255,255,.65)') : light ? (better ? C.teal : C.muted) : C.white
+      const color = lit && mark === 'color' ? (light ? C.wonDark : C.won) : dark ? (better ? C.white : 'rgba(255,255,255,.65)') : light ? (better ? C.teal : quiet) : C.white
       write(ctx, c, colX(k), mid + 25, 70, { align: 'center', weight: 800, color, max: cw - 6 })
-      if (heads && !i) write(ctx, heads[k], colX(k), y + 27, 18, { align: 'center', color: lost ? C.muted : won ? C.wonName : C.gold, spacing: 1, max: cw })
+      if (heads && !i) write(ctx, heads[k], colX(k), y + 27, 18, { align: 'center', color: lost ? quiet : won ? C.wonName : C.gold, spacing: 1, max: cw })
     })
   })
 
