@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.77.0', date: '2026-12-23', title: 'Duo score card with the players only', changes: [
+    ['better', 'Score card of a Duo match: the team name above the players is gone, and the names of the players are larger'],
+  ] },
   { version: '2.76.0', date: '2026-12-23', title: 'Cleaner score card', changes: [
     ['better', 'Score card of a team match: the date and time stand above the score box, and the bar at the bottom is gone, so more of the photo is visible'],
     ['better', 'Score card with a brand logo, for example Startomic: the venue is no longer written, the logo already shows it'],
