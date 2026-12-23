@@ -131,7 +131,7 @@ function drawLogos(ctx, W, y, h, logos) {
 
 /** d: teamCard() data; faces: profile photos for a card without a match photo; photo: image or canvas (null: a drawn court); logo: the light Viborix logo; brandLogo:
  *  the logo of the city brand of the match (or null). */
-export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null, palette = null } = {}) {
+export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'feed', logo = null, brandLogo = null, palette = null, date = 'text' } = {}) {
   C = { ...BASE, ...(palette?.post || {}) }
   const [W, H] = POST_SIZES[kind] || POST_SIZES.feed
   canvas.width = W
@@ -163,8 +163,22 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
   ctx.font = '800 27px Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
   const tag = String(d.tag || '').toUpperCase()
   const over = d.winner !== null
+  const tw = tag ? Math.min(ctx.measureText(tag).width + 56 + tag.length, PW * 0.5) : 0
+  // date and time at the left, level with the label; the venue only on a card without a brand logo (the logo names it)
+  const when = [d.when, !brandLogo && d.venue].filter(Boolean).join(' · ').toUpperCase()
+  if (when && date === 'text') {
+    ctx.save()
+    ctx.shadowColor = `rgba(${C.shade},.9)`; ctx.shadowBlur = 14
+    write(ctx, when, M, y0 - 17, 27, { weight: 700, max: PW - tw - 24, spacing: 0.5 })
+    ctx.restore()
+  } else if (when) {
+    ctx.font = '700 25px Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
+    const dw = Math.min(ctx.measureText(when).width + 44 + when.length * 0.5, PW - tw - 24)
+    ctx.fillStyle = C.navy
+    ctx.fillRect(M, y0 - 52, dw, 52)
+    write(ctx, when, M + 22, y0 - 17, 25, { weight: 700, max: dw - 36, spacing: 0.5 })
+  }
   if (tag) {
-    const tw = Math.min(ctx.measureText(tag).width + 56 + tag.length, PW - STRIP)
     ctx.fillStyle = over ? C.mark : C.gold
     ctx.fillRect(M + PW - tw, y0 - 52, tw, 52)
     write(ctx, tag, M + PW - tw / 2, y0 - 16, 27, { color: over ? C.onMark : C.navy, weight: 800, align: 'center', max: tw - 40, spacing: 1 })
@@ -224,10 +238,4 @@ export function drawScorePost(canvas, d, { photo = null, faces = null, kind = 'f
       if (heads && !i) write(ctx, heads[k], colX(k), y + 27, 18, { align: 'center', color: over ? C.quiet : C.gold, spacing: 1, max: cw })
     })
   })
-
-  // date, time and venue
-  ctx.fillStyle = C.navy
-  ctx.fillRect(0, end - FOOT, W, FOOT)
-  write(ctx, d.when.toUpperCase(), M, end - 20, 25, { weight: 600, max: PW * 0.55, spacing: 0.5 })
-  write(ctx, (d.venue || 'viborix.kakatoa.my.id').toUpperCase(), W - M, end - 20, 25, { weight: 600, align: 'right', max: PW * 0.42, spacing: 0.5 })
 }
