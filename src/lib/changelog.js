@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.88.0', date: '2026-12-24', title: 'Team answers show at once', changes: [
+    ['better', 'Joining or declining a team invitation changes the screen at once instead of after a full update of all data'],
+    ['better', 'The same for creating, changing and leaving a team, vice-captains, sending and answering a challenge, and saving or locking a lineup: no more waiting for the full update'],
+    ['fixed', 'A change made while the app was just updating could stay invisible for up to two minutes'],
+  ] },
   { version: '2.86.0', date: '2026-12-24', title: 'Tiers in the ratings list', changes: [
     ['new', 'Ratings: the tier (Rookie, Beginner, Bronze, Silver, Gold, Platinum, World Player) stands under the name, next to the level number'],
     ['new', 'Lineup of a team match: the level number of every player has the colour of the tier. A private player shows no number and no colour'],

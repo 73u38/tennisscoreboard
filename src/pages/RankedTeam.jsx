@@ -215,7 +215,7 @@ export default function RankedTeam({ section }) {
         {me.user && <MatchPosters challenges={challenges} />}
         {guideCard}
         <ProfileNeeded />
-        {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
+        {me.user && <Invitations teams={invitations} byId={byId} />}
         <SectionMenu items={me.user ? items : items.filter(([id]) => !['teams', 'challenges', 'booking'].includes(id))} />
       </div>
     )
@@ -227,7 +227,7 @@ export default function RankedTeam({ section }) {
       {needsLogin && login}
       {me.user && ['teams', 'challenges', 'booking'].includes(current) && guideCard}
       {current === 'teams' && me.user && <>
-        {invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
+        <Invitations teams={invitations} byId={byId} />
         <MyTeams mine={mine} adding={adding} setAdding={setAdding} uid={uid} pool={pool} byId={byId} ratings={ratings} teamRatings={teamRatings} />
       </>}
       {current === 'challenges' && me.user && <>
@@ -389,6 +389,8 @@ function Invitations({ teams, byId }) {
     setErr(''); setBusy(true)
     try { await answerInvite(t, yes) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
+  // the answered invitation leaves the list at once; this stays mounted to show the error if the server refuses the answer
+  if (!teams.length && !err) return null
   return (
     <div className="panel">
       <h2>{_t('Team invitations')}</h2>

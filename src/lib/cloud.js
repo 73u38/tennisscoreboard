@@ -21,7 +21,7 @@ import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament } from './padel.js'
 import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, missingResults, recordTournament, signature, startFields } from './rating.js'
-import { readLocal, removeLocal, writeLocal } from './store.js'
+import { patchRow, readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
 import { FORMATS, cityKey, cleanCity, cleanMaps, cleanVenueRequest, hourLabel, slotId, slotsOf, canMove, checkCourtNames, cleanCourtNames, hoursLeft } from './booking.js'
 import { PHOTO_MAX, leaksPrivate, publicFields, reportBody, splitProfile, toggleBlock } from './social.js'
@@ -577,6 +577,15 @@ export function sync() {
   return syncing
 }
 
+/** An own change of a team or challenge that the server accepted: show it at once (patch: the changed fields, or the whole
+ *  row of a new one) instead of after a complete sync, which takes many requests one after the other. The sync still runs,
+ *  in the background; one that was already running may have read the old state, so then another one follows. */
+function showOwn(key, id, patch) {
+  writeLocal(key, patchRow(readLocal(key, []), id, patch))
+  if (syncing) syncing.then(() => sync())
+  else sync()
+}
+
 async function doSync() {
   setState({ syncing: true })
   const { F, db } = await sdk()
@@ -722,25 +731,36 @@ export async function saveTeam({ id = null, name, members, start, max = ROSTER_M
     else await F.setDoc(ref, { ...body, start: Math.round(Number(start) * 100) / 100, createdAt: F.serverTimestamp() })
   } catch (e) { throw fail(e) }
   tell('teams', ref.id)
-  await sync()
+  const shown = { name: clean, members: roster.members, invites: roster.invites, ...(body.vices ? { vices: body.vices } : {}) }
+  showOwn('teams', ref.id, id ? shown : { ...shown, owner: uid, vices: [], start: Math.round(Number(start) * 100) / 100, deleted: false, createdAt: Date.now() })
   return ref.id
 }
 
-/** An invited player joins the team (yes = true) or declines the invitation. */
+/** An invited player joins the team (yes = true) or declines the invitation. The answer is on the screen at once, before
+ *  the server has it; when the server refuses it or cannot be reached, the invitation comes back and the error is thrown. */
 export async function answerInvite(team, yes) {
   const { F, db } = await sdk()
   const uid = state.user?.uid
   if (!uid) throw new Error(_t('Log in first'))
   const ref = F.doc(db, 'teams', team.id)
+  const without = (list) => (list || []).filter((x) => x !== uid)
+  const show = (patch) => writeLocal('teams', patchRow(readLocal('teams', []), team.id, patch))
+  let now = null
+  show((t) => ({ invites: without(t.invites), ...(yes ? { members: [...without(t.members), uid] } : {}) }))
   try {
     await F.runTransaction(db, async (tx) => {
       const d = (await tx.get(ref)).data()
       if (!d || d.deleted || !(d.invites || []).includes(uid)) throw new Error(_t('This invitation is no longer open'))
-      tx.update(ref, { invites: d.invites.filter((x) => x !== uid), ...(yes ? { members: [...d.members, uid] } : {}), updatedAt: F.serverTimestamp() })
+      now = { invites: without(d.invites), ...(yes ? { members: [...d.members, uid] } : {}) }
+      tx.update(ref, { ...now, updatedAt: F.serverTimestamp() })
     })
-  } catch (e) { throw e?.code ? fail(e) : e }
+  } catch (e) {
+    show((t) => ({ invites: [...without(t.invites), uid], members: without(t.members) }))
+    if (!e?.code) sync()   // no longer open: the copy on this device is old
+    throw e?.code ? fail(e) : e
+  }
   tell('teams', team.id)
-  await sync()
+  showOwn('teams', team.id, now)
 }
 
 /** The captain names a member vice-captain (on = true) or takes the role back. */
@@ -750,7 +770,7 @@ export async function setVice(team, player, on) {
   try {
     await F.updateDoc(F.doc(db, 'teams', team.id), { vices: on ? F.arrayUnion(player) : F.arrayRemove(player), updatedAt: F.serverTimestamp() })
   } catch (e) { throw fail(e) }
-  await sync()
+  showOwn('teams', team.id, (t) => ({ vices: [...(t.vices || []).filter((x) => x !== player), ...(on ? [player] : [])] }))
 }
 
 /** The captain deletes the team (its matches and ratings stay), or a player leaves it. */
@@ -762,7 +782,8 @@ export async function leaveTeam(team) {
     if (team.owner === uid) await F.updateDoc(ref, { deleted: true, updatedAt: F.serverTimestamp() })
     else await F.updateDoc(ref, { members: team.members.filter((x) => x !== uid), ...((team.vices || []).includes(uid) ? { vices: F.arrayRemove(uid) } : {}), updatedAt: F.serverTimestamp() })
   } catch (e) { throw fail(e) }
-  await sync()
+  showOwn('teams', team.id, team.owner === uid ? { deleted: true }
+    : (t) => ({ members: t.members.filter((x) => x !== uid), vices: (t.vices || []).filter((x) => x !== uid) }))
 }
 
 /** Viborix administrator: removes a team for good (offensive name, abuse). Played matches and ratings stay. */
@@ -932,13 +953,12 @@ export async function sendChallenge({ team, opp = null, booking, venueName = '' 
   if (!booking) throw new Error(_t('Book a partner court first: the challenge uses that booking'))
   const n = FORMATS[booking.format]?.size
   const ref = F.doc(F.collection(db, 'challenges'))
-  try {
-    await F.setDoc(ref, { a: team.id, b: opp ? opp.id : '', names: [team.name, opp ? opp.name : ''], n, booking: booking.id,
-      venue: teamText(venueName).slice(0, 60), date: booking.date, time: hourLabel(booking.hour), status: opp ? 'sent' : 'open',
-      locks: [false, false], host: '', match: '', invite: '', createdAt: F.serverTimestamp(), ...ts(F) })
-  } catch (e) { throw notPossible(e) }
+  const body = { a: team.id, b: opp ? opp.id : '', names: [team.name, opp ? opp.name : ''], n, booking: booking.id,
+    venue: teamText(venueName).slice(0, 60), date: booking.date, time: hourLabel(booking.hour), status: opp ? 'sent' : 'open',
+    locks: [false, false], host: '', match: '', invite: '' }
+  try { await F.setDoc(ref, { ...body, createdAt: F.serverTimestamp(), ...ts(F) }) } catch (e) { throw notPossible(e) }
   tell('challenges', ref.id)
-  await sync()
+  showOwn('challenges', ref.id, { ...body, poster: 0, createdAt: Date.now(), updatedAt: Date.now() })
   return ref.id
 }
 
@@ -951,11 +971,11 @@ export async function setBookingOpponent(bookingId, team) {
 /** Changes the status of a challenge: take an open slot (team), answer or cancel. */
 export async function updateChallenge(c, status, extra = {}) {
   const { F, db } = await sdk()
-  const body = { status, ...ts(F) }
+  const body = { status }
   if (extra.team) Object.assign(body, { b: extra.team.id, names: [c.names[0], extra.team.name] })
-  try { await F.updateDoc(chDoc(F, db, c.id), body) } catch (e) { throw extra.team ? notPossible(e) : fail(e) }
+  try { await F.updateDoc(chDoc(F, db, c.id), { ...body, ...ts(F) }) } catch (e) { throw extra.team ? notPossible(e) : fail(e) }
   tell('challenges', c.id)
-  await sync()
+  showOwn('challenges', c.id, { ...body, updatedAt: Date.now() })
 }
 
 /** What this user may see of a challenge right now: the lineups he can read, his own pick and (for a captain: uids =
@@ -980,6 +1000,7 @@ export async function loadChallenge(c, uids = []) {
 export async function saveLineup(c, side, players, locked) {
   const { F, db } = await sdk()
   const uid = state.user.uid
+  const locks = side === 'a' ? [locked, !!c.locks?.[1]] : [!!c.locks?.[0], locked]
   try {
     if (locked && players.includes(uid)) {
       const mine = await F.getDoc(chDoc(F, db, c.id, 'picks', uid))
@@ -988,12 +1009,11 @@ export async function saveLineup(c, side, players, locked) {
     // the lineup stays sealed; the challenge only shows whether it is locked
     const b = F.writeBatch(db)
     b.set(chDoc(F, db, c.id, 'lineups', side), { players, locked, ...ts(F) })
-    const locks = side === 'a' ? [locked, !!c.locks?.[1]] : [!!c.locks?.[0], locked]
     b.update(chDoc(F, db, c.id), { locks, ...ts(F) })
     await b.commit()
   } catch (e) { throw fail(e) }
   tell('challenges', c.id)
-  await sync()
+  showOwn('challenges', c.id, { locks, updatedAt: Date.now() })
 }
 
 /** A player says "I play" for his side (on = true) or takes it back. */
