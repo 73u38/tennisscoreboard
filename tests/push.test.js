@@ -1,9 +1,8 @@
 import { expect, it, vi } from 'vitest'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { bookingEvents, challengeEvents, matchEvents, reportEvents, teamEvents, tournamentEvents, userEvents, venueEvents, wishTier } from '../push/events.js'
+import { bookingEvents, challengeEvents, matchEvents, reportEvents, teamEvents, tournamentEvents, userEvents, venueEvents } from '../push/events.js'
 import { TEXTS, render } from '../push/texts.js'
-import { LEVELS, START_MAX, levelName } from '../src/lib/rating.js'
 import { validDoc } from '../push/notify.js'
 import { CHANNELS, pushTarget } from '../src/lib/push.js'
 
@@ -26,14 +25,13 @@ it('teams: new invitations only, and the captain hears who joined', async () => 
   expect(await teamEvents('x', t, { ...t, invites: ['p1', 'p2'], deleted: true }, look)).toEqual([])
 })
 
-it('a starting level of Gold or above: the administrators hear it once', async () => {
+it('a starting level above 3.5: the administrators hear it once', async () => {
   const got = await userEvents('u1', null, { startWish: 5 }, look)
   expect(brief(got)).toEqual([['level.wish', ['boss', 'va'], 'admin']])
-  expect(render(got[0].key, got[0].values, 'id')).toEqual({ title: 'Permintaan level Platinum', body: 'N-u1 minta mulai dari level 5.0. Setujui atau tolak.' })
+  expect(render(got[0].key, got[0].values, 'id')).toEqual({ title: 'Permintaan level 5.0', body: 'N-u1 minta mulai dari level 5.0. Setujui atau tolak.' })
   expect(await userEvents('u1', null, {}, look)).toEqual([])
   expect(await userEvents('u1', { startWish: 5 }, { startWish: 5 }, look)).toEqual([])
   expect(await userEvents('u1', { startWish: 5 }, {}, look)).toEqual([])
-  for (const [level] of LEVELS.filter(([v]) => v > START_MAX)) expect(wishTier(level)).toBe(levelName(level))
 })
 
 const ch = { a: 'x', b: 'y', names: ['Xen', 'Yaw'], venue: 'Club', date: '2026-12-26', time: '19:00', status: 'sent', locks: [false, false], host: '' }

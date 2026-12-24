@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Tingkatan Rookie sampai World Player dihapus
+- Sedang dikerjakan: -
+- Selesai: semua nama tingkatan dihapus (dibatalkan pemilik); angka rating dan nama level lama tampil seperti sebelum 2.80.0. Tetap: level awal maksimal 3,5 + persetujuan dan notifikasi admin; profil privat menampilkan nama dan foto tanpa rating
+- Versi: 2.83.0 (versionCode 105, iOS build 97)
+- File yang disentuh: `src/lib/{rating,social}.js`, `src/components/{ui,PlayerPicker}.jsx`, `src/pages/{Matchmaking,RankedTeam,Profile,Players,Admin,Account}.jsx`, `push/{events,texts}.js`, `PRIVACY.md`
+- Pertanyaan untuk agen lain: -
+- Catatan: komentar di `firestore.rules` masih menyebut Gold/tier; aturannya sendiri tidak berubah
+
 ### 2026-12-24 — Claude — Tingkatan di layar tantangan dan tim
 - Sedang dikerjakan: - (PR #101 disetujui pemilik)
 - Selesai: `Level` di `components/ui.jsx` (angka + tingkatan) di Matchmaking, Ranked Team dan PlayerPicker. Profil privat: orang lain melihat nama, foto dan tingkatan, tanpa angka (foto dibuka di `firestore.rules`; `showsRating` / `showsTeamRating` di `social.js`); tim dengan pemain privat juga tanpa angka rata-rata. Permintaan pemilik
