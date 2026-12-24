@@ -86,6 +86,14 @@ it('booking: venue admin and administrator, then the captain', async () => {
   expect(sent.map((m) => [m.token, m.notification.title])).toEqual([['cap', 'Lapangan dikonfirmasi']])
 })
 
+it('a new player who asks for Gold or above: every administrator, once', async () => {
+  await Promise.all([phone('boss', 'boss'), phone('p', 'p'), db.doc('admins/boss').set({}), db.doc('users/p').set({ name: 'Ann', start: 3.5, startWish: 4 }), db.doc('users/q').set({ name: 'Bob', start: 3 })])
+  await call('p', 'users', 'p')
+  await call('p', 'users', 'p')
+  await call('q', 'users', 'q')
+  expect(sent.map((m) => [m.token, m.notification.title, m.data.href])).toEqual([['boss', 'Permintaan level Gold', '#/admin?tab=players']])
+})
+
 it('a big team is sent in parts', async () => {
   const many = Array.from({ length: 70 }, (_, i) => `u${i}`)
   await Promise.all([...many.map((u) => phone(`t-${u}`, u)), db.doc('teams/x').set({ ...team, invites: many })])
@@ -100,7 +108,7 @@ it('nothing without a valid login, for a banned account, an unknown document or 
   expect((await call('cap', 'teams', 'x', jwt('cap', { exp: 1000 }))).status).toBe(401)
   expect((await call('cap', 'teams', 'x', jwt('cap', { aud: 'other' }))).status).toBe(401)
   expect((await call('cap', 'teams', 'x', jwt('cap', { email_verified: false, firebase: { sign_in_provider: 'password' } }))).status).toBe(401)
-  expect((await call('cap', 'users', 'cap')).status).toBe(400)
+  expect((await call('cap', 'photos', 'cap')).status).toBe(400)
   expect((await call('bad', 'teams', 'x')).status).toBe(200)
   expect((await call('cap', 'teams', 'missing')).status).toBe(200)
   const out = await worker.fetch(new Request('https://push/send', { method: 'POST', body: '[]' }), env, { waitUntil() {} })

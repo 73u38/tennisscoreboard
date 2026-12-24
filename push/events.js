@@ -100,6 +100,16 @@ export async function reportEvents(id, before, after, look) {
   return [{ to: uniq(await look.admins(), [after.by]), key: 'report.new', values: {}, cat: 'admin', tag: 'reports', href: '#/admin?tab=reports' }]
 }
 
+/** Tier of a requested starting level; the same steps as TIERS in src/lib/rating.js (checked by tests/push.test.js). */
+export const wishTier = (level) => (level >= 6 ? 'World Player' : level >= 5 ? 'Platinum' : 'Gold')
+
+/** users/{uid}: a new player asks for a starting level of Gold or above, which a Viborix administrator approves or declines. */
+export async function userEvents(id, before, after, look) {
+  if (!after?.startWish || after.startWish === before?.startWish) return []
+  return [{ to: uniq(await look.admins(), [id]), key: 'level.wish', values: { player: await look.name(id), level: after.startWish.toFixed(1), tier: wishTier(after.startWish) },
+    cat: 'admin', tag: `level-${id}`, href: '#/admin?tab=players' }]
+}
+
 const readJson = (d) => { try { return JSON.parse(d.json) } catch { return null } }
 const scoreText = (m) => (Array.isArray(m.sets) && m.sets.length ? m.sets : [m.score || []]).map((s) => s.join('-')).join(', ')
 
@@ -124,4 +134,4 @@ export async function tournamentEvents(id, before, after) {
   return to.length ? [{ to, by: after.owner, key: 'tournament.added', values: { name: after.name }, cat: 'match', tag: `tournament-${id}`, href: `#/view/${id}` }] : []
 }
 
-export const EVENTS = { teams: teamEvents, challenges: challengeEvents, bookings: bookingEvents, venues: venueEvents, reports: reportEvents, matches: matchEvents, tournaments: tournamentEvents }
+export const EVENTS = { teams: teamEvents, challenges: challengeEvents, bookings: bookingEvents, venues: venueEvents, reports: reportEvents, matches: matchEvents, tournaments: tournamentEvents, users: userEvents }

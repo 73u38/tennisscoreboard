@@ -12,6 +12,7 @@ const FIELDS = {
   reports: ['by'],
   matches: ['owner', 'players', 'votes', 'deleted', 'json'],
   tournaments: ['owner', 'name', 'members', 'deleted', 'finished'],
+  users: ['startWish'],
 }
 const LANGS = ['id', 'en']
 const HOUR = 3600000

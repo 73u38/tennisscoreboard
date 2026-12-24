@@ -5,6 +5,7 @@ export const CHANGELOG = [
     ['new', 'Profile: see all tiers and how much you need for the next one'],
     ['better', 'New accounts choose a starting level up to Silver (3.5). Gold and above is earned in ranked matches, or approved by a Viborix administrator'],
     ['better', 'Find players: filter by tier'],
+    ['new', 'Viborix administrators get a phone notification when a new player asks for Gold or above'],
   ] },
   { version: '2.79.0', date: '2026-12-23', title: 'Fairer starting levels', changes: [
     ['new', 'New accounts choose a starting level up to 4.0. Choose a higher one and you start at 4.0 until a Viborix administrator approves it'],
