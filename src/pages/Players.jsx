@@ -7,7 +7,7 @@ import { PlanBadge } from './Premium.jsx'
 import { searchPlayers } from '../lib/social.js'
 import { playerCities } from '../lib/cities.js'
 import { Avatar } from './Profile.jsx'
-import { DataTable } from '../components/ui.jsx'
+import { DataTable, TierLabel } from '../components/ui.jsx'
 import { _t } from '../lib/i18n.js'
 
 const signed = (v) => (v > 0 ? `▲ +${v.toFixed(2)}` : v < 0 ? `▼ ${v.toFixed(2)}` : '0.00')
@@ -60,7 +60,7 @@ export default function Players() {
                   const last = r.history[r.history.length - 1]
                   return (
                     <tr key={r.id} className={r.calibrating ? 'provisional' : ''}><td>{r.calibrating ? '–' : i + 1}</td>
-                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} />{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' && <div className="muted">{byId.get(r.id).city}</div>}</span></td>
+                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted"><TierLabel rating={r.rating} />{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' ? ` ${byId.get(r.id).city}` : ''}</div></span></td>
                       <td>{r.calibrating ? <span className="lvl muted" title={_t('Provisional level')}>~{r.rating.toFixed(2)}</span> : <b className="lvl">{r.rating.toFixed(2)}</b>}</td><td className={last ? tone(last.change) : ''}>{last ? signed(last.change) : '–'}</td>
                       <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td></tr>
                   )
@@ -104,7 +104,7 @@ function FindPlayers({ players, ratings, viewer, blocked }) {
           {found.slice(0, 30).map((x) => (
             <a key={x.id} className="found-row" href={`#/players/${x.id}`}>
               <Avatar name={x.name} size="sm" />
-              <span><b>{x.name}</b><span className="muted">{x.city ? `${x.city} · ` : ''}{x.played} {_t('match')}{x.played === 1 ? '' : 'es'}</span></span>
+              <span><b>{x.name}</b><span className="muted"><TierLabel rating={x.level} /> {x.city ? `${x.city} · ` : ''}{x.played} {_t('match')}{x.played === 1 ? '' : 'es'}</span></span>
               <b className="lvl">{x.level.toFixed(2)}</b>
             </a>
           ))}

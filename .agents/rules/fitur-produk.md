@@ -47,7 +47,8 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   ≥ 60%) melawan pasangan dengan peluang menang ≤ 25%; tanda aktif 10 match (`flagged`). `levelEligible(r)` = tidak
   kalibrasi dan tidak ditandai: pakai ini bila nanti ada turnamen/liga yang dibatasi level (belum ada di aplikasi).
   Level awal akun baru maksimal 3,5 (`START_MAX`, pemilik 2026-12-24); lebih tinggi = `users.startWish`, disetujui admin.
-  Tingkatan Rookie sampai World Player (2.80.0-2.82.0) **dibatalkan pemilik** dan dihapus di 2.83.0; jangan dibuat lagi tanpa permintaannya.
+  Tingkatan Rookie sampai World Player (`TIERS`, satu per level utuh; hanya nama dan warna) tampil **hanya** sebagai nama di halaman
+  Rating dan sebagai warna label angka di lineup match tim (pemilik 2026-12-24, 2.86.0); jangan ditambah di layar lain tanpa permintaannya.
   Profil privat: orang lain melihat nama dan foto, bukan rating, kota dan bio (`showsRating`); rata-rata tim dengan pemain privat
   tidak ditampilkan (`showsTeamRating`), supaya angkanya tidak bisa dihitung balik.
 - **Confidence tersembunyi** (pemilik 2026-12-24, 2.84.0): mulai 30 hari tanpa match yang dihitung `uncertainty` naik lagi (maks

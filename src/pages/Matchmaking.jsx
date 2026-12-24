@@ -10,6 +10,7 @@ import { canPlay, newTeamMatch, runsTeam, sideRun, teamLevel, teamPlan, vicesOf 
 import { ANSWER_HOURS, LATE_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, lockSteps, matchText, ratingGap, searchTeams, timeLeft, upcomingMatches, urgency } from '../lib/challenge.js'
 import { shareText } from '../lib/native.js'
 import Icon from '../components/Icon.jsx'
+import { TierLabel } from '../components/ui.jsx'
 import { ProfileNeeded, useOwnGaps } from '../components/Social.jsx'
 import { profileGaps, showsRating, showsTeamRating } from '../lib/social.js'
 import { useAccount } from '../lib/cloud.js'
@@ -333,7 +334,7 @@ function LineupBox({ name, players, byId, ratings }) {
   const viewer = useAccount().user?.uid
   return (
     <div className="versus-team"><b>{name}</b>{Number.isFinite(avg) && showsTeamRating(players, byId, viewer) && <span className="muted"> · {_t('avg. level')} {avg.toFixed(2)}</span>}
-      <ol>{players.map((p) => <li key={p}>{byId[p]?.name || '?'} <span className="muted">{lvl(ratings[p], showsRating(byId[p], viewer))}</span></li>)}</ol></div>
+      <ol>{players.map((p) => <li key={p}>{byId[p]?.name || '?'} {ratings[p] && showsRating(byId[p], viewer) ? <TierLabel rating={ratings[p].rating} number /> : <span className="muted">{lvl(ratings[p], showsRating(byId[p], viewer))}</span>}</li>)}</ol></div>
   )
 }
 
