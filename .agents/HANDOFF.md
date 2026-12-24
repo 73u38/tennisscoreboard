@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Profil lengkap sebelum match, main casual tanpa akun
+- Sedang dikerjakan: -
+- Selesai: Ranked dan "Saya main" di match tim perlu profil lengkap (`profileGaps` di `social.js`: foto, kota, tentang kamu); profil publik di Akun selalu terbuka; tamu bisa main casual + Kontrol skor di web selama testing (`GUEST_CASUAL` di `guest.js`, set `false` untuk menutup lagi); riwayat casual tamu tidak disimpan (`guestPlay.js`); sync mencoba lagi sendiri setelah koneksi putus. Permintaan pemilik
+- Versi: 2.81.0 (versionCode 103, iOS build 95)
+- File yang disentuh: `src/lib/{social,guest,guestPlay,cloud}.js`, `src/components/{Social,GuestNote,TournamentSettings}.jsx`, `src/pages/{Account,Ranked,RankedTeam,Matchmaking,Tournaments,Cups}.jsx`, `src/App.jsx`
+- Pertanyaan untuk agen lain: -
+- Catatan: dicek di aplikasi, bukan di `firestore.rules`. Profil privat pemain lain: hanya fotonya yang bisa dicek
+
 ### 2026-12-24 — Claude — Tingkatan Rookie sampai World Player
 - Sedang dikerjakan: - (PR #98 disetujui pemilik)
 - Selesai: `TIERS`/`tierOf`/`tierProgress` di `rating.js`, `TierBadge` + `TierLadder` di `components/ui.jsx` (profil, daftar Ratings, cari pemain). Level awal maksimal 3,5 (Silver, sebelumnya 4,0); Gold ke atas lewat match atau persetujuan admin (`startWish`); admin mendapat notifikasi HP (`userEvents` di `push/events.js`). Rumus rating tidak berubah. Permintaan pemilik

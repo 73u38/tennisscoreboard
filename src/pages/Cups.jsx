@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { go } from '../App.jsx'
 import { dayText } from '../components/CupParts.jsx'
+import GuestNote, { replaceGuest } from '../components/GuestNote.jsx'
 import CupWizard, { today } from '../components/CupWizard.jsx'
 import Icon from '../components/Icon.jsx'
-import { isMine, queueTournament } from '../lib/cloud.js'
+import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
 import { cupWhen } from '../lib/cup.js'
 import { ask } from '../lib/dialog.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
@@ -30,12 +31,14 @@ function CupRow({ x, t, onRemove }) {
 /** Tournament (cup): the list, and a new tournament in four steps (CupWizard). */
 export default function Cups() {
   const [list, setList] = useShared('tournaments', [])
+  const me = useAccount()
   const [draft] = useShared('cup.draft', null)
   const cups = list.filter((x) => x.kind === 'cup').map((x) => ({ x, t: readLocal(`tournament:${x.id}`) }))
   const [open, setOpen] = useState(!cups.length)
-  const create = (t) => {
+  const create = async (t) => {
+    if (!me.user && !(await replaceGuest('cup'))) return
     writeLocal(`tournament:${t.id}`, t)
-    setList([{ id: t.id, name: t.name, format: 'cup', kind: 'cup', players: t.players.length, createdAt: t.createdAt, owner: t.owner }, ...list])
+    setList((all) => [{ id: t.id, name: t.name, format: 'cup', kind: 'cup', players: t.players.length, createdAt: t.createdAt, owner: t.owner, ...(me.user ? {} : { guest: true }) }, ...all])
     queueTournament(t)
     go(`/padel/${t.id}`)
     window.scrollTo(0, 0)   // the next steps are at the top
@@ -58,6 +61,7 @@ export default function Cups() {
         <p>{_t('Create, add the pairs, draw the groups, make the schedule: your tournament is ready in four steps.')}</p>
         {!open && <button className="cup-new" onClick={() => setOpen(true)}><Icon name="plus" size={18} />{draft ? _t('Continue your draft') : _t('New tournament')}</button>}
       </section>
+      <GuestNote />
       {open && <CupWizard onCreate={create} onClose={cups.length ? () => setOpen(false) : null} />}
       {[['today', _t('On today')], ['upcoming', _t('Coming up')]].map(([w, title]) => when(w).length > 0 && (
         <section key={w} className="panel"><h2>{title}</h2>{rows(when(w))}</section>

@@ -33,7 +33,8 @@ import { usePlan, usePremiumVisible } from './lib/premium.js'
 import { useBanner } from './lib/ads.js'
 import { useOwnPhoto } from './components/Social.jsx'
 import { PageState } from './components/ui.jsx'
-import { guestLocked } from './lib/guest.js'
+import { GUEST_CASUAL, guestLocked } from './lib/guest.js'
+import { tidyGuest } from './lib/guestPlay.js'
 import { featureClosed, featureLabel, featureOfPath, visibleItems } from './lib/features.js'
 import { useFeaturesOff } from './lib/useFeatures.js'
 import { _t } from './lib/i18n.js'
@@ -143,8 +144,8 @@ export function Nav() {
     ...(premium ? [['/premium', 'gem', plan === 'free' ? _t('Premium') : plan === 'club' ? _t('Club') : _t('Plus')]] : []), ['/about', 'info', _t('About')],
     ...(user ? [['/notifications', 'bell', open > 0 ? _t('Notifications ({0})', [open]) : _t('Notifications')]] : []),
     ['/account', ownPhoto ? <img className="menu-icon menu-photo" src={ownPhoto} alt="" /> : 'user', profile ? profile.name : user ? _t('Account') : unverified ? _t('Confirm e-mail') : _t('Log in')]]
-  // website without an account: only Home, Live and Log in (the other pages need an account)
-  if (!isNative && !user) all.splice(0, all.length, ['/', 'home', _t('Home')], ['/live', 'live', _t('Live')], ['/account', 'user', unverified ? _t('Confirm e-mail') : _t('Log in')])
+  // website without an account: only Home, casual play, Live and Log in (the other pages need an account)
+  if (!isNative && !user) all.splice(0, all.length, ['/', 'home', _t('Home')], ...(GUEST_CASUAL ? [['/padel', 'repeat', _t('Casual')], ['/control', 'ball', _t('Match control')]] : []), ['/live', 'live', _t('Live')], ['/account', 'user', unverified ? _t('Confirm e-mail') : _t('Log in')])
   // features turned off in Admin panel → Features are not in the menu (administrators still see them)
   const items = visibleItems(all, features, !!admin)
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
@@ -254,16 +255,21 @@ function FeatureOff({ path }) {
 
 // website without an account: a locked page says why and links to log in / create an account
 function GuestGate({ home }) {
-  const live = !useFeaturesOff().includes('live')
+  const off = useFeaturesOff()
+  const live = !off.includes('live')
+  const open = (key) => GUEST_CASUAL && !off.includes(key)
   return (
     <div className="guest-gate">
       <div className="panel">
         <h1>{!home && <Icon name="lock" size={24} className="h-icon" />}{home ? _t('Welcome to Viborix') : _t('Log in first')}</h1>
         <p>{home ? _t('Live scores, ranked matches, Americano and real tournaments.') : _t('This part of Viborix needs an account.')}{' '}
-          {_t('Log in or create a free account to use Match control, Ranked, Ranked Team, Casual, Tournament, My level and Ratings. Without an account you can still watch live tournaments.')}</p>
+          {GUEST_CASUAL ? _t('Log in or create a free account to use Ranked, Ranked Team, Tournament, My level and Ratings, and to keep your history. Without an account you can play casual matches and watch live tournaments.')
+            : _t('Log in or create a free account to use Match control, Ranked, Ranked Team, Casual, Tournament, My level and Ratings. Without an account you can still watch live tournaments.')}</p>
         <div className="row">
           <a className="btn primary" href="#/account">{_t('Log in')}</a>
           <a className="btn" href="#/account?tab=register">{_t('Create account')}</a>
+          {open('casual') && <a className="btn" href="#/padel"><Icon name="repeat" size={18} /> {_t('Casual play')}</a>}
+          {open('control') && <a className="btn" href="#/control"><Icon name="ball" size={18} /> {_t('Match control')}</a>}
           {!home && live && <a className="btn" href="#/live"><Icon name="live" size={18} /> {_t('Watch live tournaments')}</a>}
         </div>
       </div>
@@ -275,6 +281,8 @@ function GuestGate({ home }) {
 export default function App() {
   const { path, query } = useRoute()
   const account = useAccount()
+  // casual tournaments of a guest: kept after logging in, otherwise gone a day after they were finished
+  useEffect(() => { if (account.ready && (account.user || !readLocal('account'))) tidyGuest(!!account.user) }, [account.ready, account.user?.uid])   // eslint-disable-line react-hooks/exhaustive-deps
   const teamMode = useTeamMode()
   const features = useFeaturesOff()
   const off = featureClosed(path, features, !!account.admin)
