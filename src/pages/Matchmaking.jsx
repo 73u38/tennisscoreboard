@@ -10,8 +10,6 @@ import { canPlay, newTeamMatch, runsTeam, sideRun, teamLevel, teamPlan, vicesOf 
 import { ANSWER_HOURS, LATE_HOURS, LOCK_HOURS, WARN_GAP, boardSlots, challengeState, clashes, lineupProblem, lockSteps, matchText, ratingGap, searchTeams, timeLeft, upcomingMatches, urgency } from '../lib/challenge.js'
 import { shareText } from '../lib/native.js'
 import Icon from '../components/Icon.jsx'
-import { Level } from '../components/ui.jsx'
-import { levelName } from '../lib/rating.js'
 import { ProfileNeeded, useOwnGaps } from '../components/Social.jsx'
 import { profileGaps, showsRating, showsTeamRating } from '../lib/social.js'
 import { useAccount } from '../lib/cloud.js'
@@ -19,7 +17,7 @@ import { readLocal, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
 import { _t, locale } from '../lib/i18n.js'
 
-const lvl = (r, shown) => (r ? `${shown ? `${r.rating.toFixed(2)} ` : ''}${levelName(r.rating)}` : '–')   // in a drop-down list: text only
+const lvl = (r, shown) => (!shown ? _t('private') : r ? r.rating.toFixed(2) : '–')   // shown false: a private player
 const when = (ms) => new Date(ms).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const where = (c) => `${when(Date.parse(`${c.date}T${c.time}`))}${c.venue ? ` · ${c.venue}` : ''}`
 
@@ -86,8 +84,8 @@ export function NewChallenge({ captainOf, teams, rate, secret, byId, bookings, c
                     const g = ratingGap(rate(mine.id, n), rate(t.id, n))
                     return (
                       <li key={t.id}>
-                        <button className="link" disabled={t.members.length < n} onClick={() => set({ opp: t.id })}><b>{t.name}</b></button> <Level value={rate(t.id, n)} tierOnly={secret(t.id)} />
-                        <span className="muted">{_t('captain')} {byId[t.owner]?.name || '?'} · {t.members.length} {_t('players')}
+                        <button className="link" disabled={t.members.length < n} onClick={() => set({ opp: t.id })}><b>{t.name}</b></button>
+                        <span className="muted"> {_t('· captain')} {byId[t.owner]?.name || '?'} · {t.members.length} {secret(t.id) ? _t('players') : <>{_t('players ·')} {_t('avg. level')} {rate(t.id, n).toFixed(2)}</>}
                           {t.members.length < n ? _t(' · too few players') : g.warn ? _t(' · ⚠ levels far apart') : ''}</span>
                       </li>
                     )
@@ -98,7 +96,7 @@ export function NewChallenge({ captainOf, teams, rate, secret, byId, bookings, c
           )}
           {opp && (
             <div className="row">
-              <span>{_t('Opponent:')} <b>{opp.name}</b> <Level value={rate(opp.id, n)} tierOnly={secret(opp.id)} /></span>
+              <span>{_t('Opponent:')} <b>{opp.name}</b>{!secret(opp.id) && <span className="muted"> · {_t('avg. level')} {rate(opp.id, n).toFixed(2)}</span>}</span>
               <button className="link" onClick={() => set({ opp: '' })}>{_t('change')}</button>
             </div>
           )}
@@ -139,8 +137,8 @@ export function Board({ challenges, captainOf, rate, secret }) {
       {!slots.length && <p className="muted">{_t('No open matches right now. Post one yourself under Challenge a team.')}</p>}
       {slots.map(({ c, gap, warn }) => (
         <div key={c.id} className="t-item">
-          <b>{c.names[0]}</b> <Level value={rate(c.a, c.n)} tierOnly={secret(c.a)} />
-          <span className="muted">{formatName(c.n)} · {where(c)}
+          <b>{c.names[0]}</b>
+          <span className="muted">{formatName(c.n)} · {where(c)}{!secret(c.a) && <> {_t('· avg. level')} {rate(c.a, c.n).toFixed(2)}</>}
             {!warn ? '' : secret(c.a) || secret(mine?.id) ? _t(' · ⚠ levels far apart') : _t(' · ⚠ {0} apart', [gap.toFixed(2)])}</span>
           {mine && <button className="small" disabled={busy} onClick={() => take(c)}>{_t('Play with')} {mine.name}</button>}
         </div>
@@ -213,11 +211,6 @@ function summaryState(c, st, late, answers) {
   return [PHASE[st.phase] || st.phase, 'done']
 }
 
-/** Average level and tier of both teams of a match, in the order of the names above it. */
-function TeamLevels({ c, rate, secret }) {
-  return <span className="ch-levels"><Level value={rate(c.a, c.n)} tierOnly={secret(c.a)} />{c.b && <> <span className="muted">{_t('vs')}</span> <Level value={rate(c.b, c.n)} tierOnly={secret(c.b)} /></>}</span>
-}
-
 function ChallengeCard({ c, teams, uid, byId, ratings, rate, secret, all, booking, venues = [], startOpen = false }) {
   const fi = useBookingFormat(venues)(booking)
   const teamOf = (side) => teams.find((t) => t.id === (side === 'a' ? c.a : c.b))
@@ -268,7 +261,6 @@ function ChallengeCard({ c, teams, uid, byId, ratings, rate, secret, all, bookin
         <span className="ch-title"><b>{c.names[0]} {_t('vs')} {c.names[1] || '…'}</b>
           <span className="muted">{fi?.label || formatName(c.n)} · {where(c)}</span></span>
         <span className={`ch-state tone-${tone}`}>{label}</span>
-        <TeamLevels c={c} rate={rate} secret={secret} />
       </summary>
       {open && <>
       <div className="muted">{late ? _t('Not entered yet') : PHASE[st.phase] || st.phase}
@@ -340,14 +332,14 @@ function LineupBox({ name, players, byId, ratings }) {
   const avg = teamLevel(null, ratings, players)
   const viewer = useAccount().user?.uid
   return (
-    <div className="versus-team"><b>{name}</b>{Number.isFinite(avg) && <span className="versus-level"><Level value={avg} tierOnly={!showsTeamRating(players, byId, viewer)} /> <span className="muted">{_t('avg. level')}</span></span>}
-      <ol>{players.map((p) => <li key={p}>{byId[p]?.name || '?'} <Level value={ratings[p]?.rating} tierOnly={!showsRating(byId[p], viewer)} /></li>)}</ol></div>
+    <div className="versus-team"><b>{name}</b>{Number.isFinite(avg) && showsTeamRating(players, byId, viewer) && <span className="muted"> · {_t('avg. level')} {avg.toFixed(2)}</span>}
+      <ol>{players.map((p) => <li key={p}>{byId[p]?.name || '?'} <span className="muted">{lvl(ratings[p], showsRating(byId[p], viewer))}</span></li>)}</ol></div>
   )
 }
 
 /** Upcoming team matches of everybody: who plays whom, when and where, and the lineups once revealed. The source for
  *  the match posters (made by hand by a designer, not by the app): every match can be copied as text. */
-export function Upcoming({ challenges, teams, byId, ratings, rate, secret, sizeLabel = sizeName, limit = 10 }) {
+export function Upcoming({ challenges, teams, byId, ratings, sizeLabel = sizeName, limit = 10 }) {
   const list = upcomingMatches(challenges).filter((c) => teams.some((t) => t.id === c.a) && teams.some((t) => t.id === c.b))
   const [all, setAll] = useState(false)
   const shown = all ? list : list.slice(0, limit)
@@ -355,13 +347,13 @@ export function Upcoming({ challenges, teams, byId, ratings, rate, secret, sizeL
     <div className="panel" id="rt-upcoming">
       <h2>{_t('Upcoming matches')} {list.length > 0 && <span className="muted">· {list.length}</span>}</h2>
       {!list.length && <p className="muted">{_t('No upcoming matches yet. A match shows here once the opponent accepted it.')}</p>}
-      {shown.map((c) => <UpcomingMatch key={c.id} c={c} byId={byId} ratings={ratings} rate={rate} secret={secret} sizeLabel={sizeLabel} />)}
+      {shown.map((c) => <UpcomingMatch key={c.id} c={c} byId={byId} ratings={ratings} sizeLabel={sizeLabel} />)}
       {shown.length < list.length && <button className="link" onClick={() => setAll(true)}>{_t('Show all')} {list.length}</button>}
     </div>
   )
 }
 
-function UpcomingMatch({ c, byId, ratings, rate, secret, sizeLabel }) {
+function UpcomingMatch({ c, byId, ratings, sizeLabel }) {
   const [lineups, setLineups] = useState(null)
   const [note, setNote] = useState('')
   const revealed = c.status === 'revealed'
@@ -390,7 +382,6 @@ function UpcomingMatch({ c, byId, ratings, rate, secret, sizeLabel }) {
         </div>
       ) : (
         <div className="upcoming-teams"><b>{c.names[0]}</b> <span className="versus-vs">{_t('VS')}</span> <b>{c.names[1]}</b>
-          <div><TeamLevels c={c} rate={rate} secret={secret} /></div>
           <p className="muted">{_t('The lineups are shown once both teams locked them and the match is revealed.')}</p></div>
       )}
     </div>

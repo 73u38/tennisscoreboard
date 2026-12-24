@@ -43,7 +43,7 @@ describe('profile, report and block', () => {
     expect(canSeeDetails(players[3], 'd')).toBe(true)
     expect(canSeeDetails(players[0], null)).toBe(true)
   })
-  it('a private player shows the tier only, and hides the average of the team', () => {
+  it('a private player hides the rating, and hides the average of the team', () => {
     const byId = { a: { id: 'a' }, d: { id: 'd', visibility: 'private' } }
     expect(showsRating(byId.d, 'a')).toBe(false)
     expect(showsRating(byId.d, 'd')).toBe(true)

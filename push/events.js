@@ -100,13 +100,10 @@ export async function reportEvents(id, before, after, look) {
   return [{ to: uniq(await look.admins(), [after.by]), key: 'report.new', values: {}, cat: 'admin', tag: 'reports', href: '#/admin?tab=reports' }]
 }
 
-/** Tier of a requested starting level; the same steps as TIERS in src/lib/rating.js (checked by tests/push.test.js). */
-export const wishTier = (level) => (level >= 6 ? 'World Player' : level >= 5 ? 'Platinum' : 'Gold')
-
-/** users/{uid}: a new player asks for a starting level of Gold or above, which a Viborix administrator approves or declines. */
+/** users/{uid}: a new player asks for a starting level above 3.5 (START_MAX in src/lib/rating.js), which a Viborix administrator approves or declines. */
 export async function userEvents(id, before, after, look) {
   if (!after?.startWish || after.startWish === before?.startWish) return []
-  return [{ to: uniq(await look.admins(), [id]), key: 'level.wish', values: { player: await look.name(id), level: after.startWish.toFixed(1), tier: wishTier(after.startWish) },
+  return [{ to: uniq(await look.admins(), [id]), key: 'level.wish', values: { player: await look.name(id), level: after.startWish.toFixed(1) },
     cat: 'admin', tag: `level-${id}`, href: '#/admin?tab=players' }]
 }
 

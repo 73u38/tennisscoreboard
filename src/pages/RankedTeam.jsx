@@ -16,13 +16,14 @@ import { readLocal, removeLocal, useShared } from '../lib/store.js'
 import { ReportDialog, ProfileNeeded } from '../components/Social.jsx'
 import { accountNamed, blockedTeams, showsRating, showsTeamRating } from '../lib/social.js'
 import { ask } from '../lib/dialog.js'
-import { DataTable, Level, TierBadge } from '../components/ui.jsx'
+import { DataTable } from '../components/ui.jsx'
 import PlayerPicker from '../components/PlayerPicker.jsx'
 import Icon from '../components/Icon.jsx'
 import { MatchPosters } from '../components/MatchPosters.jsx'
 import GettingReady from '../components/GettingReady.jsx'
 import { _t, locale } from '../lib/i18n.js'
 
+const lvl = (r) => (r ? r.rating.toFixed(2) : '–')
 
 /** The formats of this device's brand (or 2vs2 … 10vs10 without one), the sizes they use and a short name per size. */
 /** A section that opens and closes on its title, so the page stays short. */
@@ -135,6 +136,8 @@ export default function RankedTeam({ section }) {
   // blocked players are not offered for a roster
   const pool = accounts.filter((a) => !a.deleted && a.online && !blocked.includes(a.id))
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]))
+  // a private player in the team: no average level
+  const secret = (id) => !showsTeamRating(teams.find((t) => t.id === id)?.members || [], byId, uid)
   const ratings = cachedRatings(accounts, history)
   const teamRatings = computeTeamRatings(teams, history)
   const live = teams.filter((t) => !t.deleted)
@@ -144,8 +147,6 @@ export default function RankedTeam({ section }) {
   const invitations = open.filter((t) => (t.invites || []).includes(uid))
   // no team rating (owner 2026-12-21): a team is as strong as the average level of its players
   const rate = (id) => { const v = teamLevel(teams.find((t) => t.id === id), ratings); return Number.isFinite(v) ? v : 3 }
-  // a private player in the team: only the tier of the average is shown
-  const secret = (id) => !showsTeamRating(teams.find((t) => t.id === id)?.members || [], byId, uid)
   const mine = live.filter((t) => t.members.includes(uid))
   // teams this player prepares matches for: his own first, then those he is vice-captain of
   const captainOf = mine.filter((t) => runsTeam(t, uid)).sort((x, y) => (y.owner === uid ? 1 : 0) - (x.owner === uid ? 1 : 0))
@@ -250,7 +251,7 @@ export default function RankedTeam({ section }) {
             <tbody>
               {table.map(({ t, level, f }, i) => (
                 <tr key={t.id} className={t.members.includes(uid) ? 'me' : ''}>
-                  <td>{i + 1}</td><td><b>{t.name}</b></td><td><Level value={level} tierOnly={secret(t.id)} /></td><td>{f.played}</td><td>{f.won}</td><td>{f.lost}</td>
+                  <td>{i + 1}</td><td><b>{t.name}</b></td><td>{secret(t.id) ? <span className="muted">{_t('private')}</span> : level.toFixed(2)}</td><td>{f.played}</td><td>{f.won}</td><td>{f.lost}</td>
                   <td>{t.members.length}</td>
                   {me.user && <td>{!t.members.includes(uid) && <button className="link muted" title={_t('Report {0}', [t.name])} aria-label={_t('Report {0}', [t.name])} onClick={() => setReporting(t)}>⚑</button>}</td>}
                 </tr>
@@ -264,7 +265,7 @@ export default function RankedTeam({ section }) {
       </div>}
       {current === 'league' && formats.brand && <League brand={formats.brand} history={history} teams={teams} />}
       {current === 'matches' && <>
-        {me.user && <Upcoming challenges={challenges} teams={live} byId={byId} ratings={ratings} rate={rate} secret={secret} sizeLabel={formats.sizeLabel} />}
+        {me.user && <Upcoming challenges={challenges} teams={live} byId={byId} ratings={ratings} sizeLabel={formats.sizeLabel} />}
         <div className="panel" id="rt-matches">
           <h2>{_t('Team matches')} {matches.length > 0 && <span className="muted">· {matches.length}</span>}</h2>
           {!matches.length && <p className="muted">{_t('None yet.')}</p>}
@@ -360,13 +361,14 @@ function MyTeams({ mine, adding, setAdding, uid, pool, byId, ratings, teamRating
       {!mine.length && <p className="muted">{_t('Create your team and invite your players: you become its captain. The team plays every format; you pick the players per match.')}</p>}
       {list.map((t) => {
         const level = teamLevel(t, ratings)
+        const shown = showsTeamRating(t.members, byId, uid)
         const rec = teamRecord(teamRatings[t.id])
         return (
           <details key={t.id} className="team-row">
             <summary>
               <span className="team-name"><b>{t.name}</b>
                 <span className="muted">{t.owner === uid ? _t('captain') : runsTeam(t, uid) ? _t('vice-captain') : _t('player')} · {t.members.length} {_t('players')}{(t.invites || []).length && t.owner === uid ? ` · ${_t('{0} invited', [t.invites.length])}` : ''}</span></span>
-              {Number.isFinite(level) && <span className="team-rating">{showsTeamRating(t.members, byId, uid) && <b>{level.toFixed(2)}</b>}<TierBadge rating={level} /><small>{rec.played ? `${rec.won}-${rec.lost}` : _t('avg. level')}</small></span>}
+              {Number.isFinite(level) && (shown || rec.played > 0) && <span className="team-rating">{shown && <b>{level.toFixed(2)}</b>}<small>{rec.played ? `${rec.won}-${rec.lost}` : _t('avg. level')}</small></span>}
             </summary>
             <MyTeam team={t} uid={uid} pool={pool} byId={byId} ratings={ratings} rec={rec} />
           </details>
@@ -501,14 +503,14 @@ function MyTeam({ team, uid, pool, byId, ratings, rec }) {
     <div className="team-card">
       <h3>{team.name}</h3>
       <div className="row team-stats">
-        {team.members.length > 0 && <div><b>{showsTeamRating(team.members, byId, uid) && teamLevel(team, ratings).toFixed(2)} <TierBadge rating={teamLevel(team, ratings)} /></b><span>{_t('Avg. level')}{rec.played ? ` · ${rec.won}-${rec.lost}` : ''}</span></div>}
+        {team.members.length > 0 && <div><b>{showsTeamRating(team.members, byId, uid) ? teamLevel(team, ratings).toFixed(2) : _t('private')}</b><span>{_t('Avg. level')}{rec.played ? ` · ${rec.won}-${rec.lost}` : ''}</span></div>}
         <div><b>{team.members.length}</b><span>{_t('Players')}</span></div>
       </div>
       {team.members.length > max && <div className="hint">{_t('A team here has at most')} {max} {_t('players.')}{captain ? _t(' Remove players before you change the team.') : ''}</div>}
       {!edit && (
         <ul className="plain">
           {team.members.map((id) => (
-            <li key={id} className="roster-row"><span><a href={`#/players/${id}`}>{byId[id]?.name || '?'}</a> <Level value={ratings[id]?.rating} tierOnly={!showsRating(byId[id], uid)} /><span className="muted">{id === team.owner ? _t(' · captain') : vices.includes(id) ? _t(' · vice-captain') : ''}</span></span>
+            <li key={id} className="roster-row"><span><a href={`#/players/${id}`}>{byId[id]?.name || '?'}</a> <span className="muted">{_t('level')} {showsRating(byId[id], uid) ? lvl(ratings[id]) : _t('private')}{id === team.owner ? _t(' · captain') : vices.includes(id) ? _t(' · vice-captain') : ''}</span></span>
               {captain && id !== uid && <button className="small" disabled={busy} onClick={vice(id, !vices.includes(id))}
                 aria-label={`${vices.includes(id) ? _t('Remove as vice-captain') : _t('Make vice-captain')}: ${byId[id]?.name || '?'}`}>
                 {vices.includes(id) ? _t('Remove as vice-captain') : _t('Make vice-captain')}</button>}</li>

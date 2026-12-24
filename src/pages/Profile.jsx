@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
-import { cachedRatings, matchStatus, pendingResults } from '../lib/rating.js'
+import { cachedRatings, levelName, matchStatus, pendingResults } from '../lib/rating.js'
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { canSeeDetails, showsRating, teamsOf } from '../lib/social.js'
@@ -11,7 +11,7 @@ import { advancedStats } from '../lib/stats.js'
 import { Locked, PlanBadge } from './Premium.jsx'
 import { ask } from '../lib/dialog.js'
 import { SOCIAL } from '../lib/social.js'
-import { PageState, TierBadge, TierLadder } from '../components/ui.jsx'
+import { PageState } from '../components/ui.jsx'
 import { useTeamMode } from '../lib/venues.js'
 import { Votes } from './Confirm.jsx'
 import { _t, locale } from '../lib/i18n.js'
@@ -128,8 +128,8 @@ export function Player({ id, mine }) {
         {own && online && SOCIAL.photos
           ? <PhotoEdit has={!!account.photo} compact><Avatar name={r.name} size="big" photo={photo} /></PhotoEdit>
           : <Avatar name={r.name} size="big" photo={isBlocked ? null : photo} />}
-        <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted"><TierBadge rating={r.rating} /> <Status r={r} />
-          {!details && showsRating(account, viewer) && <> {_t('· Level')} {r.rating.toFixed(2)}</>}{details && account.city ? <> · 📍 {account.city}</> : null}</div>
+        <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted">{showsRating(account, viewer) && levelName(r.rating)} <Status r={r} />
+          {details && account.city ? <> · 📍 {account.city}</> : null}</div>
           {details && account.bio && <p className="pf-bio">{account.bio}</p>}</div>
         {own && online && <a className="btn" href="#/account">{_t('Edit profile')}</a>}
         {social && (
@@ -148,7 +148,7 @@ export function Player({ id, mine }) {
       {dialog === 'report' && <ReportDialog kind="player" target={id} name={r.name} onClose={() => setDialog(null)} />}
       {err && !edit && <div className="error">{err}</div>}
       {isBlocked && <div className="panel">{_t('You blocked')} {r.name}{_t('. Their profile and matches are hidden for you, they no longer appear in your search and ratings list, and teams with you or them as captain cannot challenge each other. They are not told.')}</div>}
-      {!isBlocked && !details && <div className="panel">🔒 {r.name} {_t('keeps their profile private: only the name, photo and tier are visible.')}</div>}
+      {!isBlocked && !details && <div className="panel">🔒 {r.name} {_t('keeps their profile private: only the name and photo are visible.')}</div>}
       {details && <>
       <div className="pf-counts">
         <div><b>{r.played}</b><span>{_t('Matches')}</span></div><div><b>{r.won}</b><span>{_t('Won')}</span></div><div><b>{rate}%</b><span>{_t('Win rate')}</span></div>
@@ -165,7 +165,6 @@ export function Player({ id, mine }) {
       <section className="level-card">
         <div className="lc-sport">{_t('Padel')}</div>
         <div className="lc-level">{_t('Level')} <b>{r.rating.toFixed(2)}</b></div>
-        <TierLadder rating={r.rating} />
         {own && account.startWish && <div className="lc-note">{_t('You asked for level {0}: waiting for approval by Viborix.', [account.startWish.toFixed(1)])}</div>}
         {r.calibrating && <div className="lc-note">{_t('Calibrating: this level is still a provisional guess and moves faster. It becomes official once your results confirm it (usually after 3 to 5 matches); a result far from the expectation moves it more.')}</div>}
       </section>

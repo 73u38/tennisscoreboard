@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
-import { START_MAX, startFields, TIERS, tierProgress, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, comebackWeight, IDLE_FROM, IDLE_FULL, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, levelName,
+import { START_MAX, startFields, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, comebackWeight, IDLE_FROM, IDLE_FULL, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, levelName,
   cachedRatings, matchStatus, missingResults, newPlayer, nextUncertainty, pendingResults, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
@@ -81,14 +81,7 @@ describe('rating', () => {
     }
   })
   it('level names and registration', () => {
-    expect([0.5, 0.99, 1, 2, 2.99, 3, 3.99, 4, 5, 6, 7].map(levelName)).toEqual(['Rookie', 'Rookie', 'Beginner', 'Bronze', 'Bronze', 'Silver', 'Silver', 'Gold', 'Platinum', 'World Player', 'World Player'])
-    expect(tierProgress(3.57)).toMatchObject({ tier: { key: 'silver' }, next: { key: 'gold' }, left: 0.43 })
-    expect(tierProgress(3.57).share).toBeCloseTo(0.57)
-    expect(tierProgress(0.5)).toMatchObject({ left: 0.5, share: 0 })
-    expect(tierProgress(6.5)).toMatchObject({ next: null, left: 0, share: 0.5 })
-    // nobody chooses Gold or above alone at registration
-    expect(START_MAX).toBeLessThan(TIERS.find((t) => t.key === 'gold').min)
-    expect(levelName(START_MAX)).toBe('Silver')
+    expect([0.5, 2.99, 3, 7].map(levelName)).toEqual(['First steps', 'Lower intermediate +', 'Intermediate', 'Professional'])
     const p = newPlayer(' Rina ', 3)
     expect(p.name).toBe('Rina')
     expect(() => newPlayer('rina', 2, [p])).toThrow('already registered')

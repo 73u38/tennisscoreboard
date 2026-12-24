@@ -70,7 +70,7 @@ describe('profiles', () => {
     await assertFails(signUp('a', 'Ann', profile('Ann', 8)))
     await assertFails(setDoc(doc(db('a'), 'names', 'free'), { uid: 'a' }))
   })
-  it('a starting level above 3.5 (Gold) is only a wish, which an administrator approves or declines', async () => {
+  it('a starting level above 3.5 is only a wish, which an administrator approves or declines', async () => {
     await assertFails(signUp('a', 'Ann', profile('Ann', 4)))
     await assertFails(signUp('a', 'Ann', profile('Ann', 3, { startWish: 6 })))
     await assertFails(signUp('a', 'Ann', profile('Ann', 3.5, { startWish: 3.5 })))

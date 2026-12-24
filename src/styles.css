@@ -1392,26 +1392,3 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .pal-vintage .tb-row.lead::before { background: var(--sage); }
 .pal-vintage .duo-row.won { border-left-color: var(--sage); }
 .pal-vintage .won .duo-who small { color: #e8d3b0; }
-
-/* Tiers of the level (2.80.0): Rookie … World Player. Every text/background pair is at least 4.5:1. */
-:root {
-  --tier-rookie: #e3e8ed; --tier-rookie-ink: #44505d; --tier-beginner: #d9efe0; --tier-beginner-ink: #1f5b38;
-  --tier-bronze: #f3d9c2; --tier-bronze-ink: #74390f; --tier-silver: #cdd6df; --tier-silver-ink: #2b3a49;
-  --tier-gold: #f5d565; --tier-gold-ink: #4f3b00; --tier-platinum: #bfe6ea; --tier-platinum-ink: #0f4a53;
-  --tier-world: #132d46; --tier-world-ink: #f5d565;
-}
-.tier { display: inline-block; border-radius: var(--r-pill); padding: 2px 9px; font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; border: 1px solid transparent; }
-.tier-rookie { background: var(--tier-rookie); color: var(--tier-rookie-ink); } .tier-beginner { background: var(--tier-beginner); color: var(--tier-beginner-ink); }
-.tier-bronze { background: var(--tier-bronze); color: var(--tier-bronze-ink); } .tier-silver { background: var(--tier-silver); color: var(--tier-silver-ink); }
-.tier-gold { background: var(--tier-gold); color: var(--tier-gold-ink); } .tier-platinum { background: var(--tier-platinum); color: var(--tier-platinum-ink); }
-.tier-world { background: var(--tier-world); color: var(--tier-world-ink); border-color: var(--tier-world-ink); }
-.tier-ladder { position: relative; z-index: 1; margin: var(--s-3) 0; display: grid; gap: var(--s-2); }
-.tier-steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s-1); }
-.tier-steps span { height: 8px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .18); overflow: hidden; } .tier-steps i { display: block; height: 100%; background: var(--tier-gold); }
-.tier-next { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-size: 15px; font-weight: 600; }
-/* a level with its tier (2.81.0) */
-.level-tier { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 14px; } .level-tier b { font-variant-numeric: tabular-nums; }
-.ch-levels { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-top: 2px; }
-.versus-level { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-top: var(--s-1); } .team-rating .tier { margin: 3px 0 2px; }
-.challenge > summary { flex-wrap: wrap; } .challenge > summary .ch-levels { order: 5; flex: 0 0 100%; margin: 0; } .pick-list li > .muted { display: block; margin: var(--s-1) 0 0; }
-.versus-team ol li { margin-bottom: var(--s-1); }

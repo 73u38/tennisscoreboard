@@ -1,4 +1,4 @@
-import { LEVELS, START_MAX, TIERS, cachedRatings, levelName } from '../lib/rating.js'
+import { LEVELS, START_MAX, cachedRatings, levelName } from '../lib/rating.js'
 import { useState } from 'react'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
@@ -7,7 +7,7 @@ import { PlanBadge } from './Premium.jsx'
 import { searchPlayers } from '../lib/social.js'
 import { playerCities } from '../lib/cities.js'
 import { Avatar } from './Profile.jsx'
-import { DataTable, TierBadge } from '../components/ui.jsx'
+import { DataTable } from '../components/ui.jsx'
 import { _t } from '../lib/i18n.js'
 
 const signed = (v) => (v > 0 ? `▲ +${v.toFixed(2)}` : v < 0 ? `▼ ${v.toFixed(2)}` : '0.00')
@@ -16,14 +16,14 @@ const tone = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : '')
 export function LevelSelect({ value, onChange }) {
   return (
     <select value={value} aria-label={_t('Starting level')} onChange={(e) => onChange(Number(e.target.value))}>
-      {LEVELS.map(([v, text]) => <option key={v} value={v}>{v.toFixed(1)} {levelName(v)} — {text}</option>)}
+      {LEVELS.map(([v, name, text]) => <option key={v} value={v}>{v.toFixed(1)} {name} — {text}</option>)}
     </select>
   )
 }
 
 /** Under the level choice of a new account: a level above START_MAX has to be approved first. */
 export const StartHint = ({ value }) => (value > START_MAX
-  ? <p className="hint" role="status">{_t('{0} needs approval. You start at {1} ({2}) and climb with your ranked matches; once a Viborix administrator approves it, your level becomes {3}.', [levelName(value), START_MAX.toFixed(1), levelName(START_MAX), value.toFixed(1)])}</p> : null)
+  ? <p className="hint" role="status">{_t('A level above {0} needs approval. You start at {0}; once a Viborix administrator approves it, your level becomes {1}.', [START_MAX.toFixed(1), value.toFixed(1)])}</p> : null)
 
 export function Status({ r }) {
   return r.calibrating ? <span className="tag" title={_t('Provisional level: it becomes official once the results confirm it.')}>{_t('calibrating')}</span> : null
@@ -60,7 +60,7 @@ export default function Players() {
                   const last = r.history[r.history.length - 1]
                   return (
                     <tr key={r.id} className={r.calibrating ? 'provisional' : ''}><td>{r.calibrating ? '–' : i + 1}</td>
-                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted"><TierBadge rating={r.rating} />{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' ? ` · ${byId.get(r.id).city}` : ''}</div></span></td>
+                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted">{levelName(r.rating)}{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' ? ` · ${byId.get(r.id).city}` : ''}</div></span></td>
                       <td>{r.calibrating ? <span className="lvl muted" title={_t('Provisional level')}>~{r.rating.toFixed(2)}</span> : <b className="lvl">{r.rating.toFixed(2)}</b>}</td><td className={last ? tone(last.change) : ''}>{last ? signed(last.change) : '–'}</td>
                       <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td></tr>
                   )
@@ -74,8 +74,7 @@ export default function Players() {
   )
 }
 
-const LEVEL_RANGES = [['all', _t('Any level'), 0.5, 7], ['near', _t('Near my level (±0.5)'), null, null], 
-  ...TIERS.map((t, i) => { const hi = TIERS[i + 1] ? TIERS[i + 1].min - 0.01 : 7; return [t.key, `${t.name} (${t.min.toFixed(1)} – ${hi.toFixed(2)})`, t.min, hi] })]
+const LEVEL_RANGES = [['all', _t('Any level'), 0.5, 7], ['near', _t('Near my level (±0.5)'), null, null], ['1', _t('Up to 2.0'), 0.5, 2], ['2', '2.0 – 3.5', 2, 3.5], ['3', '3.5 – 5.0', 3.5, 5], ['4', _t('5.0 and above'), 5, 7]]
 
 /** Find players by name, level and city (only public profiles of other accounts). */
 function FindPlayers({ players, ratings, viewer, blocked }) {
@@ -105,7 +104,7 @@ function FindPlayers({ players, ratings, viewer, blocked }) {
           {found.slice(0, 30).map((x) => (
             <a key={x.id} className="found-row" href={`#/players/${x.id}`}>
               <Avatar name={x.name} size="sm" />
-              <span><b>{x.name}</b><span className="muted"><TierBadge rating={x.level} />{x.city ? ` · ${x.city}` : ''} · {x.played} {_t('match')}{x.played === 1 ? '' : 'es'}</span></span>
+              <span><b>{x.name}</b><span className="muted">{levelName(x.level)}{x.city ? ` · ${x.city}` : ''} · {x.played} {_t('match')}{x.played === 1 ? '' : 'es'}</span></span>
               <b className="lvl">{x.level.toFixed(2)}</b>
             </a>
           ))}

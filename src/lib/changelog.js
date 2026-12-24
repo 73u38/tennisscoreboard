@@ -4,6 +4,11 @@ export const CHANGELOG = [
     ['better', 'After a break of a month or more, your first matches back move your level a little faster, and more the longer you were away, so it fits how you play now. The break itself never lowers your level'],
     ['better', 'Profile: the level reliability is no longer shown'],
   ] },
+  { version: '2.83.0', date: '2026-12-24', title: 'Tiers removed', changes: [
+    ['better', 'The tiers are gone: the app shows the level number again, as before'],
+    ['better', 'Private profile: other players see your name and photo, not your rating. A team with a private player shows no average level'],
+    ['better', 'New accounts still choose a starting level up to 3.5; a higher one is approved by a Viborix administrator'],
+  ] },
   { version: '2.82.0', date: '2026-12-24', title: 'Tiers on the challenge screens', changes: [
     ['new', 'Ranked Team / Startomic: the tier (Bronze, Silver …) stands next to the level of teams and players when you search a team, answer a challenge, look for an opponent, pick a lineup and in Upcoming matches, Teams and Ranking'],
     ['new', 'The tier also shows when you pick players for a ranked match'],
