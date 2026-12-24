@@ -13,7 +13,7 @@ import { upcomingMatches } from '../lib/challenge.js'
 import { teamGuide } from '../lib/guide.js'
 import { Board, Challenges, NewChallenge, Upcoming, challengesWaiting } from './Matchmaking.jsx'
 import { readLocal, removeLocal, useShared } from '../lib/store.js'
-import { ReportDialog } from '../components/Social.jsx'
+import { ReportDialog, ProfileNeeded } from '../components/Social.jsx'
 import { accountNamed, blockedTeams } from '../lib/social.js'
 import { ask } from '../lib/dialog.js'
 import { DataTable } from '../components/ui.jsx'
@@ -212,6 +212,7 @@ export default function RankedTeam({ section }) {
         {!me.user && login}
         {me.user && <MatchPosters challenges={challenges} />}
         {guideCard}
+        <ProfileNeeded />
         {me.user && invitations.length > 0 && <Invitations teams={invitations} byId={byId} />}
         <SectionMenu items={me.user ? items : items.filter(([id]) => !['teams', 'challenges', 'booking'].includes(id))} />
       </div>

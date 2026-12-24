@@ -8,7 +8,8 @@ import { useCan, usePremiumVisible } from '../lib/premium.js'
 import { useAccount } from '../lib/cloud.js'
 import { useBrands } from '../lib/brands.js'
 import PlayerPicker from './PlayerPicker.jsx'
-import { accountNamed } from '../lib/social.js'
+import { gapText } from './Social.jsx'
+import { accountNamed, profileGaps } from '../lib/social.js'
 import { _t } from '../lib/i18n.js'
 
 /** Edit a tournament, before or while it is played. */
@@ -44,6 +45,10 @@ export default function TournamentSettings({ t, onSave, onClose }) {
   const save = () => {
     const profiles = Object.fromEntries(f.players.filter((p) => !p.old && account(p.name)).map((p) => [p.name.trim(), account(p.name).id]))
     try {
+      // a player added to a rated tournament needs a complete profile, like in Ranked
+      const gaps = t.rated && t.owner ? f.players.filter((p) => !p.old && account(p.name)).map((p) => account(p.name))
+        .map((p) => ({ p, gaps: p.id === me.user?.uid ? profileGaps(me.profile, true) : profileGaps(p) })).filter((x) => x.gaps.length) : []
+      if (gaps.length) throw new Error(_t('These players must complete their profile first: {0}', [gaps.map((x) => `${x.p.name} (${gapText(x.gaps)})`).join('; ')]))
       const next = editTournament(t, { ...f, courts, profiles })
       // sponsor on the big screen (Viborix Club)
       if (club) {

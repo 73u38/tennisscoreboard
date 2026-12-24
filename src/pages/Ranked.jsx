@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { go } from '../App.jsx'
-import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
+import { isMine, queueTournament, sync, useAccount } from '../lib/cloud.js'
 import { newTournament } from '../lib/padel.js'
 import { cachedRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
@@ -10,7 +10,8 @@ import { useVenues } from '../lib/venues.js'
 import { cityKey } from '../lib/booking.js'
 import { ask } from '../lib/dialog.js'
 import PlayerPicker from '../components/PlayerPicker.jsx'
-import { accountNamed } from '../lib/social.js'
+import { ProfileNeeded, gapText } from '../components/Social.jsx'
+import { accountNamed, profileGaps } from '../lib/social.js'
 import { _t, locale } from '../lib/i18n.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -38,13 +39,28 @@ export default function Ranked() {
   const ratings = cachedRatings(accounts, history)
   const missing = [...new Set(f.names.map((x) => x.trim()).filter((x) => x && !account(x)))]
   const setName = (i, v) => { const names = [...f.names]; names[i] = v; setF({ ...f, names }) }
-  const create = () => {
+  // every player needs a complete profile (photo, city, about); own: the account page knows more than the synced list
+  const incomplete = (all) => f.names.map((x) => accountNamed(all, x)).filter(Boolean)
+    .map((p) => ({ p, gaps: p.id === me.user?.uid ? profileGaps(me.profile, true) : profileGaps(p) })).filter((x) => x.gaps.length)
+  const gapList = (all) => all.map(({ p, gaps }) => `${p.name} (${gapText(gaps)})`).join('; ')
+  const waiting = incomplete(pool)
+  const others = waiting.filter((x) => x.p.id !== me.user?.uid)
+  const [busy, setBusy] = useState(false)
+  const create = async () => {
+    setErr(''); setBusy(true)
     try {
       if (!me.user) throw new Error(_t('Log in to create a ranked match'))
       if (f.names.some((x) => !x.trim())) throw new Error(_t('A ranked match needs 4 players'))
       if (missing.length) throw new Error(_t('No account with this name: {0}', [missing.join(', ')]))
       const entry = f.names.map((x) => account(x).name)
       if (new Set(entry).size !== 4) throw new Error(_t('Choose 4 different players'))
+      // somebody may have completed the profile a moment ago: look again before refusing
+      if (waiting.length) {
+        await sync()
+        const online = readLocal('players', []).filter((a) => !a.deleted && a.online)
+        const still = incomplete(online)
+        if (still.length) throw new Error(_t('These players must complete their profile first: {0}', [gapList(still)]))
+      }
       const name = `${entry[0]} & ${entry[1]} vs ${entry[2]} & ${entry[3]}`
       const t = newTournament({ name, players: entry, courts: 1, rounds: 1, scoring: 'games', rules: PRESETS.padel, rated: true,
         compensation: 'none', profiles: Object.fromEntries(entry.map((x) => [x, account(x).id])) })
@@ -55,7 +71,7 @@ export default function Ranked() {
       setList([{ id: t.id, name: t.name, format: t.format, kind: 'ranked', players: 4, createdAt: t.createdAt, owner: t.owner }, ...list])
       queueTournament(t)
       go(`/padel/${t.id}`)
-    } catch (e) { setErr(e.message) }
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const remove = async (id) => {
     if (!(await ask(_t('Delete this match?'), { danger: true, ok: _t('Delete') }))) return
@@ -73,6 +89,7 @@ export default function Ranked() {
       </section>
       <div className="panel">
         <h2>{_t('New ranked match')}</h2>
+        <ProfileNeeded />
         <div className="versus">
           {[0, 1].map((side) => (
             <div key={side} className="versus-team">
@@ -102,8 +119,9 @@ export default function Ranked() {
           <label className="narrow">{_t('Time')}<input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
         </div>
         {!me.user && <div className="hint"><a href="#/account"><b>{_t('Log in')}</b></a> {_t('to play ranked. Every player needs their own Viborix account: a level belongs to one account and only changes with the matches that player confirmed.')}</div>}
+        {others.length > 0 && !err && <div className="hint">{_t('Profile not complete yet:')} {gapList(others)}. {_t('Ask them to fill it in on their Account page.')}</div>}
         {err && <div className="error">{err}</div>}
-        <button className="primary" disabled={!me.user} onClick={create}>{_t('Create ranked match')}</button>
+        <button className="primary" disabled={!me.user || busy} onClick={create}>{_t('Create ranked match')}</button>
       </div>
       <div className="panel">
         <h2>{_t('Ranked matches')}</h2>

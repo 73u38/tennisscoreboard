@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import GuestNote from '../components/GuestNote.jsx'
 import { Bracket, CategoryChips, CourtBoard, GroupTables, PerCategory, PlanStats } from '../components/CupParts.jsx'
 import { PlanFields } from '../components/CupWizard.jsx'
 import GettingReady from '../components/GettingReady.jsx'
@@ -130,6 +131,7 @@ export default function Cup({ id }) {
           <button onClick={openLink}>{_t('🔗 Share link')}</button>
         </div>
       </div>
+      {t.finished && <GuestNote id={t.id} />}
       {t.finished && <div className="hint finished">{_t('🏁 Finished on')} {new Date(t.finished).toLocaleString(locale())} {_t('— scores are locked.')}
         {isOwner(t) && <> <button className="link" onClick={async () => (await ask(_t('Open the tournament again?'), { ok: _t('Open again') })) && save(() => reopenTournament(t))}>{_t('Open again')}</button></>}</div>}
       {!isOwner(t) && <div className="hint">{_t('You are co-organiser of this tournament.')} <button className="link danger"

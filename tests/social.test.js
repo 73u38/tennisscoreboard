@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accountNamed, blockedTeams, canSeeDetails, fold, leaksPrivate, nameScore, pickPlayers, publicFields, reportBody, searchPlayers, splitProfile, teamsOf, toggleBlock } from '../src/lib/social.js'
+import { accountNamed, blockedTeams, canSeeDetails, fold, leaksPrivate, nameScore, pickPlayers, profileGaps, publicFields, reportBody, searchPlayers, splitProfile, teamsOf, toggleBlock } from '../src/lib/social.js'
 
 const acc = (id, name, extra = {}) => ({ id, name, start: 3, online: true, deleted: false, city: '', visibility: 'public', ...extra })
 const players = [
@@ -101,5 +101,21 @@ describe('pickPlayers (registered players only, 2.32.0)', () => {
     expect(accountNamed(pool, 'Adi Santoso')?.id).toBe('e')
     expect(accountNamed(pool, 'ad')).toBeUndefined()
     expect(accountNamed(pool, '')).toBeUndefined()
+  })
+})
+
+describe('complete profile before a match', () => {
+  const full = { photo: true, city: 'Surabaya', bio: 'Left side', visibility: 'public' }
+  it('needs photo, city and about', () => {
+    expect(profileGaps(full)).toEqual([])
+    expect(profileGaps({ visibility: 'public' }, true)).toEqual(['photo', 'city', 'bio'])
+    expect(profileGaps({ ...full, bio: '  ' })).toEqual(['bio'])
+    expect(profileGaps(null)).toEqual([])
+  })
+  it('of another private player only the photo can be checked, the owner sees everything', () => {
+    const p = { photo: true, city: '', bio: '', visibility: 'private' }
+    expect(profileGaps(p)).toEqual([])
+    expect(profileGaps({ ...p, photo: false })).toEqual(['photo'])
+    expect(profileGaps(p, true)).toEqual(['city', 'bio'])
   })
 })

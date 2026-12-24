@@ -125,3 +125,20 @@ export function toggleBlock(list, id, on) {
   else set.delete(id)
   return [...set]
 }
+
+/** What a profile needs before a match that changes ratings (owner 2026-12-24): photo, city and "About you". */
+export const PROFILE_NEEDS = ['photo', 'city', 'bio']
+
+/**
+ * The parts of a profile that are still empty (keys of PROFILE_NEEDS). own = true: the player's own profile. Of another
+ * player with a private profile only the photo is known: the city and text are in his own copy, and the app saves a
+ * private profile only when both are filled in.
+ */
+export function profileGaps(p, own = false) {
+  if (!p) return []
+  return PROFILE_NEEDS.filter((k) => {
+    if (k === 'photo') return SOCIAL.photos && !p.photo
+    if (!own && p.visibility === 'private') return false
+    return !String(p[k] || '').trim()
+  })
+}

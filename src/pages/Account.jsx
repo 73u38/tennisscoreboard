@@ -4,11 +4,11 @@ import { PRIVACY_URL, TERMS_URL, saveProfile, checkVerified, createProfile, dele
 import { useVenues } from '../lib/venues.js'
 import { LevelSelect, StartHint } from './Players.jsx'
 import { readLocal } from '../lib/store.js'
-import { BIO_MAX, CITY_MAX, SOCIAL } from '../lib/social.js'
+import { BIO_MAX, CITY_MAX, SOCIAL, profileGaps } from '../lib/social.js'
 import { Avatar } from './Profile.jsx'
 import { cityOptions } from '../lib/cities.js'
 import { useBrands } from '../lib/brands.js'
-import { PhotoEdit, useOwnPhoto } from '../components/Social.jsx'
+import { PhotoEdit, gapText, useOwnPhoto } from '../components/Social.jsx'
 import { ask } from '../lib/dialog.js'
 import { PageState, Tabs } from '../components/ui.jsx'
 import { _t } from '../lib/i18n.js'
@@ -162,10 +162,17 @@ function PublicProfile({ a }) {
     setBusy(true); setErr(''); setMsg('')
     try { await fn(); setMsg(done) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
+  const gaps = profileGaps(a.profile, true)
+  const save = async () => {
+    // others cannot see whether a private profile is complete, so it is only saved when it is
+    if (f.visibility === 'private' && !(f.city.trim() && f.bio.trim())) throw new Error(_t('Fill in your city and About you first, then make the profile private'))
+    await saveProfile(f)
+  }
   const changed = f.city !== (a.profile.city || '') || f.bio !== (a.profile.bio || '') || f.visibility !== (a.profile.visibility || 'public')
   return (
-    <details className="public-profile">
-      <summary>{_t('Public profile')}</summary>
+    <section className="public-profile" aria-labelledby="public-profile">
+      <h3 id="public-profile">{_t('Public profile')}</h3>
+      {gaps.length > 0 && <div className="hint">{_t('Needed before a ranked or team match. Still missing:')} <b>{gapText(gaps)}</b>. {_t('Casual play works without it.')}</div>}
       <p className="muted">{_t('What other players see on')} <a href={`#/players/${a.user.uid}`}>{_t('your profile')}</a>{_t('. Never your e-mail address.')}</p>
       <CityField value={f.city} onChange={(city) => setF({ ...f, city })} />
       <label>{_t('About you (')}{f.bio.length}/{BIO_MAX})<textarea rows={2} maxLength={BIO_MAX} value={f.bio} placeholder={_t('Left or right side, favourite club, when you play')}
@@ -173,8 +180,8 @@ function PublicProfile({ a }) {
       <label className="check"><input type="checkbox" checked={f.visibility === 'private'} onChange={(e) => setF({ ...f, visibility: e.target.checked ? 'private' : 'public' })} />
         {_t('Private profile: other players only see my name and level; I do not appear in search and the ratings list')}</label>
       {err && <div className="error">{err}</div>}{msg && <div className="hint">{msg}</div>}
-      <button className="primary" disabled={busy || !changed} onClick={() => run(() => saveProfile(f), _t('Profile saved.'))}>{_t('Save profile')}</button>
+      <button className="primary" disabled={busy || !changed} onClick={() => run(save, _t('Profile saved.'))}>{_t('Save profile')}</button>
       <p className="muted">{_t('Names, photos and texts must follow the')} <a href={TERMS_URL} target="_blank" rel="noreferrer">{_t('terms of service')}</a>{_t(': no insults, advertising or photos of other people. Anybody can report a profile.')}</p>
-    </details>
+    </section>
   )
 }

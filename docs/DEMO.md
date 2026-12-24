@@ -29,7 +29,7 @@ npm run demo
 | umar@demo.test | Captain of Galaxy Duo (2) |
 | wawan@demo.test | Captain of Pakuwon Padel (7, shares Andi, Budi and Hana with other teams) |
 | bot01 … bot12@demo.test | Bot players of the opponent teams Bot Tigers (6), Bot Sharks (4), Bot Trio (3) and Bot Duo (2), levels 2.0 to 4.8 |
-| andi, budi, citra, … @demo.test | The other players. Only kamu has a home city (Surabaya, exclusive); these have none, so Startomic is hidden for them, as for players outside an exclusive city |
+| andi, budi, citra, … @demo.test | The other players. All have a complete profile with Surabaya as city, except budi: he has an empty profile, so Startomic is hidden for him and a ranked match with him is refused until it is filled in |
 
 Eight team matches in November and December 2026 are already played and confirmed, so team records, player
 levels and the monthly Startomic recap have data.

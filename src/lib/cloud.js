@@ -563,9 +563,17 @@ export function parseTournament(id, d) {
 }
 
 let syncing = null
+const RETRY = [5000, 15000, 45000]
+let retries = 0
+let retryTimer = null
 export function sync() {
   if (!state.user) return Promise.resolve()
-  if (!syncing) syncing = doSync().then(() => setState({ error: '' }), (e) => setState({ error: fail(e).message })).finally(() => { syncing = null; setState({ syncing: false }) })
+  if (!syncing) syncing = doSync().then(() => { retries = 0; setState({ error: '' }) }, (e) => {
+    const lost = e?.code === 'unavailable'
+    setState({ error: lost && navigator.onLine !== false ? _t('the server did not answer, trying again') : fail(e).message })
+    // a short break of the connection: try again after 5, 15 and 45 seconds instead of showing it until the next regular sync
+    if (lost && retries < RETRY.length) { clearTimeout(retryTimer); retryTimer = setTimeout(() => sync(), RETRY[retries++]) }
+  }).finally(() => { syncing = null; setState({ syncing: false }) })
   return syncing
 }
 

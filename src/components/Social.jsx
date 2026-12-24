@@ -3,7 +3,7 @@ import { loadPhoto, photoFromFile, report, savePhoto, useAccount } from '../lib/
 import { useShared } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
 import { toast } from '../lib/toast.js'
-import { NOTE_MAX, REPORT_REASONS, SOCIAL } from '../lib/social.js'
+import { NOTE_MAX, REPORT_REASONS, SOCIAL, profileGaps } from '../lib/social.js'
 import { useBackButton } from '../lib/native.js'
 import { _t } from '../lib/i18n.js'
 
@@ -110,5 +110,24 @@ export function ReportDialog({ kind, target, name, onClose }) {
         )}
       </form>
     </div>
+  )
+}
+
+/** The missing parts of a profile in words: "photo, city, About you". */
+export const gapText = (gaps) => gaps.map((k) => ({ photo: _t('profile photo'), city: _t('city'), bio: _t('About you') })[k]).join(', ')
+
+/** What the logged-in player still has to fill in before a match that changes ratings ([] = complete or not logged in). */
+export function useOwnGaps() {
+  const { user, profile } = useAccount()
+  return user ? profileGaps(profile, true) : []
+}
+
+/** "Complete your profile first", with what is missing and a button to the account page; nothing when it is complete. */
+export function ProfileNeeded() {
+  const gaps = useOwnGaps()
+  if (!gaps.length) return null
+  return (
+    <div className="hint profile-needed"><span><b>{_t('Complete your profile before you play.')}</b> {_t('Still missing:')} {gapText(gaps)}.</span>
+      <a className="btn small" href="#/account">{_t('Complete profile')}</a></div>
   )
 }
