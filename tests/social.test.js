@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accountNamed, blockedTeams, canSeeDetails, fold, leaksPrivate, nameScore, pickPlayers, profileGaps, publicFields, reportBody, searchPlayers, splitProfile, teamsOf, toggleBlock } from '../src/lib/social.js'
+import { accountNamed, blockedTeams, canSeeDetails, fold, leaksPrivate, nameScore, pickPlayers, profileGaps, showsRating, showsTeamRating, publicFields, reportBody, searchPlayers, splitProfile, teamsOf, toggleBlock } from '../src/lib/social.js'
 
 const acc = (id, name, extra = {}) => ({ id, name, start: 3, online: true, deleted: false, city: '', visibility: 'public', ...extra })
 const players = [
@@ -42,6 +42,14 @@ describe('profile, report and block', () => {
     expect(canSeeDetails(players[3], 'a')).toBe(false)
     expect(canSeeDetails(players[3], 'd')).toBe(true)
     expect(canSeeDetails(players[0], null)).toBe(true)
+  })
+  it('a private player shows the tier only, and hides the average of the team', () => {
+    const byId = { a: { id: 'a' }, d: { id: 'd', visibility: 'private' } }
+    expect(showsRating(byId.d, 'a')).toBe(false)
+    expect(showsRating(byId.d, 'd')).toBe(true)
+    expect(showsTeamRating(['a', 'd'], byId, 'a')).toBe(false)
+    expect(showsTeamRating(['a', 'd'], byId, 'd')).toBe(true)
+    expect(showsTeamRating(['a', 'unknown'], byId, null)).toBe(true)
   })
   it('a report needs a reason and another target', () => {
     expect(() => reportBody({ kind: 'player', target: 'a', reason: 'spam' }, 'a')).toThrow()

@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.82.0', date: '2026-12-24', title: 'Tiers on the challenge screens', changes: [
+    ['new', 'Ranked Team / Startomic: the tier (Bronze, Silver …) stands next to the level of teams and players when you search a team, answer a challenge, look for an opponent, pick a lineup and in Upcoming matches, Teams and Ranking'],
+    ['new', 'The tier also shows when you pick players for a ranked match'],
+    ['better', 'Private profile: other players see your name, photo and tier, no longer your rating number. City and text stay hidden. A team with a private player shows the tier of its average only'],
+  ] },
   { version: '2.81.0', date: '2026-12-24', title: 'Complete profile before a match', changes: [
     ['new', 'Ranked and team matches need a complete profile: photo, city and About you. The app shows what is still missing. Casual play works without it'],
     ['better', 'Account: the public profile is always open, no longer folded away'],

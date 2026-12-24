@@ -47,7 +47,8 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   ≥ 60%) melawan pasangan dengan peluang menang ≤ 25%; tanda aktif 10 match (`flagged`). `levelEligible(r)` = tidak
   kalibrasi dan tidak ditandai: pakai ini bila nanti ada turnamen/liga yang dibatasi level (belum ada di aplikasi).
   **Tingkatan** (`TIERS`, pemilik 2026-12-24, 2.80.0): Rookie 0,5, Beginner 1, Bronze 2, Silver 3, Gold 4, Platinum 5, World Player 6; hanya nama,
-  rumus tetap. Level awal akun baru maksimal 3,5 = Silver (`START_MAX`); lebih tinggi = `users.startWish`, disetujui admin.
+  rumus tetap. Profil privat: orang lain melihat nama, foto dan tingkatan, bukan angka rating, kota dan bio (`showsRating`); tim dengan pemain privat hanya
+  menampilkan tingkatan rata-ratanya (`showsTeamRating`), supaya angka tidak bisa dihitung balik. Level awal akun baru maksimal 3,5 = Silver (`START_MAX`); lebih tinggi = `users.startWish`, disetujui admin.
 - **Tim fleksibel** (keputusan pemilik 2026-12-21, 2.47.0; membatalkan "satu tim = satu format" 2.36.0): tim tanpa
   format, anggota tanpa batas (`ROSTER_MAX` 100 sebagai pengaman; `rosterMax` brand tidak dipakai lagi). Format dipilih per booking/pertandingan, kapten memilih N pemain untuk lineup
   (`canPlay(team, n)` = roster cukup). `teams.n` lama diabaikan (rules masih menerimanya untuk aplikasi lama). "Tim saya"

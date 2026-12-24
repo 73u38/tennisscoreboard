@@ -1,6 +1,6 @@
 # Viborix — Privacy Policy {#en}
 
-Developer: Kakatoa Network (Viborix Team). Contact: viborix@kakatoa.my.id. Last updated: 22 December 2026.
+Developer: Kakatoa Network (Viborix Team). Contact: viborix@kakatoa.my.id. Last updated: 24 December 2026.
 [Bahasa Indonesia](#id)
 
 This policy explains what data the Viborix app (Android, iOS) and the website https://viborix.kakatoa.my.id ("Viborix")
@@ -28,11 +28,12 @@ iOS may include them; uninstalling the app removes them from the device.
 - **Teams**: nobody is added to a team without accepting: a captain invites you, and you join or decline in your own app. You
   can leave a team at any time.
 - **Public profile** (optional): a profile photo, your city and a short text about you. Logged-in players see them and can find
-  you by name, level and city. A **private profile** shows only your name and level, keeps you out of search and the ratings
-  list, and hides your photo: its city and text are then stored only in a copy that only you can read (Viborix administrators
-  can see it when they handle a report). Your name still appears in rated matches, teams and tournaments you play in. Removing
-  the photo deletes it from our database. Logged-in players can put the profile photo of a public profile on the result card of
-  a team match you played in, and share that picture; a private profile is shown with initials.
+  you by name, level and city. A **private profile** shows only your name, profile photo and tier (for example Silver) to
+  other logged-in players; the app does not show them your rating number. It also keeps you out of search and the ratings
+  list, and hides your city and text, which are then stored only in a copy that only you can read (Viborix administrators
+  can see it when they handle a report). Your name still appears in rated matches, teams and tournaments you play in.
+  Removing the photo deletes it from our database. Logged-in players can put the profile photo of a public profile on the
+  result card of a team match you played in, and share that picture; a private profile is shown with initials.
 - **Reports and blocks**: a report (reason, optional text, the reported player or team and who sent it) is seen only by the
   Viborix administrators. Your block list is private: only you can read it. A blocked player disappears from your search and
   ratings list, you no longer see their profile, and teams with one of you as captain cannot challenge each other. The blocked
@@ -94,7 +95,7 @@ Kakatoa Network (Viborix Team) · viborix@kakatoa.my.id
 
 # Viborix — Kebijakan Privasi {#id}
 
-Pengembang: Kakatoa Network (Tim Viborix). Kontak: viborix@kakatoa.my.id. Terakhir diperbarui: 22 Desember 2026.
+Pengembang: Kakatoa Network (Tim Viborix). Kontak: viborix@kakatoa.my.id. Terakhir diperbarui: 24 Desember 2026.
 [English](#en)
 
 Kebijakan ini menjelaskan data apa yang dikumpulkan aplikasi Viborix (Android, iOS) dan situs https://viborix.kakatoa.my.id
@@ -124,8 +125,9 @@ yang dibuat Android atau iOS dapat ikut menyimpannya; menghapus aplikasi menghap
 - **Tim**: tidak ada yang dimasukkan ke tim tanpa persetujuannya: kapten mengundang, dan Anda bergabung atau menolak di
   aplikasi Anda sendiri. Anda dapat keluar dari tim kapan saja.
 - **Profil publik** (opsional): foto profil, kota, dan teks singkat tentang Anda. Pemain yang login dapat melihatnya dan
-  mencari Anda berdasarkan nama, level, dan kota. **Profil privat** hanya menampilkan nama dan level, tidak muncul di pencarian
-  dan daftar rating, serta menyembunyikan foto: kota dan teksnya hanya disimpan dalam salinan yang hanya bisa Anda baca
+  mencari Anda berdasarkan nama, level, dan kota. **Profil privat** hanya menampilkan nama, foto profil, dan
+  tingkatan (misalnya Silver) kepada pemain lain yang login; aplikasi tidak menampilkan angka rating Anda kepada mereka. Profil
+  privat juga tidak muncul di pencarian dan daftar rating, dan kota serta teksnya disembunyikan: hanya disimpan dalam salinan yang hanya bisa Anda baca
   (administrator Viborix dapat melihatnya saat menangani laporan). Nama Anda tetap tampil di pertandingan berperingkat, tim, dan
   turnamen yang Anda ikuti. Menghapus foto berarti menghapusnya dari database kami. Pemain yang login dapat
   menampilkan foto profil publik Anda di kartu hasil pertandingan tim yang Anda mainkan lalu membagikan gambarnya; profil privat

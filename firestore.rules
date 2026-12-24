@@ -90,11 +90,11 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if me(uid) || isAdmin();
     }
-    function isPublic(uid) { return get(path('users', uid)).data.get('visibility', 'public') == 'public'; }
 
-    // Profile photo (a small JPEG, 256 px at most, as a data URL). A private profile shows its photo only to its owner.
+    // Profile photo (a small JPEG, 256 px at most, as a data URL). Every logged-in player sees it, also of a private
+    // profile (owner, 2026-12-24: private hides rating number, city and bio, not photo and tier).
     match /photos/{uid} {
-      allow get: if me(uid) || signedIn() && (isPublic(uid) || isAdmin());
+      allow get: if signedIn();
       allow list: if false;
       allow create, update: if me(uid) && get(path('users', uid)).data.get('deleted', false) == false
         && request.resource.data.keys().hasOnly(['data', 'updatedAt'])

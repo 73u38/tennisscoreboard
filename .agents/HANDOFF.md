@@ -34,6 +34,13 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Tingkatan di layar tantangan dan tim
+- Sedang dikerjakan: - (PR #101 disetujui pemilik)
+- Selesai: `Level` di `components/ui.jsx` (angka + tingkatan) di Matchmaking, Ranked Team dan PlayerPicker. Profil privat: orang lain melihat nama, foto dan tingkatan, tanpa angka (foto dibuka di `firestore.rules`; `showsRating` / `showsTeamRating` di `social.js`); tim dengan pemain privat juga tanpa angka rata-rata. Permintaan pemilik
+- Versi: 2.82.0 (versionCode 104, iOS build 96); 2.83.0 dipesan untuk tingkatan di kartu hasil
+- File yang disentuh: `src/pages/{Matchmaking,RankedTeam,Profile,Account}.jsx`, `src/components/{ui,PlayerPicker}.jsx`, `src/lib/social.js`, `firestore.rules`, `PRIVACY.md`, `TERMS.md`
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-24 — Claude — Profil lengkap sebelum match, main casual tanpa akun
 - Sedang dikerjakan: -
 - Selesai: Ranked dan "Saya main" di match tim perlu profil lengkap (`profileGaps` di `social.js`: foto, kota, tentang kamu); profil publik di Akun selalu terbuka; tamu bisa main casual + Kontrol skor di web selama testing (`GUEST_CASUAL` di `guest.js`, set `false` untuk menutup lagi); riwayat casual tamu tidak disimpan (`guestPlay.js`); sync mencoba lagi sendiri setelah koneksi putus. Permintaan pemilik
