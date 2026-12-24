@@ -1419,3 +1419,4 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .ch-levels { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-top: 2px; }
 .versus-level { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-top: var(--s-1); } .team-rating .tier { margin: 3px 0 2px; }
 .challenge > summary { flex-wrap: wrap; } .challenge > summary .ch-levels { order: 5; flex: 0 0 100%; margin: 0; } .pick-list li > .muted { display: block; margin: var(--s-1) 0 0; }
+.versus-team ol li { margin-bottom: var(--s-1); }
