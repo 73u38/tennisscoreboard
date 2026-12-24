@@ -178,7 +178,7 @@ function PublicProfile({ a }) {
       <label>{_t('About you (')}{f.bio.length}/{BIO_MAX})<textarea rows={2} maxLength={BIO_MAX} value={f.bio} placeholder={_t('Left or right side, favourite club, when you play')}
         onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>
       <label className="check"><input type="checkbox" checked={f.visibility === 'private'} onChange={(e) => setF({ ...f, visibility: e.target.checked ? 'private' : 'public' })} />
-        {_t('Private profile: other players still see my name, photo and tier (for example Silver), but not my rating number, city and text; I do not appear in search and the ratings list')}</label>
+        {_t('Private profile: other players still see my name and photo, but not my rating, city and text; I do not appear in search and the ratings list')}</label>
       {err && <div className="error">{err}</div>}{msg && <div className="hint">{msg}</div>}
       <button className="primary" disabled={busy || !changed} onClick={() => run(save, _t('Profile saved.'))}>{_t('Save profile')}</button>
       <p className="muted">{_t('Names, photos and texts must follow the')} <a href={TERMS_URL} target="_blank" rel="noreferrer">{_t('terms of service')}</a>{_t(': no insults, advertising or photos of other people. Anybody can report a profile.')}</p>

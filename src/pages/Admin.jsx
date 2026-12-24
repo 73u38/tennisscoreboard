@@ -3,7 +3,7 @@ import { announceUpdate, banAccount, movePrivateProfiles, cancelTournament, clea
 import { FORMATS, bookingCode, cityKey, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
 import { FEE_PER_PLAYER } from '../lib/metrics.js'
 import { LAUNCHED } from '../lib/premium.js'
-import { CLIMB_WINDOW, START_MAX, cachedRatings, levelName } from '../lib/rating.js'
+import { CLIMB_WINDOW, START_MAX, cachedRatings } from '../lib/rating.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import AdminPanel, { Reports } from '../components/AdminPanel.jsx'
@@ -282,7 +282,7 @@ function Players() {
           {wishes.map((p) => (
             <div key={p.id} className="t-item">
               <b><a href={`#/players/${p.id}`}>{p.name}</a></b>
-              <span className="muted">{_t('asks for level {0} · now {1} · {2} matches', [`${p.startWish.toFixed(1)} (${levelName(p.startWish)})`, (ratings[p.id]?.rating ?? p.start).toFixed(2), ratings[p.id]?.played ?? 0])}</span>
+              <span className="muted">{_t('asks for level {0} · now {1} · {2} matches', [p.startWish.toFixed(1), (ratings[p.id]?.rating ?? p.start).toFixed(2), ratings[p.id]?.played ?? 0])}</span>
               <span className="row">
                 <button className="small primary" disabled={busy === p.id} onClick={decide(p, true)}>{_t('Approve')}</button>
                 <button className="small" disabled={busy === p.id} onClick={decide(p, false)}>{_t('Decline')}</button>

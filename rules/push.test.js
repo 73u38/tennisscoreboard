@@ -86,12 +86,12 @@ it('booking: venue admin and administrator, then the captain', async () => {
   expect(sent.map((m) => [m.token, m.notification.title])).toEqual([['cap', 'Lapangan dikonfirmasi']])
 })
 
-it('a new player who asks for Gold or above: every administrator, once', async () => {
+it('a new player who asks for a level above 3.5: every administrator, once', async () => {
   await Promise.all([phone('boss', 'boss'), phone('p', 'p'), db.doc('admins/boss').set({}), db.doc('users/p').set({ name: 'Ann', start: 3.5, startWish: 4 }), db.doc('users/q').set({ name: 'Bob', start: 3 })])
   await call('p', 'users', 'p')
   await call('p', 'users', 'p')
   await call('q', 'users', 'q')
-  expect(sent.map((m) => [m.token, m.notification.title, m.data.href])).toEqual([['boss', 'Permintaan level Gold', '#/admin?tab=players']])
+  expect(sent.map((m) => [m.token, m.notification.title, m.data.href])).toEqual([['boss', 'Permintaan level 4.0', '#/admin?tab=players']])
 })
 
 it('a big team is sent in parts', async () => {

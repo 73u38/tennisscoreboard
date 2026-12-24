@@ -2,7 +2,6 @@
 // step by step. Styles: "Base components" in styles.css, all from the design tokens.
 import { useEffect, useRef, useState } from 'react'
 import { onToast } from '../lib/toast.js'
-import { TIERS, tierOf, tierProgress } from '../lib/rating.js'
 import { _t } from '../lib/i18n.js'
 
 /** A wide table that scrolls sideways on its own on a phone instead of pushing the page wider. label: for screen readers. */
@@ -70,33 +69,6 @@ export function ToastHost() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {list.map((t) => <div key={t.id} className={`toast ${t.kind}`}>{t.text}</div>)}
-    </div>
-  )
-}
-
-/** The tier of a level (Rookie … World Player) as a coloured label. */
-export function TierBadge({ rating }) {
-  const t = tierOf(rating)
-  return <span className={`tier tier-${t.key}`}>{t.name}</span>
-}
-
-/** A level with its tier next to it: 2.93 Bronze. Also for a team, where the level is the average of its players.
- *  tierOnly: a private player, only the tier. */
-export function Level({ value, tierOnly = false }) {
-  if (tierOnly && Number.isFinite(value)) return <TierBadge rating={value} />
-  return Number.isFinite(value) ? <span className="level-tier"><b>{value.toFixed(2)}</b> <TierBadge rating={value} /></span> : <span className="muted">–</span>
-}
-
-/** All tiers as one bar on the level card, filled up to the level, with the way to the next tier. */
-export function TierLadder({ rating }) {
-  const { tier, next, left, share } = tierProgress(rating)
-  const at = TIERS.indexOf(tier)
-  return (
-    <div className="tier-ladder">
-      <div className="tier-steps" role="img" aria-label={_t('Tier {0}, {1} of {2}', [tier.name, at + 1, TIERS.length])}>
-        {TIERS.map((t, i) => <span key={t.key} title={`${t.name} ${t.min.toFixed(1)}+`}><i style={{ width: `${i < at ? 100 : i === at ? Math.round(share * 100) : 0}%` }} /></span>)}
-      </div>
-      <div className="tier-next"><TierBadge rating={rating} /><span>{next ? _t('{0} more to {1}', [left.toFixed(2), next.name]) : _t('Highest tier reached')}</span></div>
     </div>
   )
 }
