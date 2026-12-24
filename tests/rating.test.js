@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
-import { START_MAX, startFields, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, confidence, expected, expectedShare, levelEligible, levelName,
+import { START_MAX, startFields, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, comebackWeight, IDLE_FROM, IDLE_FULL, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, levelName,
   cachedRatings, matchStatus, missingResults, newPlayer, nextUncertainty, pendingResults, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
@@ -89,6 +89,55 @@ describe('rating', () => {
   })
 })
 
+describe('long break (hidden confidence)', () => {
+  const day = (n) => new Date(Date.UTC(2026, 0, 1 + n)).toISOString()
+  const N = 12
+  const settled = Array.from({ length: N }, (_, i) => ({ ...M(i, i % 2, i % 2 ? [10, 12] : [12, 10]), date: day(i) }))
+  const back = (gap, k = 1) => [...settled, ...Array.from({ length: k }, (_, i) => ({ ...M(0, 0, [12, 4]), id: `z${i}`, date: day(N - 1 + gap + i) }))]
+  const run = (ms) => computeRatings(P(3, 3, 3, 3), ms).a
+  const firstMove = (gap) => run(back(gap)).history.at(-1).change
+  it('the uncertainty only grows from the first counted day, up to a limit, and never shrinks', () => {
+    expect(idleUncertainty(U_MIN, IDLE_FROM - 1)).toBe(U_MIN)
+    expect(idleUncertainty(U_MIN, 60)).toBeGreaterThan(idleUncertainty(U_MIN, IDLE_FROM))
+    expect(idleUncertainty(U_MIN, 5000)).toBe(U_IDLE)
+    expect(idleUncertainty(0.9, 5000)).toBe(0.9)
+    expect(idleUncertainty(U_MIN, NaN)).toBe(U_MIN)
+    expect(comebackWeight(IDLE_FROM - 1)).toBe(0)
+    expect(comebackWeight(NaN)).toBe(0)
+    expect(comebackWeight(90)).toBeCloseTo(0.5, 5)
+    expect(comebackWeight(IDLE_FULL * 5)).toBe(1)
+  })
+  it('gradual: nothing under a month, a little after a month, more the longer the break', () => {
+    expect(firstMove(29)).toBe(firstMove(1))
+    expect(firstMove(30)).toBeGreaterThan(firstMove(1))
+    expect(firstMove(30)).toBeLessThan(firstMove(1) * 1.5)
+    expect(firstMove(90)).toBeGreaterThan(firstMove(30))
+    expect(firstMove(180)).toBeGreaterThan(firstMove(90))
+    expect(firstMove(2000)).toBeLessThan(1)
+  })
+  it('the break itself never changes the rating, and only the player who was away moves faster', () => {
+    expect(run(back(365)).history.at(-1).before).toBe(run(settled).rating)
+    const pair = (gap) => {
+      const ms = back(gap)
+      // c and d keep playing during the break of a and b
+      const players = [...P(3, 3, 3, 3), ...['e', 'f'].map((id) => ({ id, name: id, start: 3 }))]
+      const busy = Array.from({ length: Math.floor(gap / 20) }, (_, i) => ({ ...M(0, i % 2, i % 2 ? [10, 12] : [12, 10], ['c', 'd'], ['e', 'f']), id: `y${i}`, date: day(N + i * 20) }))
+      return computeRatings(players, [...ms, ...busy])
+    }
+    const r = pair(365)
+    expect(Math.abs(r.a.history.at(-1).change)).toBeGreaterThan(Math.abs(r.c.history.at(-1).change))
+    expect(r.c.comeback).toBe(0)
+  })
+  it('expected results settle the player again; the calibration label does not come back', () => {
+    const calm = Array.from({ length: 4 }, (_, i) => ({ ...M(0, i % 2, i % 2 ? [10, 12] : [12, 10]), id: `z${i}`, date: day(N + 365 + i) }))
+    expect(run([...settled, calm[0]]).comeback).toBeGreaterThan(0)
+    const r = run([...settled, ...calm])
+    expect(r.comeback).toBe(0)
+    expect(r.calibrating).toBe(false)
+    expect(r.history.at(-1).calibrating).toBeUndefined()
+  })
+})
+
 describe('auto calibration', () => {
   // a: registers at 2 but wins 6-0 6-0 every match, each time with a new level-2 partner against a new level-2 pair
   const smurf = (n, start = 2) => {
@@ -110,7 +159,7 @@ describe('auto calibration', () => {
     expect(r.a.uncertainty).toBeLessThanOrEqual(U_DONE)
     expect(r.a.calibrating).toBe(false)
     expect(computeRatings(P(3, 3, 3, 3), close.slice(0, CALIBRATION - 1)).a.calibrating).toBe(true)
-    expect(confidence(r.a)).toBeGreaterThan(confidence(computeRatings(P(3, 3, 3, 3), close.slice(0, 1)).a))
+    expect(r.a.uncertainty).toBeLessThan(computeRatings(P(3, 3, 3, 3), close.slice(0, 1)).a.uncertainty)
   })
   it('a strong player registered too low reaches a much higher level in 2 to 3 matches', () => {
     expect(smurf(1).rating).toBeGreaterThan(2.8)

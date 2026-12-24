@@ -23,6 +23,11 @@ import { _t } from './i18n.js'
 //    level in 2 to 3 matches; a player whose results match the guess leaves calibration after CALIBRATION matches.
 //  - Calibration ends when the uncertainty is at most U_DONE after at least CALIBRATION matches, or after
 //    CALIBRATION_MAX matches. After calibration K is K_PLAYER, as before 2.44.0.
+//  - Long break (owner, 2026-12-24): from IDLE_FROM days without a counted match the uncertainty has grown again (at most
+//    U_IDLE) and a settled player gets a comeback weight: 30 days 1/6, 90 days ½, IDLE_FULL days or more 1. That is the part
+//    of the calibration K (for that uncertainty and surprise) used instead of K_PLAYER, so a short break changes little and a
+//    long one a lot. It fades with every match (1 to 3 normal results). The rating itself never drops from a break, only the
+//    next results move it more. This is hidden: no page shows the uncertainty or the comeback weight.
 // Anti smurf (only for admins, never shown on public pages): a player is flagged when the rating climbs at least
 // CLIMB levels within CLIMB_WINDOW matches, falls as fast (registered far too high: 'drop', 2.79.0), or after UPSETS big wins in a row (games share at least UPSET_SHARE) against
 // a pair the player had at most UPSET_CHANCE to beat. A flag stays active for FLAG_KEEP matches. levelEligible() keeps
@@ -49,6 +54,16 @@ const WIN_BONUS = 1.03
 export const U_START = 1
 export const U_MIN = 0.15
 export const U_DONE = 0.4
+/** Days without a match from which a break counts, and from which it counts fully. */
+export const IDLE_FROM = 30
+export const IDLE_FULL = 180
+/** Growth of the uncertainty in a break (variance a day), and the most a break can bring it to. */
+const IDLE_VAR = 0.0023
+export const U_IDLE = 0.7
+/** What a normal result leaves of the comeback weight, the most any result leaves, and when it is over. */
+const FADE = 0.4
+const FADE_MAX = 0.8
+const COMEBACK_MIN = 0.1
 const SHRINK = 0.72
 const NOISE = 0.15
 const GROW = 2
@@ -126,15 +141,22 @@ const boost = (surprise) => Math.min(BOOST_MAX, 1 + BOOST * Math.max(0, surprise
 /** New uncertainty after a match with this surprise. */
 export const nextUncertainty = (u, surprise) => Math.max(U_MIN, Math.min(U_START, u * (SHRINK + GROW * Math.max(0, surprise - NOISE))))
 
-/** Replays all matches. Returns { [id]: { rating, start, played, won, drawn, lost, calibrating, uncertainty, flags, flagged,
- *  history: [...] } }.
+/** Uncertainty after `days` without a match (Glicko: the variance grows with time). Never lower than before the break. */
+export const idleUncertainty = (u, days) => (days >= IDLE_FROM ? Math.max(u, Math.min(U_IDLE, Math.sqrt(u * u + IDLE_VAR * days))) : u)
+/** Comeback weight (0 … 1) of the first match after `days` without one. */
+export const comebackWeight = (days) => (days >= IDLE_FROM ? Math.min(1, days / IDLE_FULL) : 0)
+const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / 86400000
+
+/** Replays all matches. Returns { [id]: { rating, start, played, won, drawn, lost, calibrating, uncertainty, comeback, flags,
+ *  flagged, history: [...] } }. uncertainty and comeback (weight after a long break) are internal: never show them to players.
  *  The sets of one team match (same `group`) are one step: they are calculated from the ratings before the team match,
  *  count once for calibration and change the rating by `factor` (0.5) each. A super tie-break (`decider`) changes no rating.
  *  flags: [{ kind: 'climb' | 'drop' | 'upsets', matchId, date, step, value }] (for admins); flagged: a flag in the last FLAG_KEEP steps. */
 export function computeRatings(players, matches) {
   const out = Object.fromEntries(players.map((p) => [p.id, { id: p.id, name: p.name, start: p.start, rating: p.start, played: 0,
-    won: 0, drawn: 0, lost: 0, steps: 0, calibrating: true, uncertainty: U_START, flags: [], flagged: false, history: [] }]))
+    won: 0, drawn: 0, lost: 0, steps: 0, calibrating: true, uncertainty: U_START, comeback: 0, flags: [], flagged: false, history: [] }]))
   const trail = Object.fromEntries(players.map((p) => [p.id, [p.start]]))   // rating after every step, start first
+  const last = {}                                                           // date of the latest match of every player
   const streak = Object.fromEntries(players.map((p) => [p.id, 0]))          // big wins in a row against a much stronger pair
   const ordered = matches.filter((m) => counts(m) && !m.decider && [...m.a, ...m.b].every((id) => out[id]))
     .sort((x, y) => x.date.localeCompare(y.date) || (x.order ?? 0) - (y.order ?? 0) || x.id.localeCompare(y.id))
@@ -150,6 +172,13 @@ export function computeRatings(players, matches) {
     const changes = []
     const ids = [...new Set(unit.flatMap((m) => [...m.a, ...m.b]))]
     const surprises = Object.fromEntries(ids.map((id) => [id, []]))
+    for (const id of ids) {
+      const p = out[id]
+      const away = last[id] ? daysBetween(last[id], unit[0].date) : 0
+      p.uncertainty = r2(idleUncertainty(p.uncertainty, away))
+      if (!p.calibrating) p.comeback = Math.max(p.comeback, comebackWeight(away))
+      last[id] = unit.at(-1).date
+    }
     for (const m of unit) {
       const avg = (ids) => ids.reduce((s, id) => s + out[id].rating, 0) / ids.length
       const win = expected(avg(m.a), avg(m.b))
@@ -167,7 +196,8 @@ export function computeRatings(players, matches) {
         for (const id of ids) {
           const p = out[id]
           surprises[id].push(surprise)
-          const k = p.calibrating ? kFor(p.uncertainty) * boost(surprise) : K_PLAYER
+          const fast = kFor(p.uncertainty) * boost(surprise)
+          const k = p.calibrating ? fast : K_PLAYER + (fast - K_PLAYER) * p.comeback
           const step = 0.01 * (m.factor ?? 1)
           const cap = MAX_CHANGE * (m.factor ?? 1)
           let d = k * weight * (perf - target)
@@ -205,12 +235,14 @@ export function computeRatings(players, matches) {
       p.steps++
       p.uncertainty = r2(nextUncertainty(p.uncertainty, s))
       if (p.calibrating && ((p.steps >= CALIBRATION && p.uncertainty <= U_DONE) || p.steps >= CALIBRATION_MAX)) p.calibrating = false
+      p.comeback *= Math.min(FADE_MAX, FADE + GROW * Math.max(0, s - NOISE))
+      if (p.comeback < COMEBACK_MIN) p.comeback = 0
       const t = trail[id]
       t.push(p.rating)
       const recent = t.slice(-CLIMB_WINDOW - 1)
       for (const [kind, moved] of [['climb', p.rating - Math.min(...recent)], ['drop', Math.max(...recent) - p.rating]]) {
-        const last = p.flags.filter((f) => f.kind === kind).at(-1)
-        if (moved >= CLIMB - 1e-9 && !(last && p.steps - last.step < CLIMB_WINDOW)) {
+        const prev = p.flags.filter((f) => f.kind === kind).at(-1)
+        if (moved >= CLIMB - 1e-9 && !(prev && p.steps - prev.step < CLIMB_WINDOW)) {
           p.flags.push({ kind, matchId: unit.at(-1).id, date: unit.at(-1).date, step: p.steps, value: r2(moved) })
         }
       }
@@ -222,9 +254,6 @@ export function computeRatings(players, matches) {
 
 /** May this player enter a match, tournament or league limited to a level? Not while calibrating or flagged. */
 export const levelEligible = (r) => !!r && !r.calibrating && !r.flagged
-
-/** How sure the level is, 0 … 100 (U_START → 0, U_MIN → 100). */
-export const confidence = (r) => Math.round((100 * (U_START - (r?.uncertainty ?? U_START))) / (U_START - U_MIN))
 
 // ---------------------------------------------------------------- Startomic (team matches in fixed formats)
 /** Standard sizes: Duo 2, Trio 3, Quatro 4, Sextet 6 a side (names in brand.js). A city brand may also use 5 and 7 to 10. */

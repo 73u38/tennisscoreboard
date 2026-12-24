@@ -570,11 +570,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .lc-sport { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .14); }
 .lc-level { margin: 14px 0 4px; font-size: 26px; font-weight: 700; color: #f1d977; }
 .lc-level b { font-size: clamp(44px, 12vw, 64px); line-height: 1; color: #d29d2b; letter-spacing: -.02em; }
-.lc-rel { font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.lc-pill { font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; background: #b14a21; }
-.lc-pill.medium { background: #d29d2b; color: #132d46; } .lc-pill.high { background: #2f7a6f; }
-.lc-meter { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .15); margin-top: 10px; overflow: hidden; position: relative; z-index: 1; }
-.lc-meter i { display: block; height: 100%; background: #d29d2b; border-radius: 6px; animation: grow-x .9s .2s var(--ease) backwards; transform-origin: left; }
 @keyframes grow-x { from { transform: scaleX(0); } }
 .lc-note { margin-top: 10px; font-size: 13px; color: #c9d6e3; }
 .pf-section { display: grid; gap: 10px; } .pf-section h2 { margin: 0; font-size: 19px; }

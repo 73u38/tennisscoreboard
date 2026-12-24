@@ -50,6 +50,10 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   Tingkatan Rookie sampai World Player (2.80.0-2.82.0) **dibatalkan pemilik** dan dihapus di 2.83.0; jangan dibuat lagi tanpa permintaannya.
   Profil privat: orang lain melihat nama dan foto, bukan rating, kota dan bio (`showsRating`); rata-rata tim dengan pemain privat
   tidak ditampilkan (`showsTeamRating`), supaya angkanya tidak bisa dihitung balik.
+- **Confidence tersembunyi** (pemilik 2026-12-24, 2.84.0): mulai 30 hari tanpa match yang dihitung `uncertainty` naik lagi (maks
+  0,7) dan match berikutnya diberi bobot lebih besar secara bertahap (`comeback`: 30 hari 1/6, 90 hari ½, 180 hari penuh = K
+  kalibrasi), hilang dalam 1 sampai 3 hasil wajar. Rating tidak turun karena absen. **Jangan tampilkan** `uncertainty` /
+  `comeback` di layar mana pun, termasuk admin.
 - **Tim fleksibel** (keputusan pemilik 2026-12-21, 2.47.0; membatalkan "satu tim = satu format" 2.36.0): tim tanpa
   format, anggota tanpa batas (`ROSTER_MAX` 100 sebagai pengaman; `rosterMax` brand tidak dipakai lagi). Format dipilih per booking/pertandingan, kapten memilih N pemain untuk lineup
   (`canPlay(team, n)` = roster cukup). `teams.n` lama diabaikan (rules masih menerimanya untuk aplikasi lama). "Tim saya"

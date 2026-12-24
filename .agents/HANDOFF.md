@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Confidence level tersembunyi setelah lama tidak main
+- Sedang dikerjakan: - (PR #103 disetujui pemilik)
+- Selesai: mulai 30 hari tanpa match, `comeback` di `rating.js` menaikkan bobot match berikutnya secara bertahap (penuh mulai 180 hari), hilang dalam 1 sampai 3 hasil wajar. Rating tidak turun karena absen. "Level reliability" dihapus dari profil. Permintaan pemilik
+- Versi: 2.84.0 (versionCode 106, iOS build 98); 2.83.0 dipakai PR penghapusan tingkatan
+- File yang disentuh: `src/lib/rating.js`, `src/pages/Profile.jsx`, `src/styles.css`, `tests/rating.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: jangan tampilkan `uncertainty` / `comeback` di layar mana pun
+
 ### 2026-12-24 — Claude — Tingkatan Rookie sampai World Player dihapus
 - Sedang dikerjakan: -
 - Selesai: semua nama tingkatan dihapus (dibatalkan pemilik); angka rating dan nama level lama tampil seperti sebelum 2.80.0. Tetap: level awal maksimal 3,5 + persetujuan dan notifikasi admin; profil privat menampilkan nama dan foto tanpa rating
