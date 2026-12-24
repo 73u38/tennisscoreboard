@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.79.1', date: '2026-12-24', title: 'Phone notifications can be turned on', changes: [
+    ['fixed', 'Android: the switch for notifications on this phone did not appear, so no phone received a message. Turn it on under Notifications'],
+  ] },
   { version: '2.79.0', date: '2026-12-23', title: 'Fairer starting levels', changes: [
     ['new', 'New accounts choose a starting level up to 4.0. Choose a higher one and you start at 4.0 until a Viborix administrator approves it'],
     ['new', 'Admin panel → Players: approve or decline starting levels above 4.0'],
