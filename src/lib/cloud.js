@@ -197,6 +197,7 @@ export async function createProfile(name, start) {
   b.set(F.doc(db, 'users', uid), { name: clean, key, ...startFields(start), updatedAt: F.serverTimestamp() })
   b.set(F.doc(db, 'names', key), { uid })
   try { await b.commit() } catch (e) { throw fail(e) }
+  if (startFields(start).startWish) tell('users', uid)   // the administrators approve or decline it
   await loadProfile()
   sync()
 }

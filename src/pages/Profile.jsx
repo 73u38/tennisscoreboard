@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
-import { cachedRatings, confidence, levelName, matchStatus, pendingResults } from '../lib/rating.js'
+import { cachedRatings, confidence, matchStatus, pendingResults } from '../lib/rating.js'
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { canSeeDetails, teamsOf } from '../lib/social.js'
@@ -11,7 +11,7 @@ import { advancedStats } from '../lib/stats.js'
 import { Locked, PlanBadge } from './Premium.jsx'
 import { ask } from '../lib/dialog.js'
 import { SOCIAL } from '../lib/social.js'
-import { PageState } from '../components/ui.jsx'
+import { PageState, TierBadge, TierLadder } from '../components/ui.jsx'
 import { useTeamMode } from '../lib/venues.js'
 import { Votes } from './Confirm.jsx'
 import { _t, locale } from '../lib/i18n.js'
@@ -135,7 +135,7 @@ export function Player({ id, mine }) {
         {own && online && SOCIAL.photos
           ? <PhotoEdit has={!!account.photo} compact><Avatar name={r.name} size="big" photo={photo} /></PhotoEdit>
           : <Avatar name={r.name} size="big" photo={details && !isBlocked ? photo : null} />}
-        <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted">{levelName(r.rating)} <Status r={r} />
+        <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted"><TierBadge rating={r.rating} /> <Status r={r} />
           {!details && <> {_t('· Level')} {r.rating.toFixed(2)}</>}{details && account.city ? <> · 📍 {account.city}</> : null}</div>
           {details && account.bio && <p className="pf-bio">{account.bio}</p>}</div>
         {own && online && <a className="btn" href="#/account">{_t('Edit profile')}</a>}
@@ -172,6 +172,7 @@ export function Player({ id, mine }) {
       <section className="level-card">
         <div className="lc-sport">{_t('Padel')}</div>
         <div className="lc-level">{_t('Level')} <b>{r.rating.toFixed(2)}</b></div>
+        <TierLadder rating={r.rating} />
         <div className="lc-rel">{_t('Level reliability:')} {rel.pct}% <span className={`lc-pill ${rel.label.toLowerCase()}`}>{rel.label}</span></div>
         <div className="lc-meter"><i style={{ width: `${rel.pct}%` }} /></div>
         {own && account.startWish && <div className="lc-note">{_t('You asked for level {0}: waiting for approval by Viborix.', [account.startWish.toFixed(1)])}</div>}
