@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { usePremiumVisible } from '../lib/premium.js'
 import { PRIVACY_URL, TERMS_URL, saveProfile, checkVerified, createProfile, deleteAccount, facebookEnabled, googleEnabled, logIn, logInWith, logOut, register, resetPassword, sendVerification, startCloud, sync, useAccount, wantedProfile } from '../lib/cloud.js'
 import { useVenues } from '../lib/venues.js'
-import { LevelSelect } from './Players.jsx'
+import { LevelSelect, StartHint } from './Players.jsx'
 import { readLocal } from '../lib/store.js'
 import { BIO_MAX, CITY_MAX, SOCIAL } from '../lib/social.js'
 import { Avatar } from './Profile.jsx'
@@ -62,6 +62,7 @@ export default function Account({ initialTab = 'login' }) {
         <h2>{_t('Player profile')}</h2>
         <label>{_t('Player name')}{field('name', { required: true, maxLength: 30 })}</label>
         <label>{_t('Starting level')}<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
+        <StartHint value={f.start} />
         <p className="muted">{_t('The name is visible to other players. The starting level cannot be changed later.')}</p>
         {!err && a.error && <div className="error">{a.error}</div>}{notes}<div className="row"><button className="primary" disabled={busy}>{_t('Save profile')}</button><button type="button" onClick={run(logOut)}>{_t('Log out')}</button></div>
       </form>
@@ -105,6 +106,7 @@ export default function Account({ initialTab = 'login' }) {
           <label>{_t('E-mail')}{field('email', { type: 'email', required: true, autoComplete: 'email' })}</label>
           <label>{_t('Password (at least 8 characters)')}{field('password', { type: 'password', required: true, minLength: 8, autoComplete: 'new-password' })}</label>
           <label>{_t('Starting level (self-assessment)')}<LevelSelect value={f.start} onChange={(start) => setF({ ...f, start })} /></label>
+          <StartHint value={f.start} />
           <p className="muted">{_t('Other players see your name, rating and rated matches, never your e-mail. By creating an account you agree to the')} <a href={TERMS_URL} target="_blank" rel="noreferrer">{_t('terms of service')}</a> {_t('and the')} <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{_t('privacy policy')}</a>.</p>
           {notes}<button className="primary" disabled={busy}>{_t('Create account')}</button>
         </form>

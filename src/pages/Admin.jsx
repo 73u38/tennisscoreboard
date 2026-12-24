@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { announceUpdate, banAccount, movePrivateProfiles, cancelTournament, clearPublicProfile, loadBans, publicTournaments, unbanAccount, deleteTeam, watchAppConfig, loadVenueBookings, openReports, sync, useAccount } from '../lib/cloud.js'
+import { announceUpdate, banAccount, movePrivateProfiles, cancelTournament, clearPublicProfile, decideStart, loadBans, publicTournaments, unbanAccount, deleteTeam, watchAppConfig, loadVenueBookings, openReports, sync, useAccount } from '../lib/cloud.js'
 import { FORMATS, bookingCode, cityKey, hourLabel, liveStatus, monthRecap, venueToday } from '../lib/booking.js'
 import { FEE_PER_PLAYER } from '../lib/metrics.js'
 import { LAUNCHED } from '../lib/premium.js'
-import { CLIMB_WINDOW, cachedRatings } from '../lib/rating.js'
+import { CLIMB_WINDOW, START_MAX, cachedRatings } from '../lib/rating.js'
 import { useShared } from '../lib/store.js'
 import { useVenues } from '../lib/venues.js'
 import AdminPanel, { Reports } from '../components/AdminPanel.jsx'
@@ -95,6 +95,7 @@ function Overview({ open }) {
   const people = players.filter((p) => !p.deleted)
   const ratings = cachedRatings(players, matches)
   const flagged = people.filter((p) => ratings[p.id]?.flagged)
+  const wishes = people.filter((p) => p.online && p.startWish)
   const pending = (bookings || []).filter((b) => liveStatus(b, now) === 'pending').sort((a, b) => a.start - b.start)
   const upcoming = (bookings || []).filter((b) => b.status === 'confirmed' && b.start > now)
   const played = monthRecap(bookings || []).total
@@ -122,13 +123,14 @@ function Overview({ open }) {
       <div className="panel">
         <h2>{_t('Needs attention')}</h2>
         {reports > 0 && <p>⚠️ {reports} {_t('open report')}{reports === 1 ? '' : _t('s')}{_t(': look at them within 24 hours.')} <button className="link" onClick={open('reports')}>{_t('Reports')}</button></p>}
-        {flagged.length > 0 && <p>🚩 {_t('{0} account(s) flagged by the smurf check: the level climbed very fast or won big several times in a row against much stronger pairs.', [flagged.length])} <button className="link" onClick={open('players')}>{_t('Players')}</button></p>}
+        {flagged.length > 0 && <p>🚩 {_t('{0} account(s) flagged by the smurf check: the level climbed or fell very fast, or the player won big several times in a row against much stronger pairs.', [flagged.length])} <button className="link" onClick={open('players')}>{_t('Players')}</button></p>}
+        {wishes.length > 0 && <p>🎚️ {_t('{0} player(s) asked for a starting level above {1}.', [wishes.length, START_MAX.toFixed(1)])} <button className="link" onClick={open('players')}>{_t('Players')}</button></p>}
         {requests.map((v) => <p key={v.id}>🏟️ {v.name} ({v.city}{_t(') registered as partner venue and waits for approval.')} <button className="link" onClick={open('venues')}>{_t('Venues')}</button></p>)}
         {loose.map((v) => <p key={v.id}>⚠️ {v.name} {_t('has no venue admin: nobody can confirm its bookings.')} <button className="link" onClick={open('venues')}>{_t('Venues')}</button></p>)}
         {pending.slice(0, 8).map((b) => (
           <p key={b.id}>⏳ <b>{bookingCode(b.id)}</b> {b.venueName}: {b.date} {hourLabel(b.hour)}, {FORMATS[b.format]?.label}{_t('. Lapses if the venue does not confirm by')} {new Date(b.expiresAt).toLocaleString(locale())}.</p>
         ))}
-        {bookings && !pending.length && !loose.length && !requests.length && !reports && !flagged.length && <p className="muted">{_t('Nothing waiting.')}</p>}
+        {bookings && !pending.length && !loose.length && !requests.length && !reports && !flagged.length && !wishes.length && <p className="muted">{_t('Nothing waiting.')}</p>}
       </div>
       <div className="panel">
         <h2>{_t('Ranked Team cities')}</h2>
@@ -219,7 +221,8 @@ function OnlineTournaments() {
 }
 
 /** Why the smurf check flagged a player, in words (newest first). */
-const flagText = (f) => (f.kind === 'climb'
+const flagText = (f) => (f.kind === 'drop'
+  ? _t('−{0} level within {1} matches ({2})', [f.value.toFixed(2), CLIMB_WINDOW, f.date.slice(0, 10)]) : f.kind === 'climb'
   ? _t('+{0} level within {1} matches ({2})', [f.value.toFixed(2), CLIMB_WINDOW, f.date.slice(0, 10)])
   : _t('{0} big wins in a row against much stronger pairs ({1})', [f.value, f.date.slice(0, 10)]))
 
@@ -251,6 +254,14 @@ function Players() {
   const flaggedCount = all.filter((p) => ratings[p.id]?.flagged).length
   const list = all.filter((p) => (match(p.name, q) || match(p.city, q) || p.id === q.trim()) && (!onlyFlagged || ratings[p.id]?.flagged))
     .sort((a, b) => a.name.localeCompare(b.name))
+  const wishes = all.filter((p) => p.startWish).sort((a, b) => a.name.localeCompare(b.name))
+  const decide = (p, approve) => async () => {
+    const wish = p.startWish.toFixed(1)
+    if (!(await ask(approve ? _t('Give {0} the starting level {1}? Matches already played are recalculated, also for the other players.', [p.name, wish])
+      : _t('Decline level {0} for {1}? The player keeps the starting level {2} and cannot ask again.', [wish, p.name, p.start.toFixed(1)]), { ok: approve ? _t('Approve') : _t('Decline'), danger: !approve }))) return
+    setBusy(p.id); setMsg('')
+    try { await decideStart(p.id, p.startWish, approve); setMsg(approve ? _t('{0} now starts at level {1}.', [p.name, wish]) : _t('Declined: {0} keeps level {1}.', [p.name, p.start.toFixed(1)])) } catch (e) { setMsg(e.message) } finally { setBusy('') }
+  }
   const clear = (p) => async () => {
     if (!(await ask(_t('Remove the photo, city and text of {0}?', [p.name]), { danger: true, ok: _t('Remove') }))) return
     setBusy(p.id); setMsg('')
@@ -261,9 +272,26 @@ function Players() {
       <div className="row"><h2>{_t('Players (')}{all.length})</h2><button className="small" onClick={() => sync().catch((e) => setMsg(e.message))}>{_t('Refresh')}</button></div>
       <input type="search" value={q} placeholder={_t('Search name, city or account id')} onChange={(e) => setQ(e.target.value)} />
       <label className="check"><input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> {_t('Only accounts flagged by the smurf check ({0})', [flaggedCount])}</label>
-      <p className="muted">{_t('Smurf check: an account is flagged when its level climbs a full level within 5 matches, or after 3 big wins in a row against pairs it had at most a 25% chance to beat. The flag stays for 10 matches and keeps the account out of level-limited events; it is not shown to players. Look at the match history before you act.')}</p>
+      <p className="muted">{_t('Smurf check: an account is flagged when its level climbs or falls a full level within 5 matches, or after 3 big wins in a row against pairs it had at most a 25% chance to beat. The flag stays for 10 matches and keeps the account out of level-limited events; it is not shown to players. Look at the match history before you act.')}</p>
       <p className="muted">{_t('E-mail addresses are not stored in the app: find an account by e-mail in Firebase Authentication. A venue admin is chosen under Venues. A banned account can still log in but cannot read or change anything online until the ban is lifted.')}</p>
       {msg && <div className="hint">{msg}</div>}
+      {wishes.length > 0 && (
+        <>
+          <h3>{_t('Starting level to approve ({0})', [wishes.length])}</h3>
+          <p className="muted">{_t('These players chose a starting level above {0}. They play from level {0} until you decide.', [START_MAX.toFixed(1)])}</p>
+          {wishes.map((p) => (
+            <div key={p.id} className="t-item">
+              <b><a href={`#/players/${p.id}`}>{p.name}</a></b>
+              <span className="muted">{_t('asks for level {0} · now {1} · {2} matches', [p.startWish.toFixed(1), (ratings[p.id]?.rating ?? p.start).toFixed(2), ratings[p.id]?.played ?? 0])}</span>
+              <span className="row">
+                <button className="small primary" disabled={busy === p.id} onClick={decide(p, true)}>{_t('Approve')}</button>
+                <button className="small" disabled={busy === p.id} onClick={decide(p, false)}>{_t('Decline')}</button>
+              </span>
+            </div>
+          ))}
+          <h3>{_t('All players')}</h3>
+        </>
+      )}
       {list.slice(0, 100).map((p) => {
         const runs = venues.filter((v) => v.admins.includes(p.id)).map((v) => v.name)
         const r = ratings[p.id]
