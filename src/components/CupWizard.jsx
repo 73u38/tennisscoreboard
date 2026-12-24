@@ -5,6 +5,9 @@ import StageRules from './StageRules.jsx'
 import { Bracket, CourtBoard, PlanStats, dayText } from './CupParts.jsx'
 import { useAccount } from '../lib/cloud.js'
 import { catOf, drawGroups, drawOrder, drawPairs, newCup, phaseName, phasesOf, parsePairs, parsePlayers, resolve, suggestGroups, swapPairs, teamName } from '../lib/cup.js'
+import SignupForm from './SignupForm.jsx'
+import { createSignup } from '../lib/cloud.js'
+import { blankReg, closesAt, readLimits, regProblem } from '../lib/signup.js'
 import { ask } from '../lib/dialog.js'
 import { PRESETS } from '../lib/scoring.js'
 import { useShared } from '../lib/store.js'
@@ -18,7 +21,8 @@ export const today = () => { const d = new Date(); return new Date(d - d.getTime
 const SUGGESTED = ['Men Rookie', 'Men Beginner', 'Men Bronze Open', 'Men Silver Open', 'Men Gold Open', 'Women Beginner', 'Women Open', 'Mixed Open']
 
 // show: pairs drawn so far in the draw show (after the seeded ones); split: the draw once it was changed or shown
-const blankCat = (name = '') => ({ name, entry: 'pairs', text: '', pairDraw: 'random', pairSeed: newSeed(),
+// max, from, to: limits of the registration through Viborix; pairs: registered accounts [[name, name], …] instead of text
+export const blankCat = (name = '') => ({ name, max: '16', from: '', to: '', entry: 'pairs', text: '', pairDraw: 'random', pairSeed: newSeed(),
   groups: 'auto', advance: 2, third: true, draw: 'random', top: 0, seed: newSeed(), split: null, show: [] })
 const blank = () => ({ step: 1, name: '', date: today(), venue: '', address: '', online: true, rules: { ...PRESETS.padel }, stageRules: {}, stageMinutes: {}, cur: 0, cats: [blankCat()],
   start: '09:00', until: '21:00', minutes: 60, courts: 2, rest: 30 })
@@ -29,11 +33,11 @@ const fromDraft = (d) => (d && !d.cats && d.entry
 
 /** Pairs, groups and draw of one category as newCup needs them; problem: what is wrong with the names. */
 function readCat(c) {
-  const teams = c.entry === 'pairs' ? parsePairs(c.text) : drawPairs(parsePlayers(c.text), c.pairDraw, c.pairSeed)
+  const teams = c.pairs ? c.pairs : c.entry === 'pairs' ? parsePairs(c.text) : drawPairs(parsePlayers(c.text), c.pairDraw, c.pairSeed)
   const groups = c.groups === 'auto' ? suggestGroups(teams.length) : Math.min(Number(c.groups), Math.floor(teams.length / 2))
   const top = c.draw === 'random' ? Math.min(c.top || 0, teams.length) : 0
   const split = c.split || drawGroups(drawOrder(teams.length, { top, random: c.draw === 'random', seed: c.seed }), groups)
-  return { name: c.name.trim(), teams, groups, top, split, pending: !c.split && c.show.length > 0, advance: c.advance, third: c.third, problem: namesProblem(c, teams) || (teams.length < 2 ? _t('At least 2 pairs are needed') : null) }
+  return { name: c.name.trim(), teams, groups, top, split, pending: !c.split && c.show.length > 0, advance: c.advance, third: c.third, problem: (!c.pairs && namesProblem(c, teams)) || (teams.length < 2 ? _t('At least 2 pairs are needed') : null) }
 }
 
 /** What is wrong with the names, or null. */
@@ -50,7 +54,7 @@ function namesProblem(f, teams) {
 }
 
 /** New tournament in four steps: create, pairs, draw, schedule. The draft stays on this device until it is created. */
-export default function CupWizard({ onCreate, onClose }) {
+export default function CupWizard({ onCreate, onClose, onSignup }) {
   const me = useAccount()
   const [draft, setDraft] = useShared('cup.draft', null)
   const [first] = useState(blank)
@@ -93,9 +97,24 @@ export default function CupWizard({ onCreate, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input])
 
+  // the players register themselves instead of names typed by the organiser (signup.js); needs an account
+  const reg = !f.signup && me.user && f.reg?.on ? f.reg : null
+  const limits = reg && f.cats.map(readLimits)
+  const [busy, setBusy] = useState(false)
+  const openSignup = async () => {
+    setBusy(true); setErr('')
+    try {
+      // the settings of the tournament wait in the registration until the draw
+      const setup = { ...f, reg: undefined, step: 1, cats: f.cats.map((x) => ({ groups: x.groups, advance: x.advance, third: x.third })) }
+      const id = await createSignup({ ...reg, name: f.name.trim(), date: f.date, venue: f.venue.trim(), address: f.address.trim(), closes: closesAt(reg), cats: limits, setup: JSON.stringify(setup) })
+      setDraft(null)
+      onSignup(id)
+    } catch (e) { setErr(e.message); setBusy(false) }
+  }
   const steps = [
     { title: _t('Create the tournament'), text: _t('Name, date and place, so the players know when and where to come.'), ok: !!f.name.trim() && !!f.date && !catsProblem, why: catsProblem || _t('Fill in the name and date first.') },
-    { title: _t('Add the pairs'), text: _t('Type a pair and tap Add, or paste a whole list.'), ok: !bad, why: bad && label(bad, bad.problem) },
+    reg ? { title: _t('Open the registration'), text: _t('The players register in Viborix with their partner. After it closes you draw the groups with the registered pairs.'), ok: false, why: regProblem(reg, limits) }
+      : { title: _t('Add the pairs'), text: f.signup ? _t('These pairs registered in Viborix. The first ones are the seeds if you choose seeded pairs in the draw.') : _t('Type a pair and tap Add, or paste a whole list.'), ok: !bad, why: bad && label(bad, bad.problem) },
     { title: _t('Draw the groups'), text: _t('Draw live in front of everybody or let the app draw at once. Tap two pairs to swap them.'), ok: !!plan.drawn && !undrawn, why: undrawn ? label(undrawn, _t('The live draw is not finished: continue it or use Quick draw.')) : plan.drawError },
     { title: _t('Make the schedule'), text: _t('Opening hours, courts and rest time: the app plans every match.'), ok: !!plan.t, why: plan.timeError },
   ]
@@ -128,22 +147,33 @@ export default function CupWizard({ onCreate, onClose }) {
       <h2>{now.title}</h2>
       <p className="muted">{now.text}</p>
 
+      {f.signup && <div className="hint su-draft"><span>{_t('Draw of the registered pairs')}</span>
+        <button type="button" className="link" onClick={async () => { if (await ask(_t('Stop this draw? The registration and its pairs stay.'), { ok: _t('Stop') })) { setDraft(null); onSignup(f.signup) } }}>{_t('Back to the registration')}</button></div>}
       {step === 1 && <Details f={f} set={set} put={put} account={!!me.user} />}
-      {many && (step === 2 || step === 3) && (
+      {step === 2 && me.user && !f.signup && (
+        <div className="chips" role="group" aria-label={_t('How the pairs come in')}>
+          <button type="button" className={reg ? '' : 'active'} aria-pressed={!reg} onClick={() => put({ reg: { ...blankReg(), ...f.reg, on: false } })}>{_t('Type the names')}</button>
+          <button type="button" className={reg ? 'active' : ''} aria-pressed={!!reg} onClick={() => put({ reg: { ...blankReg(), ...f.reg, on: true } })}>{_t('Register in Viborix')}</button>
+        </div>
+      )}
+      {step === 2 && reg && <SignupForm value={reg} onChange={(x) => put({ reg: x })} cats={f.cats} onCats={(x) => put({ cats: x })} />}
+      {many && ((step === 2 && !reg) || step === 3) && (
         <div className="chips wz-cats" role="group" aria-label={_t('Categories')}>{cats.map((x, i) => (
           <button key={i} type="button" className={i === cur ? 'active' : ''} aria-pressed={i === cur} onClick={() => put({ cur: i })}>
             {step === 2 ? !x.problem && <Icon name="check" size={16} /> : f.cats[i].split && <Icon name="check" size={16} />}{x.name} <small>{x.teams.length}</small></button>
         ))}</div>
       )}
-      {step === 2 && <Names key={cur} f={c} teams={teams} redraw={redraw} problem={cats[cur].problem} many={many} />}
+      {step === 2 && f.signup && <Registered list={teams} onChange={(pairs) => redraw({ pairs })} />}
+      {step === 2 && !reg && !f.signup && <Names key={cur} f={c} teams={teams} redraw={redraw} problem={cats[cur].problem} many={many} />}
       {step === 3 && <Draw key={cur} f={c} pending={cats[cur].pending} cat={cur} title={f.name} teams={teams} groups={groups} seeded={seeded} split={split} drawn={plan.drawn} put={putCat} redraw={redraw} />}
       {step === 4 && <Plan f={f} set={set} t={plan.t} phases={plan.drawn && phasesOf(plan.drawn)} />}
 
-      {!now.ok && now.why && (step > 1 || f.name || catsProblem) && <div className={step === 2 && !namesProblem(f.cats[cats.indexOf(bad)], bad.teams) ? 'hint' : 'error'} role="status">{now.why}</div>}
+      {!now.ok && now.why && (step > 1 || f.name || catsProblem) && <div className={step === 2 && (reg || f.signup || !namesProblem(f.cats[cats.indexOf(bad)], bad.teams)) ? 'hint' : 'error'} role="status">{now.why}</div>}
       {err && <div className="error" role="alert">{err}</div>}
       <div className="wz-foot">
         {step > 1 ? <button type="button" onClick={() => put({ step: step - 1 })}>{_t('Back')}</button> : onClose && <button type="button" onClick={onClose}>{_t('Close')}</button>}
-        {step < 4 ? <button type="button" className="primary" disabled={!now.ok} onClick={() => put({ step: step + 1 })}>{_t('Next: {0}', [steps[step].title])}</button>
+        {step === 2 && reg ? <button type="button" className="primary" disabled={busy || !!now.why} onClick={openSignup}>{busy ? _t('Sending…') : _t('Open registration')}</button>
+          : step < 4 ? <button type="button" className="primary" disabled={!now.ok} onClick={() => put({ step: step + 1 })}>{_t('Next: {0}', [steps[step].title])}</button>
           : <button type="button" className="primary" disabled={!now.ok} onClick={create}>{_t('Create tournament')}</button>}
       </div>
     </section>
@@ -161,9 +191,9 @@ function Details({ f, set, put, account }) {
         <label>{_t('Venue')}<input value={f.venue} placeholder={_t('e.g. Viborix Padel Club')} onChange={set('venue')} /></label>
         <label>{_t('Address')}<input value={f.address} placeholder={_t('Street, city (opens in Google Maps)')} onChange={set('address')} /></label>
       </div>
-      {account && <label className="check"><input type="checkbox" checked={f.online} onChange={set('online')} />
+      {account && !f.signup && <label className="check"><input type="checkbox" checked={f.online} onChange={set('online')} />
         {_t('Online — everybody can follow the schedule, scores and bracket, also without an account')}</label>}
-      <Categories f={f} put={put} />
+      {!f.signup && <Categories f={f} put={put} />}
       <details className="wz-more">
         <summary>{_t('Match rules')}</summary>
         <StageRules value={f} onChange={put} onExample={put} />
@@ -203,6 +233,18 @@ function Categories({ f, put }) {
       </form>
       <div className="chips wz-suggest">{SUGGESTED.filter((x) => !has(x)).map((x) => <button key={x} type="button" onClick={() => add(x)}><Icon name="plus" size={16} />{x}</button>)}</div>
     </fieldset>
+  )
+}
+
+/** Registered pairs in the draw: only their order (seeds first) changes here. */
+function Registered({ list, onChange }) {
+  const move = (i, d) => { const l = [...list]; [l[i], l[i + d]] = [l[i + d], l[i]]; onChange(l) }
+  return (
+    <ol className="wz-list">{list.map((p, i) => (
+      <li key={p.join()}><span className="wz-seed">{i + 1}</span><span className="wz-line">{teamName(p)}</span>
+        <button type="button" className="wz-icon" disabled={i === 0} aria-label={_t('Move {0} up', [teamName(p)])} onClick={() => move(i, -1)}><Icon name="up" size={18} /></button>
+        <button type="button" className="wz-icon" disabled={i === list.length - 1} aria-label={_t('Move {0} down', [teamName(p)])} onClick={() => move(i, 1)}><Icon name="down" size={18} /></button></li>
+    ))}</ol>
   )
 }
 

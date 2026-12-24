@@ -13,6 +13,7 @@ const FIELDS = {
   matches: ['owner', 'players', 'votes', 'deleted', 'json'],
   tournaments: ['owner', 'name', 'members', 'deleted', 'finished'],
   users: ['startWish'],
+  entries: ['signup', 'owner', 'title', 'cat', 'players', 'status', 'approved', 'by', 'at'],
 }
 const LANGS = ['id', 'en']
 const HOUR = 3600000
@@ -36,7 +37,7 @@ export async function messagesFor(db, uid, col, id, now = Date.now()) {
   if (!last && ['tournaments', 'matches'].includes(col) && now - got[doc].created > HOUR) return []
 
   const one = async (path) => (await db.get([path]))[path]?.data || null
-  const look = { team: (x) => one(`teams/${x}`), venue: (x) => one(`venues/${x}`), admins: () => db.ids('admins'), name: async (x) => (await one(`users/${x}`))?.name || '?' }
+  const look = { team: (x) => one(`teams/${x}`), venue: (x) => one(`venues/${x}`), admins: () => db.ids('admins'), signup: (x) => one(`signups/${x}`), entries: async (x) => (await db.whereIn('entries', 'signup', [x])).map((d) => d.data), name: async (x) => (await one(`users/${x}`))?.name || '?' }
   const events = (await EVENTS[col](id, last ? JSON.parse(last.data.state) : null, after, look)).filter((e) => e.to.length)
   const everyone = [...new Set(events.flatMap((e) => e.to))]
   const blocks = await db.get(events.flatMap((e) => (e.by ? e.to.map((x) => `blocks/${x}`) : [])))

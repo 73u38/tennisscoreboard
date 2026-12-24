@@ -7,6 +7,7 @@
 //   boards/{id}        a single match from Match control, shared by link
 //   invites/{token}    invitation link to run a tournament together (7 days)
 //   joins/{t_uid}      somebody opened the invitation link and waits until the owner approves (2.56.0)
+//   signups/{id}       registration for a tournament (settings, readable by link)     entries/{signup_cat_uid}  one pair (2.91.0)
 //   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
 //   teams/{id}         Startomic (team mode): name, captain and roster (up to 10 accounts); every device calculates the team ratings
 //   challenges/{id}    Startomic matchmaking: challenge or open slot, with sealed lineups/{a|b} and the players' picks/{uid}
@@ -19,7 +20,8 @@
 //   meta/announcements announcements (splash) from Viborix administrators, read once when a signed-in app starts
 import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
-import { mergeTournament } from './padel.js'
+import { mergeTournament, newId } from './padel.js'
+import { ACTIVE, parseEntry, parseSignup } from './signup.js'
 import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, missingResults, recordTournament, signature, startFields } from './rating.js'
 import { patchRow, readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
@@ -268,7 +270,7 @@ function clearOnline() {
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
-  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'push.saved', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising', 'cloud.joins']) removeLocal(k)
+  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'push.saved', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising', 'cloud.joins', 'cloud.entries']) removeLocal(k)
 }
 
 export async function logOut() {
@@ -316,6 +318,10 @@ export async function deleteAccount(password) {
       }
       const asked = await F.getDocs(F.query(F.collection(db, 'joins'), F.where('uid', '==', uid)))
       for (const j of asked.docs) await F.deleteDoc(j.ref).catch(() => {})
+      // call off registrations for tournaments that are still open, and close the own ones
+      for (const e of readLocal('cloud.entries', [])) await F.updateDoc(F.doc(db, 'entries', e.id), { status: 'cancelled', by: uid, updatedAt: F.serverTimestamp() }).catch(() => {})
+      const signups = await F.getDocs(F.query(F.collection(db, 'signups'), F.where('owner', '==', uid), F.limit(100)))
+      for (const s of signups.docs) if (!s.data().deleted && !s.data().tournament) await F.updateDoc(s.ref, { deleted: true, open: false, updatedAt: F.serverTimestamp() }).catch(() => {})
       for (const t of invited.docs) {
         await F.updateDoc(t.ref, { invites: (t.data().invites || []).filter((x) => x !== uid), updatedAt: F.serverTimestamp() }).catch(() => {})
       }
@@ -546,6 +552,11 @@ export function parseMatch(id, d) {
       if (typeof m.scoredAt === 'string' && !Number.isNaN(Date.parse(m.scoredAt))) out.scoredAt = m.scoredAt
       if (typeof m.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.day)) out.day = m.day
     }
+    // a tournament with registered pairs: counts by itself after 24 hours, like a team match
+    if (m.group === undefined && m.auto === true) {
+      out.auto = true
+      if (typeof m.scoredAt === 'string' && !Number.isNaN(Date.parse(m.scoredAt))) out.scoredAt = m.scoredAt
+    }
     return out
   } catch { return null }
 }
@@ -658,6 +669,9 @@ async function doSync() {
   // people who wait for this owner's approval (shown in the notifications)
   const asking = await F.getDocs(F.query(F.collection(db, 'joins'), F.where('owner', '==', uid), F.limit(100))).catch(() => null)
   if (asking) writeLocal('cloud.joins', asking.docs.map(parseJoin))
+  // registrations for tournaments of this player (partner invitations in the notifications, own list on the Tournament page)
+  const entered = await F.getDocs(F.query(F.collection(db, 'entries'), F.where('players', 'array-contains', uid), F.limit(200))).catch(() => null)
+  if (entered) writeLocal('cloud.entries', entered.docs.map((s) => parseEntry(s.id, s.data())).filter((e) => e && ACTIVE.includes(e.status)))
   const stamps = readLocal('cloud.stamps', {})
   // removed as co-organiser: own changes that were not uploaded are replaced by the online version
   const pending = readLocal('cloud.pending', {})
@@ -1684,6 +1698,72 @@ export function followTournament(id) {
   })
 }
 
+// ---------------------------------------------------------------- registration for a tournament (signup.js)
+export const signupLink = (id) => `${SITE}#/signup/${id}`
+const signupBody = (F, s) => ({ name: s.name, date: s.date || '', venue: (s.venue || '').slice(0, 80), address: (s.address || '').slice(0, 200), closes: F.Timestamp.fromMillis(s.closes),
+  fee: (s.fee || '').trim().slice(0, 60), pay: (s.pay || '').trim().slice(0, 200), calibrating: !!s.calibrating, rated: !!s.rated, waitlist: !!s.waitlist, approve: !!s.approve,
+  cats: s.cats.map(({ name, max, from, to }) => ({ name, max, from, to })), updatedAt: F.serverTimestamp() })
+
+/** Opens a registration; returns its id. setup: the wizard draft (text) for the draw later on. */
+export async function createSignup(s) {
+  const { F, db } = await sdk()
+  const id = newId('r')
+  try {
+    await F.setDoc(F.doc(db, 'signups', id), { ...signupBody(F, s), owner: state.user.uid, open: true, deleted: false, tournament: '', setup: s.setup, createdAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
+  return id
+}
+/** Organiser: other settings (whole form), or { open, closes, tournament, deleted }. */
+export async function saveSignup(id, patch) {
+  const { F, db } = await sdk()
+  const body = patch.cats ? signupBody(F, patch) : { ...patch, ...(patch.closes ? { closes: F.Timestamp.fromMillis(patch.closes) } : {}), updatedAt: F.serverTimestamp() }
+  try { await F.updateDoc(F.doc(db, 'signups', id), body) } catch (e) { throw fail(e) }
+}
+/** Live registration, also without an account. cb(signup | null). */
+export async function watchSignup(id, cb) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.doc(db, 'signups', id), (s) => cb(s.exists() ? parseSignup(id, s.data()) : null), () => cb(null))
+}
+/** All pairs of a registration, live (needs an account). */
+export async function watchEntries(id, cb, onError) {
+  const { F, db } = await sdk()
+  return F.onSnapshot(F.query(F.collection(db, 'entries'), F.where('signup', '==', id)),
+    (s) => cb(s.docs.map((d) => parseEntry(d.id, d.data({ serverTimestamps: 'estimate' }))).filter(Boolean)), (e) => onError?.(fail(e)))
+}
+/** The own registrations as organiser and those that take entries now: { mine, open }. */
+export async function loadSignups() {
+  const { F, db } = await sdk()
+  const col = F.collection(db, 'signups')
+  const read = (s) => s.docs.map((d) => parseSignup(d.id, d.data())).filter(Boolean)
+  try {
+    const [mine, open] = await Promise.all([F.getDocs(F.query(col, F.where('owner', '==', state.user.uid), F.limit(100))),
+      F.getDocs(F.query(col, F.where('closes', '>', F.Timestamp.now()), F.orderBy('closes'), F.limit(50)))])
+    return { mine: read(mine).filter((s) => !s.tournament), open: read(open).filter((s) => s.open && !s.tournament && s.owner !== state.user.uid) }
+  } catch (e) { throw fail(e) }
+}
+const ownEntry = (e) => writeLocal('cloud.entries', [...readLocal('cloud.entries', []).filter((x) => x.id !== e.id), ...(ACTIVE.includes(e.status) && e.players.includes(state.user.uid) ? [e] : [])])
+
+/** A player registers with a partner (who still has to accept), or the organiser adds a complete pair (organiser = true). */
+export async function enterPair(s, cat, players, organiser = false) {
+  const { F, db } = await sdk()
+  const uid = state.user.uid
+  const id = `${s.id}_${cat}_${players[0]}`
+  const body = { signup: s.id, owner: s.owner, title: s.name, cat, players, status: organiser ? 'in' : 'invited', approved: organiser, paid: false, by: uid,
+    at: organiser ? F.serverTimestamp() : null, createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp() }
+  try { await F.setDoc(F.doc(db, 'entries', id), body) } catch (e) { throw fail(e) }
+  ownEntry(parseEntry(id, { ...body, createdAt: null, at: null }))
+  tell('entries', id)
+}
+/** patch: { status: 'in' | 'declined' | 'cancelled' | 'removed' } or, for the organiser, { approved } / { paid }. */
+export async function changeEntry(e, patch) {
+  const { F, db } = await sdk()
+  try {
+    await F.updateDoc(F.doc(db, 'entries', e.id), { ...patch, ...(patch.status === 'in' ? { at: F.serverTimestamp() } : {}), by: state.user.uid, updatedAt: F.serverTimestamp() })
+  } catch (x) { throw fail(x) }
+  if (patch.status) ownEntry({ ...e, ...patch, ...(patch.status === 'in' ? { at: Date.now() } : {}) })
+  if (!('paid' in patch)) tell('entries', e.id)
+}
+
 // ---------------------------------------------------------------- share links (readable without an account)
 export const tournamentLink = (id) => `${SITE}#/view/${id}`
 export const matchLink = (id, r, c) => `${SITE}#/view/${id}/${r}/${c}`
@@ -1817,7 +1897,7 @@ export function autoSync() {
 export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
-  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'posters', 'venues', 'bookings', 'slots', 'reports']) {
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'posters', 'venues', 'bookings', 'slots', 'reports', 'signups', 'entries']) {
     progress(_t('Reading {0}…', [name]))
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }
@@ -1830,7 +1910,7 @@ export async function resetOnline(withPlayers, progress) {
   const meta = F.doc(db, 'meta', 'app')
   const old = await F.getDoc(meta)
   await F.setDoc(meta, { epoch: (old.exists() ? old.data().epoch : 0) + 1, at: F.serverTimestamp() })
-  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', 'posters', ...(withPlayers ? ['names', 'users'] : [])]) {
+  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', 'posters', 'signups', 'entries', ...(withPlayers ? ['names', 'users'] : [])]) {
     const docs = (await F.getDocs(F.collection(db, name))).docs
     for (let i = 0; i < docs.length; i += 400) {
       progress(_t('Deleting {0} {1}/{2}…', [name, i, docs.length]))
