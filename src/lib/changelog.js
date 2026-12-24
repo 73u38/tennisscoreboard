@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.91.1', date: '2026-12-24', title: 'Right names on the Live page', changes: [
+    ['fixed', 'Live tournaments: a tournament with groups and bracket, a team match and a ranked match no longer say Mexicano'],
+    ['better', 'Live tournaments: a tournament with groups and bracket shows its pairs and how many matches are played'],
+  ] },
   { version: '2.90.0', date: '2026-12-24', title: 'Tournament rules per round', changes: [
     ['new', 'Tournament with groups and bracket: one default for the match rules, and other rules for the group stage, the rounds before the quarter-finals, the quarter-finals, the semi-finals and the final where you want them'],
     ['new', 'Match rules can also be changed after the tournament is created; matches that have started keep their rules'],

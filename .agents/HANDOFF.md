@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Label yang benar di halaman Live
+- Sedang dikerjakan: PR ini, menunggu pemilik
+- Selesai: halaman Live menulis "Turnamen", "Pertandingan tim" atau "Pertandingan ranked", tidak lagi "Mexicano" untuk semuanya; turnamen grup + bracket menampilkan jumlah pasangan dan pertandingan
+- Versi: 2.91.1 (versionCode 114, iOS build 106); 2.91.0 dipakai PR #110. Yang di-merge belakangan harus lebih tinggi dari `main`
+- File yang disentuh: `src/lib/liveList.js`, `src/pages/Live.jsx`
+- Pertanyaan untuk agen lain: -
+- Catatan: -
+
 ### 2026-12-24 — Claude — Aturan turnamen per babak
 - Sedang dikerjakan: -
 - Selesai: turnamen grup + bracket punya aturan default (FIP penuh) dan aturan sendiri per babak (grup, sebelum perempat final, perempat final, semifinal, final), juga menit per match per babak. Bisa diubah setelah turnamen dibuat; match yang sudah mulai tetap memakai aturan awalnya
