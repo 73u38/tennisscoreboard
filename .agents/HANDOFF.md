@@ -34,8 +34,15 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Tingkatan di halaman Rating, warna di lineup
+- Sedang dikerjakan: -
+- Selesai: nama tingkatan hanya di halaman Rating; lineup match tim menampilkan angka di label berwarna (`TierLabel` di `components/ui.jsx`, `tierOf` di `rating.js`). Tempat lain tetap angka saja, pemain privat tanpa angka dan warna. Dipilih pemilik dari gambar contoh
+- Versi: 2.86.0 (versionCode 108, iOS build 100)
+- File yang disentuh: `src/lib/rating.js`, `src/components/ui.jsx`, `src/pages/{Players,Matchmaking}.jsx`, `src/styles.css`
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-24 — Claude — Hanya angka level
-- Sedang dikerjakan: contoh gambar warna tingkatan untuk dipilih pemilik (belum ada kodenya)
+- Sedang dikerjakan: -
 - Selesai: nama level (Menengah, Mahir, Semi-pro, …) dihapus (`levelName` dan kolom nama di `LEVELS`); pilihan level awal memakai angka + penjelasan cara main. Permintaan pemilik
 - Versi: 2.85.0 (versionCode 107, iOS build 99)
 - File yang disentuh: `src/lib/rating.js`, `src/pages/{Players,Profile}.jsx`, `src/lib/i18n/id.js`, `src/styles.css`

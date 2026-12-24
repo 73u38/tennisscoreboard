@@ -94,6 +94,19 @@ export const LEVELS = [
   [7, _t('Pro tour')],
 ]
 
+/** Tiers of the level, lowest first (owner, 2026-12-24): one per whole level. Only a name and a colour, the rating does not
+ *  use them. The names stand on the Ratings page only; a lineup shows the number in the colour. Same names in every language. */
+export const TIERS = [
+  { key: 'rookie', name: 'Rookie', min: MIN },
+  { key: 'beginner', name: 'Beginner', min: 1 },
+  { key: 'bronze', name: 'Bronze', min: 2 },
+  { key: 'silver', name: 'Silver', min: 3 },
+  { key: 'gold', name: 'Gold', min: 4 },
+  { key: 'platinum', name: 'Platinum', min: 5 },
+  { key: 'world', name: 'World Player', min: 6 },
+]
+export const tierOf = (rating) => TIERS.findLast((t) => rating >= t.min) || TIERS[0]
+
 const r2 = (v) => Math.round(v * 100) / 100
 export const clamp = (v) => Math.max(MIN, Math.min(MAX, v))
 export const expected = (ra, rb) => 1 / (1 + 10 ** ((rb - ra) / SPREAD))

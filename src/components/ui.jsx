@@ -2,6 +2,7 @@
 // step by step. Styles: "Base components" in styles.css, all from the design tokens.
 import { useEffect, useRef, useState } from 'react'
 import { onToast } from '../lib/toast.js'
+import { tierOf } from '../lib/rating.js'
 import { _t } from '../lib/i18n.js'
 
 /** A wide table that scrolls sideways on its own on a phone instead of pushing the page wider. label: for screen readers. */
@@ -71,4 +72,10 @@ export function ToastHost() {
       {list.map((t) => <div key={t.id} className={`toast ${t.kind}`}>{t.text}</div>)}
     </div>
   )
+}
+
+/** A coloured label in the colour of the level's tier: the name (Ratings page) or, with number, the level itself (lineups). */
+export function TierLabel({ rating, number = false }) {
+  const t = tierOf(rating)
+  return <span className={`tier tier-${t.key}`}>{number ? rating.toFixed(2) : t.name}</span>
 }

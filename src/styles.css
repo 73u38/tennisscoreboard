@@ -1395,3 +1395,11 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 
 /* Ratings list on a phone: the level number fits next to the name, the other columns scroll (2.85.0) */
 @media (max-width: 640px) { .ratings table { min-width: 520px; } .ratings .pl-name > span:last-child { min-width: 0; overflow-wrap: anywhere; } }
+
+/* Tier of the level as a coloured label (2.86.0). Every text/background pair is at least 4.5:1, and the label brings its own
+   background, so it also reads on a dark one. */
+.tier { display: inline-block; border-radius: var(--r-pill); padding: 1px 8px; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; }
+.tier-rookie { background: #6b7680; } .tier-beginner { background: #2f7d4e; } .tier-bronze { background: #a85a24; } .tier-world { background: #6a35c4; }
+.tier-silver { background: #b4c0cb; } .tier-gold { background: #e8b32a; } .tier-platinum { background: #4fc4d0; }
+.tier-silver, .tier-gold, .tier-platinum { color: #1d2733; }
+.versus-team li .tier { font-size: 14px; } .versus-team ol li { margin-bottom: 6px; }

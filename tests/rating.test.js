@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
-import { START_MAX, startFields, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, comebackWeight, IDLE_FROM, IDLE_FULL, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, LEVELS,
+import { START_MAX, startFields, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, comebackWeight, IDLE_FROM, IDLE_FULL, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, LEVELS, tierOf,
   cachedRatings, matchStatus, missingResults, newPlayer, nextUncertainty, pendingResults, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
@@ -79,6 +79,9 @@ describe('rating', () => {
       expect(p.start + p.history.reduce((s, h) => s + h.change, 0)).toBeCloseTo(p.rating, 6)
       expect(p.won + p.drawn + p.lost).toBe(p.played)
     }
+  })
+  it('a tier for every whole level', () => {
+    expect([0.5, 0.99, 1, 2.99, 3, 3.99, 4, 5, 6, 7].map((v) => tierOf(v).name)).toEqual(['Rookie', 'Rookie', 'Beginner', 'Bronze', 'Silver', 'Silver', 'Gold', 'Platinum', 'World Player', 'World Player'])
   })
   it('level choices and registration', () => {
     expect(LEVELS.map(([v]) => v)).toEqual(Array.from({ length: 14 }, (_, i) => 0.5 + i / 2))

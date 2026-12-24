@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.86.0', date: '2026-12-24', title: 'Tiers in the ratings list', changes: [
+    ['new', 'Ratings: the tier (Rookie, Beginner, Bronze, Silver, Gold, Platinum, World Player) stands under the name, next to the level number'],
+    ['new', 'Lineup of a team match: the level number of every player has the colour of the tier. A private player shows no number and no colour'],
+  ] },
   { version: '2.85.0', date: '2026-12-24', title: 'Level numbers only', changes: [
     ['better', 'Words such as Intermediate, Advanced and Semi-pro are gone: players show their level number only. At registration every starting level still has a short description of how you play'],
     ['better', 'Phone: the rating number stands right next to the name in the ratings list'],
