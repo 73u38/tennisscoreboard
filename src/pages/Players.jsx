@@ -1,4 +1,4 @@
-import { LEVELS, START_MAX, cachedRatings, levelName } from '../lib/rating.js'
+import { LEVELS, START_MAX, cachedRatings } from '../lib/rating.js'
 import { useState } from 'react'
 import { useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
@@ -16,7 +16,7 @@ const tone = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : '')
 export function LevelSelect({ value, onChange }) {
   return (
     <select value={value} aria-label={_t('Starting level')} onChange={(e) => onChange(Number(e.target.value))}>
-      {LEVELS.map(([v, name, text]) => <option key={v} value={v}>{v.toFixed(1)} {name} — {text}</option>)}
+      {LEVELS.map(([v, text]) => <option key={v} value={v}>{v.toFixed(1)} — {text}</option>)}
     </select>
   )
 }
@@ -52,7 +52,7 @@ export default function Players() {
         <h2>{_t('Ratings (0.5 – 7.0)')}</h2>
         {!ranked.length && <p className="muted">{_t('No players yet. Every player creates their own account; then play a ranked match.')}</p>}
         {ranked.length > 0 && (
-          <DataTable label={_t('Ratings')}>
+          <DataTable label={_t('Ratings')} className="ratings">
             <table className="standings">
               <thead><tr><th>#</th><th>{_t('Player')}</th><th>{_t('Rating')}</th><th>{_t('Last')}</th><th>P</th><th>W</th><th>D</th><th>L</th></tr></thead>
               <tbody>
@@ -60,7 +60,7 @@ export default function Players() {
                   const last = r.history[r.history.length - 1]
                   return (
                     <tr key={r.id} className={r.calibrating ? 'provisional' : ''}><td>{r.calibrating ? '–' : i + 1}</td>
-                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted">{levelName(r.rating)}{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' ? ` · ${byId.get(r.id).city}` : ''}</div></span></td>
+                      <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} />{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' && <div className="muted">{byId.get(r.id).city}</div>}</span></td>
                       <td>{r.calibrating ? <span className="lvl muted" title={_t('Provisional level')}>~{r.rating.toFixed(2)}</span> : <b className="lvl">{r.rating.toFixed(2)}</b>}</td><td className={last ? tone(last.change) : ''}>{last ? signed(last.change) : '–'}</td>
                       <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td></tr>
                   )
@@ -104,7 +104,7 @@ function FindPlayers({ players, ratings, viewer, blocked }) {
           {found.slice(0, 30).map((x) => (
             <a key={x.id} className="found-row" href={`#/players/${x.id}`}>
               <Avatar name={x.name} size="sm" />
-              <span><b>{x.name}</b><span className="muted">{levelName(x.level)}{x.city ? ` · ${x.city}` : ''} · {x.played} {_t('match')}{x.played === 1 ? '' : 'es'}</span></span>
+              <span><b>{x.name}</b><span className="muted">{x.city ? `${x.city} · ` : ''}{x.played} {_t('match')}{x.played === 1 ? '' : 'es'}</span></span>
               <b className="lvl">{x.level.toFixed(2)}</b>
             </a>
           ))}
