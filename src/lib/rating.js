@@ -30,9 +30,9 @@ import { _t } from './i18n.js'
 
 export const MIN = 0.5
 export const MAX = 7
-/** Highest starting level a player may choose alone; above it the player starts here until an administrator approves the wish
- *  (owner, 2026-12-23). Also in firestore.rules. */
-export const START_MAX = 4
+/** Highest starting level a player may choose alone, the last step of Silver; Gold and above is reached with matches, or the player
+ *  starts here until an administrator approves the wish (owner, 2026-12-24; was 4.0). Also in firestore.rules. */
+export const START_MAX = 3.5
 /** What a new account stores for the chosen level: { start } or { start: START_MAX, startWish }. */
 export const startFields = (level) => (Number(level) > START_MAX ? { start: START_MAX, startWish: Number(level) } : { start: Number(level) })
 /** Fewest matches before calibration can end (with results as expected, 3 matches are enough). */
@@ -62,26 +62,47 @@ const UPSET_CHANCE = 0.25
 const UPSET_SHARE = 0.6
 export const FLAG_KEEP = 10
 
+/** Tiers of the level, lowest first (owner, 2026-12-24): one name per whole level. Only names, the rating does not change.
+ *  The names are the same in every language. */
+export const TIERS = [
+  { key: 'rookie', name: 'Rookie', min: MIN },
+  { key: 'beginner', name: 'Beginner', min: 1 },
+  { key: 'bronze', name: 'Bronze', min: 2 },
+  { key: 'silver', name: 'Silver', min: 3 },
+  { key: 'gold', name: 'Gold', min: 4 },
+  { key: 'platinum', name: 'Platinum', min: 5 },
+  { key: 'world', name: 'World Player', min: 6 },
+]
+export const tierOf = (rating) => TIERS.findLast((t) => rating >= t.min) || TIERS[0]
+/** Way to the next tier: { tier, next, left (levels to go), share (0 … 1 of this tier done) }; next is null in the highest tier. */
+export function tierProgress(rating) {
+  const tier = tierOf(rating)
+  const next = TIERS[TIERS.indexOf(tier) + 1] || null
+  const top = next ? next.min : MAX
+  return { tier, next, left: next ? r2(next.min - rating) : 0, share: Math.max(0, Math.min(1, (rating - tier.min) / (top - tier.min))) }
+}
+
+/** Self-assessment at registration: [level, what a player of this level does]. */
 export const LEVELS = [
-  [0.5, _t('First steps'), _t('Never or hardly played')],
-  [1, _t('Beginner'), _t('Learning to keep the ball in play')],
-  [1.5, _t('Beginner +'), _t('Short rallies, starting to use the glass')],
-  [2, _t('Lower intermediate'), _t('Regular rallies, basic volleys and serve')],
-  [2.5, _t('Lower intermediate +'), _t('Plays off the back glass, some lobs')],
-  [3, _t('Intermediate'), _t('Controls direction, knows when to go to the net')],
-  [3.5, _t('Intermediate +'), _t('Consistent volleys and lobs, first bandejas')],
-  [4, _t('Upper intermediate'), _t('Reliable bandeja, good positions, few errors')],
-  [4.5, _t('Upper intermediate +'), _t('Varies pace and spin, vibora, plays club events')],
-  [5, _t('Advanced'), _t('Strong in attack and defence, wins club events')],
-  [5.5, _t('Advanced +'), _t('Regional tournaments, complete shot range')],
-  [6, _t('Expert'), _t('National level')],
-  [6.5, _t('Semi-pro'), _t('International tournaments')],
-  [7, _t('Professional'), _t('Pro tour')],
+  [0.5, _t('Never or hardly played')],
+  [1, _t('Learning to keep the ball in play')],
+  [1.5, _t('Short rallies, starting to use the glass')],
+  [2, _t('Regular rallies, basic volleys and serve')],
+  [2.5, _t('Plays off the back glass, some lobs')],
+  [3, _t('Controls direction, knows when to go to the net')],
+  [3.5, _t('Consistent volleys and lobs, first bandejas')],
+  [4, _t('Reliable bandeja, good positions, few errors')],
+  [4.5, _t('Varies pace and spin, vibora, plays club events')],
+  [5, _t('Strong in attack and defence, wins club events')],
+  [5.5, _t('Regional tournaments, complete shot range')],
+  [6, _t('National level')],
+  [6.5, _t('International tournaments')],
+  [7, _t('Pro tour')],
 ]
 
 const r2 = (v) => Math.round(v * 100) / 100
 export const clamp = (v) => Math.max(MIN, Math.min(MAX, v))
-export const levelName = (rating) => LEVELS.reduce((name, [min, n]) => (rating >= min ? n : name), LEVELS[0][1])
+export const levelName = (rating) => tierOf(rating).name
 export const expected = (ra, rb) => 1 / (1 + 10 ** ((rb - ra) / SPREAD))
 /** Expected share of the games (or points) for the team rated ra against rb. */
 export const expectedShare = (ra, rb) => 1 / (1 + 10 ** ((rb - ra) / GAME_SPREAD))

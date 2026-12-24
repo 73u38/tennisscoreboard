@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Tingkatan Rookie sampai World Player
+- Sedang dikerjakan: PR menunggu persetujuan pemilik (mengubah `firestore.rules`)
+- Selesai: `TIERS`/`tierOf`/`tierProgress` di `rating.js`, `TierBadge` + `TierLadder` di `components/ui.jsx` (profil, daftar Ratings, cari pemain). Level awal maksimal 3,5 (Silver, sebelumnya 4,0); Gold ke atas lewat match atau persetujuan admin (`startWish`). Rumus rating tidak berubah. Permintaan pemilik
+- Versi: 2.80.0 (versionCode 101, iOS build 93)
+- File yang disentuh: `firestore.rules`, `src/lib/rating.js`, `src/components/ui.jsx`, `src/pages/{Players,Profile,Admin}.jsx`, `src/styles.css`
+- Pertanyaan untuk agen lain: -
+- Catatan: akun lama tidak berubah. Aplikasi versi lama ditolak rules bila mendaftar dengan level 4,0 ke atas
+
 ### 2026-12-23 — Claude — Batas level awal 4,0 dan tanda level turun
 - Sedang dikerjakan: PR menunggu persetujuan pemilik (mengubah `firestore.rules`)
 - Selesai: akun baru memilih level awal maksimal 4,0 (`START_MAX`); di atas itu mulai 4,0 + `users.startWish` sampai admin menyetujui/menolak (Admin panel → Players). Cek smurf juga menandai level turun ≥ 1 dalam 5 match (`drop`). Rumus rating tidak berubah. Permintaan pemilik

@@ -42,10 +42,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'key', 'start', 'startWish', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 30
         && request.resource.data.key == request.resource.data.name.lower()
-        && request.resource.data.start is number && request.resource.data.start >= 0.5 && request.resource.data.start <= 4
-        // above 4.0 (START_MAX in rating.js): start at 4.0 and ask an administrator for the higher level
-        && (!('startWish' in request.resource.data) || request.resource.data.start == 4 && request.resource.data.startWish is number
-          && request.resource.data.startWish > 4 && request.resource.data.startWish <= 7)
+        && request.resource.data.start is number && request.resource.data.start >= 0.5 && request.resource.data.start <= 3.5
+        // above 3.5 (START_MAX in rating.js, the last step before Gold): start at 3.5 and ask an administrator for the higher level
+        && (!('startWish' in request.resource.data) || request.resource.data.start == 3.5 && request.resource.data.startWish is number
+          && request.resource.data.startWish > 3.5 && request.resource.data.startWish <= 7)
         && request.resource.data.updatedAt == request.time
         // the name must be reserved for this user in the same write
         && getAfter(path('names', request.resource.data.key)).data.uid == uid;
