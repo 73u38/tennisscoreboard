@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import GuestNote from '../components/GuestNote.jsx'
-import { setType } from '../components/RulesForm.jsx'
+import { rulesText } from '../components/RulesForm.jsx'
 import TournamentSettings from '../components/TournamentSettings.jsx'
 import ScoreBug from '../components/ScoreBug.jsx'
 import ResultCard from '../components/ResultCard.jsx'
@@ -13,6 +13,7 @@ import ScreenRemote from '../components/ScreenRemote.jsx'
 import { SITE, flush, followTournament, isMine, isOwner, matchLink, queueTournament, removeOrganiser, tournamentLink, useAccount, watchBookingCourts } from '../lib/cloud.js'
 import { activePlayers, addRound, finishTournament, num, reopenTournament, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
+import { rulesOf } from '../lib/cup.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
 import { matchStatus, recordTournament } from '../lib/rating.js'
 import { readLocal, useShared, writeLocal } from '../lib/store.js'
@@ -28,14 +29,8 @@ import { _t, locale } from '../lib/i18n.js'
 
 export function rulesSummary(t) {
   if (t.scoring === 'points') return _t('{0} points per match', [t.pointsPerMatch])
-  const r = t.rules
-  const type = setType(r)
-  const set = type === 'total' ? `total ${r.totalGames} games` : type === 'race'
-    ? _t('race to {0}, tiebreak {1}-{2}', [r.setGames, r.tiebreakAt, r.tiebreakAt]) : _t('{0}-game sets, tiebreak {1}-{2}', [r.setGames, r.tiebreakAt, r.tiebreakAt])
-  const deuce = { 0: 'advantage', 1: 'golden point', 2: _t('1× deuce then golden point'), 3: _t('Star Point') }[r.starPointAfter] || ''
-  const sets = r.bestOf === 1 ? '1 set' : r.bestOf === 2 ? (r.finalSet === 'super' ? _t('2 sets + super tiebreak to {0}', [r.superTo || 10]) : _t('2 sets (draw possible)'))
-    : `best of ${r.bestOf}${r.finalSet === 'super' ? _t(', super tiebreak to {0}', [r.superTo || 10]) : ''}`
-  return `${sets} · ${set} · ${deuce}`
+  if (Object.keys(t.stageRules || {}).length) return _t('Rules per round')
+  return rulesText(t.rules)
 }
 
 const team = (p) => p.join(' & ')
@@ -45,8 +40,9 @@ export function LiveScorer({ t, r, c, onSave, onClose, title }) {
   useBackButton(onClose)
   useKeepAwake()
   const m = t.rounds[r].matches[c]
+  const rules = rulesOf(t, m)
   const [hist, setHist] = useState([])
-  const live = m.live || newMatch(t.rules, [team(m.a), team(m.b)])
+  const live = (m.live?.pointsPlayed ? m.live : null) || newMatch(rules, [team(m.a), team(m.b)])
   const save = (next) => onSave(setLive(t, r, c, next))
   const score = (p) => { if (live.winner !== null) return; tap(); setHist([...hist, live]); save(point(live, p)) }
   const undo = () => { if (!hist.length) return; save(hist[hist.length - 1]); setHist(hist.slice(0, -1)) }
@@ -54,6 +50,7 @@ export function LiveScorer({ t, r, c, onSave, onClose, title }) {
     <div className="ovl" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="modal-head"><b>{title || _t('Round {0} · Court {1}', [r + 1, m.court])}</b><button className="link" onClick={onClose}>{_t('Close')}</button></div>
+        {t.kind === 'cup' && <p className="muted">{rulesText(live.config)}</p>}
         <ScoreBug match={live} theme="padel" />
         {decisivePoint(live) && <div className="hint">{_t('Decisive point — the receiving pair chooses the side to receive.')}</div>}
         {live.changeEnds && <div className="hint">{_t('Change ends.')}</div>}
@@ -76,7 +73,8 @@ export function LiveScorer({ t, r, c, onSave, onClose, title }) {
 
 export function SetInputs({ t, r, c, onSave }) {
   const m = t.rounds[r].matches[c]
-  const n = Math.max(1, t.rules.bestOf === 2 ? 2 : t.rules.bestOf === 1 ? 1 : (m.sets?.length || 2))
+  const rules = rulesOf(t, m)
+  const n = Math.max(1, rules.bestOf === 2 ? 2 : rules.bestOf === 1 ? 1 : (m.sets?.length || 2))
   const fresh = () => Array.from({ length: Math.max(n, m.sets?.length || 0) }, (_, i) => m.sets?.[i] || ['', ''])
   const [sets, setSetsState] = useState(fresh)
   // a score entered by another organiser replaces the boxes; the own (maybe half typed) entry does not
@@ -100,7 +98,7 @@ export function SetInputs({ t, r, c, onSave }) {
           <input inputMode="numeric" value={s[1]} onChange={(e) => { const x = sets.map((y) => [...y]); x[i][1] = e.target.value; commit(x) }} />
         </span>
       ))}
-      {t.rules.bestOf > 2 || (t.rules.bestOf === 2 && t.rules.finalSet === 'super')
+      {rules.bestOf > 2 || (rules.bestOf === 2 && rules.finalSet === 'super')
         ? <button className="link" onClick={() => setSetsState([...sets, ['', '']])}>{_t('+ set')}</button> : null}
     </div>
   )

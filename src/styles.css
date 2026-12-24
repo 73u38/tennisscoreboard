@@ -1295,6 +1295,14 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .wz-pair { width: 100%; min-height: var(--touch); justify-content: flex-start; text-align: left; margin-top: var(--s-1); overflow-wrap: anywhere; }
 .wz-pair.picked { border-color: var(--accent); background: var(--teal-soft); box-shadow: 0 0 0 1px var(--accent); font-weight: 700; }
 .wz-bracket { padding-bottom: var(--s-2); }
+.stage-rules h3 { margin: var(--s-4) 0 var(--s-1); }
+.stage-rule { border: 1px solid var(--line); border-radius: var(--r-md); margin-top: var(--s-2); padding: 0 var(--s-3); }
+.stage-rule summary { cursor: pointer; min-height: var(--touch); padding: var(--s-2) 0; }
+.stage-rule summary span { display: block; color: var(--muted); font-size: 14px; }
+.stage-rule[open] { padding-bottom: var(--s-2); }
+.rules-list { margin: 0; } .rules-list div { padding: var(--s-2) 0; border-top: 1px solid var(--line); }
+.rules-list dt { font-weight: 600; } .rules-list dd { margin: 0; color: var(--muted); }
+.wz-minutes { margin: var(--s-4) 0 0; padding: 0; border: 0; min-width: 0; } .wz-minutes legend { padding: 0; font-weight: 600; }
 .wz-plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 var(--s-3); align-items: end; }
 .plan-stats { margin: var(--s-2) 0 var(--s-3); } .plan-stats b { font-size: 18px; }
 .cup-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--line); } h2 + .cup-row, summary + .cup-row { border-top: 0; padding-top: 0; }

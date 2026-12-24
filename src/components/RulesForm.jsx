@@ -5,6 +5,8 @@ export const PRESET_LABELS = {
   race6: _t('Padel social — race to 6, tiebreak 5-5, Star Point, 1 set'),
   padel: _t('Padel FIP — best of 3, tiebreak 6-6, Star Point'),
   padelSuper: _t('Padel FIP — best of 3, super tiebreak instead of 3rd set'),
+  padel1: _t('Padel FIP — 1 set, tiebreak 6-6, Star Point'),
+  race6Golden: _t('Padel short — race to 6, tiebreak 5-5, golden point, 1 set'),
   tennis: _t('Tennis — advantage, tiebreak at 6-6'),
 }
 
@@ -25,6 +27,17 @@ export const DEUCE_HELP = {
 export function setType(v) {
   if (Number(v.totalGames) > 0) return 'total'
   return v.twoClear ? 'classic' : 'race'
+}
+
+/** Scoring rules in one line. */
+export function rulesText(r) {
+  const type = setType(r)
+  const set = type === 'total' ? _t('total {0} games', [r.totalGames]) : type === 'race'
+    ? _t('race to {0}, tiebreak {1}-{2}', [r.setGames, r.tiebreakAt, r.tiebreakAt]) : _t('{0}-game sets, tiebreak {1}-{2}', [r.setGames, r.tiebreakAt, r.tiebreakAt])
+  const deuce = { 0: _t('advantage'), 1: _t('golden point'), 2: _t('1× deuce then golden point'), 3: _t('Star Point') }[r.starPointAfter] || ''
+  const sets = r.bestOf === 1 ? _t('1 set') : r.bestOf === 2 ? (r.finalSet === 'super' ? _t('2 sets + super tiebreak to {0}', [r.superTo || 10]) : _t('2 sets (draw possible)'))
+    : `${_t('best of {0}', [r.bestOf])}${r.finalSet === 'super' ? _t(', super tiebreak to {0}', [r.superTo || 10]) : ''}`
+  return `${sets} · ${set} · ${deuce}`
 }
 
 /** Edits a scoring config (see lib/scoring.js). */

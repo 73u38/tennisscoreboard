@@ -34,6 +34,10 @@ export const PRESETS = {
   padelSuper: { ...base, sport: 'padel', bestOf: 3, setGames: 6, twoClear: true, tiebreakAt: 6, starPointAfter: 3, finalSet: 'super' },
   // social tournament: race to 6 games, tiebreak at 5-5, Star Point, 1 set
   race6: { ...base, sport: 'padel', bestOf: 1, setGames: 6, twoClear: false, tiebreakAt: 5, starPointAfter: 3, finalSet: 'tiebreak' },
+  // the same with the golden point: short matches, e.g. in a group stage
+  race6Golden: { ...base, sport: 'padel', bestOf: 1, setGames: 6, twoClear: false, tiebreakAt: 5, starPointAfter: 1, finalSet: 'tiebreak' },
+  // one full FIP set
+  padel1: { ...base, sport: 'padel', bestOf: 1, setGames: 6, twoClear: true, tiebreakAt: 6, starPointAfter: 3, finalSet: 'tiebreak' },
 }
 
 export function newMatch(config = {}, names = [_t('Player 1'), _t('Player 2')], server = 0) {
