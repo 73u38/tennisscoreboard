@@ -3,7 +3,7 @@ import RatingChart from '../components/RatingChart.jsx'
 import { cachedRatings, confidence, matchStatus, pendingResults } from '../lib/rating.js'
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
-import { canSeeDetails, teamsOf } from '../lib/social.js'
+import { canSeeDetails, showsRating, teamsOf } from '../lib/social.js'
 import { PhotoEdit, ReportDialog, usePhoto } from '../components/Social.jsx'
 import { LevelSelect, Status } from './Players.jsx'
 import { planOf, useCan, usePremiumVisible } from '../lib/premium.js'
@@ -100,7 +100,8 @@ export function Player({ id, mine }) {
   const myTeams = details ? teamsOf(teams, id) : []
   const badge = planOf(account)
   const name = (x) => all[x]?.name || players.find((p) => p.id === x)?.name || '?'
-  const level = (x) => all[x]?.rating
+  // a private player: no number on the picture in the match history
+  const level = (x) => (showsRating(players.find((p) => p.id === x), viewer) ? all[x]?.rating : undefined)
   const waiting = pending.length
   const best = Math.max(r.start, ...r.history.map((h) => h.after))
   const rate = r.played ? Math.round((100 * r.won) / r.played) : 0
@@ -134,9 +135,9 @@ export function Player({ id, mine }) {
       <section className="pf-head">
         {own && online && SOCIAL.photos
           ? <PhotoEdit has={!!account.photo} compact><Avatar name={r.name} size="big" photo={photo} /></PhotoEdit>
-          : <Avatar name={r.name} size="big" photo={details && !isBlocked ? photo : null} />}
+          : <Avatar name={r.name} size="big" photo={isBlocked ? null : photo} />}
         <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted"><TierBadge rating={r.rating} /> <Status r={r} />
-          {!details && <> {_t('· Level')} {r.rating.toFixed(2)}</>}{details && account.city ? <> · 📍 {account.city}</> : null}</div>
+          {!details && showsRating(account, viewer) && <> {_t('· Level')} {r.rating.toFixed(2)}</>}{details && account.city ? <> · 📍 {account.city}</> : null}</div>
           {details && account.bio && <p className="pf-bio">{account.bio}</p>}</div>
         {own && online && <a className="btn" href="#/account">{_t('Edit profile')}</a>}
         {social && (
@@ -155,7 +156,7 @@ export function Player({ id, mine }) {
       {dialog === 'report' && <ReportDialog kind="player" target={id} name={r.name} onClose={() => setDialog(null)} />}
       {err && !edit && <div className="error">{err}</div>}
       {isBlocked && <div className="panel">{_t('You blocked')} {r.name}{_t('. Their profile and matches are hidden for you, they no longer appear in your search and ratings list, and teams with you or them as captain cannot challenge each other. They are not told.')}</div>}
-      {!isBlocked && !details && <div className="panel">🔒 {r.name} {_t('keeps their profile private: only the name and level are visible.')}</div>}
+      {!isBlocked && !details && <div className="panel">🔒 {r.name} {_t('keeps their profile private: only the name, photo and tier are visible.')}</div>}
       {details && <>
       <div className="pf-counts">
         <div><b>{r.played}</b><span>{_t('Matches')}</span></div><div><b>{r.won}</b><span>{_t('Won')}</span></div><div><b>{rate}%</b><span>{_t('Win rate')}</span></div>

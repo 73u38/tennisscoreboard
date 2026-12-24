@@ -47,8 +47,14 @@ export const leaksPrivate = (d) => !!d && d.visibility === 'private' && !!(d.cit
 /** Teams whose captain the viewer blocked are left out of challenges, the board and invitations. */
 export const blockedTeams = (teams, blocked) => new Set(teams.filter((t) => blocked.includes(t.owner)).map((t) => t.id))
 
-/** A private profile shows only name and level to other players; its owner always sees everything. */
+/** A private profile shows only name, photo and tier to other players; its owner always sees everything. */
 export const canSeeDetails = (player, viewer) => !!player && (player.id === viewer || player.visibility !== 'private')
+
+/** A private profile shows its tier (Silver …) to others, never the rating number (owner, 2026-12-24). */
+export const showsRating = (player, viewer) => canSeeDetails(player, viewer)
+/** The average level of a team would give away the rating of a private player (a Duo of one public and one private
+ *  player: 2 × average − the public one), so with a private player in it only the tier of the team is shown. */
+export const showsTeamRating = (ids, byId, viewer) => ids.every((id) => !byId[id] || showsRating(byId[id], viewer))
 
 /** How well a name matches the search words: 3 starts with the query, 2 a word starts with it, 1 contains it, 0 no match. */
 export function nameScore(name, query) {

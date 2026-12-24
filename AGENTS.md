@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-24: versi **2.80.0** (versionCode 102, iOS build 94; lihat HANDOFF untuk PR terbuka).
+Status per 2026-12-24: versi **2.81.0** (versionCode 103, iOS build 95; lihat HANDOFF untuk PR terbuka).
 
 ## Proyek dalam satu paragraf
 

@@ -1189,7 +1189,7 @@ describe('public profile, report and block', () => {
     await assertSucceeds(b.commit())
     await assertFails(updateDoc(doc(d, 'users', 'a'), { city: 'Bali', updatedAt: serverTimestamp() }))
   })
-  it('photo: only your own small JPEG; a private profile hides it from others', async () => {
+  it('photo: only your own small JPEG; other players see it, also of a private profile', async () => {
     await signUp('a', 'Ann')
     await signUp('b', 'Bob')
     await assertSucceeds(setDoc(doc(db('a'), 'photos', 'a'), { data: jpeg, updatedAt: serverTimestamp() }))
@@ -1199,7 +1199,8 @@ describe('public profile, report and block', () => {
     await assertSucceeds(getDoc(doc(db('b'), 'photos', 'a')))
     await assertFails(getDoc(doc(db(null), 'photos', 'a')))
     await updateDoc(doc(db('a'), 'users', 'a'), { visibility: 'private', updatedAt: serverTimestamp() })
-    await assertFails(getDoc(doc(db('b'), 'photos', 'a')))
+    await assertSucceeds(getDoc(doc(db('b'), 'photos', 'a')))
+    await assertFails(getDoc(doc(db(null), 'photos', 'a')))
     await assertSucceeds(getDoc(doc(db('a'), 'photos', 'a')))
     await assertFails(getDocs(collection(db('a'), 'photos')))
     await admin()

@@ -1,6 +1,6 @@
 # Viborix — Terms of Service {#en}
 
-Publisher: Kakatoa Network (Viborix Team). Last updated: 3 December 2026. [Bahasa Indonesia](#id)
+Publisher: Kakatoa Network (Viborix Team). Last updated: 24 December 2026. [Bahasa Indonesia](#id)
 
 These terms apply when you use the Viborix app on Android or iOS or the website https://viborix.kakatoa.my.id ("Viborix").
 By using Viborix you agree to them. If you do not agree, do not use Viborix.
@@ -24,7 +24,7 @@ By using Viborix you agree to them. If you do not agree, do not use Viborix.
 - Online tournaments are public. Only enter other people's names when they agree to it, and do not enter content that is
   unlawful, hateful, sexual, or that infringes someone else's rights.
 - We may hide or remove content, or a tournament, that breaks these terms or the law.
-- Your profile photo, city and "about you" text are public to logged-in players unless you make the profile private. Use only a
+- Your profile photo is visible to logged-in players; so are your city and "about you" text unless you make the profile private. Use only a
   photo of yourself, and no insults, advertising, sexual content or other people's personal data.
 - Any player can **report** a player or a team in the app, and **block** a player so that they no longer see them. We look at
   reports, usually within 24 hours, and may remove a photo or text, or close an account that breaks these terms.
@@ -87,7 +87,7 @@ Kakatoa Network (Viborix Team) · e-mail: viborix@kakatoa.my.id · address: [BUS
 
 # Viborix — Ketentuan Layanan {#id}
 
-Penerbit: Kakatoa Network (Tim Viborix). Terakhir diperbarui: 3 Desember 2026. [English](#en)
+Penerbit: Kakatoa Network (Tim Viborix). Terakhir diperbarui: 24 Desember 2026. [English](#en)
 
 Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS atau situs https://viborix.kakatoa.my.id
 ("Viborix"). Dengan menggunakan Viborix, Anda menyetujui ketentuan ini. Jika tidak setuju, jangan gunakan Viborix.
@@ -113,7 +113,7 @@ Ketentuan ini berlaku saat Anda menggunakan aplikasi Viborix di Android atau iOS
 - Turnamen online bersifat publik. Masukkan nama orang lain hanya jika mereka setuju, dan jangan memasukkan konten yang
   melanggar hukum, mengandung kebencian, bersifat seksual, atau melanggar hak orang lain.
 - Kami dapat menyembunyikan atau menghapus konten atau turnamen yang melanggar ketentuan ini atau hukum.
-- Foto profil, kota dan teks "tentang Anda" terlihat oleh pemain lain yang sudah masuk, kecuali profil Anda dibuat privat. Gunakan
+- Foto profil Anda terlihat oleh pemain lain yang sudah masuk; begitu juga kota dan teks "tentang Anda", kecuali profil Anda dibuat privat. Gunakan
   hanya foto diri sendiri, dan jangan memuat hinaan, iklan, konten seksual atau data pribadi orang lain.
 - Setiap pemain dapat **melaporkan** pemain atau tim di aplikasi, dan **memblokir** pemain agar tidak lagi melihatnya. Kami memeriksa
   laporan, biasanya dalam 24 jam, dan dapat menghapus foto atau teks, atau menutup akun yang melanggar ketentuan ini.

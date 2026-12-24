@@ -2,7 +2,9 @@
 // Typing part of a name lists every account that contains it ("adi" → Adi, Adinda, Rahadi); picking one fills in the
 // exact account name. A typed name that is not an account stays marked until a player is picked from the list.
 import { useId, useState } from 'react'
-import { accountNamed, pickPlayers } from '../lib/social.js'
+import { useAccount } from '../lib/cloud.js'
+import { accountNamed, pickPlayers, showsRating } from '../lib/social.js'
+import { Level } from './ui.jsx'
 import { _t } from '../lib/i18n.js'
 
 export default function PlayerPicker({ value, onChange, pool, taken = [], ratings = {}, placeholder = _t('Search a registered player'), label, disabled = false }) {
@@ -18,12 +20,13 @@ export default function PlayerPicker({ value, onChange, pool, taken = [], rating
     else if (e.key === 'Enter' && list[active]) { e.preventDefault(); pick(list[active]) }
     else if (e.key === 'Escape') setOpen(false)
   }
-  const level = (p) => (ratings[p.id] ? ratings[p.id].rating.toFixed(2) : null)
+  const viewer = useAccount().user?.uid
+  const level = (p) => ratings[p.id]?.rating
   const where = (p) => (p.visibility !== 'private' && p.city ? p.city : '')
   if (chosen) {
     return (
       <span className="picker picked">
-        <span><b>{chosen.name}</b>{level(chosen) && <span className="muted"> {_t('· level')} {level(chosen)}</span>}{where(chosen) && <span className="muted"> · {where(chosen)}</span>}</span>
+        <span><b>{chosen.name}</b>{level(chosen) && <> <Level value={level(chosen)} tierOnly={!showsRating(chosen, viewer)} /></>}{where(chosen) && <span className="muted"> · {where(chosen)}</span>}</span>
         {!disabled && <button type="button" className="link" aria-label={_t('Change {0}', [chosen.name])} onClick={() => { onChange(''); setOpen(true) }}>{_t('Change')}</button>}
       </span>
     )
@@ -41,7 +44,7 @@ export default function PlayerPicker({ value, onChange, pool, taken = [], rating
           {list.map((p, i) => (
             <button type="button" key={p.id} role="option" aria-selected={i === active} className={i === active ? 'on' : ''}
               onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}>
-              <b>{p.name}</b><span className="muted">{[level(p) && _t('level {0}', [level(p)]), where(p)].filter(Boolean).join(' · ')}</span>
+              <span><b>{p.name}</b>{where(p) && <span className="muted"> · {where(p)}</span>}</span>{level(p) && <Level value={level(p)} tierOnly={!showsRating(p, viewer)} />}
             </button>
           ))}
         </span>

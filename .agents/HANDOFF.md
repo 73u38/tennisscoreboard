@@ -34,6 +34,13 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Tingkatan di layar tantangan dan tim
+- Sedang dikerjakan: PR menunggu pemilik melihat tampilannya (jangan digabung dulu)
+- Selesai: `Level` di `components/ui.jsx` (angka + tingkatan) di Matchmaking, Ranked Team dan PlayerPicker. Profil privat: orang lain melihat nama, foto dan tingkatan, tanpa angka (foto dibuka di `firestore.rules`; `showsRating` / `showsTeamRating` di `social.js`); tim dengan pemain privat juga tanpa angka rata-rata. Permintaan pemilik
+- Versi: 2.81.0 (versionCode 103, iOS build 95); 2.82.0 dipesan untuk tingkatan di kartu hasil
+- File yang disentuh: `src/pages/{Matchmaking,RankedTeam,Profile,Account}.jsx`, `src/components/{ui,PlayerPicker}.jsx`, `src/lib/social.js`, `firestore.rules`, `PRIVACY.md`, `TERMS.md`
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-24 — Claude — Tingkatan Rookie sampai World Player
 - Sedang dikerjakan: - (PR #98 disetujui pemilik)
 - Selesai: `TIERS`/`tierOf`/`tierProgress` di `rating.js`, `TierBadge` + `TierLadder` di `components/ui.jsx` (profil, daftar Ratings, cari pemain). Level awal maksimal 3,5 (Silver, sebelumnya 4,0); Gold ke atas lewat match atau persetujuan admin (`startWish`); admin mendapat notifikasi HP (`userEvents` di `push/events.js`). Rumus rating tidak berubah. Permintaan pemilik

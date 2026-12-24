@@ -1414,3 +1414,8 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .tier-steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s-1); }
 .tier-steps span { height: 8px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .18); overflow: hidden; } .tier-steps i { display: block; height: 100%; background: var(--tier-gold); }
 .tier-next { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-size: 15px; font-weight: 600; }
+/* a level with its tier (2.81.0) */
+.level-tier { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 14px; } .level-tier b { font-variant-numeric: tabular-nums; }
+.ch-levels { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-top: 2px; }
+.versus-level { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-top: var(--s-1); } .team-rating .tier { margin: 3px 0 2px; }
+.challenge > summary { flex-wrap: wrap; } .challenge > summary .ch-levels { order: 5; flex: 0 0 100%; margin: 0; } .pick-list li > .muted { display: block; margin: var(--s-1) 0 0; }
