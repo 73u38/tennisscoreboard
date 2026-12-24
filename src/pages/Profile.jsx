@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
-import { cachedRatings, levelName, matchStatus, pendingResults } from '../lib/rating.js'
+import { cachedRatings, matchStatus, pendingResults } from '../lib/rating.js'
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { canSeeDetails, showsRating, teamsOf } from '../lib/social.js'
@@ -128,8 +128,8 @@ export function Player({ id, mine }) {
         {own && online && SOCIAL.photos
           ? <PhotoEdit has={!!account.photo} compact><Avatar name={r.name} size="big" photo={photo} /></PhotoEdit>
           : <Avatar name={r.name} size="big" photo={isBlocked ? null : photo} />}
-        <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted">{showsRating(account, viewer) && levelName(r.rating)} <Status r={r} />
-          {details && account.city ? <> · 📍 {account.city}</> : null}</div>
+        <div className="pf-name"><h1>{r.name} {premium && <PlanBadge plan={badge} />}</h1><div className="muted"><Status r={r} />
+          {details && account.city ? <> 📍 {account.city}</> : null}</div>
           {details && account.bio && <p className="pf-bio">{account.bio}</p>}</div>
         {own && online && <a className="btn" href="#/account">{_t('Edit profile')}</a>}
         {social && (

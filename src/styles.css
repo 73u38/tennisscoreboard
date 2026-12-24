@@ -1392,3 +1392,6 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .pal-vintage .tb-row.lead::before { background: var(--sage); }
 .pal-vintage .duo-row.won { border-left-color: var(--sage); }
 .pal-vintage .won .duo-who small { color: #e8d3b0; }
+
+/* Ratings list on a phone: the level number fits next to the name, the other columns scroll (2.85.0) */
+@media (max-width: 640px) { .ratings table { min-width: 520px; } .ratings .pl-name > span:last-child { min-width: 0; overflow-wrap: anywhere; } }

@@ -78,25 +78,24 @@ const UPSET_SHARE = 0.6
 export const FLAG_KEEP = 10
 
 export const LEVELS = [
-  [0.5, _t('First steps'), _t('Never or hardly played')],
-  [1, _t('Beginner'), _t('Learning to keep the ball in play')],
-  [1.5, _t('Beginner +'), _t('Short rallies, starting to use the glass')],
-  [2, _t('Lower intermediate'), _t('Regular rallies, basic volleys and serve')],
-  [2.5, _t('Lower intermediate +'), _t('Plays off the back glass, some lobs')],
-  [3, _t('Intermediate'), _t('Controls direction, knows when to go to the net')],
-  [3.5, _t('Intermediate +'), _t('Consistent volleys and lobs, first bandejas')],
-  [4, _t('Upper intermediate'), _t('Reliable bandeja, good positions, few errors')],
-  [4.5, _t('Upper intermediate +'), _t('Varies pace and spin, vibora, plays club events')],
-  [5, _t('Advanced'), _t('Strong in attack and defence, wins club events')],
-  [5.5, _t('Advanced +'), _t('Regional tournaments, complete shot range')],
-  [6, _t('Expert'), _t('National level')],
-  [6.5, _t('Semi-pro'), _t('International tournaments')],
-  [7, _t('Professional'), _t('Pro tour')],
+  [0.5, _t('Never or hardly played')],
+  [1, _t('Learning to keep the ball in play')],
+  [1.5, _t('Short rallies, starting to use the glass')],
+  [2, _t('Regular rallies, basic volleys and serve')],
+  [2.5, _t('Plays off the back glass, some lobs')],
+  [3, _t('Controls direction, knows when to go to the net')],
+  [3.5, _t('Consistent volleys and lobs, first bandejas')],
+  [4, _t('Reliable bandeja, good positions, few errors')],
+  [4.5, _t('Varies pace and spin, vibora, plays club events')],
+  [5, _t('Strong in attack and defence, wins club events')],
+  [5.5, _t('Regional tournaments, complete shot range')],
+  [6, _t('National level')],
+  [6.5, _t('International tournaments')],
+  [7, _t('Pro tour')],
 ]
 
 const r2 = (v) => Math.round(v * 100) / 100
 export const clamp = (v) => Math.max(MIN, Math.min(MAX, v))
-export const levelName = (rating) => LEVELS.reduce((name, [min, n]) => (rating >= min ? n : name), LEVELS[0][1])
 export const expected = (ra, rb) => 1 / (1 + 10 ** ((rb - ra) / SPREAD))
 /** Expected share of the games (or points) for the team rated ra against rb. */
 export const expectedShare = (ra, rb) => 1 / (1 + 10 ** ((rb - ra) / GAME_SPREAD))

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
-import { START_MAX, startFields, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, comebackWeight, IDLE_FROM, IDLE_FULL, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, levelName,
+import { START_MAX, startFields, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, comebackWeight, IDLE_FROM, IDLE_FULL, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, LEVELS,
   cachedRatings, matchStatus, missingResults, newPlayer, nextUncertainty, pendingResults, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
@@ -80,8 +80,8 @@ describe('rating', () => {
       expect(p.won + p.drawn + p.lost).toBe(p.played)
     }
   })
-  it('level names and registration', () => {
-    expect([0.5, 2.99, 3, 7].map(levelName)).toEqual(['First steps', 'Lower intermediate +', 'Intermediate', 'Professional'])
+  it('level choices and registration', () => {
+    expect(LEVELS.map(([v]) => v)).toEqual(Array.from({ length: 14 }, (_, i) => 0.5 + i / 2))
     const p = newPlayer(' Rina ', 3)
     expect(p.name).toBe('Rina')
     expect(() => newPlayer('rina', 2, [p])).toThrow('already registered')

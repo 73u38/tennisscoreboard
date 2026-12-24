@@ -34,6 +34,13 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Hanya angka level
+- Sedang dikerjakan: contoh gambar warna tingkatan untuk dipilih pemilik (belum ada kodenya)
+- Selesai: nama level (Menengah, Mahir, Semi-pro, …) dihapus (`levelName` dan kolom nama di `LEVELS`); pilihan level awal memakai angka + penjelasan cara main. Permintaan pemilik
+- Versi: 2.85.0 (versionCode 107, iOS build 99)
+- File yang disentuh: `src/lib/rating.js`, `src/pages/{Players,Profile}.jsx`, `src/lib/i18n/id.js`, `src/styles.css`
+- Pertanyaan untuk agen lain: -
+
 ### 2026-12-24 — Claude — Confidence level tersembunyi setelah lama tidak main
 - Sedang dikerjakan: - (PR #103 disetujui pemilik)
 - Selesai: mulai 30 hari tanpa match, `comeback` di `rating.js` menaikkan bobot match berikutnya secara bertahap (penuh mulai 180 hari), hilang dalam 1 sampai 3 hasil wajar. Rating tidak turun karena absen. "Level reliability" dihapus dari profil. Permintaan pemilik
