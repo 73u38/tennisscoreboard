@@ -34,6 +34,15 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Perbaikan: notifikasi HP tidak bisa dinyalakan
+- Sedang dikerjakan: -
+- Selesai: saklar "Notifikasi di HP ini" tidak pernah muncul di Android (2.57.0 s.d. 2.79.0), jadi tidak ada HP yang terdaftar
+- Versi: 2.79.1 (versionCode 101, iOS 93). PR #98 perlu menaikkan versionCode/build lagi bila di-merge sesudahnya
+- File yang disentuh: `src/lib/push.js`, `tests/pushNative.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: jangan pernah mengembalikan plugin Capacitor dari fungsi `async` / `.then()`: proxy-nya menjawab `.then` juga,
+  sehingga promise-nya tidak pernah selesai. Kembalikan modulnya, lalu ambil plugin-nya di tempat pemakaian.
+
 ### 2026-12-23 — Claude — Batas level awal 4,0 dan tanda level turun
 - Sedang dikerjakan: PR menunggu persetujuan pemilik (mengubah `firestore.rules`)
 - Selesai: akun baru memilih level awal maksimal 4,0 (`START_MAX`); di atas itu mulai 4,0 + `users.startWish` sampai admin menyetujui/menolak (Admin panel → Players). Cek smurf juga menandai level turun ≥ 1 dalam 5 match (`drop`). Rumus rating tidak berubah. Permintaan pemilik

@@ -6,7 +6,8 @@ import { _t } from './i18n.js'
 import { readLocal, writeLocal } from './store.js'
 
 export const pushReady = typeof __PUSH__ !== 'undefined' && __PUSH__ && Capacitor.getPlatform() === 'android'
-const plugin = async () => (await import('@capacitor/push-notifications')).PushNotifications
+// The module, never the plugin itself: a Capacitor plugin answers to every name, also .then(), so a promise of it never ends.
+const load = () => import('@capacitor/push-notifications')
 
 /** Android channels: the player can switch each kind off or change its sound in the phone settings. Ids = cat in push/events.js. */
 export const CHANNELS = [['match', _t('Matches and courts')], ['team', _t('Team invitations')], ['result', _t('Results to confirm')],
@@ -18,7 +19,8 @@ export const pushTarget = (n) => { const h = n?.data?.href; return typeof h === 
 /** What the switch shows: 'none' (not in this app) | 'ask' | 'on' | 'off' (by the player) | 'denied' (in the phone settings) */
 export async function pushState() {
   if (!pushReady) return 'none'
-  const { receive } = await (await plugin()).checkPermissions()
+  const { PushNotifications } = await load()
+  const { receive } = await PushNotifications.checkPermissions()
   if (receive === 'denied') return 'denied'
   const on = readLocal('push.on')   // true | false | null (never asked; older Android needs no permission, but we still ask)
   return on === false ? 'off' : on && receive === 'granted' ? 'on' : 'ask'
@@ -28,7 +30,7 @@ let ready = null
 /** Listeners, once per app start: onToken(token), onMessage() while the app is open, onOpen(href) after a tap. */
 export function listenPush({ onToken, onMessage, onOpen }) {
   if (!pushReady) return Promise.resolve()
-  ready ||= plugin().then((P) => Promise.all([
+  ready ||= load().then(({ PushNotifications: P }) => Promise.all([
     P.addListener('registration', (t) => onToken(t.value)),
     P.addListener('pushNotificationReceived', () => onMessage()),
     P.addListener('pushNotificationActionPerformed', (a) => { const h = pushTarget(a.notification); if (h) onOpen(h) }),
@@ -39,7 +41,7 @@ export function listenPush({ onToken, onMessage, onOpen }) {
 /** Permission is there: create the channels and get the token (it arrives at onToken). */
 export async function startPush() {
   if (await pushState() !== 'on') return
-  const P = await plugin()
+  const { PushNotifications: P } = await load()
   for (const [id, name] of CHANNELS) await P.createChannel({ id, name, importance: 4, visibility: 0 })
   await P.register()
 }
@@ -47,12 +49,13 @@ export async function startPush() {
 /** The player turns notifications on: asks Android for permission when needed. Returns the new state. */
 export async function turnOnPush() {
   writeLocal('push.on', true)
-  await (await plugin()).requestPermissions()
+  const { PushNotifications } = await load()
+  await PushNotifications.requestPermissions()
   await startPush()
   return pushState()
 }
 
 /** Ends the token of this phone (log out, switched off). */
 export function stopPush() {
-  if (pushReady) plugin().then((P) => P.unregister()).catch(() => {})
+  if (pushReady) load().then(({ PushNotifications }) => PushNotifications.unregister()).catch(() => {})
 }
