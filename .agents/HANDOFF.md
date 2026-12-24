@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Aksi tim dan tantangan langsung tampil
+- Sedang dikerjakan: -
+- Selesai: tombol tim/tantangan tidak lagi menunggu `sync()` penuh (belasan permintaan berurutan). `showOwn` di `cloud.js` menulis perubahan sendiri ke data lokal (`patchRow` di `store.js`), lalu sync berjalan di belakang; bila sync sedang berjalan, satu sync lagi menyusul. Undangan tim tampil sebelum server menjawab dan kembali bila ditolak
+- Versi: 2.88.0 (versionCode 110, iOS build 102); 2.87.0 dipakai PR riwayat match di profil
+- File yang disentuh: `src/lib/{cloud,store}.js`, `src/pages/RankedTeam.jsx`, `tests/store.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: aturan Firestore tidak berubah. Aksi baru pada tim/tantangan: pakai `showOwn`, jangan `await sync()`
+
 ### 2026-12-24 — Claude — Tingkatan di halaman Rating, warna di lineup
 - Sedang dikerjakan: -
 - Selesai: nama tingkatan hanya di halaman Rating; lineup match tim menampilkan angka di label berwarna (`TierLabel` di `components/ui.jsx`, `tierOf` di `rating.js`). Tempat lain tetap angka saja, pemain privat tanpa angka dan warna. Dipilih pemilik dari gambar contoh
