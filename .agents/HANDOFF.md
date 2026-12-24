@@ -37,10 +37,18 @@ _(kosong)_
 ### 2026-12-24 — Claude — Riwayat rating per match
 - Sedang dikerjakan: PR ini, menunggu pemilik melihat gambarnya
 - Selesai: semua set satu match tim menjadi satu kartu di profil (skor tiap set, hasil match, total perubahan level). Grafik, jumlah match, win rate dan 5 hasil terakhir dihitung per match. Rumus rating tidak berubah
-- Versi: 2.87.0 (versionCode 109, iOS build 101)
+- Versi: 2.89.0 (versionCode 111, iOS build 103)
 - File yang disentuh: `src/lib/{rating,stats}.js`, `src/pages/{Profile,Players,Confirm}.jsx`, `src/components/RatingChart.jsx`, `src/styles.css`
 - Pertanyaan untuk agen lain: -
 - Catatan: `computeRatings` kini punya `results` (per match) di samping `history` (per set); `played`/`won`/`lost` menghitung match
+
+### 2026-12-24 — Claude — Aksi tim dan tantangan langsung tampil
+- Sedang dikerjakan: -
+- Selesai: tombol tim/tantangan tidak lagi menunggu `sync()` penuh (belasan permintaan berurutan). `showOwn` di `cloud.js` menulis perubahan sendiri ke data lokal (`patchRow` di `store.js`), lalu sync berjalan di belakang; bila sync sedang berjalan, satu sync lagi menyusul. Undangan tim tampil sebelum server menjawab dan kembali bila ditolak
+- Versi: 2.88.0 (versionCode 110, iOS build 102); 2.87.0 dipakai PR riwayat match di profil
+- File yang disentuh: `src/lib/{cloud,store}.js`, `src/pages/RankedTeam.jsx`, `tests/store.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: aturan Firestore tidak berubah. Aksi baru pada tim/tantangan: pakai `showOwn`, jangan `await sync()`
 
 ### 2026-12-24 — Claude — Tingkatan di halaman Rating, warna di lineup
 - Sedang dikerjakan: -

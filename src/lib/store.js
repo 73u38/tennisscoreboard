@@ -29,6 +29,13 @@ export function removeLocal(key) {
   mirror(key, null)
 }
 
+/** A list with the row of this id changed: patch = the changed fields, or a function of the row that returns them. An
+ *  unknown id is added when the patch is a whole new row (an object); a function has nothing to change then. */
+export function patchRow(list, id, patch) {
+  if (list.some((x) => x.id === id)) return list.map((x) => (x.id === id ? { ...x, ...(typeof patch === 'function' ? patch(x) : patch) } : x))
+  return typeof patch === 'function' ? list : [...list, { ...patch, id }]
+}
+
 /** React hook: [value, setValue] kept in sync across windows of this browser. */
 export function useShared(key, initial) {
   const [value, setValue] = useState(() => readLocal(key, initial))
