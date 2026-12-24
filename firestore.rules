@@ -250,6 +250,71 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.owner == request.auth.uid);
     }
 
+    // Registration for a tournament (2.91.0). Open to read, so the link also works without an account; it holds no player
+    // names. Only the organiser changes it. Level and calibration of the players are checked by the app: ratings are worked
+    // out on every phone and are not stored.
+    function validSignup(d) {
+      return d.keys().hasOnly(['owner', 'name', 'date', 'venue', 'address', 'closes', 'open', 'deleted', 'tournament', 'fee', 'pay',
+          'calibrating', 'rated', 'waitlist', 'approve', 'cats', 'setup', 'createdAt', 'updatedAt'])
+        && d.owner == request.auth.uid && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
+        && d.date is string && d.date.size() <= 10 && d.venue is string && d.venue.size() <= 80 && d.address is string && d.address.size() <= 200
+        && d.closes is timestamp && d.open is bool && d.deleted is bool && d.tournament is string && d.tournament.size() <= 64
+        && d.fee is string && d.fee.size() <= 60 && d.pay is string && d.pay.size() <= 200
+        && d.calibrating is bool && d.rated is bool && d.waitlist is bool && d.approve is bool
+        && d.cats is list && d.cats.size() >= 1 && d.cats.size() <= 20
+        && d.setup is string && d.setup.size() <= 20000 && d.updatedAt == request.time;
+    }
+    match /signups/{id} {
+      allow get: if true;
+      allow list: if signedIn() && request.query.limit <= 100 || isAdmin();
+      allow create: if signedIn() && validSignup(request.resource.data) && request.resource.data.createdAt == request.time;
+      // the categories keep their number (the entries refer to it)
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && validSignup(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.cats.size() == resource.data.cats.size();
+      allow delete: if isAdmin();
+    }
+    function signupDoc(id) { return get(path('signups', id)).data; }
+    function takesEntries(s) { return s.deleted == false && s.open && s.closes > request.time; }
+    // One pair in one category; id = <signup>_<category>_<player who registered>. `at`: when the pair was complete, which
+    // decides the order of the places.
+    function newEntry(id, d) {
+      let s = signupDoc(d.signup);
+      return d.keys().hasOnly(['signup', 'owner', 'title', 'cat', 'players', 'status', 'approved', 'paid', 'by', 'at', 'createdAt', 'updatedAt'])
+        && d.owner == s.owner && d.title == s.name && s.deleted == false && s.tournament == ''
+        && d.cat is int && d.cat >= 0 && d.cat < s.cats.size()
+        && d.players is list && d.players.size() == 2 && d.players[0] is string && d.players[1] is string && d.players[0] != d.players[1]
+        && id == d.signup + '_' + string(d.cat) + '_' + d.players[0]
+        && d.paid == false && d.by == request.auth.uid && d.createdAt == request.time && d.updatedAt == request.time
+        && exists(path('users', d.players[1])) && exists(path('users', d.players[0]))
+        // a player registers himself and invites a partner, who has to say yes; the organiser may add a complete pair
+        && (d.players[0] == request.auth.uid && takesEntries(s) && d.status == 'invited' && d.approved == false && d.at == null && apart(d.players[0], d.players[1])
+          || s.owner == request.auth.uid && d.status == 'in' && d.approved == true && d.at == request.time);
+    }
+    match /entries/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && newEntry(id, request.resource.data);
+      allow update: if signedIn() && (
+        // register again after the pair was called off or the partner said no (after the organiser removed it only he can)
+        (resource.data.status in ['cancelled', 'declined'] || resource.data.status == 'removed' && resource.data.owner == request.auth.uid)
+          && newEntry(id, request.resource.data)
+        || request.resource.data.by == request.auth.uid && request.resource.data.updatedAt == request.time && (
+          // the partner answers
+          resource.data.status == 'invited' && resource.data.players[1] == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'at', 'by', 'updatedAt'])
+            && (request.resource.data.status == 'in' && request.resource.data.at == request.time && takesEntries(signupDoc(resource.data.signup))
+              || request.resource.data.status == 'declined' && request.resource.data.at == null)
+          // either player calls it off; a complete pair only while the registration is open
+          || resource.data.status in ['invited', 'in'] && request.auth.uid in resource.data.players && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'by', 'updatedAt'])
+            && (resource.data.status == 'invited' || takesEntries(signupDoc(resource.data.signup)))
+          // the organiser accepts, marks as paid or removes a pair
+          || resource.data.owner == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approved', 'paid', 'by', 'updatedAt'])
+            && request.resource.data.approved is bool && request.resource.data.paid is bool
+            && (request.resource.data.status == resource.data.status || request.resource.data.status == 'removed')));
+      allow delete: if isAdmin();
+    }
+
     // Ranked Team: the captain (owner) keeps the name and the roster (1 to 10 accounts, the captain included; a city brand
     // such as Startomic may allow fewer, checked by the app).
     // Nobody joins a team without saying yes: the captain only invites (invites), the player moves himself from invites to

@@ -3,6 +3,11 @@ export const CHANGELOG = [
   { version: '2.91.1', date: '2026-12-24', title: 'Right names on the Live page', changes: [
     ['fixed', 'Live tournaments: a tournament with groups and bracket, a team match and a ranked match no longer say Mexicano'],
     ['better', 'Live tournaments: a tournament with groups and bracket shows its pairs and how many matches are played'],
+  { version: '2.91.0', date: '2026-12-24', title: 'Register for tournaments', changes: [
+    ['new', 'Tournament: instead of typing the pairs, the organiser can open a registration in Viborix with a closing time, places and level limits per category, a waiting list and a fee that is paid to the organiser'],
+    ['new', 'Players enter with their own account and choose a partner, who accepts in the app. If a pair cancels, the first one on the waiting list moves up'],
+    ['new', 'The organiser decides per tournament whether calibrating players may enter, and whether the results count for the rating'],
+    ['new', 'After the registration closes, the registered pairs go straight into the draw and the schedule. A pair that cannot come can be replaced until its first score'],
   ] },
   { version: '2.90.0', date: '2026-12-24', title: 'Tournament rules per round', changes: [
     ['new', 'Tournament with groups and bracket: one default for the match rules, and other rules for the group stage, the rounds before the quarter-finals, the quarter-finals, the semi-finals and the final where you want them'],

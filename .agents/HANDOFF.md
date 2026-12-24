@@ -35,12 +35,20 @@ _(kosong)_
 ## Log
 
 ### 2026-12-24 — Claude — Label yang benar di halaman Live
-- Sedang dikerjakan: PR ini, menunggu pemilik
+- Sedang dikerjakan: -
 - Selesai: halaman Live menulis "Turnamen", "Pertandingan tim" atau "Pertandingan ranked", tidak lagi "Mexicano" untuk semuanya; turnamen grup + bracket menampilkan jumlah pasangan dan pertandingan
 - Versi: 2.91.1 (versionCode 114, iOS build 106); 2.91.0 dipakai PR #110. Yang di-merge belakangan harus lebih tinggi dari `main`
 - File yang disentuh: `src/lib/liveList.js`, `src/pages/Live.jsx`
 - Pertanyaan untuk agen lain: -
 - Catatan: -
+
+### 2026-12-24 — Claude — Pendaftaran turnamen lewat Viborix
+- Sedang dikerjakan: PR ini, menunggu izin merge pemilik (mengubah `firestore.rules` dan `push/`)
+- Selesai: penyelenggara bisa membuka pendaftaran (`#/signup/<id>`) sebagai ganti mengetik nama: tutup otomatis, batas pasangan dan level per kategori, daftar cadangan, tanda lunas (bayar di luar aplikasi), saklar pemain kalibrasi dan saklar rating. Pasangan harus setuju. Setelah ditutup, pasangan masuk ke undian di `CupWizard`. Hasil turnamen ini dihitung ke rating
+- Versi: 2.91.0 (versionCode 113, iOS build 105)
+- File yang disentuh: `src/lib/{signup,cloud,cup,rating,notifications}.js`, `src/pages/{Signup,Cups,Cup}.jsx`, `src/components/{SignupForm,CupWizard}.jsx`, `firestore.rules`, `push/`
+- Pertanyaan untuk agen lain: -
+- Catatan: koleksi baru `signups` dan `entries`. Tempat dan cadangan tidak disimpan, tetapi dihitung dari urutan (`places()`). Syarat level hanya dicek aplikasi karena rating tidak ada di database. Turnamen dengan nama ketikan tetap ada dan tidak dihitung ke rating
 
 ### 2026-12-24 — Claude — Aturan turnamen per babak
 - Sedang dikerjakan: -

@@ -49,6 +49,7 @@ const Admin = later(() => import('./pages/Admin.jsx'))
 const Partner = later(() => import('./pages/Partner.jsx'))
 const Metrics = later(() => import('./pages/Metrics.jsx'))
 const Wall = later(() => import('./pages/Wall.jsx'))
+const Signup = later(() => import('./pages/Signup.jsx'))
 const Cups = later(() => import('./pages/Cups.jsx'))
 const RankedTeam = later(() => import('./pages/RankedTeam.jsx'))
 const Live = later(() => import('./pages/Live.jsx'))
@@ -125,7 +126,7 @@ export function Nav() {
   // a tournament page belongs to the menu of its kind (ranked match, casual, tournament)
   const id = path.match(/^\/padel\/([^/]+)/)?.[1]
   const kind = id ? readLocal(`tournament:${id}`)?.kind || 'casual' : null
-  const section = kind === 'ranked' ? '/ranked' : kind === 'team' ? '/team' : kind === 'cup' ? '/cup' : kind ? '/padel' : null
+  const section = kind === 'ranked' ? '/ranked' : kind === 'team' ? '/team' : kind === 'cup' || path.startsWith('/signup/') ? '/cup' : kind ? '/padel' : null
   const active = (to) => path === to || section === to || (!section && to !== '/' && path.startsWith(to))
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [path])
@@ -308,6 +309,7 @@ export default function App() {
   const v = path.match(/^\/view\/([A-Za-z0-9]+)(?:\/(\d+)\/(\d+))?$/)
   const lv = path.match(/^\/live\/([A-Za-z0-9]+)$/)
   const pl = path.match(/^\/players\/([^/]+)$/)
+  const su = path.match(/^\/signup\/([A-Za-z0-9]+)$/)
   const og = path.match(/^\/organise\/([A-Za-z0-9]+)\/([a-f0-9]{32})$/)
   if (path === '/welcome') return <ErrorBoundary resetKey={path}><Welcome /></ErrorBoundary>
   if (isNative && path === '/' && !(account.user && account.profile) && !skip) {
@@ -332,7 +334,7 @@ export default function App() {
           : path === '/control' ? <Control query={query} />
           : path === '/confirm' ? <Confirm /> : path === '/notifications' ? <Notifications /> : path === '/live' ? <Live />
           : path === '/account' ? <Account key={query.tab} initialTab={query.tab === 'register' ? 'register' : 'login'} /> : v ? <ViewTournament key={path} id={v[1]} r={v[2]} c={v[3]} /> : lv ? <ViewBoard key={lv[1]} id={lv[1]} />
-          : path === '/changelog' ? <Changelog /> : path === '/about' ? <About /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
+          : su ? <Signup key={su[1]} id={su[1]} /> : path === '/changelog' ? <Changelog /> : path === '/about' ? <About /> : og ? <Organise key={path} id={og[1]} token={og[2]} />
           : path === '/premium' ? <Premium />
           : path === '/me' ? <MyLevel /> : path === '/players' ? <Players /> : pl ? <Player key={pl[1]} id={pl[1]} />
           : path === '/padel' ? <Tournaments /> : path === '/ranked' ? <Ranked /> : team ? (teamMode ? <RankedTeam section={team[1]} /> : <TeamModeClosed />) : path === '/partner' ? <Partner query={query} /> : path === '/admin' ? <Admin query={query} /> : path === '/metrics' ? <Metrics /> : path === '/cup' ? <Cups />

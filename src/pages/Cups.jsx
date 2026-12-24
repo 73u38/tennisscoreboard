@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { go } from '../App.jsx'
 import { dayText } from '../components/CupParts.jsx'
 import GuestNote, { replaceGuest } from '../components/GuestNote.jsx'
 import CupWizard, { today } from '../components/CupWizard.jsx'
 import Icon from '../components/Icon.jsx'
-import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
+import { isMine, loadSignups, queueTournament, saveSignup, useAccount } from '../lib/cloud.js'
 import { cupWhen } from '../lib/cup.js'
 import { ask } from '../lib/dialog.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
-import { _t } from '../lib/i18n.js'
+import { signupState } from '../lib/signup.js'
+import { toast } from '../lib/toast.js'
+import { _t, locale } from '../lib/i18n.js'
 
 /** One tournament in the list: date, venue, how far it is. */
 function CupRow({ x, t, onRemove }) {
@@ -28,18 +30,44 @@ function CupRow({ x, t, onRemove }) {
   )
 }
 
+const until = (ms) => new Date(ms).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const signupRow = (s) => (
+  <div key={s.id} className="cup-row"><a href={`#/signup/${s.id}`}><b>{s.name}</b>
+    <span className="muted">{[dayText(s.date, { day: 'numeric', month: 'short', year: 'numeric' }), s.venue].filter(Boolean).join(' · ')}</span>
+    <small>{signupState(s) === 'open' ? _t('Registration open until {0}', [until(s.closes)]) : _t('Registration closed, ready for the draw')}</small></a><Icon name="chevron" size={18} /></div>
+)
+
+/** Tournaments that take registrations now, the own ones first. */
+function Signups() {
+  const { user } = useAccount()
+  const [x, setX] = useState(null)
+  const [entries] = useShared('cloud.entries', [])
+  const uid = user?.uid
+  useEffect(() => {
+    if (!uid) return undefined
+    let gone = false
+    loadSignups().then((v) => !gone && setX(v), () => {})
+    return () => { gone = true }
+  }, [uid])
+  if (!uid || !x) return null
+  const entered = new Set(entries.map((e) => e.signup))
+  return [[_t('Registrations you run'), x.mine], [_t('You entered'), x.open.filter((s) => entered.has(s.id))], [_t('Registration open'), x.open.filter((s) => !entered.has(s.id))]]
+    .map(([title, list]) => list.length > 0 && <section key={title} className="panel"><h2>{title}</h2>{list.map(signupRow)}</section>)
+}
+
 /** Tournament (cup): the list, and a new tournament in four steps (CupWizard). */
 export default function Cups() {
   const [list, setList] = useShared('tournaments', [])
   const me = useAccount()
   const [draft] = useShared('cup.draft', null)
   const cups = list.filter((x) => x.kind === 'cup').map((x) => ({ x, t: readLocal(`tournament:${x.id}`) }))
-  const [open, setOpen] = useState(!cups.length)
+  const [open, setOpen] = useState(!cups.length || !!draft?.signup)
   const create = async (t) => {
     if (!me.user && !(await replaceGuest('cup'))) return
     writeLocal(`tournament:${t.id}`, t)
     setList((all) => [{ id: t.id, name: t.name, format: 'cup', kind: 'cup', players: t.players.length, createdAt: t.createdAt, owner: t.owner, ...(me.user ? {} : { guest: true }) }, ...all])
     queueTournament(t)
+    if (t.signup) saveSignup(t.signup, { tournament: t.id, open: false }).catch((e) => toast(_t('The registration page does not link to the tournament yet: {0}', [e.message])))
     go(`/padel/${t.id}`)
     window.scrollTo(0, 0)   // the next steps are at the top
   }
@@ -62,7 +90,8 @@ export default function Cups() {
         {!open && <button className="cup-new" onClick={() => setOpen(true)}><Icon name="plus" size={18} />{draft ? _t('Continue your draft') : _t('New tournament')}</button>}
       </section>
       <GuestNote />
-      {open && <CupWizard onCreate={create} onClose={cups.length ? () => setOpen(false) : null} />}
+      <Signups />
+      {open && <CupWizard onCreate={create} onSignup={(id) => go(`/signup/${id}`)} onClose={cups.length ? () => setOpen(false) : null} />}
       {[['today', _t('On today')], ['upcoming', _t('Coming up')]].map(([w, title]) => when(w).length > 0 && (
         <section key={w} className="panel"><h2>{title}</h2>{rows(when(w))}</section>
       ))}

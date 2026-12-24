@@ -1,4 +1,5 @@
 import { _t } from './i18n.js'
+import { resolve } from './cup.js'
 // Padel skill rating, 0.5 (first time on court) … 7.0 (professional). Pure functions, no UI.
 //
 // Every rating is replayed from the list of finished matches, so correcting or clearing a score corrects all ratings.
@@ -124,7 +125,7 @@ export function myVote(m, uid) {
 export const AUTO_HOURS = 24
 const AUTO_FROM = '2026-12-22'
 /** When a waiting result counts by itself (ms), null when it never does. A corrected score starts again. */
-export const autoAt = (m) => (m.online && m.group && m.date >= AUTO_FROM ? Date.parse(m.scoredAt || m.date) + AUTO_HOURS * 3600000 : null)
+export const autoAt = (m) => (m.online && (m.group || m.auto) && m.date >= AUTO_FROM ? Date.parse(m.scoredAt || m.date) + AUTO_HOURS * 3600000 : null)
 /** Online matches count when all four players confirmed the same score, or by themselves (auto, see autoAt). */
 export function matchStatus(m, now = Date.now()) {
   const ids = [...m.a, ...m.b]
@@ -445,8 +446,10 @@ export function recordTournament(matches, t, now = new Date().toISOString(), { a
   const old = Object.fromEntries(matches.map((m) => [m.id, m]))
   const rest = matches.filter((m) => m.tournament !== t.id)
   const mine = []
-  t.rounds.forEach((r, ri) => r.matches.forEach((m, ci) => {
-    if (!m.score) return
+  // a bracket: the pairs of the knockout matches follow from the results before them
+  const rounds = t.kind === 'cup' ? resolve(t).rounds : t.rounds
+  rounds.forEach((r, ri) => r.matches.forEach((m, ci) => {
+    if (!m.score || !m.a || !m.b) return
     const ids = (team) => team.map((n) => t.profiles[n])
     const a = ids(m.a)
     const b = ids(m.b)
@@ -460,12 +463,16 @@ export function recordTournament(matches, t, now = new Date().toISOString(), { a
       Object.assign(rec, { group: t.id, factor: r.decider ? 0 : TEAM_FACTOR, team: { a: t.team.a, b: t.team.b, n: t.team.n,
         ...(t.team.legs === 1 ? { legs: 1 } : {}), ...(t.team.winBy === 'sets' ? { winBy: 'sets' } : {}), ...(t.team.bestOf ? { bestOf: t.team.bestOf } : {}), ...(t.team.brand ? { brand: t.team.brand } : {}) } })
       if (r.decider) rec.decider = true
-      // the 24 hours to dispute start when this score was entered; a correction starts them again
+      if (t.venue) rec.venue = String(t.venue).slice(0, 60)
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t.date || '')) rec.day = t.date
+    }
+    // team matches and tournaments with registered pairs: the 24 hours to dispute start when this score was entered; a
+    // correction starts them again
+    if (t.kind === 'cup') rec.auto = true
+    if (rec.group || rec.auto) {
       const same = old[id] && signature(old[id]) === signature(rec)
       if (!same) rec.scoredAt = scoredAt
       else if (old[id].scoredAt) rec.scoredAt = old[id].scoredAt
-      if (t.venue) rec.venue = String(t.venue).slice(0, 60)
-      if (/^\d{4}-\d{2}-\d{2}$/.test(t.date || '')) rec.day = t.date
     }
     if (t.owner) {
       // online: everybody has to confirm; the organiser who plays himself confirms by entering the score

@@ -192,7 +192,7 @@ function addCategory(t, ci, { name = '', teams, groups = null, advance = 2, thir
  * A player may enter several categories: the same name is the same person and never plays two matches at once.
  */
 export function newCup({ name = _t('Padel tournament'), categories = null, teams, groups, advance, third, split, entry = 'pairs',
-  rules = PRESETS.padel, stageRules = null, stageMinutes = null, venue = '', address = '', date = '', start = '09:00', until = '', minutes = 60, courts = 2, rest = 0,
+  rated = false, profiles = null, signup = '', rules = PRESETS.padel, stageRules = null, stageMinutes = null, venue = '', address = '', date = '', start = '09:00', until = '', minutes = 60, courts = 2, rest = 0,
   seed = Date.now() % 1e9 }) {
   const list = categories || [{ teams, groups, advance, third, split }]
   const many = list.length > 1 || !!list[0].name
@@ -204,7 +204,9 @@ export function newCup({ name = _t('Padel tournament'), categories = null, teams
     id: newId('c'), kind: 'cup', name, format: 'cup', entry, players: [], teams: [],
     groups: [], ...(many ? { cats } : {}), advance: cats[0].advance, third: cats[0].third, scoring: 'games', rules: { ...rules }, stageRules: perPhase(stageRules, (r) => ({ ...r })), stageMinutes: readMinutes(stageMinutes), pointsPerMatch: 0, compensation: 'none',
     venue, address, date, start, until, rest: Number(rest) || 0, minutes: Number(minutes) || 60, courts: Math.max(1, Number(courts) || 1),
-    seed, rounds: [], createdAt: new Date().toISOString(), rated: false, profiles: null,
+    seed, rounds: [], createdAt: new Date().toISOString(),
+    // registered pairs (signup.js): every player is an account, so the results can count for the ratings
+    rated: !!(rated && profiles), profiles: profiles ? { ...profiles } : null, ...(signup ? { signup } : {}),
   }
   list.forEach((c, i) => addCategory(t, i, { ...c, name: names[i] }, many))
   t.players = [...new Set(t.teams.flatMap((x) => x.players))]
@@ -452,6 +454,33 @@ export function editCup(t, changes) {
 /** Other scoring rules: the default and per part of the tournament. A match that was started keeps the rules it began with. */
 export function setCupRules(t, { rules, stageRules }) {
   return editCup(t, { rules: { ...rules }, stageRules: perPhase(stageRules, (r) => ({ ...r })) })
+}
+
+/** Can this pair still be replaced? Only before its first score. */
+export const replaceable = (t, ti) => !resolve(t).rounds.some((r) => r.matches.some((m) => (m.ta === ti || m.tb === ti) && (m.score || m.live)))
+
+/** Another pair of accounts in the place of pair ti (somebody cannot come). pair: [{ id, name }, { id, name }]. */
+export function replacePair(t, ti, pair) {
+  if (t.finished) throw new Error(FINISHED)
+  if (!replaceable(t, ti)) throw new Error(_t('This pair has already played'))
+  const n = structuredClone(t)
+  const names = pair.map((p) => p.name)
+  const old = t.teams[ti].players
+  const others = t.teams.filter((x, i) => i !== ti && catOf(x) === catOf(t.teams[ti])).flatMap((x) => x.players)
+  if (pair[0].id === pair[1].id) throw new Error(_t('Choose 2 different players'))
+  const twice = names.find((x) => others.includes(x))
+  if (twice) throw new Error(_t('{0} already plays in this category', [twice]))
+  n.teams[ti] = { ...n.teams[ti], name: teamName(names), players: names }
+  for (const m of n.rounds.flatMap((r) => r.matches)) {
+    if (m.group === undefined || (m.ta !== ti && m.tb !== ti)) continue
+    m[m.ta === ti ? 'a' : 'b'] = names
+    m.at = stamp()
+  }
+  n.players = [...new Set(n.teams.flatMap((x) => x.players))]
+  n.profiles = { ...t.profiles, ...Object.fromEntries(pair.map((p) => [p.name, p.id])) }
+  for (const p of old) if (!n.players.includes(p)) delete n.profiles[p]
+  n.editedAt = stamp()
+  return n
 }
 
 /** All matches in playing order (day, time, court) with their round / index. */

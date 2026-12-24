@@ -97,7 +97,7 @@ Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
 - `src/pages/*` = halaman, `src/components/*` = komponen (AdminPanel, VenueAdmin, BrandAdmin, …).
 - `firestore.rules` + `rules/rules.test.js`. Koleksi utama: users, photos, names, admins, bans, tournaments, invites,
   organisers, matches, teams, challenges (+ lineups, picks), posters, boards, venues, cities, bookings, slots, brands, config,
-  meta, reports, blocks, entitlements, purchases, walls.
+  meta, reports, blocks, entitlements, purchases, walls, signups + entries (pendaftaran turnamen, `signup.js`).
 - `push/` = Cloudflare Worker (gratis) yang mengirim notifikasi HP; `docs/PUSH.md`. Koleksi `devices` (token HP) dan `pushes`
   (keadaan terakhir yang sudah dikabarkan, hanya untuk worker).
 - `scripts/` (seed demo, halaman legal, version.json), `.github/` (workflow + skrip Play).

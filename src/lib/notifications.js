@@ -9,8 +9,8 @@ const when = (ms) => new Date(ms).toLocaleString(locale(), { weekday: 'short', d
 const ORDER = { late: 0, soon: 1, today: 2, ok: 3 }
 
 /** uid: the player; teams, challenges: synced lists; joins: people who ask to run one of his tournaments
- *  ({ tournament, title, uid, name, at }); confirm: number of results waiting for this player's confirmation. */
-export function notifications({ uid, teams = [], challenges = [], joins = [], confirm = 0, now = Date.now() }) {
+ *  ({ tournament, title, uid, name, at }); entries: own registrations for tournaments (signup.js); confirm: number of results waiting for this player's confirmation. */
+export function notifications({ uid, teams = [], challenges = [], joins = [], entries = [], confirm = 0, now = Date.now() }) {
   if (!uid) return []
   const out = []
   if (confirm > 0) {
@@ -21,6 +21,10 @@ export function notifications({ uid, teams = [], challenges = [], joins = [], co
   for (const j of joins) {
     out.push({ id: `join:${j.tournament}:${j.uid}`, icon: 'users', href: `#/padel/${j.tournament}`, at: j.at || now, level: 'today',
       title: _t('{0} wants to help run {1}', [j.name, j.title]), text: _t('Open Organisers in the tournament to approve or decline.') })
+  }
+  for (const e of entries.filter((x) => x.status === 'invited' && x.players[1] === uid)) {
+    out.push({ id: `entry:${e.id}`, icon: 'trophy', href: `#/signup/${e.signup}`, at: e.created || now, level: 'today',
+      title: _t('Partner invitation: {0}', [e.title]), text: _t('A player registered with you as partner. Accept or decline.') })
   }
   const live = teams.filter((t) => !t.deleted)
   for (const t of live.filter((x) => (x.invites || []).includes(uid))) {

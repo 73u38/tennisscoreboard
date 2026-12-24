@@ -9,7 +9,10 @@ import Organisers from '../components/Organisers.jsx'
 import ScreenRemote from '../components/ScreenRemote.jsx'
 import ShareLink from '../components/ShareLink.jsx'
 import { flush, isMine, isOwner, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
-import { catOf, catsOf, cupChecks, editCup, findTeams, matchLabel, nowAndNext, phasesOf, playable, podium, resolve, rulesOf, schedule, setCupRules, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
+import { catOf, catsOf, cupChecks, editCup, findTeams, matchLabel, nowAndNext, phasesOf, playable, podium, replaceable, replacePair, resolve, rulesOf, schedule, setCupRules, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
+import { recordTournament } from '../lib/rating.js'
+import { accountNamed } from '../lib/social.js'
+import PlayerPicker from '../components/PlayerPicker.jsx'
 import { cupGuide } from '../lib/guide.js'
 import { isNative } from '../lib/native.js'
 import { finishTournament, reopenTournament } from '../lib/padel.js'
@@ -53,7 +56,12 @@ function Medals({ t, cat = null }) {
 
 export default function Cup({ id }) {
   const [t, saveT] = useShared(`tournament:${id}`, null)
-  const setT = (next) => { saveT(next); queueTournament(next) }
+  // registered pairs: the results also go to the match list the ratings are calculated from
+  const setT = (next) => {
+    saveT(next)
+    queueTournament(next)
+    if (next.rated) writeLocal('matches', recordTournament(readLocal('matches', []), next))
+  }
   const me = useAccount()
   useFollow(id, t)
   const [tab, setTab] = useState('schedule')
@@ -61,6 +69,7 @@ export default function Cup({ id }) {
   const [info, setInfo] = useState(false)
   const [plan, setPlan] = useState(false)
   const [rules, setRules] = useState(false)
+  const [swap, setSwap] = useState(false)
   const [team2, setTeam2] = useState(false)
   const asking = useShared('cloud.joins', [])[0].filter((x) => x.tournament === id).length   // people waiting for approval
   const [link, setLink] = useState(null)
@@ -129,6 +138,7 @@ export default function Cup({ id }) {
           {edit && <button onClick={() => setInfo(!info)}>{_t('✏️ Venue & date')}</button>}
           {edit && <button onClick={() => setPlan(!plan)}>{_t('🕘 Schedule')}</button>}
           {edit && <button aria-expanded={rules} onClick={() => setRules(!rules)}>{_t('Match rules')}</button>}
+          {edit && t.profiles && <button aria-expanded={swap} onClick={() => setSwap(!swap)}>{_t('Replace a pair')}</button>}
           {edit && <button onClick={finish}>{_t('🏁 Finish tournament')}</button>}
           {isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}{asking > 0 && <span className="count-badge" aria-label={_t('{0} waiting for approval', [asking])}>{asking}</span>}</button>}
           <button onClick={openLink}>{_t('🔗 Share link')}</button>
@@ -144,6 +154,7 @@ export default function Cup({ id }) {
       {edit && !steps.ready && <GettingReady id="cup" title={_t('Getting the tournament ready')} guide={steps} action={guideAction} />}
       {info && edit && <InfoForm t={t} onSave={(c) => { save(() => editCup(t, c)); setInfo(false) }} onClose={() => setInfo(false)} />}
       {rules && edit ? <RulesPanel t={t} onSave={(x) => { save(() => setCupRules(t, x)); setRules(false) }} onClose={() => setRules(false)} /> : <RulesPerRound t={t} />}
+      {swap && edit && <ReplacePair t={t} onSave={(ti, pair) => { save(() => replacePair(t, ti, pair)); setSwap(false) }} onClose={() => setSwap(false)} />}
       {plan && edit && <PlanForm t={t} onSave={(o) => { save(() => schedule(t, o)); setPlan(false) }} onClose={() => setPlan(false)} />}
       <div className="progress-line"><span style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /><b>{done} / {tl.length} {_t('matches played')}</b></div>
       {checks.length > 0 && <div className="hint warn"><b>{_t('Check the schedule')}</b><ul>{checks.slice(0, 6).map((c) => <li key={c}>{c}</li>)}</ul>{checks.length > 6 && _t('and {0} more', [checks.length - 6])}</div>}
@@ -203,6 +214,28 @@ export default function Cup({ id }) {
       {team2 && <Organisers t={t} onClose={() => setTeam2(false)} />}
       {remote && <ScreenRemote t={t} onClose={() => setRemote(false)} />}
       {link && <ShareLink {...link} onClose={() => setLink(null)} />}
+    </div>
+  )
+}
+
+/** Somebody of a registered pair cannot come: another pair of accounts takes the place, until its first score. */
+function ReplacePair({ t, onSave, onClose }) {
+  const [accounts] = useShared('players', [])
+  const free = t.teams.map((x, i) => ({ ...x, i })).filter((x) => replaceable(t, x.i))
+  const [ti, setTi] = useState(free[0]?.i ?? -1)
+  const [names, setNames] = useState(free[0]?.players || ['', ''])
+  const pool = accounts.filter((a) => !a.deleted && a.online)
+  const pair = names.map((x) => accountNamed(pool, x))
+  if (!free.length) return <div className="panel"><p>{_t('Every pair has already played.')}</p><button onClick={onClose}>{_t('Close')}</button></div>
+  return (
+    <div className="panel">
+      <h2>{_t('Replace a pair')}</h2>
+      <p className="muted">{_t('Only pairs without a score. Change one player or both; the schedule stays the same.')}</p>
+      <label>{_t('Pair')}<select value={ti} onChange={(e) => { const i = Number(e.target.value); setTi(i); setNames(t.teams[i].players) }}>
+        {free.map((x) => <option key={x.i} value={x.i}>{[catsOf(t)[catOf(x)]?.name, x.name].filter(Boolean).join(' · ')}</option>)}</select></label>
+      {[0, 1].map((i) => <div key={i} className="field">{_t('Player {0}', [i + 1])}
+        <PlayerPicker value={names[i]} label={_t('Player {0}', [i + 1])} pool={pool} taken={[names[1 - i]]} onChange={(v) => setNames(names.map((x, j) => (j === i ? v : x)))} /></div>)}
+      <div className="row"><button className="primary" disabled={!pair[0] || !pair[1]} onClick={() => onSave(ti, pair)}>{_t('Save')}</button><button onClick={onClose}>{_t('Cancel')}</button></div>
     </div>
   )
 }
