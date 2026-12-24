@@ -131,5 +131,8 @@ android/, ios/        proyek Capacitor; jangan diedit manual kecuali konfigurasi
   telak 3 kali beruntun melawan pasangan yang jauh lebih kuat; tanda bertahan 10 match. Akun kalibrasi atau bertanda tidak
   lolos `levelEligible()` (untuk acara yang dibatasi level). Semua dihitung ulang dari seluruh match, tidak ada data baru di
   Firestore. Simulasi: `node scripts/rating-compare.mjs 40 600 10 drift`.
+  **Lama tidak main** (2.84.0): setelah 30 hari tanpa match ketidakpastian naik pelan (maks 0,7); bila di atas 0,4 (kira-kira
+  3 bulan) match berikutnya menggerakkan level lebih cepat sampai hasilnya cocok lagi. Level tidak turun karena absen, dan
+  angka ini tidak ditampilkan di layar mana pun.
 - **Update APK Android**: sejak 2.6.0 semua APK ditandatangani kunci yang sama, jadi APK baru terpasang di atas yang lama
   (dari versi ≤ 2.5.0 harus uninstall sekali). Setiap rilis wajib menaikkan `versionCode`.

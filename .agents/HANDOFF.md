@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Confidence level tersembunyi setelah lama tidak main
+- Sedang dikerjakan: PR menunggu persetujuan pemilik (cara hitung rating berubah)
+- Selesai: `uncertainty` di `rating.js` naik lagi setelah 30 hari tanpa match; di atas 0,4 (kira-kira 3 bulan) pemain `returning` dan K kalibrasi dipakai sampai kembali ≤ 0,4. Rating tidak turun karena absen. "Level reliability" dihapus dari profil. Permintaan pemilik
+- Versi: 2.84.0 (versionCode 106, iOS build 98); 2.83.0 dipakai PR penghapusan tingkatan
+- File yang disentuh: `src/lib/rating.js`, `src/pages/Profile.jsx`, `src/styles.css`, `tests/rating.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: jangan tampilkan `uncertainty` / `returning` di layar mana pun
+
 ### 2026-12-24 — Claude — Tingkatan di layar tantangan dan tim
 - Sedang dikerjakan: - (PR #101 disetujui pemilik)
 - Selesai: `Level` di `components/ui.jsx` (angka + tingkatan) di Matchmaking, Ranked Team dan PlayerPicker. Profil privat: orang lain melihat nama, foto dan tingkatan, tanpa angka (foto dibuka di `firestore.rules`; `showsRating` / `showsTeamRating` di `social.js`); tim dengan pemain privat juga tanpa angka rata-rata. Permintaan pemilik

@@ -49,6 +49,9 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
   **Tingkatan** (`TIERS`, pemilik 2026-12-24, 2.80.0): Rookie 0,5, Beginner 1, Bronze 2, Silver 3, Gold 4, Platinum 5, World Player 6; hanya nama,
   rumus tetap. Profil privat: orang lain melihat nama, foto dan tingkatan, bukan angka rating, kota dan bio (`showsRating`); tim dengan pemain privat hanya
   menampilkan tingkatan rata-ratanya (`showsTeamRating`), supaya angka tidak bisa dihitung balik. Level awal akun baru maksimal 3,5 = Silver (`START_MAX`); lebih tinggi = `users.startWish`, disetujui admin.
+- **Confidence tersembunyi** (pemilik 2026-12-24, 2.84.0): `uncertainty` naik lagi setelah 30 hari tanpa match yang dihitung
+  (`idleUncertainty`, maks 0,7). Bila di atas 0,4 (kira-kira 3 bulan) pemain `returning`: K kalibrasi dipakai sampai kembali
+  ≤ 0,4. Rating tidak turun karena absen. **Jangan tampilkan** `uncertainty` / `returning` di layar mana pun, termasuk admin.
 - **Tim fleksibel** (keputusan pemilik 2026-12-21, 2.47.0; membatalkan "satu tim = satu format" 2.36.0): tim tanpa
   format, anggota tanpa batas (`ROSTER_MAX` 100 sebagai pengaman; `rosterMax` brand tidak dipakai lagi). Format dipilih per booking/pertandingan, kapten memilih N pemain untuk lineup
   (`canPlay(team, n)` = roster cukup). `teams.n` lama diabaikan (rules masih menerimanya untuk aplikasi lama). "Tim saya"

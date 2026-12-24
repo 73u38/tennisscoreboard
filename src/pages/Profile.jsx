@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import RatingChart from '../components/RatingChart.jsx'
-import { cachedRatings, confidence, matchStatus, pendingResults } from '../lib/rating.js'
+import { cachedRatings, matchStatus, pendingResults } from '../lib/rating.js'
 import { setBlocked, useAccount } from '../lib/cloud.js'
 import { useShared } from '../lib/store.js'
 import { canSeeDetails, showsRating, teamsOf } from '../lib/social.js'
@@ -20,13 +20,6 @@ const date = (iso) => new Date(iso).toLocaleDateString(locale())
 const short = (iso) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })
 const signed = (v) => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2))
 export const initials = (name = '?') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
-
-/** How much the level can be trusted: from the uncertainty of the rating (large at registration, smaller with every
- *  match whose result fits the level, larger again after a surprising result). */
-export function reliability(r) {
-  const pct = confidence(r)
-  return { pct, label: pct < 40 ? _t('Low') : pct < 75 ? _t('Medium') : _t('High') }
-}
 
 export function Avatar({ name, level, size = '', photo = null }) {
   return (
@@ -105,7 +98,6 @@ export function Player({ id, mine }) {
   const waiting = pending.length
   const best = Math.max(r.start, ...r.history.map((h) => h.after))
   const rate = r.played ? Math.round((100 * r.won) / r.played) : 0
-  const rel = reliability(r)
   const hist = [...r.history].reverse()
   const latest = hist[0]
   const form = r.history.slice(-5)
@@ -174,8 +166,6 @@ export function Player({ id, mine }) {
         <div className="lc-sport">{_t('Padel')}</div>
         <div className="lc-level">{_t('Level')} <b>{r.rating.toFixed(2)}</b></div>
         <TierLadder rating={r.rating} />
-        <div className="lc-rel">{_t('Level reliability:')} {rel.pct}% <span className={`lc-pill ${rel.label.toLowerCase()}`}>{rel.label}</span></div>
-        <div className="lc-meter"><i style={{ width: `${rel.pct}%` }} /></div>
         {own && account.startWish && <div className="lc-note">{_t('You asked for level {0}: waiting for approval by Viborix.', [account.startWish.toFixed(1)])}</div>}
         {r.calibrating && <div className="lc-note">{_t('Calibrating: this level is still a provisional guess and moves faster. It becomes official once your results confirm it (usually after 3 to 5 matches); a result far from the expectation moves it more.')}</div>}
       </section>
