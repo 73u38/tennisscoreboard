@@ -1,7 +1,7 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
   { version: '2.84.0', date: '2026-12-24', title: 'Fairer level after a long break', changes: [
-    ['better', 'After a break of about three months or more, your first matches back move your level faster, so it fits how you play now. The break itself never lowers your level'],
+    ['better', 'After a break of a month or more, your first matches back move your level a little faster, and more the longer you were away, so it fits how you play now. The break itself never lowers your level'],
     ['better', 'Profile: the level reliability is no longer shown'],
   ] },
   { version: '2.82.0', date: '2026-12-24', title: 'Tiers on the challenge screens', changes: [

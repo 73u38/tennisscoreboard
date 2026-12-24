@@ -81,9 +81,9 @@ Routes: `#/control` match control · `#/overlay?board=main&theme=padel` overlay 
   uncertainty and is multiplied by up to 3 for a surprising result, so a strong player who registers too low reaches the
   real level in 2 to 3 matches. Calibration ends when the uncertainty is at most 0.4 after at least 3 matches (always after
   10); until then the level is provisional and listed after the official levels. After calibration K is 0.2, as before.
-- **Long break** (2.84.0): after 30 days without a counted match the uncertainty grows again (at most 0.7). Above 0.4 (about
-  3 months for a settled player) the next matches use the calibration K until it is back at 0.4. The rating itself never
-  drops from a break. The uncertainty is internal: no page shows it, or that a player is returning.
+- **Long break** (2.84.0): from 30 days without a counted match the next matches move the level more, gradually: a sixth of
+  the way to the calibration K after 30 days, half after 90, all of it from 180. It fades in 1 to 3 normal results. The
+  rating itself never drops from a break. This is internal: no page shows the uncertainty or the `comeback` weight.
 - **Smurf check** (admins only, Admin panel → Players): an account is flagged when its level climbs a full level within
   5 matches, or after 3 big wins in a row (games share ≥ 60%) against a pair it had at most a 25% chance to beat. A flag
   stays for 10 matches. `levelEligible()` keeps calibrating and flagged accounts out of level-limited events.

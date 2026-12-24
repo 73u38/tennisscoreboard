@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
-import { START_MAX, startFields, TIERS, tierProgress, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, IDLE_FREE, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, levelName,
+import { START_MAX, startFields, TIERS, tierProgress, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, comebackWeight, IDLE_FROM, IDLE_FULL, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, levelName,
   cachedRatings, matchStatus, missingResults, newPlayer, nextUncertainty, pendingResults, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
@@ -103,20 +103,24 @@ describe('long break (hidden confidence)', () => {
   const back = (gap, k = 1) => [...settled, ...Array.from({ length: k }, (_, i) => ({ ...M(0, 0, [12, 4]), id: `z${i}`, date: day(N - 1 + gap + i) }))]
   const run = (ms) => computeRatings(P(3, 3, 3, 3), ms).a
   const firstMove = (gap) => run(back(gap)).history.at(-1).change
-  it('the uncertainty only grows after the free days, up to a limit, and never shrinks', () => {
-    expect(idleUncertainty(U_MIN, IDLE_FREE)).toBe(U_MIN)
-    expect(idleUncertainty(U_MIN, 60)).toBeGreaterThan(U_MIN)
-    expect(idleUncertainty(U_MIN, 60)).toBeLessThan(U_DONE)
-    expect(idleUncertainty(U_MIN, 100)).toBeGreaterThan(U_DONE)
+  it('the uncertainty only grows from the first counted day, up to a limit, and never shrinks', () => {
+    expect(idleUncertainty(U_MIN, IDLE_FROM - 1)).toBe(U_MIN)
+    expect(idleUncertainty(U_MIN, 60)).toBeGreaterThan(idleUncertainty(U_MIN, IDLE_FROM))
     expect(idleUncertainty(U_MIN, 5000)).toBe(U_IDLE)
     expect(idleUncertainty(0.9, 5000)).toBe(0.9)
     expect(idleUncertainty(U_MIN, NaN)).toBe(U_MIN)
+    expect(comebackWeight(IDLE_FROM - 1)).toBe(0)
+    expect(comebackWeight(NaN)).toBe(0)
+    expect(comebackWeight(90)).toBeCloseTo(0.5, 5)
+    expect(comebackWeight(IDLE_FULL * 5)).toBe(1)
   })
-  it('a break up to two months changes nothing, a long one makes the next result count more', () => {
-    expect(firstMove(60)).toBe(firstMove(1))
-    expect(firstMove(120)).toBeGreaterThan(firstMove(1))
-    expect(firstMove(365)).toBeGreaterThan(firstMove(120))
-    expect(firstMove(2000)).toBe(firstMove(365))
+  it('gradual: nothing under a month, a little after a month, more the longer the break', () => {
+    expect(firstMove(29)).toBe(firstMove(1))
+    expect(firstMove(30)).toBeGreaterThan(firstMove(1))
+    expect(firstMove(30)).toBeLessThan(firstMove(1) * 1.5)
+    expect(firstMove(90)).toBeGreaterThan(firstMove(30))
+    expect(firstMove(180)).toBeGreaterThan(firstMove(90))
+    expect(firstMove(2000)).toBeLessThan(1)
   })
   it('the break itself never changes the rating, and only the player who was away moves faster', () => {
     expect(run(back(365)).history.at(-1).before).toBe(run(settled).rating)
@@ -129,13 +133,13 @@ describe('long break (hidden confidence)', () => {
     }
     const r = pair(365)
     expect(Math.abs(r.a.history.at(-1).change)).toBeGreaterThan(Math.abs(r.c.history.at(-1).change))
-    expect(r.c.returning).toBe(false)
+    expect(r.c.comeback).toBe(0)
   })
   it('expected results settle the player again; the calibration label does not come back', () => {
     const calm = Array.from({ length: 4 }, (_, i) => ({ ...M(0, i % 2, i % 2 ? [10, 12] : [12, 10]), id: `z${i}`, date: day(N + 365 + i) }))
-    expect(run([...settled, calm[0]]).returning).toBe(true)
+    expect(run([...settled, calm[0]]).comeback).toBeGreaterThan(0)
     const r = run([...settled, ...calm])
-    expect(r.returning).toBe(false)
+    expect(r.comeback).toBe(0)
     expect(r.calibrating).toBe(false)
     expect(r.history.at(-1).calibrating).toBeUndefined()
   })
