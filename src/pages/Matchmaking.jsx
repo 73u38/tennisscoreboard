@@ -12,7 +12,8 @@ import { shareText } from '../lib/native.js'
 import Icon from '../components/Icon.jsx'
 import { Level } from '../components/ui.jsx'
 import { levelName } from '../lib/rating.js'
-import { showsRating, showsTeamRating } from '../lib/social.js'
+import { ProfileNeeded, useOwnGaps } from '../components/Social.jsx'
+import { profileGaps, showsRating, showsTeamRating } from '../lib/social.js'
 import { useAccount } from '../lib/cloud.js'
 import { readLocal, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
@@ -464,6 +465,9 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
   const [players, setPlayers] = useState(saved?.players || [])
   useEffect(() => { if (saved) setPlayers(saved.players) }, [saved?.players.join()])   // eslint-disable-line react-hooks/exhaustive-deps
   const locked = !!saved?.locked
+  // locking also says "I play" for this captain: his own profile must be complete, as for every player. Not once the
+  // match has started (entering a match that was already played) and not when he already said it.
+  const gate = useOwnGaps().length > 0 && players.includes(uid) && !info.picks[uid] && Date.now() < Date.parse(`${c.date}T${c.time}`)
   const list = Array.from({ length: c.n }, (_, i) => players[i] || '')
   const picks = { ...info.picks, [uid]: info.picks[uid] || side }   // the captain's own "I play" is added when he locks
   const problem = lineupProblem(list, c.n, picks, side)
@@ -476,7 +480,7 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
             <option value="">–</option>
             {team.members.filter((id) => id === p || !list.includes(id)).map((id) => (
               <option key={id} value={id} disabled={info.picks[id] && info.picks[id] !== side}>
-                {byId[id]?.name || '?'} · {lvl(ratings[id], showsRating(byId[id], uid))} · {id === uid ? _t('you') : pickLabel(info.picks[id], side)}</option>
+                {byId[id]?.name || '?'} · {lvl(ratings[id], showsRating(byId[id], uid))} · {id === uid ? _t('you') : pickLabel(info.picks[id], side)}{id !== uid && !info.picks[id] && profileGaps(byId[id]).length > 0 ? ` · ${_t('profile not complete')}` : ''}</option>
             ))}
           </select>
         </label>
@@ -492,10 +496,11 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
       ) : (
         <>
           {problem === 'waiting' && <p className="lock-wait"><Icon name="clock" size={18} /><span>{_t('Waiting for “I play” from')} <b>{list.filter((p) => picks[p] !== side).map((p) => byId[p]?.name || '?').join(', ')}</b>{_t('. Tap Save, ask players so they see it.')}</span></p>}
+          {gate && <ProfileNeeded />}
           <div className="row lock-actions">
             <button className="small" disabled={busy || !['', 'waiting'].includes(problem)}
               onClick={() => run(() => saveLineup(c, side, list, false))}>{_t('Save, ask players')}</button>
-            <button className="primary small" disabled={busy || problem !== ''} onClick={() => run(() => saveLineup(c, side, list, true))}><Icon name="lock" size={18} /> {_t('Lock lineup')}</button>
+            <button className="primary small" disabled={busy || gate || problem !== ''} onClick={() => run(() => saveLineup(c, side, list, true))}><Icon name="lock" size={18} /> {_t('Lock lineup')}</button>
           </div>
           {problem !== '' && <p className="muted">{problem === 'waiting' ? _t('Lock lineup works once every player tapped “I play”.') : _t('{0}, then tap Save, ask players.', [problem])}</p>}
         </>
@@ -509,6 +514,8 @@ function LineupEditor({ c, side, team, info, uid, byId, ratings, busy, run }) {
  *  lock, so he says it here like everybody. */
 function MyPick({ c, alone, info, uid, all, busy, run }) {
   const sides = ['a', 'b'].filter((s) => s !== alone && info.lineups[s]?.players.includes(uid))
+  // a complete profile before "I play"; a match that was already played can still be entered
+  const gate = useOwnGaps().length > 0 && Date.now() < Date.parse(`${c.date}T${c.time}`)
   if (!sides.length) return null
   const mine = info.picks[uid]
   const team = (s) => c.names[s === 'a' ? 0 : 1]
@@ -530,6 +537,7 @@ function MyPick({ c, alone, info, uid, all, busy, run }) {
         {!info.lineups[mine]?.locked && <button className="small" disabled={busy} onClick={() => leave(mine)}>{_t('I can’t play')}</button>}</div>
     )
   }
+  if (gate) return <><p className="muted">{_t('Your captain picked you. Tap “I play” once your profile is complete.')}</p><ProfileNeeded /></>
   return (
     <div className="hint">{sides.map((s) => (
       <div key={s} className="pick-ask"><span>{_t('Your captain picked you for')} <b>{team(s)}</b>{_t('. Tap “I play” to confirm: the lineup can only be locked once every player did.')}</span>

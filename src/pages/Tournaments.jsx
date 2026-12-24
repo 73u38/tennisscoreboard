@@ -7,6 +7,7 @@ import { cachedRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
+import GuestNote, { replaceGuest } from '../components/GuestNote.jsx'
 import PlayerPicker from '../components/PlayerPicker.jsx'
 import { accountNamed } from '../lib/social.js'
 import { _t, locale } from '../lib/i18n.js'
@@ -44,16 +45,17 @@ export default function Tournaments() {
     if (list2.length) setF({ ...f, count: list2.length, names: list2, courts: f.courtsAuto ? Math.max(1, idealCourts(list2.length)) : f.courts })
     setPaste(null)
   }
-  const create = () => {
+  const create = async () => {
     try {
       if (f.rated && f.names.slice(0, n).some((x) => !x.trim())) throw new Error(_t('A rated tournament needs the name of every player'))
       if (missing.length) throw new Error(_t('Register first: {0}', [missing.join(', ')]))
       const entry = f.rated ? players.map((x) => account(x).name) : players
       const t = newTournament({ ...f, players: entry, courts, rounds: f.rounds || null,
         profiles: f.rated ? Object.fromEntries(entry.map((x) => [x, account(x).id])) : null })
+      if (!me.user && !(await replaceGuest('casual'))) return
       if (me.user && (f.rated || f.online)) t.owner = me.user.uid
       writeLocal(`tournament:${t.id}`, t)
-      setList([{ id: t.id, name: t.name, format: t.format, kind: 'casual', players: t.players.length, createdAt: t.createdAt, owner: t.owner }, ...list])
+      setList((all) => [{ id: t.id, name: t.name, format: t.format, kind: 'casual', players: t.players.length, createdAt: t.createdAt, owner: t.owner, ...(me.user ? {} : { guest: true }) }, ...all])
       queueTournament(t)
       go(`/padel/${t.id}`)
     } catch (e) { setErr(e.message) }
@@ -70,6 +72,7 @@ export default function Tournaments() {
       <div className="panel">
         <h2>{_t('New casual tournament')}</h2>
         <p className="muted">{_t('Americano / Mexicano for any number of players: rotating partners, fair sit-outs, live leaderboard. Casual play does not change ratings — use')} <a href="#/ranked">{_t('Ranked play')}</a> {_t('for that.')}</p>
+        <GuestNote />
         <div className="row">
           <label>{_t('Name')}<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label>{_t('Format')}

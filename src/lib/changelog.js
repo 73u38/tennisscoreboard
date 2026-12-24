@@ -1,9 +1,16 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.81.0', date: '2026-12-24', title: 'Tiers on the challenge screens', changes: [
+  { version: '2.82.0', date: '2026-12-24', title: 'Tiers on the challenge screens', changes: [
     ['new', 'Ranked Team / Startomic: the tier (Bronze, Silver …) stands next to the level of teams and players when you search a team, answer a challenge, look for an opponent, pick a lineup and in Upcoming matches, Teams and Ranking'],
     ['new', 'The tier also shows when you pick players for a ranked match'],
     ['better', 'Private profile: other players see your name, photo and tier, no longer your rating number. City and text stay hidden. A team with a private player shows the tier of its average only'],
+  ] },
+  { version: '2.81.0', date: '2026-12-24', title: 'Complete profile before a match', changes: [
+    ['new', 'Ranked and team matches need a complete profile: photo, city and About you. The app shows what is still missing. Casual play works without it'],
+    ['better', 'Account: the public profile is always open, no longer folded away'],
+    ['new', 'Website: casual play and Match control also work without an account (during testing)'],
+    ['better', 'Without an account only the current casual tournament is kept. Create an account to keep your history. Tournaments already on your device stay'],
+    ['fixed', 'Account no longer says for minutes that there is no internet after a short break of the connection: it tries again by itself'],
   ] },
   { version: '2.80.0', date: '2026-12-24', title: 'Seven tiers to climb', changes: [
     ['new', 'Your level now has a tier: Rookie, Beginner, Bronze (from 2.0), Silver (3.0), Gold (4.0), Platinum (5.0) and World Player (6.0). The way your rating is calculated stays the same'],

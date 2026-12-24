@@ -659,7 +659,7 @@ td.warn { color: var(--orange); font-weight: 700; }
 .found-row > span { display: grid; min-width: 0; } .found-row > span .muted { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .report-reasons { display: grid; gap: 2px; } .report-reasons label { margin: 0; }
 .report-item { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; } .report-item p { margin: 0; overflow-wrap: anywhere; }
-.public-profile { margin: 12px 0; } .public-profile summary { font-weight: 700; cursor: pointer; margin-bottom: 8px; }
+.guest-note { margin: 10px 0 14px; } .public-profile { margin: 12px 0; } .public-profile h3 { margin: 18px 0 8px; } .profile-needed { margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .profile-needed > span { flex: 1 1 200px; }
 .pp-photo { align-items: center; gap: 10px; }
 
 /* Premium (Viborix Plus / Club) */

@@ -9,6 +9,8 @@ import { setSets } from '../src/lib/padel.js'
 import { recordTournament, signature } from '../src/lib/rating.js'
 import { newTeamMatch, teamStatus } from '../src/lib/team.js'
 
+// a complete profile: needed before a ranked or team match (2.81.0); Budi has none, to try the message
+const complete = { city: 'Surabaya', bio: 'Left side, plays in the evening', photo: true }
 const PROJECT = 'demo-viborix'
 const AUTH = 'http://127.0.0.1:9099'
 export const PASSWORD = 'demo1234'
@@ -140,7 +142,7 @@ async function seed() {
     const db = ctx.firestore()
     const put = (path, data) => setDoc(doc(db, path), data)
     for (const [k, n] of people) {
-      await put(`users/${uid(k)}`, { name: n, key: n.toLowerCase(), start: start[uid(k)], updatedAt: serverTimestamp() })
+      await put(`users/${uid(k)}`, { name: n, key: n.toLowerCase(), start: start[uid(k)], ...(k === 'budi' ? {} : complete), updatedAt: serverTimestamp() })
       await put(`names/${n.toLowerCase()}`, { uid: uid(k) })
     }
     await put(`admins/${uid('kamu')}`, { demo: true })
@@ -178,7 +180,7 @@ async function seed() {
     await put('brands/jakarta-padel-league', { ...brandBase, name: 'Jakarta Padel League', poweredBy: true, status: 'beta', cities: ['jakarta'], formats: ['duo', 'quatro'],
       colors: { primary: '#7a2e8c', accent: '#f2b705', nav: '#2b1035' }, bookingRequired: false, confirmBy: 'captains', maxVsSameTeam: 2,
       billing: { type: 'premium', perPlayer: 0, exclusiveFee: 0, freeRankedPerMonth: 4, captainPremium: true } })
-    await put(`users/${uid('kamu')}`, { name: 'Kamu Demo', key: 'kamu demo', start: start[uid('kamu')], city: 'Surabaya', updatedAt: serverTimestamp() })
+    await put(`users/${uid('kamu')}`, { name: 'Kamu Demo', key: 'kamu demo', start: start[uid('kamu')], ...complete, updatedAt: serverTimestamp() })
     for (const [i, g] of played.entries()) {
       const t = teamMatch(g, i)
       await put(`tournaments/${t.id}`, { owner: t.owner, name: t.name, members: Object.values(t.profiles), deleted: false, shared: false,

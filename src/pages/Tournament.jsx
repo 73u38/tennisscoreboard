@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import GuestNote from '../components/GuestNote.jsx'
 import { setType } from '../components/RulesForm.jsx'
 import TournamentSettings from '../components/TournamentSettings.jsx'
 import ScoreBug from '../components/ScoreBug.jsx'
@@ -240,6 +241,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
           {!ranked && !teamMode && <button onClick={share}>{note || _t('↗ Share standings')}</button>}
         </div>
       </div>
+      {t.finished && <GuestNote id={t.id} />}
       {t.finished && <div className="hint finished">{_t('🏁 Finished on')} {new Date(t.finished).toLocaleString(locale())} {_t('— scores are locked.')}
         {mine && isOwner(t) && <> <button className="link" onClick={reopen}>{_t('Open again')}</button></>}</div>}
       {!mine && !t.finished && <div className="hint">{_t('Read only: another player organises this tournament.')}</div>}

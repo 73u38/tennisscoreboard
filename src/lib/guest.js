@@ -1,8 +1,13 @@
-// Website without an account: only live tournaments and the login page are open (the Android/iOS app is not limited).
+// Website without an account: live tournaments, casual play and the login page are open (the Android/iOS app is not limited).
+
+/** Casual play and Match control on the website without an account: open during testing only (owner 2026-12-24). Set to
+ *  false to go back to "in the app only"; menu, home page and texts follow. */
+export const GUEST_CASUAL = true
 
 /** Pages a visitor without an account may open on the website. */
-export function guestAllowed(path) {
+export function guestAllowed(path, casual = GUEST_CASUAL) {
   return path === '/live' || path === '/account' || path === '/welcome'
+    || (casual && (path === '/padel' || path === '/control' || /^\/padel\/[A-Za-z0-9]+$/.test(path)))
     || /^\/live\/[A-Za-z0-9]+$/.test(path)                          // one live scoreboard
     || /^\/view\/[A-Za-z0-9]+(?:\/\d+\/\d+)?$/.test(path)            // one online tournament (and its matches)
     || /^\/organise\/[A-Za-z0-9]+\/[a-f0-9]{32}$/.test(path)         // organiser link shared by the owner of a tournament
