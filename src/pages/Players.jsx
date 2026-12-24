@@ -57,7 +57,7 @@ export default function Players() {
               <thead><tr><th>#</th><th>{_t('Player')}</th><th>{_t('Rating')}</th><th>{_t('Last')}</th><th>P</th><th>W</th><th>D</th><th>L</th></tr></thead>
               <tbody>
                 {ranked.map((r, i) => {
-                  const last = r.history[r.history.length - 1]
+                  const last = r.results[r.results.length - 1]
                   return (
                     <tr key={r.id} className={r.calibrating ? 'provisional' : ''}><td>{r.calibrating ? '–' : i + 1}</td>
                       <td className="pl-name"><span className="avatar sm"><i>{r.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</i></span><span><a href={`#/players/${r.id}`}><b>{r.name}</b></a> {premium && <PlanBadge plan={planOf(byId.get(r.id))} />}<Status r={r} /><div className="muted"><TierLabel rating={r.rating} />{byId.get(r.id)?.city && byId.get(r.id)?.visibility !== 'private' ? ` ${byId.get(r.id).city}` : ''}</div></span></td>

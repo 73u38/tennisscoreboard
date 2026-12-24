@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.89.0', date: '2026-12-24', title: 'Match history per match', changes: [
+    ['better', 'Profile: a team match is one card in the match history, with the score of every set, the result of the match and the total change of your level. The way the level is calculated stays the same'],
+    ['better', 'The level chart, the number of matches, the win rate and the last 5 results count whole matches, no longer every set'],
+  ] },
   { version: '2.88.0', date: '2026-12-24', title: 'Team answers show at once', changes: [
     ['better', 'Joining or declining a team invitation changes the screen at once instead of after a full update of all data'],
     ['better', 'The same for creating, changing and leaving a team, vice-captains, sending and answering a challenge, and saving or locking a lineup: no more waiting for the full update'],

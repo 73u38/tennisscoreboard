@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { newTournament, setSets, editTournament, activePlayers } from '../src/lib/padel.js'
 import { START_MAX, startFields, CALIBRATION, CALIBRATION_MAX, CLIMB, FLAG_KEEP, U_DONE, U_MIN, U_START, computeRatings, comebackWeight, IDLE_FROM, IDLE_FULL, idleUncertainty, U_IDLE, expected, expectedShare, levelEligible, LEVELS, tierOf,
-  cachedRatings, matchStatus, missingResults, newPlayer, nextUncertainty, pendingResults, recordTournament, signature } from '../src/lib/rating.js'
+  cachedRatings, joinStatus, matchStatus, missingResults, newPlayer, nextUncertainty, pendingResults, recordTournament, signature } from '../src/lib/rating.js'
 
 const P = (...s) => s.map((start, i) => ({ id: 'abcdefgh'[i], name: 'ABCDEFGH'[i], start }))
 const M = (i, result, score = [6, 3], a = ['a', 'b'], b = ['c', 'd']) => ({ id: `m${i}`, date: `2026-01-${String(i + 1).padStart(2, '0')}`, a, b, score, result })
@@ -316,6 +316,35 @@ describe('confirmation by all players', () => {
       expect(cachedRatings(players, list).a.played).toBe(0)
       vi.setSystemTime(new Date('2026-12-23T10:00:01Z'))
       expect(cachedRatings(players, list).a.played).toBe(1)
+    } finally { vi.useRealTimers() }
+  })
+  it('all sets of a team match are one result with the total change, for the ratings and while waiting', () => {
+    const players = P(3.5, 3, 3.1, 3.1)
+    const set = (i, score, extra = {}) => ({ id: `t:${i}`, group: 't', team: { a: 'x', b: 'y', n: 2, winBy: 'sets', bestOf: 3 }, factor: 0.5, order: i,
+      date: '2026-12-22T10:00:00.000Z', event: 'X vs Y', a: ['a', 'b'], b: ['c', 'd'], score, sets: [score], result: score[0] > score[1] ? 0 : 1, ...extra })
+    const sets = [set(0, [4, 6]), set(1, [6, 7]), set(2, [6, 3])]
+    const r = computeRatings(players, sets)
+    expect(r.a).toMatchObject({ played: 1, won: 0, lost: 1, drawn: 0 })
+    expect(r.a.history).toHaveLength(3)
+    expect(r.a.results).toHaveLength(1)
+    const [m] = r.a.results
+    expect(m).toMatchObject({ matchId: 't', result: 'L', won: [1, 2], games: [16, 16], sets: [[4, 6], [6, 7], [6, 3]], partner: ['b'], opponents: ['c', 'd'], before: 3.5, after: r.a.rating })
+    expect(m.change).toBeCloseTo(r.a.rating - 3.5, 6)
+    expect(r.c.results[0]).toMatchObject({ result: 'W', won: [2, 1], sets: [[6, 4], [7, 6], [3, 6]] })
+    // only one set counts so far: no result yet, and the other two wait as one entry with the full outcome
+    vi.useFakeTimers({ now: new Date('2026-12-22T12:00:00Z') })
+    try {
+      const some = [sets[0], ...sets.slice(1).map((s) => ({ ...s, online: true, votes: {} }))]
+      expect(computeRatings(players, some).a).toMatchObject({ played: 1, won: 0, lost: 0 })
+      expect(computeRatings(players, some).a.results[0].result).toBe(null)
+      const wait = pendingResults(players, some, 'a')
+      expect(wait).toHaveLength(1)
+      expect(wait[0]).toMatchObject({ result: 'L', sets: [[6, 7], [6, 3]] })
+      const all = some.map((s) => ({ ...s, votes: s.online && { a: `ok:${signature(s)}` } }))
+      all[2].votes.b = `ok:${signature(all[2])}`
+      expect(joinStatus(all.slice(1).map((s) => matchStatus(s)))).toMatchObject({ state: 'waiting', ok: ['a'], no: [], waiting: ['b', 'c', 'd'] })
+      all[1].votes.c = `no:${signature(all[1])}`
+      expect(joinStatus(all.slice(1).map((s) => matchStatus(s)))).toMatchObject({ state: 'disputed', no: ['c'] })
     } finally { vi.useRealTimers() }
   })
   it('waiting results are listed with the change they will bring, disputed ones without', () => {

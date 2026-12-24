@@ -79,7 +79,7 @@ export function Votes({ s, names }) {
   return (
     <div className="muted">
       {s.state === 'disputed' && <div className="down">{_t('✗ Score disputed by')} {s.no.map((x) => names[x] || '?').join(', ')}</div>}
-      {s.waiting.length > 0 && <div>{_t('Waiting for')} {s.waiting.map((x) => names[x] || '?').join(', ')} ({s.ok.length}{_t('/4 confirmed)')}</div>}
+      {s.waiting.length > 0 && <div>{_t('Waiting for')} {s.waiting.map((x) => names[x] || '?').join(', ')} ({_t('{0}/{1} confirmed', [s.ok.length, s.ok.length + s.no.length + s.waiting.length])})</div>}
       {s.state === 'waiting' && s.autoAt && <div>{_t('Counts by itself on {0} if nobody disputes it', [new Date(s.autoAt).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })])}</div>}
     </div>
   )

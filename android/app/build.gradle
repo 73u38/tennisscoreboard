@@ -14,8 +14,8 @@ android {
         applicationId "com.kakatoanetwork.viborix"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 110
-        versionName "2.88.0"
+        versionCode 111
+        versionName "2.89.0"
         // AdMob app id. Google's public TEST id until Kakatoa Network's own id from AdMob replaces it
         // (the ad unit ids are in src/lib/ads.js).
         manifestPlaceholders = [admobAppId: "ca-app-pub-3940256099942544~3347511713"]

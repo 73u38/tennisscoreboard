@@ -190,7 +190,9 @@ describe('ratings from a team match', () => {
     expect(ms.filter((m) => m.decider)).toHaveLength(1)
     expect(ms.every((m) => m.group === t.id && m.team.n === 3)).toBe(true)
     const r = computeRatings(players(3), ms)
-    expect(r.a1.played).toBe(4)
+    expect(r.a1.history).toHaveLength(4)
+    expect(r.a1).toMatchObject({ played: 1, won: 1, lost: 0 })              // one match, won on the super tie-break
+    expect(r.b1).toMatchObject({ played: 1, won: 0, lost: 1 })
     expect(r.a1.history.every((h) => h.expected === 0.5)).toBe(true)      // levels frozen at the start: equal players
     expect(r.a1.steps).toBe(1)                                             // one calibration step
     // equal players, one win 6-4: K 0.6 × weight 1 × factor 0.5 × (½ × 1 + ½ × 0.6 − 0.5)
