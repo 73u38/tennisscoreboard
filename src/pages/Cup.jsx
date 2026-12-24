@@ -2,13 +2,14 @@ import { useState } from 'react'
 import GuestNote from '../components/GuestNote.jsx'
 import { Bracket, CategoryChips, CourtBoard, GroupTables, PerCategory, PlanStats } from '../components/CupParts.jsx'
 import { PlanFields } from '../components/CupWizard.jsx'
+import StageRules, { RulesPerRound } from '../components/StageRules.jsx'
 import GettingReady from '../components/GettingReady.jsx'
 import Icon from '../components/Icon.jsx'
 import Organisers from '../components/Organisers.jsx'
 import ScreenRemote from '../components/ScreenRemote.jsx'
 import ShareLink from '../components/ShareLink.jsx'
 import { flush, isMine, isOwner, queueTournament, removeOrganiser, tournamentLink, useAccount } from '../lib/cloud.js'
-import { catOf, catsOf, cupChecks, editCup, findTeams, matchLabel, nowAndNext, playable, podium, resolve, schedule, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
+import { catOf, catsOf, cupChecks, editCup, findTeams, matchLabel, nowAndNext, phasesOf, playable, podium, resolve, rulesOf, schedule, setCupRules, setMatchPlan, sourceLabel, teamName, timeline } from '../lib/cup.js'
 import { cupGuide } from '../lib/guide.js'
 import { isNative } from '../lib/native.js'
 import { finishTournament, reopenTournament } from '../lib/padel.js'
@@ -59,6 +60,7 @@ export default function Cup({ id }) {
   const [live, setLive] = useState(null)
   const [info, setInfo] = useState(false)
   const [plan, setPlan] = useState(false)
+  const [rules, setRules] = useState(false)
   const [team2, setTeam2] = useState(false)
   const asking = useShared('cloud.joins', [])[0].filter((x) => x.tournament === id).length   // people waiting for approval
   const [link, setLink] = useState(null)
@@ -126,6 +128,7 @@ export default function Cup({ id }) {
           <button onClick={() => setAsPlayer(true)}><Icon name="eye" size={18} />{_t('Player view')}</button>
           {edit && <button onClick={() => setInfo(!info)}>{_t('✏️ Venue & date')}</button>}
           {edit && <button onClick={() => setPlan(!plan)}>{_t('🕘 Schedule')}</button>}
+          {edit && <button aria-expanded={rules} onClick={() => setRules(!rules)}>{_t('Match rules')}</button>}
           {edit && <button onClick={finish}>{_t('🏁 Finish tournament')}</button>}
           {isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}{asking > 0 && <span className="count-badge" aria-label={_t('{0} waiting for approval', [asking])}>{asking}</span>}</button>}
           <button onClick={openLink}>{_t('🔗 Share link')}</button>
@@ -140,6 +143,7 @@ export default function Cup({ id }) {
       <Medals t={t} />
       {edit && !steps.ready && <GettingReady id="cup" title={_t('Getting the tournament ready')} guide={steps} action={guideAction} />}
       {info && edit && <InfoForm t={t} onSave={(c) => { save(() => editCup(t, c)); setInfo(false) }} onClose={() => setInfo(false)} />}
+      {rules && edit ? <RulesPanel t={t} onSave={(x) => { save(() => setCupRules(t, x)); setRules(false) }} onClose={() => setRules(false)} /> : <RulesPerRound t={t} />}
       {plan && edit && <PlanForm t={t} onSave={(o) => { save(() => schedule(t, o)); setPlan(false) }} onClose={() => setPlan(false)} />}
       <div className="progress-line"><span style={{ width: `${tl.length ? (done / tl.length) * 100 : 0}%` }} /><b>{done} / {tl.length} {_t('matches played')}</b></div>
       {checks.length > 0 && <div className="hint warn"><b>{_t('Check the schedule')}</b><ul>{checks.slice(0, 6).map((c) => <li key={c}>{c}</li>)}</ul>{checks.length > 6 && _t('and {0} more', [checks.length - 6])}</div>}
@@ -173,7 +177,7 @@ export default function Cup({ id }) {
                     <div className="sched-score">
                       {edit && ok ? (
                         <>
-                          <SetInputs key={`${m.id}:${m.live ? m.live.pointsPlayed : 'manual'}`} t={t} r={ri} c={ci} onSave={setT} />
+                          <SetInputs key={`${m.id}:${rulesOf(t, m).bestOf}:${m.live ? m.live.pointsPlayed : 'manual'}`} t={t} r={ri} c={ci} onSave={setT} />
                           <button className="primary small" onClick={() => setLive([ri, ci])}>{m.live ? _t('Continue live') : _t('Score live')}</button>
                           {m.result === 'draw' && m.stage && <div className="error">{_t('A knockout match needs a winner')}</div>}
                         </>
@@ -221,8 +225,21 @@ function InfoForm({ t, onSave, onClose }) {
   )
 }
 
+function RulesPanel({ t, onSave, onClose }) {
+  const [f, setF] = useState({ rules: t.rules, stageRules: t.stageRules || {} })
+  const change = ({ rules, stageRules }) => setF({ rules, stageRules })
+  return (
+    <div className="panel">
+      <h2>{_t('Match rules')}</h2>
+      <p className="muted">{_t('New rules apply to matches that have not started. If matches become longer or shorter, plan the times again under Schedule.')}</p>
+      <StageRules value={f} onChange={change} phases={phasesOf(t)} />
+      <div className="row"><button className="primary" onClick={() => onSave(f)}>{_t('Save')}</button><button onClick={onClose}>{_t('Cancel')}</button></div>
+    </div>
+  )
+}
+
 function PlanForm({ t, onSave, onClose }) {
-  const [f, setF] = useState({ date: t.date || '', start: t.start || '09:00', until: t.until || '', minutes: t.minutes || 60, courts: t.courts || 2, rest: t.rest || 0, all: false })
+  const [f, setF] = useState({ date: t.date || '', start: t.start || '09:00', until: t.until || '', minutes: t.minutes || 60, stageRules: t.stageRules, stageMinutes: t.stageMinutes || {}, courts: t.courts || 2, rest: t.rest || 0, all: false })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   let next = null
   let error = ''
@@ -232,7 +249,7 @@ function PlanForm({ t, onSave, onClose }) {
       <h2>{_t('Make the schedule')}</h2>
       <p className="muted">{_t('Plan all times again: every pair gets its rest, each knockout round comes after the previous one. Times typed by hand stay unless you tick the box.')}</p>
       <div className="row"><label className="narrow">{_t('Day')}<input type="date" value={f.date} onChange={set('date')} /></label></div>
-      <PlanFields f={f} set={set} />
+      <PlanFields f={f} set={set} phases={phasesOf(t)} />
       <label className="check"><input type="checkbox" checked={f.all} onChange={set('all')} />{_t('Also change the matches whose time I typed by hand')}</label>
       {error ? <div className="error">{error}</div> : <PlanStats t={next} />}
       <div className="row"><button className="primary" disabled={!next} onClick={() => onSave(f)}>{_t('Plan times')}</button><button onClick={onClose}>{_t('Cancel')}</button></div>
@@ -268,6 +285,7 @@ export function CupView({ t, children }) {
     <div className="tournament cup">
       <div className="t-head"><div><h1>{t.name}</h1><div className="muted">{t.teams.length} {_t('pairs ·')} {rulesSummary(t)}</div><VenueLine t={t} /></div>{children && <div className="row">{children}</div>}</div>
       {t.finished && <div className="hint finished">{_t('🏁 Final results')}</div>}
+      <RulesPerRound t={t} />
       <Medals t={t} cat={cat} />
       <CategoryChips t={t} value={cat} onChange={setCat} />
       <label className="cup-find">{_t('Find your matches')}<input type="search" value={who} placeholder={_t('Type your name')} onChange={(e) => setWho(e.target.value)} /></label>

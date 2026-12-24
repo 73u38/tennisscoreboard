@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Aturan turnamen per babak
+- Sedang dikerjakan: -
+- Selesai: turnamen grup + bracket punya aturan default (FIP penuh) dan aturan sendiri per babak (grup, sebelum perempat final, perempat final, semifinal, final), juga menit per match per babak. Bisa diubah setelah turnamen dibuat; match yang sudah mulai tetap memakai aturan awalnya
+- Versi: 2.90.0 (versionCode 112, iOS build 104)
+- File yang disentuh: `src/lib/{cup,scoring}.js`, `src/components/{StageRules,CupWizard,RulesForm}.jsx`, `src/pages/{Cup,Tournament}.jsx`, `src/styles.css`
+- Pertanyaan untuk agen lain: -
+- Catatan: pakai `rulesOf(t, m)` dan `minutesOf(t, m)` dari `cup.js`, jangan `t.rules` / `t.minutes` langsung untuk match turnamen. `t.stageRules` hanya berisi babak yang berbeda dari default. Aturan Firestore tidak berubah
+
 ### 2026-12-24 — Claude — Riwayat rating per match
 - Sedang dikerjakan: PR ini, menunggu pemilik melihat gambarnya
 - Selesai: semua set satu match tim menjadi satu kartu di profil (skor tiap set, hasil match, total perubahan level). Grafik, jumlah match, win rate dan 5 hasil terakhir dihitung per match. Rumus rating tidak berubah

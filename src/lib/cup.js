@@ -87,6 +87,28 @@ export const swapPairs = (split, x, y) => split.map((g) => g.map((i) => (i === x
 export const catsOf = (t) => (t.cats?.length ? t.cats : [{ name: '', advance: t.advance, third: t.third }])
 /** Category number of a match, round or group. */
 export const catOf = (x) => x.cat || 0
+
+/** Parts of a tournament that can have their own rules and match length, in playing order. */
+export const PHASES = ['group', 'early', 'QF', 'SF', 'F']
+export const phaseName = (p) => ({ group: _t('Group stage'), early: _t('Knockout before the quarter-finals'), QF: _t('Quarter-finals'), SF: _t('Semi-finals'), F: _t('Final and 3rd place') })[p]
+export const phaseOf = (m) => (m.group !== undefined ? 'group' : m.stage === '3RD' ? 'F' : ['QF', 'SF', 'F'].includes(m.stage) ? m.stage : 'early')
+/** The parts this tournament really has. */
+export const phasesOf = (t) => PHASES.filter((p) => t.rounds.some((r) => r.matches.some((m) => !m.bye && phaseOf(m) === p)))
+/** Scoring rules of a match: those of its part of the tournament (t.stageRules), otherwise the default t.rules. */
+export const rulesOf = (t, m) => t.stageRules?.[phaseOf(m)] || t.rules
+/** Minutes planned for a match: those of its part of the tournament (t.stageMinutes), otherwise t.minutes. */
+export const minutesOf = (t, m) => Number(t.stageMinutes?.[phaseOf(m)]) || t.minutes
+/** Only known parts that have a value. */
+const perPhase = (x, read) => Object.fromEntries(PHASES.filter((p) => x?.[p]).map((p) => [p, read(x[p])]))
+const readMinutes = (x) => perPhase(x, (v) => Math.max(5, Math.round(Number(v)) || 60))
+
+/** Example of rules that get longer round by round; the default (full FIP) holds for the semi-finals and the final. */
+export const GROWING = {
+  rules: PRESETS.padel,
+  stageRules: { group: PRESETS.race6Golden, early: PRESETS.padel1, QF: PRESETS.padel1 },
+  stageMinutes: { group: 30, early: 45, QF: 45, SF: 90, F: 90 },
+}
+
 /** Match code without the category in front: "SF1". */
 export const matchCode = (id) => String(id).replace(/^\d+-/, '')
 
@@ -170,7 +192,7 @@ function addCategory(t, ci, { name = '', teams, groups = null, advance = 2, thir
  * A player may enter several categories: the same name is the same person and never plays two matches at once.
  */
 export function newCup({ name = _t('Padel tournament'), categories = null, teams, groups, advance, third, split, entry = 'pairs',
-  rules = PRESETS.padelSuper, venue = '', address = '', date = '', start = '09:00', until = '', minutes = 60, courts = 2, rest = 0,
+  rules = PRESETS.padel, stageRules = null, stageMinutes = null, venue = '', address = '', date = '', start = '09:00', until = '', minutes = 60, courts = 2, rest = 0,
   seed = Date.now() % 1e9 }) {
   const list = categories || [{ teams, groups, advance, third, split }]
   const many = list.length > 1 || !!list[0].name
@@ -180,7 +202,7 @@ export function newCup({ name = _t('Padel tournament'), categories = null, teams
   const cats = list.map((c, i) => ({ name: names[i], advance: Math.max(1, Number(c.advance ?? 2) || 1), third: !!c.third }))
   const t = {
     id: newId('c'), kind: 'cup', name, format: 'cup', entry, players: [], teams: [],
-    groups: [], ...(many ? { cats } : {}), advance: cats[0].advance, third: cats[0].third, scoring: 'games', rules: { ...rules }, pointsPerMatch: 0, compensation: 'none',
+    groups: [], ...(many ? { cats } : {}), advance: cats[0].advance, third: cats[0].third, scoring: 'games', rules: { ...rules }, stageRules: perPhase(stageRules, (r) => ({ ...r })), stageMinutes: readMinutes(stageMinutes), pointsPerMatch: 0, compensation: 'none',
     venue, address, date, start, until, rest: Number(rest) || 0, minutes: Number(minutes) || 60, courts: Math.max(1, Number(courts) || 1),
     seed, rounds: [], createdAt: new Date().toISOString(), rated: false, profiles: null,
   }
@@ -290,7 +312,7 @@ const addDays = (date, n) => (n ? new Date(Date.parse(`${date}T00:00Z`) + n * 86
 const daysFrom = (date, day) => (date && day ? Math.round((Date.parse(`${day}T00:00Z`) - Date.parse(`${date}T00:00Z`)) / 86400000) : 0)
 
 /** Opening hours in minutes. No closing time: until midnight. Without a date the schedule cannot go on the next day. */
-function hours({ date, start, until, minutes }) {
+function hours({ date, start, until }, minutes) {
   const open = toMin(start)
   const close = until ? toMin(until) || DAY : DAY
   if (until && open + minutes > close) throw new Error(_t('No match fits between {0} and {1}', [start, until]))
@@ -298,28 +320,29 @@ function hours({ date, start, until, minutes }) {
 }
 
 /**
- * Automatic schedule on `courts` courts, `minutes` per match, between `start` and `until` (what does not fit goes on the
- * next day). All categories share the courts. A player gets at least `rest` minutes between two matches, also between two
+ * Automatic schedule on `courts` courts, `minutes` per match (or `stageMinutes` for its part of the tournament), between
+ * `start` and `until` (what does not fit goes on the next day). All categories share the courts. A player gets at least `rest` minutes between two matches, also between two
  * categories; a knockout round starts after the round before it in its category.
  * A match keeps the time / court typed by hand (m.fixed) unless `all` is set; the others are planned around it.
  */
-export function schedule(t, { date = t.date, start = t.start, until = t.until, minutes = t.minutes, courts = t.courts, rest = t.rest, all = false } = {}) {
+export function schedule(t, { date = t.date, start = t.start, until = t.until, minutes = t.minutes, stageMinutes = t.stageMinutes, courts = t.courts, rest = t.rest, all = false } = {}) {
   if (t.finished) throw new Error(FINISHED)
   const n = structuredClone(t)
-  Object.assign(n, { date, start, until: until || '', minutes: Number(minutes) || 60, courts: Math.max(1, Number(courts) || 1), rest: Math.max(0, Number(rest) || 0) })
-  const len = n.minutes
-  const { open, close } = hours(n)
+  Object.assign(n, { date, start, until: until || '', minutes: Number(minutes) || 60, stageMinutes: readMinutes(stageMinutes), courts: Math.max(1, Number(courts) || 1), rest: Math.max(0, Number(rest) || 0) })
+  const matches = n.rounds.flatMap((r) => r.matches)
+  const lengths = matches.filter((m) => !m.bye).map((m) => minutesOf(n, m))
+  const shortest = Math.min(...lengths)
+  const { open, close } = hours(n, Math.max(...lengths))
   // times are minutes since midnight of the first day
-  const fit = (x) => {
+  const fit = (x, len) => {
     if (close === Infinity) return Math.max(x, open)
     const day = Math.floor(x / DAY) * DAY
     return x - day < open ? day + open : x - day + len > close ? day + DAY + open : x
   }
-  const matches = n.rounds.flatMap((r) => r.matches)
   if (all) for (const m of matches) delete m.fixed
   const fixed = matches.filter((m) => m.fixed && m.time && !m.bye).map((m) => {
     const from = daysFrom(date, m.day) * DAY + toMin(m.time)
-    return { m, from, to: from + len }
+    return { m, from, to: from + minutesOf(n, m) }
   })
   const ends = Object.fromEntries(fixed.map((x) => [x.m.id, x.to]))
   const free = Array(n.courts).fill(open)
@@ -342,7 +365,8 @@ export function schedule(t, { date = t.date, start = t.start, until = t.until, m
   }
   const slot = (m, from, court) => {
     const players = fixed.length ? known(m) : []
-    let x = fit(Math.max(from, free[court]))
+    const len = minutesOf(n, m)
+    let x = fit(Math.max(from, free[court]), len)
     for (;;) {
       const gap = (f) => (known(f.m).some((p) => players.includes(p)) ? n.rest : null)
       const hit = fixed.find((f) => {
@@ -350,7 +374,7 @@ export function schedule(t, { date = t.date, start = t.start, until = t.until, m
         return (g !== null || Number(f.m.court) === court + 1) && x < f.to + (g || 0) && f.from < x + len + (g || 0)
       })
       if (!hit) return x
-      x = fit(hit.to + (gap(hit) || 0))
+      x = fit(hit.to + (gap(hit) || 0), len)
     }
   }
   // per category: all group rounds together (a player is never on two courts), then one knockout round after the other
@@ -376,7 +400,7 @@ export function schedule(t, { date = t.date, start = t.start, until = t.until, m
   const todo = n.rounds.map((x) => ({ x, nr: n.rounds.filter((y) => catOf(y) === catOf(x)).indexOf(x) })).sort((p, q) => p.nr - q.nr)
     .flatMap(({ x }) => x.matches.filter(unplanned).map((m) => ({ m, ci: catOf(m), stage: stages[catOf(m)].findIndex((ms) => ms.includes(m)) })))
   while (todo.length) {
-    const soonest = fit(Math.min(...free))
+    const soonest = fit(Math.min(...free), shortest)
     let best = null
     for (let i = 0; i < todo.length && best?.x !== soonest; i++) {
       const { m, ci, stage } = todo[i]
@@ -393,7 +417,7 @@ export function schedule(t, { date = t.date, start = t.start, until = t.until, m
     m.time = toHHMM(best.x - day * DAY)
     m.day = date ? addDays(date, day) : ''
     delete m.fixed
-    ends[m.id] = free[best.c] = best.x + len
+    ends[m.id] = free[best.c] = best.x + minutesOf(n, m)
     for (const p of new Set([...known(m), ...possible(m)])) (ready[p] ||= {})[ci] = ends[m.id] + n.rest
     left[ci][stage]--
     advanceStage(ci)
@@ -425,6 +449,11 @@ export function editCup(t, changes) {
   return n
 }
 
+/** Other scoring rules: the default and per part of the tournament. A match that was started keeps the rules it began with. */
+export function setCupRules(t, { rules, stageRules }) {
+  return editCup(t, { rules: { ...rules }, stageRules: perPhase(stageRules, (r) => ({ ...r })) })
+}
+
 /** All matches in playing order (day, time, court) with their round / index. */
 export function timeline(t) {
   const r = resolve(t)
@@ -447,12 +476,12 @@ export function planSummary(t) {
     let d = days.at(-1)
     if (!d || d.day !== day) days.push(d = { day, matches: 0, from: m.time, end: 0 })
     d.matches++
-    d.end = Math.max(d.end, clock(m) + t.minutes)
+    d.end = Math.max(d.end, clock(m) + minutesOf(t, m))
     for (const i of [m.ta, m.tb]) {
       if (i === null || i === undefined) continue
       const key = `${day}:${i}`
       if (last[key] !== undefined) wait = Math.max(wait, clock(m) - last[key])
-      last[key] = clock(m) + t.minutes
+      last[key] = clock(m) + minutesOf(t, m)
     }
   }
   return { matches: list.length, days: days.map(({ end, ...d }) => ({ ...d, to: toHHMM(end) })), wait }
@@ -472,16 +501,16 @@ export function cupChecks(t) {
   if (missing) out.push(_t('Matches without a time or court: {0}', [missing]))
   planned.forEach((m, i) => {
     for (const o of planned.slice(i + 1)) {
-      if (Math.abs(at(o) - at(m)) >= t.minutes) continue
+      if (at(o) >= at(m) + minutesOf(t, m) || at(m) >= at(o) + minutesOf(t, o)) continue
       if (m.court && String(m.court) === String(o.court)) out.push(_t('Court {0}: {1} and {2} overlap', [m.court, label(m), label(o)]))
       const others = names(o)
       const twice = names(m).find((p) => others.some((x) => x.toLowerCase() === p.toLowerCase()))
       if (twice) out.push(_t('{0} plays two matches at the same time: {1} and {2}', [twice, label(m), label(o)]))
     }
     const late = (m.src || []).flatMap((s) => (s.g !== undefined ? open.filter((x) => x.group === s.g) : [byId[s.w || s.l]]))
-      .find((x) => x && !x.score && x.time && at(x) + t.minutes > at(m))
+      .find((x) => x && !x.score && x.time && at(x) + minutesOf(t, x) > at(m))
     if (late) out.push(_t('{0} starts before {1} is over', [label(m), label(late)]))
-    if (t.until && (clock(m) < toMin(t.start) || clock(m) + t.minutes > (toMin(t.until) || DAY))) out.push(_t('{0} is outside the hours {1} – {2}', [label(m), t.start, t.until]))
+    if (t.until && (clock(m) < toMin(t.start) || clock(m) + minutesOf(t, m) > (toMin(t.until) || DAY))) out.push(_t('{0} is outside the hours {1} – {2}', [label(m), t.start, t.until]))
   })
   return [...new Set(out)]
 }

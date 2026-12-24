@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cupChecks, cupWhen, catOf, drawGroups, drawOrder, drawPairs, editCup, findTeams, groupTable, matchLabel, newCup, nowAndNext, parsePairs, parsePlayers, planSummary, podium, resolve, roundRobin, schedule, seedOrder, setMatchPlan, sourceLabel, swapPairs, timeline, playable } from '../src/lib/cup.js'
+import { GROWING, minutesOf, phasesOf, rulesOf, setCupRules, cupChecks, cupWhen, catOf, drawGroups, drawOrder, drawPairs, editCup, findTeams, groupTable, matchLabel, newCup, nowAndNext, parsePairs, parsePlayers, planSummary, podium, resolve, roundRobin, schedule, seedOrder, setMatchPlan, sourceLabel, swapPairs, timeline, playable } from '../src/lib/cup.js'
+import { PRESETS } from '../src/lib/scoring.js'
 import { setSets, finishTournament, mergeTournament } from '../src/lib/padel.js'
 
 const pairs = (n) => Array.from({ length: n }, (_, i) => [`A${i + 1}`, `B${i + 1}`])
@@ -277,5 +278,48 @@ describe('categories', () => {
     const t = newCup({ teams: named('x', 4), groups: 0 })
     expect(t.cats).toBeUndefined()
     expect(t.rounds[0].matches[0].id).toBe('SF1')
+  })
+})
+
+describe('rules per round', () => {
+  const match = (t, id) => { const [r, c] = find(t, id); return t.rounds[r].matches[c] }
+  const opt = { teams: pairs(32), groups: 8, advance: 2, third: true, start: '08:00', until: '22:00', courts: 4, rest: 0, date: '2026-12-26' }
+  it('without own rules every match has the default: full FIP', () => {
+    const t = newCup({ teams: pairs(8), groups: 2 })
+    for (const { m } of timeline(t)) expect(rulesOf(t, m)).toEqual(PRESETS.padel)
+    delete t.stageRules   // tournaments from before 2.90
+    delete t.stageMinutes
+    expect(rulesOf(t, match(t, 'F'))).toEqual(PRESETS.padel)
+    expect(minutesOf(t, match(t, 'F'))).toBe(60)
+    expect(cupChecks(schedule(t))).toEqual([])
+  })
+  it('groups, first knockout rounds, semi-finals and final each follow their own rules', () => {
+    const t = newCup({ ...opt, ...GROWING })
+    expect(phasesOf(t)).toEqual(['group', 'early', 'QF', 'SF', 'F'])
+    const r = (id) => { const x = rulesOf(t, match(t, id)); return [x.bestOf, x.twoClear, x.starPointAfter] }
+    expect(r('GA1.1')).toEqual([1, false, 1])
+    expect(r('R161')).toEqual([1, true, 3])
+    expect(r('QF1')).toEqual([1, true, 3])
+    expect(r('SF1')).toEqual([3, true, 3])
+    expect(r('F')).toEqual([3, true, 3])
+    expect(r('3RD')).toEqual([3, true, 3])
+  })
+  it('a round without own rules follows a new default, and rules can be taken away again', () => {
+    let t = newCup({ ...opt, ...GROWING })
+    t = setCupRules(t, { rules: PRESETS.tennis, stageRules: { group: PRESETS.race6 } })
+    expect(rulesOf(t, match(t, 'GA1.1'))).toEqual(PRESETS.race6)
+    expect(rulesOf(t, match(t, 'QF1'))).toEqual(PRESETS.tennis)
+    expect(() => setCupRules(finishTournament(t), t)).toThrow()
+  })
+  it('the schedule plans every round with its own match length', () => {
+    for (const courts of [1, 2, 4]) for (const rest of [0, 20]) {
+      const t = newCup({ ...opt, ...GROWING, courts, rest })
+      expect(cupChecks(t)).toEqual([])
+      expect(timeline(t).find(({ m }) => m.time !== '08:00').m.time).toBe('08:30')
+    }
+    const t = newCup({ ...opt, ...GROWING })
+    const min = (m) => Number(m.time.slice(0, 2)) * 60 + Number(m.time.slice(3))
+    expect(min(match(t, 'F')) - min(match(t, 'SF1'))).toBe(90)
+    expect(() => newCup({ ...opt, ...GROWING, until: '09:00' })).toThrow(/No match fits/)
   })
 })

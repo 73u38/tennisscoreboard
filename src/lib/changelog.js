@@ -1,5 +1,11 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.90.0', date: '2026-12-24', title: 'Tournament rules per round', changes: [
+    ['new', 'Tournament with groups and bracket: one default for the match rules, and other rules for the group stage, the rounds before the quarter-finals, the quarter-finals, the semi-finals and the final where you want them'],
+    ['new', 'Match rules can also be changed after the tournament is created; matches that have started keep their rules'],
+    ['new', 'Schedule: the minutes per match can differ per round, so short group matches take less court time'],
+    ['better', 'New tournaments start with the full FIP rules: best of 3 with a normal third set'],
+  ] },
   { version: '2.89.0', date: '2026-12-24', title: 'Match history per match', changes: [
     ['better', 'Profile: a team match is one card in the match history, with the score of every set, the result of the match and the total change of your level. The way the level is calculated stays the same'],
     ['better', 'The level chart, the number of matches, the win rate and the last 5 results count whole matches, no longer every set'],

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import DrawShow from './DrawShow.jsx'
 import Icon from './Icon.jsx'
-import RulesForm from './RulesForm.jsx'
+import StageRules from './StageRules.jsx'
 import { Bracket, CourtBoard, PlanStats, dayText } from './CupParts.jsx'
 import { useAccount } from '../lib/cloud.js'
-import { catOf, drawGroups, drawOrder, drawPairs, newCup, parsePairs, parsePlayers, resolve, suggestGroups, swapPairs, teamName } from '../lib/cup.js'
+import { catOf, drawGroups, drawOrder, drawPairs, newCup, phaseName, phasesOf, parsePairs, parsePlayers, resolve, suggestGroups, swapPairs, teamName } from '../lib/cup.js'
 import { ask } from '../lib/dialog.js'
 import { PRESETS } from '../lib/scoring.js'
 import { useShared } from '../lib/store.js'
@@ -20,7 +20,7 @@ const SUGGESTED = ['Men Rookie', 'Men Beginner', 'Men Bronze Open', 'Men Silver 
 // show: pairs drawn so far in the draw show (after the seeded ones); split: the draw once it was changed or shown
 const blankCat = (name = '') => ({ name, entry: 'pairs', text: '', pairDraw: 'random', pairSeed: newSeed(),
   groups: 'auto', advance: 2, third: true, draw: 'random', top: 0, seed: newSeed(), split: null, show: [] })
-const blank = () => ({ step: 1, name: '', date: today(), venue: '', address: '', online: true, rules: { ...PRESETS.padelSuper }, cur: 0, cats: [blankCat()],
+const blank = () => ({ step: 1, name: '', date: today(), venue: '', address: '', online: true, rules: { ...PRESETS.padel }, stageRules: {}, stageMinutes: {}, cur: 0, cats: [blankCat()],
   start: '09:00', until: '21:00', minutes: 60, courts: 2, rest: 30 })
 
 /** Drafts from 2.50 had the pairs and draw of their only category at the top. */
@@ -83,11 +83,11 @@ export default function CupWizard({ onCreate, onClose }) {
     : new Set(lower).size !== lower.length ? _t('Two categories have the same name') : null
   const bad = cats.find((x) => x.problem)
   const undrawn = cats.find((x) => x.pending)
-  const input = JSON.stringify([catsKey, f.date, f.start, f.until, f.minutes, f.courts, f.rest])
+  const input = JSON.stringify([catsKey, f.date, f.start, f.until, f.minutes, f.stageMinutes, f.stageRules, f.rules, f.courts, f.rest])
   const plan = useMemo(() => {
     if (bad || catsProblem) return {}
     try {
-      const drawn = newCup({ ...f, categories: cats, start: '09:00', until: '', minutes: 60, courts: 30, rest: 0 })
+      const drawn = newCup({ ...f, categories: cats, start: '09:00', until: '', minutes: 60, stageMinutes: null, courts: 30, rest: 0 })
       try { return { drawn, t: newCup({ ...f, categories: cats }) } } catch (e) { return { drawn, timeError: e.message } }
     } catch (e) { return { drawError: e.message } }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,7 +137,7 @@ export default function CupWizard({ onCreate, onClose }) {
       )}
       {step === 2 && <Names key={cur} f={c} teams={teams} redraw={redraw} problem={cats[cur].problem} many={many} />}
       {step === 3 && <Draw key={cur} f={c} pending={cats[cur].pending} cat={cur} title={f.name} teams={teams} groups={groups} seeded={seeded} split={split} drawn={plan.drawn} put={putCat} redraw={redraw} />}
-      {step === 4 && <Plan f={f} set={set} t={plan.t} />}
+      {step === 4 && <Plan f={f} set={set} t={plan.t} phases={plan.drawn && phasesOf(plan.drawn)} />}
 
       {!now.ok && now.why && (step > 1 || f.name || catsProblem) && <div className={step === 2 && !namesProblem(f.cats[cats.indexOf(bad)], bad.teams) ? 'hint' : 'error'} role="status">{now.why}</div>}
       {err && <div className="error" role="alert">{err}</div>}
@@ -166,7 +166,7 @@ function Details({ f, set, put, account }) {
       <Categories f={f} put={put} />
       <details className="wz-more">
         <summary>{_t('Match rules')}</summary>
-        <RulesForm value={f.rules} onChange={(rules) => put({ rules })} />
+        <StageRules value={f} onChange={put} onExample={put} />
       </details>
     </>
   )
@@ -335,8 +335,10 @@ function Draw({ f, pending, cat, title, teams, groups, seeded, split, drawn, put
 }
 
 /** Hours, courts, match length and rest: used for a new tournament and to plan an existing one again. */
-export function PlanFields({ f, set }) {
+export function PlanFields({ f, set, phases = [] }) {
+  const perRound = Object.keys({ ...f.stageRules, ...f.stageMinutes }).length > 0
   return (
+    <>
     <div className="wz-plan">
       <label>{_t('First match')}<input type="time" value={f.start} onChange={set('start')} /></label>
       <label>{_t('Last match ends by')}<input type="time" value={f.until} onChange={set('until')} /></label>
@@ -344,13 +346,24 @@ export function PlanFields({ f, set }) {
       <label>{_t('Minutes per match')}<input type="number" inputMode="numeric" min={10} step={5} value={f.minutes} onChange={set('minutes')} /></label>
       <label>{_t('Rest between matches of a pair (minutes)')}<input type="number" inputMode="numeric" min={0} step={5} value={f.rest} onChange={set('rest')} /></label>
     </div>
+    {perRound && phases.length > 1 && (
+      <fieldset className="wz-minutes">
+        <legend>{_t('Minutes per match in each round')}</legend>
+        <p className="muted">{_t('Empty: the minutes per match above.')}</p>
+        <div className="wz-plan">{phases.map((p) => (
+          <label key={p}>{phaseName(p)}<input type="number" inputMode="numeric" min={10} step={5} value={f.stageMinutes?.[p] || ''} placeholder={f.minutes}
+            onChange={(e) => set('stageMinutes')({ target: { value: { ...f.stageMinutes, [p]: e.target.value } } })} /></label>
+        ))}</div>
+      </fieldset>
+    )}
+    </>
   )
 }
 
-function Plan({ f, set, t }) {
+function Plan({ f, set, t, phases }) {
   return (
     <>
-      <PlanFields f={f} set={set} />
+      <PlanFields f={f} set={set} phases={phases} />
       {t && (
         <>
           <PlanStats t={t} />
