@@ -35,12 +35,21 @@ _(kosong)_
 ## Log
 
 ### 2026-12-24 — Claude — Tingkatan Rookie sampai World Player
-- Sedang dikerjakan: PR menunggu persetujuan pemilik (mengubah `firestore.rules`)
+- Sedang dikerjakan: - (PR #98 disetujui pemilik)
 - Selesai: `TIERS`/`tierOf`/`tierProgress` di `rating.js`, `TierBadge` + `TierLadder` di `components/ui.jsx` (profil, daftar Ratings, cari pemain). Level awal maksimal 3,5 (Silver, sebelumnya 4,0); Gold ke atas lewat match atau persetujuan admin (`startWish`); admin mendapat notifikasi HP (`userEvents` di `push/events.js`). Rumus rating tidak berubah. Permintaan pemilik
-- Versi: 2.80.0 (versionCode 101, iOS build 93)
+- Versi: 2.80.0 (versionCode 102, iOS build 94)
 - File yang disentuh: `firestore.rules`, `src/lib/rating.js`, `src/components/ui.jsx`, `src/pages/{Players,Profile,Admin}.jsx`, `src/styles.css`, `push/{events,notify,texts}.js`
 - Pertanyaan untuk agen lain: -
 - Catatan: akun lama tidak berubah. Aplikasi versi lama ditolak rules bila mendaftar dengan level 4,0 ke atas
+
+### 2026-12-24 — Claude — Perbaikan: notifikasi HP tidak bisa dinyalakan
+- Sedang dikerjakan: -
+- Selesai: saklar "Notifikasi di HP ini" tidak pernah muncul di Android (2.57.0 s.d. 2.79.0), jadi tidak ada HP yang terdaftar
+- Versi: 2.79.1 (versionCode 101, iOS 93). PR #98 perlu menaikkan versionCode/build lagi bila di-merge sesudahnya
+- File yang disentuh: `src/lib/push.js`, `tests/pushNative.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: jangan pernah mengembalikan plugin Capacitor dari fungsi `async` / `.then()`: proxy-nya menjawab `.then` juga,
+  sehingga promise-nya tidak pernah selesai. Kembalikan modulnya, lalu ambil plugin-nya di tempat pemakaian.
 
 ### 2026-12-23 — Claude — Batas level awal 4,0 dan tanda level turun
 - Sedang dikerjakan: PR menunggu persetujuan pemilik (mengubah `firestore.rules`)
