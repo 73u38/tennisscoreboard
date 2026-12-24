@@ -65,7 +65,7 @@ export default function Confirm() {
   return (
     <div>
       <h1>{_t('Confirm results')}</h1>
-      <p className="muted">{_t('A rated match counts when all four players confirm the same score. If the organiser corrects it, everybody confirms again.')} {_t('Team matches also count by themselves after 24 hours when nobody disputes the score.')}</p>
+      <p className="muted">{_t('A rated match counts when all four players confirm the same score. If the organiser corrects it, everybody confirms again.')} {_t('Team matches and tournaments with registered pairs also count by themselves after 24 hours when nobody disputes the score.')}</p>
       {err && <div className="error">{err}</div>}
       {!open.length && <div className="panel">{_t('Nothing to confirm.')}</div>}
       {byTeamMatch(open).map((ms) => (ms.length > 1 ? teamRow(ms) : row(ms[0], null)))}

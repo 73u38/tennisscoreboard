@@ -121,7 +121,7 @@ export async function matchEvents(id, before, after) {
   // who already confirmed this score (the organiser who plays and entered it himself) needs no message
   const sig = `ok:${JSON.stringify([m.a, m.b, m.sets || m.score, m.result])}`
   const voted = Object.keys(after.votes || {}).filter((x) => after.votes[x] === sig)
-  return [{ to: uniq(after.players, voted), by: after.owner, key: m.group ? 'match.confirm24' : 'match.confirm', values: { event: m.event || 'Viborix', score: scoreText(m) }, cat: 'result', tag: 'confirm', href: '#/confirm' }]
+  return [{ to: uniq(after.players, voted), by: after.owner, key: m.group || m.auto ? 'match.confirm24' : 'match.confirm', values: { event: m.event || 'Viborix', score: scoreText(m) }, cat: 'result', tag: 'confirm', href: '#/confirm' }]
 }
 
 /** tournaments/{id}: players put on the list of a match or tournament. Team matches (tc…) have their own messages. */
@@ -131,4 +131,35 @@ export async function tournamentEvents(id, before, after) {
   return to.length ? [{ to, by: after.owner, key: 'tournament.added', values: { name: after.name }, cat: 'match', tag: `tournament-${id}`, href: `#/view/${id}` }] : []
 }
 
-export const EVENTS = { teams: teamEvents, challenges: challengeEvents, bookings: bookingEvents, venues: venueEvents, reports: reportEvents, matches: matchEvents, tournaments: tournamentEvents, users: userEvents }
+/** entries/{id}: the pairs that register for a tournament. The partner is asked, the player hears the answer, the organiser
+ *  what he has to accept, and a pair of the waiting list that a place became free. */
+export async function entryEvents(id, before, after, look) {
+  if (!after) return []
+  const was = ['invited', 'in'].includes(before?.status) ? before.status : ''
+  const now = after.status
+  const [one, two] = after.players
+  const base = { values: { event: after.title }, cat: 'match', tag: `entry-${id}`, href: `#/signup/${after.signup}` }
+  const who = async (uid) => ({ ...base.values, player: await look.name(uid) })
+  if (now === 'invited' && was !== 'invited') return [{ ...base, to: [two], by: one, key: 'entry.invite', values: await who(one) }]
+  if (now === 'declined' && was) return [{ ...base, to: [one], key: 'entry.declined', values: await who(two) }]
+  if (now === 'in' && was !== 'in') {
+    if (after.by === after.owner && after.by !== two) return [{ ...base, to: uniq(after.players, [after.by]), by: after.owner, key: 'entry.added' }]
+    const s = await look.signup(after.signup)
+    return [{ ...base, to: [one], key: 'entry.accepted', values: await who(two) },
+      ...(s?.approve ? [{ ...base, to: uniq([after.owner], after.players), key: 'entry.ask', values: { ...base.values, pair: `${await look.name(one)} & ${await look.name(two)}` } }] : [])]
+  }
+  if (now === 'in' && !before.approved && after.approved) return [{ ...base, to: uniq(after.players, [after.by]), key: 'entry.approved' }]
+  if (!was || !['cancelled', 'removed'].includes(now)) return []
+  const out = [{ ...base, to: was === 'in' ? uniq(after.players, [after.by]) : now === 'removed' ? [one] : [], key: now === 'removed' ? 'entry.removed' : 'entry.cancelled' }]
+  // the first pair of the waiting list moved up (same order as places() in src/lib/signup.js)
+  const s = was === 'in' && await look.signup(after.signup)
+  if (!s || (s.approve && !before.approved)) return out
+  const seen = new Set()
+  const list = (await look.entries(after.signup)).filter((e) => e.cat === after.cat && e.status === 'in' && (!s.approve || e.approved)).sort((x, y) => x.at - y.at)
+    .filter((e) => !e.players.some((p) => seen.has(p)) && e.players.forEach((p) => seen.add(p)) === undefined)
+  const up = list[s.cats[after.cat].max - 1]
+  if (up && before.at < up.at) out.push({ ...base, to: up.players, key: 'entry.up', tag: `entry-${after.signup}-${after.cat}-up` })
+  return out
+}
+
+export const EVENTS = { entries: entryEvents, teams: teamEvents, challenges: challengeEvents, bookings: bookingEvents, venues: venueEvents, reports: reportEvents, matches: matchEvents, tournaments: tournamentEvents, users: userEvents }

@@ -18,6 +18,7 @@ export function useNotifications() {
   const [challenges] = useShared('challenges', [])
   const [matches] = useShared('matches', [])
   const [joins] = useShared('cloud.joins', [])
+  const [entries] = useShared('cloud.entries', [])
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t) }, [])
   const uid = user?.uid
@@ -25,7 +26,7 @@ export function useNotifications() {
   const teamMode = useTeamMode()
   // only tournaments that are still on this device (a deleted one needs no answer)
   const asking = joins.map((j) => ({ ...j, title: readLocal(`tournament:${j.tournament}`)?.name })).filter((j) => j.title)
-  return notifications({ uid, joins: asking, teams: teamMode ? teams : [], challenges: teamMode ? challenges : [], confirm: uid ? waitingFor(matches, uid).length : 0, now })
+  return notifications({ uid, joins: asking, entries, teams: teamMode ? teams : [], challenges: teamMode ? challenges : [], confirm: uid ? waitingFor(matches, uid).length : 0, now })
 }
 
 const LEVEL = { late: _t('Time is up'), soon: _t('Urgent'), today: _t('Today') }

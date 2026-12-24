@@ -10,6 +10,7 @@ export function guestAllowed(path, casual = GUEST_CASUAL) {
     || (casual && (path === '/padel' || path === '/control' || /^\/padel\/[A-Za-z0-9]+$/.test(path)))
     || /^\/live\/[A-Za-z0-9]+$/.test(path)                          // one live scoreboard
     || /^\/view\/[A-Za-z0-9]+(?:\/\d+\/\d+)?$/.test(path)            // one online tournament (and its matches)
+    || /^\/signup\/[A-Za-z0-9]+$/.test(path)                        // registration of a tournament (entering needs an account)
     || /^\/organise\/[A-Za-z0-9]+\/[a-f0-9]{32}$/.test(path)         // organiser link shared by the owner of a tournament
 }
 

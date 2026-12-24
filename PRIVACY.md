@@ -27,6 +27,9 @@ iOS may include them; uninstalling the app removes them from the device.
   administrators see the request; an approved, active venue is shown to everybody, also without an account.
 - **Teams**: nobody is added to a team without accepting: a captain invites you, and you join or decline in your own app. You
   can leave a team at any time.
+- **Tournament registration**: when you register for a tournament we store your account and that of your partner, the category,
+  the status, and whether the organiser marked it as paid. Players who are logged in can see it. A partner has to agree in their
+  own app, unless the organiser adds a pair directly. Fees are paid straight to the organiser, outside Viborix.
 - **Public profile** (optional): a profile photo, your city and a short text about you. Logged-in players see them and can find
   you by name, level and city. A **private profile** shows only your name and profile photo to
   other logged-in players; the app does not show them your rating. It also keeps you out of search and the ratings
@@ -124,6 +127,9 @@ yang dibuat Android atau iOS dapat ikut menyimpannya; menghapus aplikasi menghap
   hanya terlihat oleh Anda dan administrator; venue aktif yang sudah disetujui terlihat oleh semua orang, juga tanpa akun.
 - **Tim**: tidak ada yang dimasukkan ke tim tanpa persetujuannya: kapten mengundang, dan Anda bergabung atau menolak di
   aplikasi Anda sendiri. Anda dapat keluar dari tim kapan saja.
+- **Pendaftaran turnamen**: bila Anda mendaftar turnamen, kami menyimpan akun Anda dan pasangan Anda, kategori, status, dan apakah
+  penyelenggara menandainya lunas. Pemain yang login dapat melihatnya. Pasangan harus setuju di aplikasinya sendiri, kecuali
+  penyelenggara menambahkan pasangan secara langsung. Biaya dibayar langsung ke penyelenggara, di luar Viborix.
 - **Profil publik** (opsional): foto profil, kota, dan teks singkat tentang Anda. Pemain yang login dapat melihatnya dan
   mencari Anda berdasarkan nama, level, dan kota. **Profil privat** hanya menampilkan nama dan foto profil
   kepada pemain lain yang login; aplikasi tidak menampilkan rating Anda kepada mereka. Profil

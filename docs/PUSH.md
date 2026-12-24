@@ -9,6 +9,7 @@ Worker** kecil di folder `push/` (paket gratis: 100.000 permintaan per hari), ka
 |---|---|
 | Pemain | diundang ke tim, match tim baru / batal, lineup dibuka, ditambahkan ke match atau turnamen, hasil perlu dikonfirmasi |
 | Kapten | tantangan masuk / ditolak, pemain menerima undangan, lineup lawan terkunci, booking dikonfirmasi / ditolak / dibatalkan venue |
+| Pendaftar turnamen | diajak berpasangan, pasangan setuju / menolak / batal, diterima atau dihapus penyelenggara, naik dari daftar cadangan |
 | Admin venue | booking baru, booking dibatalkan kapten, venue disetujui |
 | Admin Viborix | booking baru di semua venue, pendaftaran venue, laporan pemain atau tim |
 

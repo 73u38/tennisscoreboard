@@ -75,6 +75,7 @@ export default function Account({ initialTab = 'login' }) {
           {SOCIAL.photos ? <PhotoEdit has={!!a.profile.photo}><Avatar name={a.profile.name} size="mid" photo={ownPhoto} /></PhotoEdit> : null}
           <h2>{a.profile.name}</h2>
         </div>
+        {readLocal('signup.pending') && <div className="hint">{_t('You were entering a tournament.')} <a href={`#/signup/${readLocal('signup.pending')}`}>{_t('Continue')}</a></div>}
         {readLocal('organise.pending') && <div className="hint">{_t('You opened an invitation to run a tournament.')} <a href={`#${readLocal('organise.pending')}`}>{_t('Continue')}</a></div>}
         <p className="muted">{a.user.email} · {a.syncing ? _t('syncing…') : a.error ? _t('not synced: {0}', [a.error]) : 'synced'}</p>
         <div className="row"><a className="btn" href="#/me">{_t('My level')}</a><a className="btn" href="#/confirm">{_t('Confirm results')}</a>{premium && <a className="btn" href="#/premium">{_t('💎 Premium')}</a>}

@@ -1416,3 +1416,23 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .tier-silver { background: #b4c0cb; } .tier-gold { background: #e8b32a; } .tier-platinum { background: #4fc4d0; }
 .tier-silver, .tier-gold, .tier-platinum { color: #1d2733; }
 .versus-team li .tier { font-size: 14px; } .versus-team ol li { margin-bottom: 6px; }
+
+/* ---------- 2.91.0: registration for a tournament ---------- */
+.su-two, .su-three { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); align-items: end; } .su-three { grid-template-columns: repeat(3, 1fr); }
+.su-two > button { justify-content: center; min-height: 48px; }
+.su-two + button, .hint + .su-two { margin-top: var(--s-3); }
+.su-set legend { margin-bottom: var(--s-2); } .su-set .feature-row { align-items: flex-start; }
+.su-wide { width: 100%; justify-content: center; min-height: 48px; margin-bottom: var(--s-3); }
+.su-cat { border-top: 1px solid var(--line); padding: var(--s-3) 0 0; display: grid; gap: var(--s-1); } legend + .su-cat { border-top: 0; padding-top: 0; }
+.su-info p { display: flex; gap: var(--s-2); margin: 0 0 var(--s-2); } .su-info .icon { flex: none; color: var(--accent); }
+.su-row { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; border-top: 1px solid var(--line); } h2 + .su-row { border-top: 0; }
+.su-grow { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.su-slot { display: grid; text-align: right; } .su-list { gap: 0; }
+.su-bar { height: 6px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; margin-top: var(--s-1); } .su-bar i { display: block; height: 100%; background: var(--accent); }
+.su-player { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-1) var(--s-3); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); font-size: 15px; }
+.su-check { display: inline-flex; align-items: center; gap: var(--s-1); font-size: 13px; color: var(--teal); } .su-check.bad { color: var(--danger); } .su-check .icon { flex: none; }
+.su-steps { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: grid; gap: var(--s-2); } .su-steps li { display: flex; align-items: center; gap: var(--s-2); }
+.su-steps .done .wz-no { background: var(--teal-soft); border-color: var(--teal-line); color: var(--teal); }
+.su-paid { color: var(--teal); border-color: var(--teal-line); background: var(--teal-soft); font-weight: 600; }
+.su-invite h2 { margin: var(--s-2) 0; } .su-draft { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-3); }
+.signup .venue { margin-top: var(--s-2); } .signup .venue a { color: inherit; }

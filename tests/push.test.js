@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { bookingEvents, challengeEvents, matchEvents, reportEvents, teamEvents, tournamentEvents, userEvents, venueEvents } from '../push/events.js'
+import { bookingEvents, challengeEvents, entryEvents, matchEvents, reportEvents, teamEvents, tournamentEvents, userEvents, venueEvents } from '../push/events.js'
 import { TEXTS, render } from '../push/texts.js'
 import { validDoc } from '../push/notify.js'
 import { CHANNELS, pushTarget } from '../src/lib/push.js'
@@ -142,4 +142,21 @@ it('the switch: question, on, off, blocked by Android, and nothing where push do
 it('the worker accepts only documents it knows', () => {
   expect(validDoc('teams', 'Ab-9_z')).toBe(true)
   for (const [c, i] of [['photos', 'x'], ['__proto__', 'x'], ['teams', '../bans/x'], ['teams', ''], ['teams', null]]) expect(validDoc(c, i)).toBe(false)
+})
+
+it('tournament registration: partner, organiser and the waiting list hear what concerns them', async () => {
+  const s = { approve: false, cats: [{ max: 1 }] }
+  const of = (x) => ({ ...look, signup: async () => ({ ...s, ...x }), entries: async () => [{ cat: 0, status: 'in', approved: false, players: ['p3', 'p4'], at: 20 }] })
+  const e = { signup: 'r1', owner: 'o', title: 'Cup', cat: 0, players: ['p1', 'p2'], status: 'invited', approved: false, by: 'p1', at: null }
+  const inn = { ...e, status: 'in', by: 'p2', at: 10 }
+  expect(brief(await entryEvents('x', null, e, of()))).toEqual([['entry.invite', ['p2'], 'match']])
+  expect(brief(await entryEvents('x', e, { ...e, status: 'declined', by: 'p2' }, of()))).toEqual([['entry.declined', ['p1'], 'match']])
+  expect(brief(await entryEvents('x', e, inn, of()))).toEqual([['entry.accepted', ['p1'], 'match']])
+  expect(brief(await entryEvents('x', e, inn, of({ approve: true })))).toEqual([['entry.accepted', ['p1'], 'match'], ['entry.ask', ['o'], 'match']])
+  expect(brief(await entryEvents('x', null, { ...inn, by: 'o', approved: true }, of()))).toEqual([['entry.added', ['p1', 'p2'], 'match']])
+  expect(brief(await entryEvents('x', inn, { ...inn, status: 'cancelled', by: 'p1' }, of()))).toEqual([['entry.cancelled', ['p2'], 'match'], ['entry.up', ['p3', 'p4'], 'match']])
+  // a pair that was behind them on the list cancels: nobody moves up
+  expect(brief(await entryEvents('x', { ...inn, at: 30 }, { ...inn, at: 30, status: 'removed', by: 'o' }, of()))).toEqual([['entry.removed', ['p1', 'p2'], 'match']])
+  expect(await entryEvents('x', inn, { ...inn, by: 'o' }, of())).toEqual([])
+  expect(validDoc('entries', 'r1_0_abc')).toBe(true)
 })
