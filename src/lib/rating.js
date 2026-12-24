@@ -159,19 +159,43 @@ export const idleUncertainty = (u, days) => (days >= IDLE_FROM ? Math.max(u, Mat
 export const comebackWeight = (days) => (days >= IDLE_FROM ? Math.min(1, days / IDLE_FULL) : 0)
 const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / 86400000
 
+/** One match of player `id`, for the match history: a single match, or all sets of a team match together (owner, 2026-12-24).
+ *  records: the sets that decide the result (also those of other pairs); parts: the entries of the sets this player played.
+ *  Returns { matchId, date, event, n (players a side of a team match), result: 'W' | 'D' | 'L', or null while a team match is
+ *  not decided, games and won (a team match: [own team, other team]), partner, opponents, sets, change (sum), parts }. */
+function matchEntry(id, records, parts) {
+  const first = records[0]
+  const mine = records.find((m) => [...m.a, ...m.b].includes(id))
+  const side = mine.a.includes(id) ? 0 : 1
+  const own = (x) => (side === 0 ? x : [x[1], x[0]])
+  const uniq = (key) => [...new Set(parts.flatMap((h) => h[key]))]
+  const entry = { matchId: first.group || first.id, date: parts[0].date, event: parts[0].event, result: parts[0].result,
+    partner: uniq('partner'), opponents: uniq('opponents'), sets: parts.flatMap((h) => h.sets),
+    change: parts.some((h) => h.change === null) ? null : r2(parts.reduce((s, h) => s + h.change, 0)), parts }
+  if (!first.group || !first.team) return entry
+  const { n, legs, winBy, bestOf } = first.team
+  const res = teamResult(records.filter((m) => !m.decider), n, records.find((m) => m.decider), { legs, winBy, bestOf })
+  return { ...entry, n, result: res.winner === null ? null : res.winner === side ? 'W' : 'L', games: own(res.games), won: own(res.won) }
+}
+
 /** Replays all matches. Returns { [id]: { rating, start, played, won, drawn, lost, calibrating, uncertainty, comeback, flags,
  *  flagged, history: [...] } }. uncertainty and comeback (weight after a long break) are internal: never show them to players.
  *  The sets of one team match (same `group`) are one step: they are calculated from the ratings before the team match,
  *  count once for calibration and change the rating by `factor` (0.5) each. A super tie-break (`decider`) changes no rating.
+ *  history: one entry per set of a team match (or per single match); results: one entry per match (see matchEntry), which is
+ *  also what played, won, drawn and lost count.
  *  flags: [{ kind: 'climb' | 'drop' | 'upsets', matchId, date, step, value }] (for admins); flagged: a flag in the last FLAG_KEEP steps. */
 export function computeRatings(players, matches) {
   const out = Object.fromEntries(players.map((p) => [p.id, { id: p.id, name: p.name, start: p.start, rating: p.start, played: 0,
-    won: 0, drawn: 0, lost: 0, steps: 0, calibrating: true, uncertainty: U_START, comeback: 0, flags: [], flagged: false, history: [] }]))
+    won: 0, drawn: 0, lost: 0, steps: 0, calibrating: true, uncertainty: U_START, comeback: 0, flags: [], flagged: false, history: [], results: [] }]))
   const trail = Object.fromEntries(players.map((p) => [p.id, [p.start]]))   // rating after every step, start first
   const last = {}                                                           // date of the latest match of every player
   const streak = Object.fromEntries(players.map((p) => [p.id, 0]))          // big wins in a row against a much stronger pair
   const ordered = matches.filter((m) => counts(m) && !m.decider && [...m.a, ...m.b].every((id) => out[id]))
     .sort((x, y) => x.date.localeCompare(y.date) || (x.order ?? 0) - (y.order ?? 0) || x.id.localeCompare(y.id))
+  // every counted set of a team match, with the super tie-break: they decide who won it
+  const counted = {}
+  for (const m of matches) if (m.group && counts(m)) (counted[m.group] ||= []).push(m)
   // one unit = a single match, or all sets of one team match (placed where its first set is)
   const units = []
   const byGroup = {}
@@ -225,10 +249,6 @@ export function computeRatings(players, matches) {
       const p = out[id]
       const before = p.rating
       p.rating = r2(clamp(before + d))
-      p.played++
-      if (result === 1) p.won++
-      else if (result === 0) p.lost++
-      else p.drawn++
       // a big win against a pair the player had little chance to beat
       streak[id] = result === 1 && exp <= UPSET_CHANCE && share >= UPSET_SHARE ? streak[id] + 1 : 0
       if (streak[id] >= UPSETS) {
@@ -241,8 +261,16 @@ export function computeRatings(players, matches) {
         change: r2(p.rating - before), sets: (m.sets || [m.score]).map((s) => (side === 0 ? s : [s[1], s[0]])),
         ...(calibrating ? { calibrating: true } : {}), ...(m.group ? { team: true } : {}) })
     }
+    const all = unit[0].group ? counted[unit[0].group] : unit
     for (const id of ids) {
       const p = out[id]
+      const parts = p.history.slice(-surprises[id].length)
+      const entry = { ...matchEntry(id, all, parts), before: parts[0].before, after: p.rating, ...(parts[0].calibrating ? { calibrating: true } : {}) }
+      p.results.push(entry)
+      p.played++
+      if (entry.result === 'W') p.won++
+      else if (entry.result === 'L') p.lost++
+      else if (entry.result === 'D') p.drawn++
       const s = surprises[id].reduce((a, b) => a + b, 0) / surprises[id].length
       p.steps++
       p.uncertainty = r2(nextUncertainty(p.uncertainty, s))
@@ -458,21 +486,41 @@ export function missingResults(t, stored) {
     .filter((m) => m.tournament === t.id && have[m.id] !== signature(m))
 }
 
-/** Results of a player that do not count yet, newest first, each as a history entry with `match` (the record) and `change`:
- *  the change to expect once everybody confirmed (null while the score is disputed). */
+/** Matches of a player that do not count yet, newest first, each as a match entry (see matchEntry) with `matches` (the waiting
+ *  records) and `change`: the change to expect once everybody confirmed (null while a score is disputed). The waiting sets of
+ *  one team match are one entry. */
 export function pendingResults(players, matches, id) {
   const mine = matches.filter((m) => [...m.a, ...m.b].includes(id) && !counts(m))
   if (!mine.length) return []
   const open = new Set(mine.filter((m) => matchStatus(m).state === 'waiting').map((m) => m.id))
   const history = computeRatings(players, matches.map((m) => (open.has(m.id) ? { ...m, online: false } : m)))[id]?.history || []
   const change = Object.fromEntries(history.map((h) => [h.matchId, h.change]))
-  return mine.map((m) => {
+  const groups = {}
+  for (const m of mine) (groups[m.group || m.id] ||= []).push(m)
+  const part = (m) => {
     const side = m.a.includes(id) ? 0 : 1
     const [us, them] = side === 0 ? [m.a, m.b] : [m.b, m.a]
-    return { match: m, matchId: m.id, date: m.date, event: m.event, result: m.result === 'draw' ? 'D' : m.result === side ? 'W' : 'L',
-      partner: us.filter((x) => x !== id), opponents: them, change: change[m.id] ?? null,
+    return { matchId: m.id, date: m.date, event: m.event, result: m.result === 'draw' ? 'D' : m.result === side ? 'W' : 'L',
+      partner: us.filter((x) => x !== id), opponents: them, change: m.decider ? 0 : change[m.id] ?? null,
       sets: (m.sets || [m.score]).map((s) => (side === 0 ? s : [s[1], s[0]])) }
-  }).sort((x, y) => y.date.localeCompare(x.date) || (y.match.order ?? 0) - (x.match.order ?? 0))
+  }
+  return Object.values(groups).map((list) => {
+    list.sort((x, y) => (x.order ?? 0) - (y.order ?? 0))
+    const all = list[0].group ? matches.filter((m) => m.group === list[0].group) : list
+    return { ...matchEntry(id, all, list.map(part)), matches: list }
+  }).sort((x, y) => y.date.localeCompare(x.date) || (y.matches[0].order ?? 0) - (x.matches[0].order ?? 0))
+}
+
+/** The confirmation of several sets as one status, for Votes: disputed when one set is, a vote counts when it is on all sets. */
+export function joinStatus(list) {
+  if (list.length === 1) return list[0]
+  const uniq = (key) => [...new Set(list.flatMap((s) => s[key]))]
+  const no = uniq('no')
+  const waiting = uniq('waiting').filter((x) => !no.includes(x))
+  const at = list.map((s) => s.autoAt)
+  return { ok: uniq('ok').filter((x) => !no.includes(x) && !waiting.includes(x)), no, waiting, auto: list.some((s) => s.auto),
+    autoAt: at.includes(null) ? null : Math.max(...at),
+    state: no.length ? 'disputed' : list.every((s) => s.state === 'confirmed') ? 'confirmed' : 'waiting' }
 }
 
 // Pages call computeRatings on every render (typing in a form re-draws the page). The same players and matches lists

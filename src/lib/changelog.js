@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.87.0', date: '2026-12-24', title: 'Match history per match', changes: [
+    ['better', 'Profile: a team match is one card in the match history, with the score of every set, the result of the match and the total change of your level. The way the level is calculated stays the same'],
+    ['better', 'The level chart, the number of matches, the win rate and the last 5 results count whole matches, no longer every set'],
+  ] },
   { version: '2.86.0', date: '2026-12-24', title: 'Tiers in the ratings list', changes: [
     ['new', 'Ratings: the tier (Rookie, Beginner, Bronze, Silver, Gold, Platinum, World Player) stands under the name, next to the level number'],
     ['new', 'Lineup of a team match: the level number of every player has the colour of the tier. A private player shows no number and no colour'],

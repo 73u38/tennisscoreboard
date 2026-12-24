@@ -3,21 +3,22 @@ const DAY = 86400000
 const pct = (won, played) => (played ? Math.round((100 * won) / played) : null)
 
 /**
- * @param r  one player of computeRatings (history: oldest first)
+ * @param r  one player of computeRatings (history and results: oldest first)
  * @returns trend over 30 / 90 days, streaks, results against stronger / weaker pairs, biggest upset, best partners
  */
 export function advancedStats(r, now = Date.now()) {
-  const h = r.history
-  const since = (days) => h.filter((x) => now - Date.parse(x.date) <= days * DAY)
+  const h = r.history                    // every set: the pairs of a team match change between sets
+  const games = r.results || r.history   // every match, all sets of a team match together
+  const since = (days) => games.filter((x) => now - Date.parse(x.date) <= days * DAY)
   const trend = (days) => { const x = since(days); return { played: x.length, change: Math.round(x.reduce((s, y) => s + y.change, 0) * 100) / 100 } }
   // streaks: a tie ends a streak
   let best = 0
   let run = 0
-  for (const x of h) { run = x.result === 'W' ? run + 1 : 0; best = Math.max(best, run) }
+  for (const x of games) { run = x.result === 'W' ? run + 1 : 0; best = Math.max(best, run) }
   let current = { result: null, n: 0 }
-  for (let i = h.length - 1; i >= 0; i--) {
-    if (current.result && h[i].result !== current.result) break
-    current = { result: h[i].result, n: current.n + 1 }
+  for (let i = games.length - 1; i >= 0; i--) {
+    if (current.result && games[i].result !== current.result) break
+    current = { result: games[i].result, n: current.n + 1 }
   }
   // the pair across the net was stronger when the expected score was below one half
   const split = (stronger) => {

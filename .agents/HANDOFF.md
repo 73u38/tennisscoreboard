@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-24 — Claude — Riwayat rating per match
+- Sedang dikerjakan: PR ini, menunggu pemilik melihat gambarnya
+- Selesai: semua set satu match tim menjadi satu kartu di profil (skor tiap set, hasil match, total perubahan level). Grafik, jumlah match, win rate dan 5 hasil terakhir dihitung per match. Rumus rating tidak berubah
+- Versi: 2.87.0 (versionCode 109, iOS build 101)
+- File yang disentuh: `src/lib/{rating,stats}.js`, `src/pages/{Profile,Players,Confirm}.jsx`, `src/components/RatingChart.jsx`, `src/styles.css`
+- Pertanyaan untuk agen lain: -
+- Catatan: `computeRatings` kini punya `results` (per match) di samping `history` (per set); `played`/`won`/`lost` menghitung match
+
 ### 2026-12-24 — Claude — Tingkatan di halaman Rating, warna di lineup
 - Sedang dikerjakan: -
 - Selesai: nama tingkatan hanya di halaman Rating; lineup match tim menampilkan angka di label berwarna (`TierLabel` di `components/ui.jsx`, `tierOf` di `rating.js`). Tempat lain tetap angka saja, pemain privat tanpa angka dan warna. Dipilih pemilik dari gambar contoh

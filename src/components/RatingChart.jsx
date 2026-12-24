@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { MAX, MIN } from '../lib/rating.js'
 import { _t } from '../lib/i18n.js'
 
-// Rating after every match (one series, one axis). Hover / touch / arrow keys show the values;
+// Rating after every match, all sets of a team match together (one series, one axis). Hover / touch / arrow keys show the values;
 // the match history below the chart is the table view.
 export default function RatingChart({ player, date, last: only = 0 }) {
   const [hi, setHi] = useState(null)
-  const all = [{ label: _t('Start'), v: player.start }, ...player.history.map((h) => ({ label: date(h.date), v: h.after, change: h.change, result: h.result }))]
+  const all = [{ label: _t('Start'), v: player.start }, ...player.results.map((h) => ({ label: date(h.date), v: h.after, change: h.change, result: h.result }))]
   // only the last N results (the point before them is the starting point of the line)
   const from = only ? Math.max(0, all.length - 1 - only) : 0
   const pts = all.slice(from)
@@ -20,7 +20,7 @@ export default function RatingChart({ player, date, last: only = 0 }) {
   const ticks = []
   for (let v = lo; v <= up + 1e-9; v += 0.5) ticks.push(v)
   // the matches played while calibrating (always the first ones)
-  const cal = Math.max(0, player.history.filter((h) => h.calibrating).length - from)
+  const cal = Math.max(0, player.results.filter((h) => h.calibrating).length - from)
   const move = (e) => {
     const box = e.currentTarget.getBoundingClientRect()
     const px = ((e.clientX - box.left) / box.width) * W
@@ -57,7 +57,7 @@ export default function RatingChart({ player, date, last: only = 0 }) {
       {p && (
         <div className="rc-tip" style={{ left: `${(x(hi) / W) * 100}%`, transform: `translateX(${hi > last / 2 ? '-105%' : '5%'})` }}>
           <b>{p.v.toFixed(2)}</b>{p.change !== undefined && <span> {p.change > 0 ? '▲ +' : p.change < 0 ? '▼ ' : ''}{p.change.toFixed(2)}</span>}
-          <div>{hi + from === 0 ? _t('Starting level') : hi === 0 ? _t('Before match {0}', [from + 1]) : _t('Match {0} · {1} · {2}', [hi + from, p.label, { W: 'won', D: 'draw', L: 'lost' }[p.result]])}</div>
+          <div>{hi + from === 0 ? _t('Starting level') : hi === 0 ? _t('Before match {0}', [from + 1]) : _t('Match {0} · {1} · {2}', [hi + from, p.label, { W: _t('Won'), D: _t('Tie'), L: _t('Lost') }[p.result] || _t('Not decided yet')])}</div>
         </div>
       )}
     </div>
