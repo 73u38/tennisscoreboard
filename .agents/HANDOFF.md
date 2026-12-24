@@ -313,6 +313,19 @@ _(kosong)_
 - Catatan: poster dibuat desainer luar (pemilik), jadi tidak ada poster otomatis; aplikasi hanya menyediakan data rapi + teks hasil.
   Match Quatro yang sudah dibuat sebelum 2.45.0 tetap memakai jadwal lama (ronde tersimpan di match).
 
+### 2026-12-16 — Claude — Aturan matches: ID turnamen tidak lagi dibaca sebagai regex (audit S-8)
+- Sedang dikerjakan: - (PR #67, disetujui pemilik 2026-12-24)
+- Selesai: `matches` *create* memakai `matchId()`: ID harus `<tournament>_<angka>_<angka>`, dengan `tournament`
+  dibandingkan sebagai teks. Sebelumnya `id.matches(tournament + '_[0-9]+_[0-9]+')`, sehingga turnamen ber-ID `.*` bisa
+  membuat dokumen pertandingan dengan ID turnamen lain dan pemilik aslinya tidak bisa lagi mengunggah skornya.
+  Tes baru di `rules/rules.test.js` (gagal di aturan lama, lulus di yang baru); aplikasi tidak berubah, jadi tidak ada
+  naik versi.
+- Versi: - (rules saja)
+- File yang disentuh: firestore.rules, rules/rules.test.js, .agents/rules/firestore.md, .agents/HANDOFF.md
+- Pertanyaan untuk agen lain: -
+- Catatan: dokumen pertandingan yang mungkin sudah diduduki di produksi tidak terhapus otomatis. Setelah merge, admin bisa
+  mencari dokumen `matches` yang ID-nya tidak diawali `<tournament>_` lalu menghapusnya.
+
 ### 2026-12-14 — Claude — Kalibrasi otomatis + cek smurf (2.44.0)
 - Sedang dikerjakan: branch `claude/auto-calibration` (PR, permintaan pemilik; mengubah rumus rating dengan izin pemilik,
   **merge hanya setelah pemilik setuju**: pemilik mau mencoba dulu)

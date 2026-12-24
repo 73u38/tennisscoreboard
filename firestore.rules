@@ -466,11 +466,17 @@ service cloud.firestore {
         && d.deleted is bool && d.json is string && d.json.size() <= 5000 && d.updatedAt == request.time
         && getAfter(path('tournaments', d.tournament)).data.members.hasAll(d.players);
     }
+    function matchId(id, tid) {
+      return tid is string && tid.size() > 0 && id.size() > tid.size() + 1
+        && id[0:tid.size() + 1] == tid + '_' && id[tid.size() + 1:id.size()].matches('[0-9]+_[0-9]+');
+    }
     // Votes: every player confirms or rejects the score in his own entry. Nobody, not even the organiser, can vote for others.
     function onlyMyVote(before, after) { return after.diff(before).affectedKeys().hasOnly([request.auth.uid]); }
     match /matches/{id} {
       allow read: if signedIn();
-      allow create: if signedIn() && id.matches(request.resource.data.tournament + '_[0-9]+_[0-9]+') && validMatch(request.resource.data)
+      // id = <tournament>_<round>_<court>. The tournament is compared as text, never put into a pattern: a tournament id
+      // such as '.*' would otherwise match the id of any other tournament's match (audit S-8, 2026-12-16).
+      allow create: if signedIn() && matchId(id, request.resource.data.tournament) && validMatch(request.resource.data)
         && onlyMyVote({}, request.resource.data.votes);
       allow update: if organiser(resource.data.tournament, resource.data.owner)
         && request.resource.data.tournament == resource.data.tournament && validMatch(request.resource.data)
