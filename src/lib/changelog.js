@@ -1,5 +1,9 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.92.0', date: '2026-12-26', title: 'Getting a new design ready', changes: [
+    ['new', 'Viborix is testing a new look for Home and Match control. You keep the design you know until it is turned on for everybody'],
+    ['new', 'Administrators: Admin panel → Features → Trials turns the new design on or off for everybody, without an update from the store'],
+  ] },
   { version: '2.91.1', date: '2026-12-24', title: 'Right names on the Live page', changes: [
     ['fixed', 'Live tournaments: a tournament with groups and bracket, a team match and a ranked match no longer say Mexicano'],
     ['better', 'Live tournaments: a tournament with groups and bracket shows its pairs and how many matches are played'],

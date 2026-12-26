@@ -29,7 +29,7 @@ export function useNotifications() {
   return notifications({ uid, joins: asking, entries, teams: teamMode ? teams : [], challenges: teamMode ? challenges : [], confirm: uid ? waitingFor(matches, uid).length : 0, now })
 }
 
-const LEVEL = { late: _t('Time is up'), soon: _t('Urgent'), today: _t('Today') }
+export const LEVEL = { late: _t('Time is up'), soon: _t('Urgent'), today: _t('Today') }
 
 export function NoticeList({ items }) {
   return (

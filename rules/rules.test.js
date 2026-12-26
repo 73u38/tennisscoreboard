@@ -231,6 +231,12 @@ describe('app update', () => {
     await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, off: 'overlay' }))
     await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, latest: '2.0.0' }))
     await assertSucceeds(setDoc(doc(db('boss'), 'config', 'features'), f))
+    // trials (new design): only an administrator, only known keys
+    await assertFails(setDoc(doc(db('a'), 'config', 'features'), { ...f, on: ['design'] }))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, on: ['other'] }))
+    await assertFails(setDoc(doc(db('boss'), 'config', 'features'), { ...f, on: 'design' }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'config', 'features'), { ...f, on: ['design'] }))
+    await assertSucceeds(setDoc(doc(db('boss'), 'config', 'features'), { ...f, on: [] }))
     await assertSucceeds(setDoc(doc(db('boss'), 'config', 'features'), { off: [], updatedAt: serverTimestamp() }))
   })
 })

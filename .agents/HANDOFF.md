@@ -34,13 +34,21 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-26 — Claude — Desain baru tahap 1 dengan saklar
+- Sedang dikerjakan: PR ini, menunggu izin merge pemilik (mengubah `firestore.rules`). Tahap berikut: Rating, Level saya, Startomic
+- Selesai: Beranda, Kontrol skor dan menu bawah HP versi baru di balik saklar "New design" (Admin panel → Features → Trials). Awalnya mati; admin selalu melihatnya
+- Versi: 2.92.0 (versionCode 115, iOS build 107)
+- File yang disentuh: `src/lib/{features,useFeatures,home,cloud}.js`, `src/pages/{Home,HomeNew,Control}.jsx`, `src/components/{ScorePad,FeatureAdmin,Icon}.jsx`, `src/App.jsx`, `src/styles.css`, `firestore.rules`
+- Pertanyaan untuk agen lain: -
+- Catatan: `config/features` kini `{ off, on }`; `on` = uji coba yang dinyalakan. Perubahan di Beranda atau Kontrol skor harus dibuat di kedua desain
+
 ### 2026-12-26 — Claude — Skill anti-ui-slop dipasang
-- Sedang dikerjakan: contoh gambar desain UI baru untuk dinilai pemilik (belum ada kode aplikasi yang diubah)
+- Sedang dikerjakan: -
 - Selesai: skill `.claude/skills/anti-ui-slop/` dipasang dan dirujuk dari `.agents/rules/ui-ux.md`
 - Versi: - (aplikasi tidak berubah)
 - File yang disentuh: `.claude/skills/anti-ui-slop/`, `.agents/rules/ui-ux.md`
 - Pertanyaan untuk agen lain: -
-- Catatan: jangan menerapkan desain baru ke aplikasi sebelum pemilik menyetujui gambarnya
+- Catatan: -
 
 ### 2026-12-24 — Claude — Label yang benar di halaman Live
 - Sedang dikerjakan: -

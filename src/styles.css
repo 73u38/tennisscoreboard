@@ -770,7 +770,7 @@ button.primary.danger-fill { background: var(--danger); border-color: var(--dang
 .page-header h1 { flex: 1 1 auto; }
 .page-back { flex-basis: 100%; text-decoration: none; }
 .page-header-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-.toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--sab, 0px) + var(--ad-h, 0px)); z-index: 80;
+.toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--sab, 0px) + var(--ad-h, 0px) + var(--tab-h, 0px)); z-index: 80;
   display: flex; flex-direction: column; gap: var(--s-2); align-items: center; pointer-events: none; width: min(92vw, 420px); }
 .toast { background: var(--navy); color: var(--on-dark); border-radius: var(--r-md); padding: 10px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
   animation: rise .25s var(--ease) both; max-width: 100%; }
@@ -967,7 +967,7 @@ html { scroll-padding-top: var(--bar-top); }
 .ann-poster :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 @media (min-width: 701px) { .ann-poster { width: 460px; } }
 
-.ann-toast { position: fixed; z-index: 18; left: 50%; bottom: calc(16px + var(--sab) + var(--ad-h, 0px)); transform: translateX(-50%);
+.ann-toast { position: fixed; z-index: 18; left: 50%; bottom: calc(16px + var(--sab) + var(--ad-h, 0px) + var(--tab-h, 0px)); transform: translateX(-50%);
   width: min(440px, calc(100% - 24px)); display: flex; gap: 12px; align-items: flex-start; padding: 12px 12px 12px 12px;
   background: var(--navy); color: var(--on-dark); border-radius: 20px; box-shadow: 0 18px 48px rgba(8, 18, 30, .35), inset 0 0 0 1px rgba(255, 255, 255, .08);
   animation: ann-toast-in .45s var(--ease-pop) both; }
@@ -1436,3 +1436,75 @@ details.team-row .team-card > h3, details.team-row .team-card > .team-stats { di
 .su-paid { color: var(--teal); border-color: var(--teal-line); background: var(--teal-soft); font-weight: 600; }
 .su-invite h2 { margin: var(--s-2) 0; } .su-draft { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-3); }
 .signup .venue { margin-top: var(--s-2); } .signup .venue a { color: inherit; }
+
+/* ---------- 2.92.0: new design (trial, Admin panel → Features). .design-new is on <html>, set in App.jsx. ----------
+   Lists with hairlines instead of cards in cards, one main action per screen, big numbers. Old design: untouched. */
+.design-new .nav { padding-top: calc(6px + var(--sat)); padding-bottom: 6px; border-bottom: 0; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); min-height: var(--touch); margin-top: var(--s-4); }
+.sec-head h2 { margin: 0; }
+.sec-head a { display: inline-flex; align-items: center; min-height: var(--touch); font-weight: 600; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li + li { border-top: 1px solid var(--line); }
+.rows a { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: var(--s-2) 0; color: var(--ink); text-decoration: none; }
+.rows a:active { background: var(--surface-2); }
+.rows a > .icon:first-child { color: var(--accent); } .rows .go { color: var(--muted); }
+.rows a > span { flex: 1; min-width: 0; display: grid; gap: 1px; overflow-wrap: anywhere; }
+.rows b { font-size: 16px; font-weight: 650; line-height: 1.3; } .rows small { color: var(--muted); font-size: 14px; }
+.rows em { flex: none; font-style: normal; font-size: 13px; font-weight: 700; color: var(--orange); }
+.rows .level-soon, .rows .level-late { color: var(--danger); }
+
+/* Home: next match or own level on the colour of the bar, edge to edge on phones */
+.home-new { max-width: 640px; margin: 0 auto; }
+.hn-top { display: block; margin-bottom: var(--s-4); padding: 20px 18px 22px; background: var(--nav, var(--navy)); color: var(--on-dark); border-radius: var(--r-xl); text-decoration: none; }
+.hn-when { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; color: var(--on-dark-muted); }
+.hn-when b { font-size: 20px; color: var(--on-dark); font-variant-numeric: tabular-nums; }
+.hn-top h1 { margin: 10px 0 0; font-size: clamp(26px, 8.6vw, 34px); line-height: 1.1; letter-spacing: -.02em; font-weight: 800; overflow-wrap: anywhere; }
+.hn-top h1 i { display: block; font-style: normal; font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.7; color: var(--on-dark-muted); }
+.hn-top p { margin: 8px 0 0; color: var(--on-dark-muted); } .hn-top .hn-warn { font-size: 14px; text-align: center; }
+.hn-go { width: 100%; min-height: 50px; margin-top: 18px; justify-content: center; border: 0; background: var(--lime); color: var(--navy); font-size: 16px; font-weight: 700; }
+.hn-level { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px var(--s-3); }
+.hn-level span { align-self: end; font-size: 17px; font-weight: 600; } .hn-level small { align-self: start; font-size: 14px; color: var(--on-dark-muted); }
+.hn-level b { grid-column: 2; grid-row: 1 / span 2; font-size: clamp(48px, 16vw, 64px); line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.btn.primary.hn-score { width: 100%; min-height: 56px; justify-content: center; font-size: 17px; font-weight: 700; margin-bottom: var(--s-2); }
+
+/* Match control: the scoreboard is the two buttons */
+.score-page { margin-bottom: var(--s-3); }
+.sp-top { display: flex; justify-content: space-between; gap: var(--s-3); padding: 0 2px 10px; font-weight: 650; }
+.sp { display: grid; gap: 4px; border-radius: var(--r-xl); overflow: hidden; }
+.sp-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0 var(--s-3); align-items: start; min-height: clamp(150px, 27vh, 250px);
+  padding: 14px 18px 16px; border: 0; border-radius: 0; color: var(--on-dark); text-align: left; touch-action: manipulation; }
+.sp-side.s0 { background: var(--navy); } .sp-side.s1 { background: var(--teal); }
+.sp-side:not(:disabled):active { transform: none; filter: brightness(1.25); }
+.sp-side:disabled { opacity: 1; } .sp-side:disabled:not(.won) { filter: saturate(.35); }
+.sp-name { font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.sp-name small { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 14px; font-weight: 500; }
+.sp-name i { width: 10px; height: 10px; border-radius: 50%; background: var(--yellow); }
+.sp-games { display: flex; gap: 12px; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; } .sp-games span { opacity: .75; }
+.sp-pts { grid-column: 1 / -1; align-self: end; font-size: clamp(84px, 15vh, 132px); line-height: .8; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sp-side:focus-visible { outline-color: var(--on-dark); outline-offset: -6px; }
+.sp-note { margin: var(--s-3) 2px 0; font-weight: 650; color: var(--orange); }
+.sp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); margin: var(--s-3) 0 var(--s-2); }
+.sp-actions button { min-height: 54px; justify-content: center; font-weight: 650; }
+.sp-server { width: 100%; justify-content: center; min-height: var(--touch); }
+.sp-more { border-bottom: 1px solid var(--line); }
+.sp-more summary, .design-new .control .setup summary { display: flex; align-items: center; min-height: 52px; font-weight: 600; cursor: pointer; }
+.design-new .control .setup:not([open]) { background: none; border: 0; border-radius: 0; padding: 0; }
+@media (min-width: 701px), (orientation: landscape) { .sp { grid-template-columns: 1fr 1fr; } }
+
+/* phones: main pages at the bottom, above the ad banner with a gap so nobody taps the ad by accident */
+.tabbar { display: none; }
+@media (max-width: 700px) {
+  .design-new .menu-now { display: none; }
+  .design-new .menu-btn { width: var(--touch); min-height: var(--touch); padding: 0; justify-content: center; background: none; border: 0; }
+  .design-new .hn-top { margin: -18px calc(-14px - var(--sar)) var(--s-4) calc(-14px - var(--sal)); border-radius: 0; }
+  .design-new:has(.tabbar) { --tab-h: 68px; }
+  .design-new .page { padding-bottom: calc(24px + var(--tab-h, 0px) + var(--sab) + var(--ad-h, 0px)); }
+  .tabbar { position: fixed; inset: auto 0 0; z-index: 15; display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); background: var(--surface);
+    border-top: 1px solid var(--line); padding: 0 var(--sar) calc(8px + var(--sab) + var(--ad-h, 0px)) var(--sal); }
+  .tabbar a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; }
+  .tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar a.active { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+  .tabbar a:focus-visible { outline-offset: -4px; }
+  /* typing: the bar would sit on top of the keyboard */
+  .design-new:has(input:not([type=checkbox]):not([type=radio]):not([type=file]):focus, textarea:focus) .tabbar { display: none; }
+}
