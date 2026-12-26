@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-26 — Claude — Skill anti-ui-slop dipasang
+- Sedang dikerjakan: contoh gambar desain UI baru untuk dinilai pemilik (belum ada kode aplikasi yang diubah)
+- Selesai: skill `.claude/skills/anti-ui-slop/` dipasang dan dirujuk dari `.agents/rules/ui-ux.md`
+- Versi: - (aplikasi tidak berubah)
+- File yang disentuh: `.claude/skills/anti-ui-slop/`, `.agents/rules/ui-ux.md`
+- Pertanyaan untuk agen lain: -
+- Catatan: jangan menerapkan desain baru ke aplikasi sebelum pemilik menyetujui gambarnya
+
 ### 2026-12-24 — Claude — Label yang benar di halaman Live
 - Sedang dikerjakan: -
 - Selesai: halaman Live menulis "Turnamen", "Pertandingan tim" atau "Pertandingan ranked", tidak lagi "Mexicano" untuk semuanya; turnamen grup + bracket menampilkan jumlah pasangan dan pertandingan
