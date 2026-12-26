@@ -18,6 +18,16 @@ export const FEATURES = [
 ]
 export const FEATURE_KEYS = FEATURES.map(([k]) => k)
 
+/** Trials: the other way round, off until an administrator turns them on (config/features = { on: [keys] }), so a new version
+ *  starts with the old look and can go back to it at once. Administrators always see them. [key, label, short description] */
+export const TRIALS = [
+  ['design', 'New design', 'New look of Home and Match control, and a menu at the bottom of the screen on phones. Off = the design you know.'],
+]
+export const TRIAL_KEYS = TRIALS.map(([k]) => k)
+export const cleanOn = (list) => TRIAL_KEYS.filter((k) => Array.isArray(list) && list.includes(k))
+/** True when this viewer gets the trial. */
+export const trialOn = (key, on, admin = false) => admin || on.includes(key)
+
 /** Translated label of a feature. */
 export const featureLabel = (key) => _t(FEATURES.find(([k]) => k === key)?.[1] || key)
 

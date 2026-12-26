@@ -26,6 +26,10 @@ lewat file ini. Bila bertentangan: keputusan pemilik > `AGENTS.md` / `.agents/ru
   (`.rt-menu`: ikon, judul, angka/badge, panah); tiap bagian layar sendiri dengan route `#/<halaman>/<bagian>`, baris
   atas `.rt-bar` (link kembali + chip `.jump-bar a`, yang aktif `.active`). Jangan kembali ke satu halaman panjang
   dengan lompatan scroll.
+- **Desain baru** (2.92.0, uji coba): `useNewDesign()` (`src/lib/useFeatures.js`), kelas `.design-new` di `<html>`, saklar di Admin
+  panel → Features → Trials (`TRIALS` di `features.js`, `config/features.on`, mati sampai dinyalakan; admin selalu melihatnya).
+  Baru Beranda (`HomeNew.jsx`), Kontrol skor (`ScorePad.jsx`) dan menu bawah HP (`TabBar`). Desain lama harus tetap utuh sampai
+  pemilik memutuskan menghapusnya. Gaya: daftar bergaris `.rows` (bukan kartu di dalam kartu), satu aksi utama per layar.
 - **Komponen** `src/components/ui.jsx`: `PageHeader`, `Tabs`, `DataTable`, `PageState` (loading/kosong/error),
   `ToastHost`. Dialog: `ask()` / `askText()` di `src/lib/dialog.js` (jangan `window.confirm/prompt`).
   Pesan singkat setelah aksi: `toast()` di `src/lib/toast.js`. Tombol: `button.primary`, `.small`, `.link`, `.danger`.

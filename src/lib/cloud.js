@@ -1216,16 +1216,20 @@ export async function announceUpdate(latest, notes = '') {
   try { await F.setDoc(F.doc(db, 'config', 'app'), { latest, notes: String(notes).trim().slice(0, 300), updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
 }
 
-/** Feature switches (config/features): cb(list of feature keys that are off). Public, no account needed. */
+/** Feature switches (config/features): cb({ off: features turned off, on: trials turned on }). Public, no account needed. */
 export async function watchFeatures(cb) {
   const { F, db } = await sdk()
-  return F.onSnapshot(F.doc(db, 'config', 'features'), (s) => cb(s.exists() && Array.isArray(s.data().off) ? s.data().off.map(String) : []), () => {})
+  return F.onSnapshot(F.doc(db, 'config', 'features'), (s) => {
+    const d = s.exists() ? s.data() : {}
+    const list = (v) => (Array.isArray(v) ? v.map(String) : [])
+    cb({ off: list(d.off), on: list(d.on) })
+  }, () => {})
 }
 
-/** Viborix administrator: the features that are off for everybody (keys from FEATURES in features.js). */
-export async function saveFeatures(off) {
+/** Viborix administrator: the features that are off and the trials that are on for everybody (keys in features.js). */
+export async function saveFeatures(off, on) {
   const { F, db } = await sdk()
-  try { await F.setDoc(F.doc(db, 'config', 'features'), { off, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+  try { await F.setDoc(F.doc(db, 'config', 'features'), { off, on, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
 }
 
 /** Announcements (meta/announcements): the saved list, refreshed once per start of a signed-in app. */

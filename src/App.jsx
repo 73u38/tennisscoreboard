@@ -36,7 +36,7 @@ import { PageState } from './components/ui.jsx'
 import { GUEST_CASUAL, guestLocked } from './lib/guest.js'
 import { tidyGuest } from './lib/guestPlay.js'
 import { featureClosed, featureLabel, featureOfPath, visibleItems } from './lib/features.js'
-import { useFeaturesOff } from './lib/useFeatures.js'
+import { useFeaturesOff, useNewDesign } from './lib/useFeatures.js'
 import { _t } from './lib/i18n.js'
 import LangSwitch from './components/LangSwitch.jsx'
 
@@ -150,6 +150,12 @@ export function Nav() {
   // features turned off in Admin panel → Features are not in the menu (administrators still see them)
   const items = visibleItems(all, features, !!admin)
   const current = items.find(([to]) => active(to) && to !== '/') || items[0]
+  const fresh = useNewDesign()
+  // the class switches the styles of the new design (styles.css: .design-new)
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('design-new', fresh)
+    return () => document.documentElement.classList.remove('design-new')
+  }, [fresh])
   const bar = useRef(null)
   useBarHeight(bar)
   return (
@@ -172,9 +178,23 @@ export function Nav() {
         <span className="menu-now">{current[2]}</span><span className="burger"><b /><b /><b /></span>
       </button>
     </header>
+    {fresh && user && <TabBar active={active} off={features} admin={!!admin} team={teamMode && MODE_NAME} />}
     {/* outside the frozen bar: inside it the window could not cover the messages above the page */}
     {menu && <MenuSheet items={items} active={active} open={open} onClose={() => setMenu(false)} />}
     </>
+  )
+}
+
+// new design, phones: the five pages used most stay at the bottom of the screen; everything else is in the menu
+function TabBar({ active, off, admin, team }) {
+  const tabs = [['/', 'home', _t('Home')], ['/control', 'ball', _t('Score')], team ? ['/team', 'shield', team] : ['/cup', 'trophy', _t('Tournament')],
+    ['/players', 'chart', _t('Ratings')], ['/me', 'user', _t('Level')]].filter(([to]) => !featureClosed(to, off, admin))
+  return (
+    <nav className="tabbar" aria-label={_t('Main pages')} style={{ '--tabs': tabs.length }}>
+      {tabs.map(([to, icon, label]) => (
+        <a key={to} href={`#${to}`} className={active(to) ? 'active' : ''} aria-current={active(to) ? 'page' : undefined}><Icon name={icon} size={24} /><span>{label}</span></a>
+      ))}
+    </nav>
   )
 }
 

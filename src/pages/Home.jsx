@@ -9,12 +9,17 @@ import Icon from '../components/Icon.jsx'
 import { NeedsYou } from './Notifications.jsx'
 import { _t } from '../lib/i18n.js'
 import { useAccount } from '../lib/cloud.js'
-import { useFeaturesOff } from '../lib/useFeatures.js'
+import { useFeaturesOff, useNewDesign } from '../lib/useFeatures.js'
+import HomeNew from './HomeNew.jsx'
 
 // tile title with its icon in a soft badge (UI/UX Pro Max: SVG icons, not emoji)
 const T = ({ icon, children }) => <h2><span className="tile-icon">{icon}</span>{children}</h2>
 
 export default function Home() {
+  return useNewDesign() ? <HomeNew /> : <HomeClassic />
+}
+
+function HomeClassic() {
   const brand = useBrand()
   const MODE_NAME = brand ? brand.name : DEFAULT_MODE
   const teamMode = useTeamMode()

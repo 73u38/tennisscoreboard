@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { FEATURE_KEYS, cleanOff, featureClosed, featureOfPath, visibleItems } from '../src/lib/features.js'
+import { FEATURE_KEYS, TRIAL_KEYS, cleanOff, cleanOn, featureClosed, featureOfPath, trialOn, visibleItems } from '../src/lib/features.js'
 
 describe('feature switches', () => {
   it('maps pages to their feature', () => {
@@ -38,5 +38,14 @@ describe('feature switches', () => {
     const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
     const list = rules.match(/data\.off\.hasOnly\(\[([^\]]+)\]\)/)[1].match(/'([a-z]+)'/g).map((s) => s.slice(1, -1))
     expect(list).toEqual(FEATURE_KEYS)
+    const on = rules.match(/data\.on\.hasOnly\(\[([^\]]+)\]\)/)[1].match(/'([a-z]+)'/g).map((s) => s.slice(1, -1))
+    expect(on).toEqual(TRIAL_KEYS)
+  })
+  it('a trial is off until it is turned on, except for administrators', () => {
+    expect(cleanOn(undefined)).toEqual([])
+    expect(cleanOn(['x', 'design', 'design'])).toEqual(['design'])
+    expect(trialOn('design', [])).toBe(false)
+    expect(trialOn('design', [], true)).toBe(true)
+    expect(trialOn('design', ['design'])).toBe(true)
   })
 })
