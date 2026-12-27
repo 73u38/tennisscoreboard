@@ -1,5 +1,10 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.93.0', date: '2026-12-27', title: 'Casual play with a link', changes: [
+    ['new', 'Casual: invite players with a link. They see where and when, type their name and say yes, without an account. The names go straight into the Americano or Mexicano'],
+    ['new', 'Casual: an organiser link lets somebody else help with the scores and the settings, also without an account. It works for 7 days and you can stop it at any time'],
+    ['better', 'Casual play still never counts for levels or history. Ranked, team matches and registered tournaments need an account as before'],
+  ] },
   { version: '2.92.0', date: '2026-12-26', title: 'Getting a new design ready', changes: [
     ['new', 'Viborix is testing a new look for Home and Match control. You keep the design you know until it is turned on for everybody'],
     ['new', 'Administrators: Admin panel → Features → Trials turns the new design on or off for everybody, without an update from the store'],

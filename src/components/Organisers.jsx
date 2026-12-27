@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { answerJoin, createInvite, listOrganisers, organiseLink, removeOrganiser, watchJoins, withdrawInvite } from '../lib/cloud.js'
 import { shareText, useBackButton } from '../lib/native.js'
 import { readLocal } from '../lib/store.js'
+import HelpLink from './HelpLink.jsx'
 import { ask } from '../lib/dialog.js'
 import { _t, locale } from '../lib/i18n.js'
 
@@ -25,13 +26,15 @@ export default function Organisers({ t, onClose }) {
     setBusy(true); setErr('')
     try { await fn() } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
+  // casual play: a link without account and approval (owner 2026-12-27); everything that may count for a rating asks for approval
+  const casual = (!t.kind || t.kind === 'casual') && !t.rated
   const url = invite && organiseLink(t.id, invite.token)
   const text = url && _t('Help me run “{0}” on Viborix: open this link, log in and ask for access (valid until {1}).\n{2}', [t.name, new Date(invite.expires).toLocaleDateString(locale()), url])
   return (
     <div className="ovl" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="modal-head"><b>{_t('Organisers')}</b><button className="link" onClick={onClose}>{_t('Close')}</button></div>
-        <p className="muted">{_t('Co-organisers can enter scores and change the schedule and the settings from their own phone. Send them the link: they log in and ask for access, and you approve each person here. The link alone gives no access.')}</p>
+        {casual ? <HelpLink t={t} /> : <p className="muted">{_t('Co-organisers can enter scores and change the schedule and the settings from their own phone. Send them the link: they log in and ask for access, and you approve each person here. The link alone gives no access.')}</p>}
         {asking.length > 0 && (
           <section className="hint" aria-live="polite">
             <h3>{_t('Waiting for your approval')}</h3>
@@ -49,7 +52,7 @@ export default function Organisers({ t, onClose }) {
             </ul>
           </section>
         )}
-        {url ? (
+        {casual ? null : url ? (
           <>
             <input readOnly value={url} aria-label={_t('Invitation link')} onFocus={(e) => e.target.select()} />
             <div className="row">
@@ -60,8 +63,8 @@ export default function Organisers({ t, onClose }) {
             </div>
           </>
         ) : <button className="primary" disabled={busy} onClick={() => run(async () => setInvite(await createInvite(t)))}>{_t('🔗 Create invitation link')}</button>}
-        <h3>{_t('Co-organisers')}</h3>
-        {people === null ? <p className="muted">{_t('Loading…')}</p> : !people.length ? <p className="muted">{_t('Nobody yet.')}</p> : (
+        {(!casual || people?.length > 0) && <h3>{_t('Co-organisers')}</h3>}
+        {casual && !people?.length ? null : people === null ? <p className="muted">{_t('Loading…')}</p> : !people.length ? <p className="muted">{_t('Nobody yet.')}</p> : (
           <ul className="plain">
             {people.map((p) => (
               <li key={p.uid}>{p.name} <button className="link danger" disabled={busy}

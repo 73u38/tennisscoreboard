@@ -10,6 +10,13 @@ describe('website without an account', () => {
     for (const p of ['/padel', '/padel/x1', '/control']) expect(guestAllowed(p, true)).toBe(true)
     for (const p of ['/', '/ranked', '/team', '/cup', '/me', '/players', '/admin', '/partner', '/confirm']) expect(guestAllowed(p, true)).toBe(false)
   })
+  it('links of a casual organiser open without an account, also when casual play is closed', () => {
+    for (const p of ['/join/p1a', '/help/t1/0123456789abcdef0123456789abcdef']) expect(guestAllowed(p, false)).toBe(true)
+    for (const p of ['/join', '/join/a/b', '/help/t1', '/help/t1/xyz']) expect(guestAllowed(p, false)).toBe(false)
+    const cup = { native: false, user: null, path: '/ranked', helping: ['x1'] }
+    expect(guestLocked(cup)).toBe(true)
+    expect(guestLocked({ ...cup, path: '/padel/x1' })).toBe(false)
+  })
   it('locks other pages for guests on the website only', () => {
     expect(guestLocked({ native: false, user: null, path: '/ranked' })).toBe(true)
     expect(guestLocked({ native: false, user: null, path: '/live' })).toBe(false)

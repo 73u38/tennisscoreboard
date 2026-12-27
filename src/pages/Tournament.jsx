@@ -10,7 +10,7 @@ import ShareLink from '../components/ShareLink.jsx'
 import Standings from '../components/Standings.jsx'
 import Organisers from '../components/Organisers.jsx'
 import ScreenRemote from '../components/ScreenRemote.jsx'
-import { SITE, flush, followTournament, isMine, isOwner, matchLink, queueTournament, removeOrganiser, tournamentLink, useAccount, watchBookingCourts } from '../lib/cloud.js'
+import { SITE, flush, followTournament, isHelper, isMine, isOwner, matchLink, queueTournament, removeOrganiser, stopHelping, tournamentLink, useAccount, watchBookingCourts } from '../lib/cloud.js'
 import { activePlayers, addRound, finishTournament, num, reopenTournament, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { rulesOf } from '../lib/cup.js'
@@ -142,7 +142,8 @@ export default function Tournament({ id }) {
   const [team2, setTeam2] = useState(false)
   const asking = useShared('cloud.joins', [])[0].filter((x) => x.tournament === id).length   // people waiting for approval
   // scores entered by the other organisers appear here at once
-  const online = !!(t?.owner && me.user)
+  const helper = !!t && isHelper(t)   // runs it through the organiser link, maybe without an account
+  const online = !!(t?.owner && (me.user || helper))
   useEffect(() => {
     if (!online) return undefined
     let stop = null
@@ -198,7 +199,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
   // a link needs an online tournament
   const openLink = async (title, url) => {
     if (mine) {
-      if (!me.user) { setErr(_t('Log in to share a link')); return }
+      if (!me.user && !helper) { setErr(_t('Log in to share a link')); return }
       if (!t.owner) {
         if (t.rated) { setErr(_t('This rated tournament uses players of this device only and cannot go online')); return }
         if (!(await ask(_t('Put this tournament online? Everybody can see the player names and scores.')))) return
@@ -230,7 +231,7 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
         </div>
         <div className="row">
           <a className="btn" href={`#/padel/${t.id}/display`} {...(isNative ? {} : { target: '_blank', rel: 'noreferrer' })}>{_t('📺 Big screen')}</a>
-          {mine && <button onClick={() => setRemote(true)}>{_t('🎮 Remote screen')}</button>}
+          {mine && (me.user || !helper) && <button onClick={() => setRemote(true)}>{_t('🎮 Remote screen')}</button>}
           {edit && !ranked && !teamMode && <button onClick={() => setSettings(true)}>{_t('⚙ Settings')}</button>}
           {edit && <button onClick={finish}>🏁 {ranked || teamMode ? _t('Finish match') : _t('Finish tournament')}</button>}
           {mine && isOwner(t) && t.owner && <button onClick={() => setTeam2(true)}>{_t('👥 Organisers')}{asking > 0 && <span className="count-badge" aria-label={_t('{0} waiting for approval', [asking])}>{asking}</span>}</button>}
@@ -243,7 +244,10 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
       {t.finished && <div className="hint finished">{_t('🏁 Finished on')} {new Date(t.finished).toLocaleString(locale())} {_t('— scores are locked.')}
         {mine && isOwner(t) && <> <button className="link" onClick={reopen}>{_t('Open again')}</button></>}</div>}
       {!mine && !t.finished && <div className="hint">{_t('Read only: another player organises this tournament.')}</div>}
-      {mine && !isOwner(t) && <div className="hint">{_t('You are co-organiser of this tournament.')} <button className="link danger"
+      {helper && <div className="hint">{_t('You help to run this tournament. Everybody sees your changes at once.')} <button className="link danger"
+        onClick={async () => (await ask(_t('Stop organising this tournament?'), { danger: true, ok: _t('Stop') })) && flush().then(() => { stopHelping(t.id); setNote('') })}>{_t('Stop organising')}</button></div>}
+      {helper && me.error && <div className="error" role="alert">{_t('Not uploaded yet: {0}', [me.error])}</div>}
+      {mine && !helper && !isOwner(t) && <div className="hint">{_t('You are co-organiser of this tournament.')} <button className="link danger"
         onClick={async () => (await ask(_t('Stop organising this tournament?'), { danger: true, ok: _t('Stop') })) && removeOrganiser(t.id, me.user.uid).then(() => setNote(''), (e) => setErr(e.message))}>{_t('Stop organising')}</button></div>}
       {err && <div className="error">{err}</div>}
       <Tabs label={_t('Tournament')} value={tab} onChange={setTab} items={[['rounds', _t('Rounds')], ['standings', _t('Standings')]]} />

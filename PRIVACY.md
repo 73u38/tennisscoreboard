@@ -30,6 +30,11 @@ iOS may include them; uninstalling the app removes them from the device.
 - **Tournament registration**: when you register for a tournament we store your account and that of your partner, the category,
   the status, and whether the organiser marked it as paid. Players who are logged in can see it. A partner has to agree in their
   own app, unless the organiser adds a pair directly. Fees are paid straight to the organiser, outside Viborix.
+- **Casual play without an account**: when you say yes to an invitation for casual play, we store only the name you type and the
+  time. Everybody with the link can see it. You can take it off again from the same phone, or ask the organiser. The invitation and
+  its names are deleted when the organiser deletes it, or when the organiser next opens casual play 30 days or more after the
+  event. Names used in an online tournament stay in that tournament. Somebody who helps to run a casual tournament through an
+  organiser link does not give us a name.
 - **Public profile** (optional): a profile photo, your city and a short text about you. Logged-in players see them and can find
   you by name, level and city. A **private profile** shows only your name and profile photo to
   other logged-in players; the app does not show them your rating. It also keeps you out of search and the ratings

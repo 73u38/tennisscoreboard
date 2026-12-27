@@ -31,6 +31,12 @@ describe('casual play without an account', () => {
     expect(mem.has('tournament:gone')).toBe(false)
     expect(mem.has('tournament:before')).toBe(true)
   })
+  it('a tournament run through an organiser link goes a day after it was finished', () => {
+    put('help', { kind: 'casual', owner: 'o', helper: true }, { finished: old })
+    put('helpNow', { kind: 'casual', owner: 'o', helper: true }, {})
+    tidyGuest(false, now)
+    expect(ids()).toEqual(['run', 'fresh', 'before', 'cup', 'helpNow'])
+  })
   it('logging in keeps everything', () => {
     tidyGuest(true, now)
     expect(ids()).toHaveLength(5)

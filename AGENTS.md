@@ -2,7 +2,7 @@
 
 File ini selalu dibaca oleh Google Antigravity (dan agen lain yang mengenal `AGENTS.md`). Detail per topik ada di
 `.agents/rules/*.md` (dibaca agen saat tugasnya cocok). Panduan manusia: `docs/PANDUAN_PENGEMBANGAN.md`.
-Status per 2026-12-26: versi **2.92.0** (versionCode 115, iOS build 107; lihat HANDOFF untuk PR terbuka).
+Status per 2026-12-27: versi **2.93.0** (versionCode 116, iOS build 108; lihat HANDOFF untuk PR terbuka).
 
 ## Proyek dalam satu paragraf
 
@@ -97,7 +97,8 @@ Uji fitur dengan emulator (`demo-viborix`), **jangan** dengan data produksi.
 - `src/pages/*` = halaman, `src/components/*` = komponen (AdminPanel, VenueAdmin, BrandAdmin, …).
 - `firestore.rules` + `rules/rules.test.js`. Koleksi utama: users, photos, names, admins, bans, tournaments, invites,
   organisers, matches, teams, challenges (+ lineups, picks), posters, boards, venues, cities, bookings, slots, brands, config,
-  meta, reports, blocks, entitlements, purchases, walls, signups + entries (pendaftaran turnamen, `signup.js`).
+  meta, reports, blocks, entitlements, purchases, walls, signups + entries (pendaftaran turnamen, `signup.js`), plays (+ players) dan helps + helpers (casual tanpa akun: undangan pemain dan
+  link penyelenggara, `casualInvite.js`).
 - `push/` = Cloudflare Worker (gratis) yang mengirim notifikasi HP; `docs/PUSH.md`. Koleksi `devices` (token HP) dan `pushes`
   (keadaan terakhir yang sudah dikabarkan, hanya untuk worker).
 - `scripts/` (seed demo, halaman legal, version.json), `.github/` (workflow + skrip Play).
