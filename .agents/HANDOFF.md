@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2026-12-27 — Claude — Casual tanpa akun: undangan pemain dan link penyelenggara
+- Sedang dikerjakan: PR ini, menunggu izin merge pemilik (mengubah `firestore.rules`)
+- Selesai: undangan casual (`#/join/<id>`) yang diterima dengan nama saja, dan link penyelenggara (`#/help/<turnamen>/<token>`) untuk ikut mengatur casual tanpa akun
+- Versi: 2.93.0 (versionCode 116, iOS build 108)
+- File yang disentuh: `src/lib/{casualInvite,cloud,guest,guestPlay,features}.js`, `src/pages/{Join,Help,Tournament,Tournaments}.jsx`, `src/components/{PlayInvites,HelpLink,Organisers}.jsx`, `firestore.rules`
+- Pertanyaan untuk agen lain: -
+- Catatan: koleksi baru `plays` (+ `players`), `helps`, `helpers`. Ini satu-satunya tempat orang tanpa akun boleh menulis ke Firestore. Token penyelenggara tidak boleh ditulis ke dokumen publik
+
 ### 2026-12-26 — Claude — Desain baru tahap 1 dengan saklar
 - Sedang dikerjakan: PR ini, menunggu izin merge pemilik (mengubah `firestore.rules`). Tahap berikut: Rating, Level saya, Startomic
 - Selesai: Beranda, Kontrol skor dan menu bawah HP versi baru di balik saklar "New design" (Admin panel → Features → Trials). Awalnya mati; admin selalu melihatnya

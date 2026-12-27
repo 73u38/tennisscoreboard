@@ -41,6 +41,7 @@ export function cleanOff(list) {
 export function featureOfPath(path) {
   if (/^\/live\/[A-Za-z0-9]+$/.test(path)) return 'live'
   if (/^\/signup\/[A-Za-z0-9]+$/.test(path)) return 'cup'
+  if (/^\/(join|help)\/[A-Za-z0-9]+/.test(path)) return 'casual'
   if (/^\/players\/[^/]+$/.test(path)) return 'ratings'
   if (/^\/team(\/[a-z]+)?$/.test(path)) return 'team'
   return FEATURES.find(([, , route]) => route === path)?.[0] || null

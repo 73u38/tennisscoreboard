@@ -9,6 +9,9 @@ description: Keputusan produk Viborix — Ranked, Ranked Team 2vs2-10vs10, Start
 - **Ranked** (`#/ranked`): 1 match 4 pemain terdaftar, aturan FIP tetap; rating berubah hanya setelah dikonfirmasi
   pemain. Rating **per akun** (satu rating per akun, sejak 2.10.1).
 - **Casual** (`#/padel`): Americano/Mexicano, tidak mengubah rating.
+  **Tanpa akun** (2.93.0, pemilik 2026-12-27): link undangan pemain (`#/join/<id>`: isi nama, terima) dan link penyelenggara
+  (`#/help/<turnamen>/<token>`: ikut mengatur tanpa persetujuan, 7 hari, bisa dihentikan). Hanya casual; ranked, tim dan turnamen
+  dengan akun tetap memakai `#/organise` dengan persetujuan. Kedua link tetap jalan di web walau `GUEST_CASUAL` dimatikan.
 - **Tournament** (`#/cup`): grup + bracket, jadwal otomatis, big screen.
   **Pendaftaran** (2.91.0, pemilik 2026-12-24): per turnamen, penyelenggara memilih mengetik nama atau membuka pendaftaran
   lewat Viborix (hanya akun, pasangan harus setuju). Saklar "pemain kalibrasi boleh ikut" (awal: ya; nanti pemilik ingin

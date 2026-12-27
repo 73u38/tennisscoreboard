@@ -167,11 +167,87 @@ service cloud.firestore {
       allow update: if organiser(id, resource.data.owner) && validTournament(request.resource.data, resource.data.owner)
         && (resource.data.get('finished', false) == false || resource.data.owner == request.auth.uid)
         // a Viborix administrator cancels a stuck tournament: it is marked deleted and leaves every device at the next sync
-        || isAdmin() && request.resource.data.deleted == true && validTournament(request.resource.data, resource.data.owner);
+        || isAdmin() && request.resource.data.deleted == true && validTournament(request.resource.data, resource.data.owner)
+        || helping(id, resource.data, request.resource.data);
       allow delete: if isAdmin();
     }
     function organiser(tid, owner) {
       return signedIn() && (owner == request.auth.uid || exists(path('organisers', tid + '_' + request.auth.uid)));
+    }
+
+    // Organiser link of a casual tournament (2.93.0, owner 2026-12-27): whoever has the link helps to run it, without an
+    // account and without approval. The secret is the id of helps/{token}; helpers/{tournament} tells the rules which token
+    // is valid and only its owner can read it. To change the tournament a helper writes the time into helps/{token} in the
+    // same transaction, which nobody can do without knowing the token. The token itself is never written anywhere public.
+    // Only tournaments without accounts in them (members == []), so never a rated one.
+    function casualOwner(tid) {
+      let t = get(path('tournaments', tid)).data;
+      return t.owner == request.auth.uid && t.members.size() == 0;
+    }
+    match /helpers/{tid} {
+      allow get: if signedIn() && resource.data.owner == request.auth.uid;
+      allow list: if isAdmin();
+      allow create, update: if signedIn() && request.resource.data.keys().hasOnly(['owner', 'token'])
+        && request.resource.data.owner == request.auth.uid && request.resource.data.token.matches('[a-f0-9]{32}') && casualOwner(tid);
+      allow delete: if isAdmin() || signedIn() && resource.data.owner == request.auth.uid;
+    }
+    match /helps/{token} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if signedIn() && token.matches('[a-f0-9]{32}')
+        && request.resource.data.keys().hasOnly(['tournament', 'owner', 'expires', 'at'])
+        && request.resource.data.owner == request.auth.uid && request.resource.data.tournament is string && casualOwner(request.resource.data.tournament)
+        && request.resource.data.at == request.time && request.resource.data.expires is timestamp
+        && request.resource.data.expires > request.time && request.resource.data.expires <= request.time + duration.value(8, 'd');
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['at'])
+        && request.resource.data.at == request.time && resource.data.expires > request.time;
+      allow delete: if isAdmin() || signedIn() && resource.data.owner == request.auth.uid;
+    }
+    function helping(id, was, now) {
+      let use = getAfter(path('helps', get(path('helpers', id)).data.token)).data;
+      return was.deleted == false && was.get('finished', false) == false && was.members.size() == 0
+        && validTournament(now, was.owner) && now.diff(was).affectedKeys().hasOnly(['name', 'json', 'finished', 'updatedAt'])
+        && use.at == request.time && use.tournament == id && use.expires > request.time;
+    }
+
+    // Invitation for casual play (2.93.0): everybody with the link sees it and says yes with a typed name, without an
+    // account. The invitation can not be listed, and its numbered places cap how many names a link can collect.
+    function validPlay(d) {
+      return d.keys().hasOnly(['owner', 'name', 'venue', 'start', 'max', 'open', 'tournament', 'createdAt', 'updatedAt'])
+        && d.owner == request.auth.uid && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
+        && d.venue is string && d.venue.size() <= 120 && d.start is timestamp && d.max is int && d.max >= 4 && d.max <= 64
+        && d.open is bool && d.tournament is string && d.tournament.size() <= 64 && d.updatedAt == request.time;
+    }
+    match /plays/{id} {
+      allow get: if true;
+      allow list: if signedIn() && resource.data.owner == request.auth.uid || isAdmin();
+      allow create: if signedIn() && validPlay(request.resource.data) && request.resource.data.createdAt == request.time
+        && request.resource.data.start > request.time && request.resource.data.start <= request.time + duration.value(366, 'd');
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && validPlay(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.max == resource.data.max;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid || isAdmin();
+
+      // key: SHA-256 of a secret that stays on the phone of the player ('' = none); showing the secret frees the place
+      match /players/{nr} {
+        function play() { return get(path('plays', id)).data; }
+        function playOwner() { return signedIn() && play().owner == request.auth.uid; }
+        function takes(d) {
+          let p = play();
+          return nr.matches('0|[1-9][0-9]?') && int(nr) < p.max && p.tournament == ''
+            && (p.open && p.start > request.time || playOwner())
+            && d.keys().hasOnly(['name', 'key', 'at']) && d.name is string && d.name.size() >= 1 && d.name.size() <= 30
+            && d.key is string && d.key.matches('([a-f0-9]{64})?') && d.at == request.time;
+        }
+        allow get: if true;
+        allow list: if request.query.limit <= 64;
+        allow create: if takes(request.resource.data);
+        allow update: if resource.data.name == '' && takes(request.resource.data)
+          || resource.data.name != '' && resource.data.key.size() == 64 && play().tournament == ''
+            && request.resource.data.keys().hasOnly(['name', 'key', 'at']) && request.resource.data.name == ''
+            && request.resource.data.key.matches('[a-f0-9]{32}') && request.resource.data.at == request.time
+            && hashing.sha256(request.resource.data.key).toHexString().lower() == resource.data.key;
+        allow delete: if playOwner() || isAdmin();
+      }
     }
 
     // Invitation link to run a tournament together: the document id is the secret part of the link (never listed).

@@ -1,4 +1,5 @@
 // Security rules, run against the Firestore emulator: npm run test:rules
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
@@ -369,6 +370,146 @@ describe('co-organisers', () => {
     await assertFails(deleteDoc(doc(db('b'), 'invites', TOKEN)))
     await assertSucceeds(deleteDoc(doc(db('a'), 'invites', TOKEN)))
     await assertFails(ask('b'))
+  })
+})
+
+describe('casual play without an account', () => {
+  const sha = (x) => createHash('sha256').update(x).digest('hex')
+  const SECRET = 'ab'.repeat(16), KEY = sha(SECRET), TOKEN = 'cd'.repeat(16)
+  const later = (h = 1) => Timestamp.fromMillis(Date.now() + h * 3600000)
+  const play = (extra = {}) => ({ owner: 'o', name: 'Friday', venue: '', start: later(), max: 4, open: true, tournament: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra })
+  const place = (nr, uid = null) => doc(db(uid), 'plays', 'p1', 'players', String(nr))
+  const yes = (extra = {}) => ({ name: 'Ann', key: KEY, at: serverTimestamp(), ...extra })
+  const change = (patch) => updateDoc(doc(db('o'), 'plays', 'p1'), { ...patch, updatedAt: serverTimestamp() })
+
+  describe('invitation', () => {
+    beforeEach(() => setDoc(doc(db('o'), 'plays', 'p1'), play()))
+    it('only an account opens one, only its owner changes it, everybody with the link reads it', async () => {
+      await assertFails(setDoc(doc(db(null), 'plays', 'p2'), play()))
+      await assertFails(setDoc(doc(db('a'), 'plays', 'p2'), play()))
+      await assertFails(setDoc(doc(db('o'), 'plays', 'p2'), play({ max: 65 })))
+      await assertFails(setDoc(doc(db('o'), 'plays', 'p2'), play({ start: later(-1) })))
+      await assertSucceeds(getDoc(doc(db(null), 'plays', 'p1')))
+      await assertFails(getDocs(query(collection(db(null), 'plays'), limit(10))))
+      await assertFails(getDocs(query(collection(db('a'), 'plays'), limit(10))))
+      await assertSucceeds(getDocs(query(collection(db('o'), 'plays'), where('owner', '==', 'o'))))
+      await assertFails(updateDoc(doc(db(null), 'plays', 'p1'), { open: false, updatedAt: serverTimestamp() }))
+      await assertFails(updateDoc(doc(db('a'), 'plays', 'p1'), { open: false, updatedAt: serverTimestamp() }))
+      await assertFails(change({ max: 64 }))
+      await assertSucceeds(change({ open: false }))
+      await assertFails(deleteDoc(doc(db(null), 'plays', 'p1')))
+    })
+    it('a visitor takes a free place with a name, never the place of somebody else or one that does not exist', async () => {
+      await assertSucceeds(setDoc(place(0), yes()))
+      await assertFails(setDoc(place(0), yes({ name: 'Bob' })))
+      await assertFails(setDoc(place(0, 'a'), yes({ name: 'Bob' })))
+      for (const nr of ['4', '64', '01', '-1', 'x', '100']) await assertFails(setDoc(place(nr), yes()))
+      for (const bad of [{ name: '' }, { name: 'x'.repeat(31) }, { name: 5 }, { key: 'no' }, { at: later(-1) }, { uid: 'a' }]) await assertFails(setDoc(place(1), yes(bad)))
+      await assertSucceeds(setDoc(place(3), yes({ key: '' })))
+      await assertSucceeds(getDocs(query(collection(db(null), 'plays', 'p1', 'players'), limit(64))))
+      await assertFails(getDocs(collection(db(null), 'plays', 'p1', 'players')))
+      await assertFails(setDoc(doc(db(null), 'plays', 'nope', 'players', '0'), yes()))
+    })
+    it('only the secret of the phone, or the organiser, frees a place', async () => {
+      await setDoc(place(0), yes())
+      await assertFails(updateDoc(place(0), { name: '', at: serverTimestamp() }))
+      await assertFails(setDoc(place(0), yes({ name: '', key: KEY })))
+      await assertFails(setDoc(place(0), yes({ name: '', key: 'ef'.repeat(16) })))
+      await assertFails(setDoc(place(0), yes({ name: 'Bob', key: SECRET })))
+      await assertFails(deleteDoc(place(0)))
+      await assertFails(deleteDoc(place(0, 'a')))
+      await assertSucceeds(setDoc(place(0), yes({ name: '', key: SECRET })))
+      await assertSucceeds(setDoc(place(0), yes({ name: 'Bob', key: '' })))
+      await assertFails(setDoc(place(0), yes({ name: '', key: SECRET })))
+      await assertSucceeds(deleteDoc(place(0, 'o')))
+    })
+    it('closed: only the organiser adds names; with a tournament the list is fixed', async () => {
+      await setDoc(place(0), yes())
+      await change({ open: false })
+      await assertFails(setDoc(place(1), yes()))
+      await assertSucceeds(setDoc(place(1, 'o'), yes({ key: '' })))
+      await change({ open: true, tournament: 't1' })
+      await assertFails(setDoc(place(2), yes()))
+      await assertFails(setDoc(place(0), yes({ name: '', key: SECRET })))
+    })
+    it('after the start nobody says yes any more', async () => {
+      await env.withSecurityRulesDisabled((x) => updateDoc(doc(x.firestore(), 'plays', 'p1'), { start: later(-1) }))
+      await assertFails(setDoc(place(0), yes()))
+    })
+  })
+
+  describe('organiser link', () => {
+    const link = (uid = 'o', token = TOKEN, extra = {}, tid = 't1') => {
+      const d = db(uid)
+      const b = writeBatch(d)
+      b.set(doc(d, 'helps', token), { tournament: tid, owner: uid, expires: later(24 * 7), at: serverTimestamp(), ...extra })
+      b.set(doc(d, 'helpers', tid), { owner: uid, token })
+      return b.commit()
+    }
+    const help = (patch = {}, { token = TOKEN, tid = 't1', uid = null, at = serverTimestamp() } = {}) => {
+      const d = db(uid)
+      const b = writeBatch(d)
+      b.update(doc(d, 'tournaments', tid), { json: '{"x":1}', updatedAt: serverTimestamp(), ...patch })
+      if (token) b.update(doc(d, 'helps', token), { at })
+      return b.commit()
+    }
+    beforeEach(() => setDoc(doc(db('o'), 'tournaments', 't1'), tour('o', { members: [] })))
+    it('only the owner makes one, never for a tournament with accounts, for at most 8 days', async () => {
+      await assertFails(link('a'))
+      await assertFails(link('o', TOKEN, { expires: later(24 * 9) }))
+      await assertFails(link('o', 'short'))
+      await setDoc(doc(db('o'), 'tournaments', 't2'), tour('o'))
+      await assertFails(link('o', TOKEN, {}, 't2'))
+      await assertSucceeds(link())
+      await assertFails(getDoc(doc(db(null), 'helpers', 't1')))
+      await assertFails(getDoc(doc(db('a'), 'helpers', 't1')))
+      await assertSucceeds(getDoc(doc(db('o'), 'helpers', 't1')))
+      await assertFails(getDocs(query(collection(db(null), 'helps'), limit(1))))
+      await assertFails(getDocs(query(collection(db('a'), 'helpers'), limit(1))))
+    })
+    it('with the link anybody changes scores and settings, without it nobody does', async () => {
+      await assertFails(help({}, { token: null }))
+      await link()
+      await assertFails(help({}, { token: null }))
+      await assertFails(help({}, { token: null, uid: 'a' }))
+      await assertFails(help({}, { token: 'ef'.repeat(16) }))
+      await assertFails(help({}, { at: later(-1) }))
+      await assertSucceeds(help())
+      await assertSucceeds(help({ name: 'New' }, { uid: 'a' }))
+      // the use of the link right before does not open it for the next one
+      await assertFails(help({}, { token: null }))
+    })
+    it('a helper never deletes it, takes it over or adds accounts, and a finished one is locked', async () => {
+      await link()
+      for (const bad of [{ deleted: true }, { owner: 'a' }, { members: ['a'] }, { shared: true }, { extra: 1 }]) await assertFails(help(bad))
+      await assertFails(deleteDoc(doc(db(null), 'tournaments', 't1')))
+      await assertSucceeds(help({ finished: true }))
+      await assertFails(help())
+      await assertFails(help({ finished: false }))
+    })
+    it('the link of one tournament does not open another', async () => {
+      await link()
+      await setDoc(doc(db('o'), 'tournaments', 't3'), tour('o', { members: [] }))
+      await assertFails(help({}, { tid: 't3' }))
+      await setDoc(doc(db('a'), 'tournaments', 't4'), tour('a', { members: [] }))
+      await setDoc(doc(db('a'), 'helpers', 't4'), { owner: 'a', token: TOKEN })
+      await assertFails(help({}, { tid: 't4' }))
+    })
+    it('a stopped, replaced or old link does nothing; a visitor can not change the link itself', async () => {
+      await link()
+      await assertFails(updateDoc(doc(db(null), 'helps', TOKEN), { expires: later(24 * 8), at: serverTimestamp() }))
+      await assertFails(deleteDoc(doc(db(null), 'helps', TOKEN)))
+      await link('o', 'ef'.repeat(16))
+      await assertFails(help())
+      await assertSucceeds(help({}, { token: 'ef'.repeat(16) }))
+      await env.withSecurityRulesDisabled((x) => updateDoc(doc(x.firestore(), 'helps', 'ef'.repeat(16)), { expires: later(-1) }))
+      await assertFails(help({}, { token: 'ef'.repeat(16) }))
+      const third = { token: '12'.repeat(16) }
+      await link('o', third.token)
+      await assertSucceeds(help({}, third))
+      await deleteDoc(doc(db('o'), 'helpers', 't1'))
+      await assertFails(help({}, third))
+    })
   })
 })
 

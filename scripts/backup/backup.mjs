@@ -12,7 +12,7 @@ import { checkBackupSource, checkCredential, isInside } from './lib/guard.js'
 import { ReadBudget, estimate, exportAuth, exportFirestore } from './lib/walk.js'
 import { FORMAT, VERSION } from './lib/format.js'
 
-const KNOWN_GROUPS = ['private', 'lineups', 'picks']   // subcollections the app uses today (others are found anyway)
+const KNOWN_GROUPS = ['private', 'lineups', 'picks', 'players']   // subcollections the app uses today (others are found anyway)
 const SNAPSHOT_MS = 55 * 60 * 1000
 
 async function main() {

@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { go } from '../App.jsx'
 import RulesForm from '../components/RulesForm.jsx'
-import { isMine, queueTournament, useAccount } from '../lib/cloud.js'
+import { isHelper, isMine, queueTournament, savePlay, stopHelping, useAccount } from '../lib/cloud.js'
 import { defaultRounds, idealCourts, maxCourts, newTournament } from '../lib/padel.js'
 import { cachedRatings } from '../lib/rating.js'
 import { PRESETS } from '../lib/scoring.js'
 import { readLocal, removeLocal, useShared, writeLocal } from '../lib/store.js'
 import { ask } from '../lib/dialog.js'
 import GuestNote, { replaceGuest } from '../components/GuestNote.jsx'
+import PlayInvites from '../components/PlayInvites.jsx'
+import { toast } from '../lib/toast.js'
 import PlayerPicker from '../components/PlayerPicker.jsx'
 import { accountNamed } from '../lib/social.js'
 import { _t, locale } from '../lib/i18n.js'
@@ -19,14 +21,17 @@ export default function Tournaments() {
   const [list, setList] = useShared('tournaments', [])
   const [accounts] = useShared('players', [])
   const [history] = useShared('matches', [])
-  const [f, setF] = useState({ name: _t('Weekly Americano'), format: 'americano', count: 8, names: Array(8).fill(''),
-    courts: idealCourts(8), courtsAuto: true, rounds: '', scoring: 'games', rules: { ...PRESETS.race6, superTo: 10 },
+  const me = useAccount()
+  // the players who said yes to an invitation (pages/Join.jsx)
+  const [draft, setDraft] = useState(() => readLocal('casual.draft'))
+  const first = draft?.names || Array(8).fill('')
+  const [f, setF] = useState({ name: draft?.name || _t('Weekly Americano'), format: 'americano', count: first.length, names: first,
+    courts: idealCourts(first.length), courtsAuto: true, rounds: '', scoring: 'games', rules: { ...PRESETS.race6, superTo: 10 },
     pointsPerMatch: 24, rated: false, online: true, compensation: 'average' })
   const [paste, setPaste] = useState(null)
   const [err, setErr] = useState('')
   const n = f.count
   const players = f.names.slice(0, n).map((x, i) => x.trim() || _t('Player {0}', [i + 1]))
-  const me = useAccount()
   // logged in: rated tournaments are played by players with their own online account
   const pool = accounts.filter((a) => !a.deleted && a.online)
   const account = (name) => accountNamed(pool, name)
@@ -57,22 +62,29 @@ export default function Tournaments() {
       writeLocal(`tournament:${t.id}`, t)
       setList((all) => [{ id: t.id, name: t.name, format: t.format, kind: 'casual', players: t.players.length, createdAt: t.createdAt, owner: t.owner, ...(me.user ? {} : { guest: true }) }, ...all])
       queueTournament(t)
+      if (draft) removeLocal('casual.draft')
+      // the players see the matches behind the link of the invitation
+      if (draft && t.owner) savePlay(draft.play, { tournament: t.id, open: false }).catch((e) => toast(_t('The invitation does not link to the matches yet: {0}', [e.message])))
       go(`/padel/${t.id}`)
     } catch (e) { setErr(e.message) }
   }
   const remove = async (id) => {
     if (!(await ask(_t('Delete this tournament?'), { danger: true, ok: _t('Delete') }))) return
     const t = readLocal(`tournament:${id}`)
+    if (t && isHelper(t)) stopHelping(id)   // somebody else's tournament: it only leaves this device
     removeLocal(`tournament:${id}`)
     if (t) queueTournament(t)
     setList(list.filter((x) => x.id !== id))
   }
   return (
     <div className="tournaments">
+      {!draft && <PlayInvites />}
       <div className="panel">
         <h2>{_t('New casual tournament')}</h2>
         <p className="muted">{_t('Americano / Mexicano for any number of players: rotating partners, fair sit-outs, live leaderboard. Casual play does not change ratings — use')} <a href="#/ranked">{_t('Ranked play')}</a> {_t('for that.')}</p>
         <GuestNote />
+        {draft && <div className="hint">{_t('{0} players from the invitation “{1}”.', [draft.names.length, draft.name])}{' '}
+          <button className="link" onClick={() => { removeLocal('casual.draft'); setDraft(null); setF({ ...f, names: Array(8).fill(''), count: 8, courts: idealCourts(8), courtsAuto: true }) }}>{_t('Start with an empty list')}</button></div>}
         <div className="row">
           <label>{_t('Name')}<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label>{_t('Format')}

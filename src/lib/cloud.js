@@ -8,6 +8,8 @@
 //   invites/{token}    invitation link to run a tournament together (7 days)
 //   joins/{t_uid}      somebody opened the invitation link and waits until the owner approves (2.56.0)
 //   signups/{id}       registration for a tournament (settings, readable by link)     entries/{signup_cat_uid}  one pair (2.91.0)
+//   plays/{id}         invitation for casual play, players/{nr} the names that said yes, also without an account (2.93.0)
+//   helps/{token}      organiser link of a casual tournament, also without an account; helpers/{t} which link is valid (2.93.0)
 //   organisers/{t_uid} co-organisers: may change the tournament and its matches like the owner
 //   teams/{id}         Startomic (team mode): name, captain and roster (up to 10 accounts); every device calculates the team ratings
 //   challenges/{id}    Startomic matchmaking: challenge or open slot, with sealed lineups/{a|b} and the players' picks/{uid}
@@ -22,6 +24,8 @@ import { useEffect, useState } from 'react'
 import { isNative, mirrorAuth } from './native.js'
 import { mergeTournament, newId } from './padel.js'
 import { ACTIVE, parseEntry, parseSignup } from './signup.js'
+import { PLAY_KEEP, cleanPlayer, freePlaces, parsePlay, parsePlayers } from './casualInvite.js'
+import { toast } from './toast.js'
 import { ROSTER_MAX, TEAM_FACTOR, TEAM_MAX, TEAM_MIN, missingResults, recordTournament, signature, startFields } from './rating.js'
 import { patchRow, readLocal, removeLocal, writeLocal } from './store.js'
 import { parseChallenge } from './challenge.js'
@@ -270,7 +274,7 @@ function clearOnline() {
   const list = readLocal('tournaments', [])
   list.filter((t) => t.owner).forEach((t) => { removeLocal(`tournament:${t.id}`); removeLocal(`cloud.sent:${t.id}`) })
   writeLocal('tournaments', list.filter((t) => !t.owner))
-  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'push.saved', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising', 'cloud.joins', 'cloud.entries']) removeLocal(k)
+  for (const k of ['blocks', 'account', 'account.profile', 'account.wanted', 'push.saved', 'cloud.since', 'cloud.stamps', 'cloud.pending', 'cloud.epoch', 'cloud.organising', 'cloud.joins', 'cloud.entries', 'helping']) removeLocal(k)
 }
 
 export async function logOut() {
@@ -322,6 +326,10 @@ export async function deleteAccount(password) {
       for (const e of readLocal('cloud.entries', [])) await F.updateDoc(F.doc(db, 'entries', e.id), { status: 'cancelled', by: uid, updatedAt: F.serverTimestamp() }).catch(() => {})
       const signups = await F.getDocs(F.query(F.collection(db, 'signups'), F.where('owner', '==', uid), F.limit(100)))
       for (const s of signups.docs) if (!s.data().deleted && !s.data().tournament) await F.updateDoc(s.ref, { deleted: true, open: false, updatedAt: F.serverTimestamp() }).catch(() => {})
+      // invitations for casual play and the names in them, and the organiser links of casual tournaments
+      const plays = await F.getDocs(F.query(F.collection(db, 'plays'), F.where('owner', '==', uid)))
+      for (const p of plays.docs) await dropPlay(p.id).catch(() => {})
+      for (const x of readLocal('tournaments', [])) if (x.owner === uid && readLocal(`help:${x.id}`)) await stopHelpLink(x.id).catch(() => {})
       for (const t of invited.docs) {
         await F.updateDoc(t.ref, { invites: (t.data().invites || []).filter((x) => x !== uid), updatedAt: F.serverTimestamp() }).catch(() => {})
       }
@@ -369,15 +377,20 @@ export async function dropDevice() {
 }
 
 // ---------------------------------------------------------------- upload
-/** The owner or a co-organiser may change the tournament. */
-export const isMine = (t) => !t.owner || t.owner === state.user?.uid || (!!state.user && readLocal('cloud.organising', []).includes(t.id))
+const organises = (t) => !t.owner || t.owner === state.user?.uid || (!!state.user && readLocal('cloud.organising', []).includes(t.id))
+/** The organiser link of a casual tournament that was opened on this device ({ token, expires }), also without an account. */
+const helpKey = (id) => { const k = readLocal('helping', {})[id]; return k && k.expires > Date.now() ? k : null }
+/** This device changes the tournament only through an organiser link (not as owner or approved co-organiser). */
+export const isHelper = (t) => !organises(t) && !!helpKey(t.id)
+/** The owner, a co-organiser or somebody with the organiser link may change the tournament. */
+export const isMine = (t) => organises(t) || isHelper(t)
 export const isOwner = (t) => !t.owner || t.owner === state.user?.uid
 const uploading = {}
 let timer = null
 
 /** Call after every change of a tournament: remembers it and uploads a moment later. */
 export function queueTournament(t) {
-  if (!state.user || !t.owner || !isMine(t)) return
+  if (!t.owner || !isMine(t)) return
   writeLocal('cloud.pending', { ...readLocal('cloud.pending', {}), [t.id]: Date.now() })
   clearTimeout(timer)
   timer = setTimeout(() => { flush() }, 1200)
@@ -398,21 +411,54 @@ async function checkEpoch() {
 }
 
 export async function flush() {
-  if (!state.user || !Object.keys(readLocal('cloud.pending', {})).length) return
-  try { await checkEpoch() } catch (e) { setState({ error: fail(e).message }); return }
+  if (!Object.keys(readLocal('cloud.pending', {})).length) return
+  if (state.user) { try { await checkEpoch() } catch (e) { setState({ error: fail(e).message }); return } }
   for (const id of Object.keys(readLocal('cloud.pending', {}))) {
     if (uploading[id]) continue
     const lt = readLocal(`tournament:${id}`)
-    if (lt && !isMine(lt)) continue          // not an organiser (any more): sync replaces the local copy
+    if (lt ? !isMine(lt) : !state.user) continue          // not an organiser (any more): sync replaces the local copy
     uploading[id] = true
     const stamp = readLocal('cloud.pending', {})[id]
     try {
-      await upload(id)
+      await (lt && isHelper(lt) ? uploadHelp(id) : upload(id))
       const p = readLocal('cloud.pending', {})
       if (p[id] === stamp) { delete p[id]; writeLocal('cloud.pending', p) }   // unchanged while uploading
       setState({ error: '' })
     } catch (e) { setState({ error: fail(e).message }) } finally { uploading[id] = false }
   }
+}
+
+/** Upload through the organiser link: only name, scores and settings, and the use of the link in the same transaction. */
+async function uploadHelp(id) {
+  const { F, db } = await sdk()
+  const local = readLocal(`tournament:${id}`)
+  const ref = F.doc(db, 'tournaments', id)
+  let t = null
+  let gone = false
+  try {
+    await F.runTransaction(db, async (tx) => {
+      const s = await tx.get(ref)
+      gone = !s.exists() || s.data().deleted
+      if (gone) return
+      const remote = parseTournament(id, s.data())
+      if (s.data().finished) { t = remote; return }   // finished by somebody else: only the owner opens it again
+      t = mergeTournament(local, remote)
+      tx.update(ref, { name: t.name.slice(0, 100), json: JSON.stringify(t), ...(t.finished ? { finished: true } : {}), updatedAt: F.serverTimestamp() })
+      tx.update(F.doc(db, 'helps', helpKey(id).token), { at: F.serverTimestamp() })
+    })
+  } catch (e) {
+    // the owner stopped the link (or it is too old): the tournament stays here to watch, as it is online
+    if (!['permission-denied', 'not-found'].includes(e.code)) throw e
+    stopHelping(id)
+    const s = await F.getDoc(ref)
+    t = s.exists() && !s.data().deleted ? parseTournament(id, s.data()) : null
+    if (t) writeLocal(`tournament:${id}`, t)
+    toast(_t('The organiser link does not work any more. Ask the organiser for a new one.'))
+    return
+  }
+  if (gone) { stopHelping(id); removeLocal(`tournament:${id}`); writeLocal('tournaments', readLocal('tournaments', []).filter((x) => x.id !== id)); return }
+  // a score entered during the upload stays; it is uploaded next
+  if (t && JSON.stringify(t) !== JSON.stringify(local) && JSON.stringify(readLocal(`tournament:${id}`)) === JSON.stringify(local)) writeLocal(`tournament:${id}`, t)
 }
 
 async function upload(id) {
@@ -1575,7 +1621,7 @@ export async function createInvite(t) {
   const { F, db } = await sdk()
   await flush()
   const b = crypto.getRandomValues(new Uint8Array(16))
-  const token = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
+  const token = hex(b)
   const expires = Date.now() + 7 * 86400000
   try {
     const old = readLocal(`invite:${t.id}`)
@@ -1682,11 +1728,164 @@ export async function joinTournament(tid, token) {
       writeLocal('cloud.organising', [...new Set([...readLocal('cloud.organising', []), tid])])
     }
   } catch (e) { throw fail(e) }
-  writeLocal(`tournament:${tid}`, t)
-  const row = { id: t.id, name: t.name, format: t.format, kind: t.kind, players: t.players.length, createdAt: t.createdAt, owner: t.owner }
-  const list = readLocal('tournaments', [])
-  writeLocal('tournaments', list.some((x) => x.id === tid) ? list.map((x) => (x.id === tid ? row : x)) : [row, ...list])
+  keepTournament(t)
   return t
+}
+/** Puts a downloaded tournament in the list of this device. */
+function keepTournament(t, extra = {}) {
+  writeLocal(`tournament:${t.id}`, t)
+  const row = { id: t.id, name: t.name, format: t.format, kind: t.kind, players: t.players.length, createdAt: t.createdAt, owner: t.owner, ...extra }
+  const list = readLocal('tournaments', [])
+  writeLocal('tournaments', list.some((x) => x.id === t.id) ? list.map((x) => (x.id === t.id ? row : x)) : [row, ...list])
+}
+
+// ---------------------------------------------------------------- casual play without an account: organiser link
+export const helpLink = (id, token) => `${SITE}#/help/${id}/${token}`
+
+/** Owner: a new organiser link for a casual tournament (7 days); an older one stops working. */
+export async function createHelpLink(t) {
+  const { F, db } = await sdk()
+  await flush()
+  const token = hex(crypto.getRandomValues(new Uint8Array(16)))
+  const expires = Date.now() + 7 * 86400000
+  const owner = state.user.uid
+  try {
+    const old = await F.getDoc(F.doc(db, 'helpers', t.id)).catch(() => null)   // refused when there is none
+    const b = F.writeBatch(db)
+    if (old?.exists()) b.delete(F.doc(db, 'helps', old.data().token))
+    b.set(F.doc(db, 'helps', token), { tournament: t.id, owner, expires: F.Timestamp.fromMillis(expires), at: F.serverTimestamp() })
+    b.set(F.doc(db, 'helpers', t.id), { owner, token })
+    await b.commit()
+  } catch (e) { throw fail(e) }
+  writeLocal(`help:${t.id}`, { token, expires })
+  return { token, expires }
+}
+/** Owner: the link that works now ({ token, expires }), also when it was made on another phone, or null. */
+export async function currentHelpLink(tid) {
+  const { F, db } = await sdk()
+  try {
+    const h = await F.getDoc(F.doc(db, 'helpers', tid))
+    const s = await F.getDoc(F.doc(db, 'helps', h.data().token))
+    const x = { token: s.id, expires: s.data().expires.toMillis() }
+    writeLocal(`help:${tid}`, x)
+    return x.expires > Date.now() ? x : null
+  } catch { return null }
+}
+/** Owner: nobody can change the tournament with the link any more. */
+export async function stopHelpLink(tid) {
+  const { F, db } = await sdk()
+  const x = readLocal(`help:${tid}`)
+  try {
+    const b = F.writeBatch(db)
+    b.delete(F.doc(db, 'helpers', tid))
+    if (x) b.delete(F.doc(db, 'helps', x.token))
+    await b.commit()
+  } catch (e) { throw fail(e) }
+  removeLocal(`help:${tid}`)
+}
+/** Opened from the organiser link: { name, mine } when it works. mine: this device already runs the tournament. */
+export async function checkHelpLink(tid, token) {
+  const { F, db } = await sdk()
+  try {
+    const [h, s] = await Promise.all([F.getDoc(F.doc(db, 'helps', token)), F.getDoc(F.doc(db, 'tournaments', tid))])
+    const t = s.exists() && !s.data().deleted ? parseTournament(tid, s.data()) : null
+    if (!t) throw new Error(_t('This tournament does not exist any more'))
+    const expires = h.exists() && h.data().tournament === tid ? h.data().expires.toMillis() : 0
+    if (!organises(t) && expires < Date.now()) throw new Error(_t('This link is not valid any more — ask the organiser for a new one'))
+    return { t, expires }
+  } catch (e) { throw fail(e) }
+}
+/** From now on this device runs the tournament together with its owner. */
+export function startHelping({ t, expires }, token) {
+  if (organises(t)) { keepTournament(t); return }
+  writeLocal('helping', { ...readLocal('helping', {}), [t.id]: { token, expires } })
+  keepTournament(t, { helper: true })
+}
+/** This device gives up the organiser link; the tournament stays in the list to watch. */
+export function stopHelping(id) {
+  for (const key of ['helping', 'cloud.pending']) { const { [id]: _, ...rest } = readLocal(key, {}); writeLocal(key, rest) }   // eslint-disable-line no-unused-vars
+}
+
+// ---------------------------------------------------------------- casual play without an account: invitation for players
+export const playLink = (id) => `${SITE}#/join/${id}`
+const placeDoc = (F, db, id, nr) => F.doc(db, 'plays', id, 'players', String(nr))
+
+/** Opens an invitation; returns its id. */
+export async function createPlay({ name, venue, start, max }) {
+  const { F, db } = await sdk()
+  const id = newId('p')
+  try {
+    await F.setDoc(F.doc(db, 'plays', id), { owner: state.user.uid, name: name.trim().slice(0, 80), venue: venue.trim().slice(0, 120), start: F.Timestamp.fromMillis(start), max,
+      open: true, tournament: '', createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp() })
+  } catch (e) { throw fail(e) }
+  return id
+}
+/** Organiser: { open } or { tournament }. */
+export async function savePlay(id, patch) {
+  const { F, db } = await sdk()
+  try { await F.updateDoc(F.doc(db, 'plays', id), { ...patch, updatedAt: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+/** Organiser: deletes the invitation with all names in it. */
+export async function dropPlay(id) {
+  const { F, db } = await sdk()
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'plays', id, 'players'), F.limit(64)))
+    const names = F.writeBatch(db)
+    s.docs.forEach((d) => names.delete(d.ref))
+    await names.commit()   // before the invitation: the rules look up its owner
+    await F.deleteDoc(F.doc(db, 'plays', id))
+  } catch (e) { throw fail(e) }
+}
+/** The own invitations, soonest first. Old ones are deleted, with the names in them. */
+export async function loadPlays() {
+  const { F, db } = await sdk()
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'plays'), F.where('owner', '==', state.user.uid)))
+    const all = s.docs.map((d) => parsePlay(d.id, d.data())).filter(Boolean)
+    const old = (p) => p.start < Date.now() - PLAY_KEEP
+    all.filter(old).forEach((p) => dropPlay(p.id).catch(() => {}))
+    return all.filter((p) => !old(p)).sort((a, b) => a.start - b.start)
+  } catch (e) { throw fail(e) }
+}
+/** Live invitation and its players, without an account. cb({ play, players }); play null = it does not exist. */
+export async function watchPlay(id, cb, onError) {
+  const { F, db } = await sdk()
+  let play, players
+  const send = () => { if (play === null || (play && players)) cb({ play, players: players || [] }) }
+  const stop = [F.onSnapshot(F.doc(db, 'plays', id), (s) => { play = s.exists() ? parsePlay(id, s.data()) : null; send() }, (e) => onError(fail(e))),
+    F.onSnapshot(F.query(F.collection(db, 'plays', id, 'players'), F.limit(64)),
+      (s) => { players = parsePlayers(s.docs.map((d) => [d.id, d.data({ serverTimestamps: 'estimate' })])); send() }, (e) => onError(fail(e)))]
+  return () => stop.forEach((f) => f())
+}
+const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
+/** Say yes with a name; returns { nr, name, secret }. The secret cancels the place later from this phone ('' when this
+ *  browser cannot make one: then only the organiser removes the name). */
+export async function takePlace(play, players, name) {
+  const { F, db } = await sdk()
+  let secret = '', key = ''
+  if (globalThis.crypto?.subtle) {
+    secret = hex(crypto.getRandomValues(new Uint8Array(16)))
+    key = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))))
+  }
+  const clean = cleanPlayer(name)
+  // somebody else may take the same place at the same moment: the rules refuse the second one, who gets the next place
+  for (const nr of freePlaces(play, players).slice(0, 8)) {
+    try {
+      await F.setDoc(placeDoc(F, db, play.id, nr), { name: clean, key, at: F.serverTimestamp() })
+      return { nr, name: clean, secret }
+    } catch (e) { if (e.code !== 'permission-denied') throw fail(e) }
+  }
+  throw new Error(_t('That did not work: the list is full or closed. Look again in a moment.'))
+}
+/** The player calls off with the secret of this phone. */
+export async function leavePlace(id, { nr, secret }) {
+  const { F, db } = await sdk()
+  try { await F.setDoc(placeDoc(F, db, id, nr), { name: '', key: secret, at: F.serverTimestamp() }) } catch (e) { throw fail(e) }
+}
+/** Organiser: takes a name off the list. */
+export async function removePlace(id, nr) {
+  const { F, db } = await sdk()
+  try { await F.deleteDoc(placeDoc(F, db, id, nr)) } catch (e) { throw fail(e) }
 }
 
 /** Brings in what other organisers changed, without losing the own changes. Returns the unsubscribe function. */
@@ -1890,8 +2089,8 @@ export async function watchWall(id, cb) {
 
 export function autoSync() {
   let last = Date.now()
-  const again = () => { if (Date.now() - last > 60000) { last = Date.now(); sync() } }
-  window.addEventListener('online', () => sync())
+  const again = () => { if (Date.now() - last > 60000) { last = Date.now(); state.user ? sync() : flush() } }
+  window.addEventListener('online', () => (state.user ? sync() : flush()))   // flush: scores entered through an organiser link
   window.addEventListener('focus', again)
   setInterval(() => { if (!document.hidden) again() }, 120000)   // new results to confirm
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else again() })
@@ -1901,7 +2100,7 @@ export function autoSync() {
 export async function backupOnline(progress) {
   const { F, db } = await sdk()
   const out = { app: 'viborix', date: new Date().toISOString() }
-  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'posters', 'venues', 'bookings', 'slots', 'reports', 'signups', 'entries']) {
+  for (const name of ['users', 'names', 'tournaments', 'matches', 'boards', 'teams', 'challenges', 'posters', 'venues', 'bookings', 'slots', 'reports', 'signups', 'entries', 'plays']) {
     progress(_t('Reading {0}…', [name]))
     out[name] = (await F.getDocs(F.collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toMillis() ?? null }))
   }
@@ -1914,8 +2113,10 @@ export async function resetOnline(withPlayers, progress) {
   const meta = F.doc(db, 'meta', 'app')
   const old = await F.getDoc(meta)
   await F.setDoc(meta, { epoch: (old.exists() ? old.data().epoch : 0) + 1, at: F.serverTimestamp() })
-  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', 'posters', 'signups', 'entries', ...(withPlayers ? ['names', 'users'] : [])]) {
+  for (const name of ['matches', 'boards', 'tournaments', 'teams', 'challenges', 'posters', 'signups', 'entries', 'helps', 'helpers', 'plays', ...(withPlayers ? ['names', 'users'] : [])]) {
     const docs = (await F.getDocs(F.collection(db, name))).docs
+    // the names in an invitation for casual play go with it
+    if (name === 'plays') for (const p of [...docs]) docs.push(...(await F.getDocs(F.query(F.collection(p.ref, 'players'), F.limit(64)))).docs)
     for (let i = 0; i < docs.length; i += 400) {
       progress(_t('Deleting {0} {1}/{2}…', [name, i, docs.length]))
       const b = F.writeBatch(db)

@@ -27,8 +27,9 @@ export function dropGuest(rows) {
  *  loses what he finished more than a day ago. */
 export function tidyGuest(loggedIn, now = Date.now()) {
   const list = readLocal('tournaments', [])
-  if (!list.some((x) => x.guest)) return
+  if (!list.some((x) => x.guest || x.helper)) return
   if (loggedIn) { writeLocal('tournaments', list.map(({ guest, ...x }) => x)); return }   // eslint-disable-line no-unused-vars
-  const old = list.filter((x) => x.guest && !x.owner && guestExpired(readLocal(`tournament:${x.id}`), now))
+  // helper: run through the organiser link of somebody else (2.93.0)
+  const old = list.filter((x) => ((x.guest && !x.owner) || x.helper) && guestExpired(readLocal(`tournament:${x.id}`), now))
   if (old.length) dropGuest(old)
 }
