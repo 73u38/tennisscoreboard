@@ -1,10 +1,13 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
-  { version: '2.95.0', date: '2027-01-01', title: 'Your own rules without a tiebreak', changes: [
+  { version: '2.96.0', date: '2027-01-01', title: 'Your own rules without a tiebreak', changes: [
     ['new', 'Custom rules: play without a tiebreak. In a race to 4 games, 3-3 is simply decided by the next game. Custom race rules start this way; a tiebreak can be switched on'],
     ['new', 'Custom rules: a classic set can go on until somebody leads by 2 games, and an even number of games can end in a tie'],
     ['fixed', 'The rules list: Custom can now be chosen'],
     ['fixed', 'Rules: changing a match with a super tiebreak to 1 set now plays a real set instead of only the super tiebreak'],
+  ] },
+  { version: '2.95.0', date: '2027-01-01', title: 'Players who join later', changes: [
+    ['better', 'Americano and Mexicano: a player who is added after some rounds plays from the next round and then sits out in turn like everybody else, instead of playing every round to catch up. Rounds with a score stay as they are'],
   ] },
   { version: '2.94.0', date: '2027-01-01', title: 'Next rounds in one tap', changes: [
     ['new', 'Americano: when all rounds are played, one tap makes as many new rounds as you set up, for example 7 more after the first 7. Partners and opponents keep changing as much as possible'],

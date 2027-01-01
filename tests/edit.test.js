@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activePlayers, editTournament, newTournament, setLive, setSets, standings } from '../src/lib/padel.js'
+import { activePlayers, addRounds, editTournament, newTournament, setLive, setSets, standings } from '../src/lib/padel.js'
 import { PRESETS, newMatch, point, statusText } from '../src/lib/scoring.js'
 
 const names = (n) => Array.from({ length: n }, (_, i) => `P${i + 1}`)
@@ -35,6 +35,32 @@ describe('editing a tournament', () => {
       const all = [...r.byes, ...r.matches.flatMap((m) => [...m.a, ...m.b])]
       expect(new Set(all).size).toBe(9)
     }
+  })
+  it('a late player counts from the next round: plays at once and then sits out in turn like the others', () => {
+    for (const [n, done] of [[8, 3], [10, 3], [8, 7], [10, 7]]) {
+      let t = make(n, { rounds: 7 })
+      for (let r = 0; r < done; r++) t = playRound(t, r)
+      let e = editTournament(t, { players: [...asList(t), { old: null, name: 'Late', active: true }] })
+      if (done === 7) e = addRounds(e)
+      expect(e.rounds.slice(0, done)).toEqual(t.rounds.slice(0, done))
+      expect(e.rounds[done].byes).not.toContain('Late')
+      const games = (p, from = 0) => e.rounds.slice(from).filter((r) => !r.byes.includes(p)).length
+      const others = names(n).map((p) => games(p))
+      const late = games('Late', done) + e.joined.Late
+      expect(late).toBeGreaterThanOrEqual(Math.min(...others) - 1)
+      expect(late).toBeLessThanOrEqual(Math.max(...others) + 1)
+      if (done === 7 && n === 10) expect(games('Late', done)).toBeLessThan(7)
+    }
+  })
+  it('a player who returns does not have to catch up either, also after a rename', () => {
+    let t = playRound(make(10, { rounds: 20 }), 0)
+    t = editTournament(t, { players: asList(t).map((x) => (x.old === 'P1' ? { ...x, active: false } : x)) })
+    for (let r = 1; r < 6; r++) t = playRound(t, r)
+    t = editTournament(t, { players: asList(t).map((x) => ({ ...x, active: true })) })
+    expect(t.rounds[6].byes).not.toContain('P1')
+    expect(t.rounds.slice(6).some((r) => r.byes.includes('P1'))).toBe(true)
+    const e = editTournament(t, { players: asList(t).map((x) => (x.old === 'P1' ? { ...x, name: 'Zoe' } : x)) })
+    expect(e.joined).toEqual({ Zoe: t.joined.P1 })
   })
   it('a player who left keeps the results but is not scheduled any more', () => {
     const t = playRound(make(), 0)

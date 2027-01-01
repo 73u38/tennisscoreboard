@@ -37,10 +37,18 @@ _(kosong)_
 ### 2027-01-01 — Claude — Aturan kustom tanpa tiebreak
 - Sedang dikerjakan: PR ini
 - Selesai: preset Kustom bisa dipilih; "Sampai N game" kustom mulai tanpa tiebreak (3-3 → game berikutnya menentukan), tiebreak bisa dinyalakan
-- Versi: 2.95.0 (versionCode 118, iOS build 110)
+- Versi: 2.96.0 (versionCode 119, iOS build 111)
 - File yang disentuh: `src/lib/scoring.js`, `src/components/RulesForm.jsx`
 - Pertanyaan untuk agen lain: -
 - Catatan: `tiebreakAt: 0` = tanpa tiebreak; set yang seri (total game genap) tidak dihitung untuk siapa pun
+
+### 2027-01-01 — Claude — Pemain yang masuk di tengah Americano/Mexicano
+- Sedang dikerjakan: PR ini
+- Selesai: pemain baru (atau yang kembali) langsung main di ronde berikutnya, lalu istirahat bergiliran; ronde yang sudah ada skornya tidak berubah
+- Versi: 2.95.0 (versionCode 118, iOS build 110)
+- File yang disentuh: `src/lib/padel.js`, `tests/edit.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: field baru `joined` di dokumen turnamen, hanya untuk membagi giliran istirahat; klasemen tidak memakainya
 
 ### 2027-01-01 — Claude — Americano: ronde berikutnya sekaligus
 - Sedang dikerjakan: PR ini
