@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addRound, newTournament, partnerMatrix, roundComplete, setScore, standings } from '../src/lib/padel.js'
+import { addRound, addRounds, editTournament, newTournament, nextRounds, partnerMatrix, roundComplete, setScore, standings } from '../src/lib/padel.js'
 
 const names = (n) => Array.from({ length: n }, (_, i) => `P${i + 1}`)
 
@@ -41,6 +41,36 @@ describe('Americano', () => {
   it('rejects too few or duplicate players', () => {
     expect(() => newTournament({ players: names(3) })).toThrow()
     expect(() => newTournament({ players: ['A', 'B', 'C', 'a'] })).toThrow()
+  })
+})
+
+describe('next rounds in one go', () => {
+  const play = (t) => t.rounds.reduce((x, r, i) => r.matches.reduce((y, _, c) => setScore(y, i, c, 0, 14), x), t)
+  const make = (x) => newTournament({ players: 'ABCDEFGH'.split(''), courts: 2, rounds: 7, scoring: 'points', seed: 3, ...x })
+
+  it('Americano adds as many rounds as were set up, every time', () => {
+    let t = make()
+    expect(() => addRounds(t)).toThrow(/Finish all scores/)
+    for (const total of [14, 21]) {
+      const before = play(t)
+      expect(nextRounds(before)).toBe(7)
+      t = addRounds(before)
+      expect(t.rounds).toHaveLength(total)
+      expect(t.plannedRounds).toBe(total)
+      expect(t.rounds.slice(0, total - 7)).toEqual(before.rounds)
+    }
+    expect(Math.max(...Object.values(partnerMatrix(t)))).toBeLessThanOrEqual(5)
+  })
+
+  it('one extra round or a change of the settings in between', () => {
+    expect(nextRounds(addRound(play(make())))).toBe(7)
+    expect(nextRounds(editTournament(make(), { rounds: 5 }))).toBe(5)
+    expect(addRounds(play(make({ rounds: 40 }))).rounds).toHaveLength(60)
+  })
+
+  it('Mexicano stays one round at a time', () => {
+    const t = addRounds(play(make({ format: 'mexicano' })))
+    expect(t.rounds).toHaveLength(2)
   })
 })
 

@@ -153,7 +153,7 @@ export function editTournament(t, changes) {
   n.compensation = c.compensation === 'average' ? 'average' : 'none'
   n.rules = c.scoring === 'games' ? { ...(c.rules || PRESETS.race6) } : null
   n.pointsPerMatch = c.scoring === 'points' ? Number(c.pointsPerMatch) || 0 : 0
-  n.plannedRounds = Math.max(kept, 1, Math.min(60, Math.round(Number(c.rounds) || 0)) || defaultRounds(active.length, courts, c.format, c.scoring))
+  n.plannedRounds = Math.max(kept, 1, Math.min(MAX_ROUNDS, Math.round(Number(c.rounds) || 0)) || defaultRounds(active.length, courts, c.format, c.scoring))
   if (replan) n.rounds = n.rounds.slice(0, kept)
   if (n.format === 'americano') {
     n.rounds = n.rounds.slice(0, n.plannedRounds)
@@ -349,18 +349,34 @@ export function setSets(t, roundIdx, courtIdx, sets) {
   return n
 }
 
-/** Add the next round (Mexicano: from standings, Americano: one more balanced round). */
-export function addRound(t) {
+const MAX_ROUNDS = 60
+
+/** Rounds the next addRounds makes: as many as the tournament was set up with (extra rounds do not raise the number).
+ *  Mexicano always makes one, because every round is built from the standings after the one before. */
+export function nextRounds(t) {
+  if (t.format === 'mexicano') return 1
+  return Math.max(1, Math.min(t.roundSet || t.plannedRounds || 1, MAX_ROUNDS - t.rounds.length))
+}
+
+/** Add the next `count` rounds (Mexicano: one, from the standings; Americano: more balanced rounds). */
+export function addRounds(t, count = nextRounds(t)) {
   if (t.finished) throw new Error(FINISHED)
   if (t.rounds.length && !roundComplete(t.rounds[t.rounds.length - 1])) {
     throw new Error(_t('Finish all scores of the current round first'))
   }
   const n = structuredClone(t)
-  n.rounds.push(n.format === 'mexicano' ? mexicanoRound(n) : americanoRound(n, n.rounds.length))
+  if (n.format === 'mexicano') n.rounds.push(mexicanoRound(n))
+  else {
+    n.roundSet = n.roundSet || n.plannedRounds   // plannedRounds grows below: remember the number that was set
+    for (let i = 0; i < count; i++) n.rounds.push(americanoRound(n, n.rounds.length))
+  }
   n.plannedRounds = Math.max(n.plannedRounds, n.rounds.length)
   n.editedAt = stamp()
   return n
 }
+
+/** Add one round. */
+export const addRound = (t) => addRounds(t, 1)
 
 /** Store a score. With a points-per-match format the other side is filled automatically. */
 export function setScore(t, roundIdx, courtIdx, side, value) {
