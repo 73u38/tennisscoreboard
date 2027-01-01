@@ -11,7 +11,7 @@ import Standings from '../components/Standings.jsx'
 import Organisers from '../components/Organisers.jsx'
 import ScreenRemote from '../components/ScreenRemote.jsx'
 import { SITE, flush, followTournament, isHelper, isMine, isOwner, matchLink, queueTournament, removeOrganiser, stopHelping, tournamentLink, useAccount, watchBookingCourts } from '../lib/cloud.js'
-import { activePlayers, addRound, finishTournament, num, reopenTournament, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
+import { activePlayers, addRounds, finishTournament, nextRounds, num, reopenTournament, roundComplete, setLive, setScore, setSets, standings } from '../lib/padel.js'
 import { isNative, shareText, tap, useBackButton, useKeepAwake } from '../lib/native.js'
 import { rulesOf } from '../lib/cup.js'
 import { decisivePoint, newMatch, point } from '../lib/scoring.js'
@@ -174,8 +174,9 @@ export default function Tournament({ id }) {
   const round = t.rounds[r]
   const st = standings(t)
   const games = t.scoring === 'games'
-  const next = () => {
-    try { const n = addRound(t); setT(n); setSel(n.rounds.length - 1); setErr('') } catch (e) { setErr(e.message) }
+  const more = nextRounds(t)
+  const next = (count) => {
+    try { const n = addRounds(t, count); setT(n); setSel(t.rounds.length); setErr('') } catch (e) { setErr(e.message) }
   }
   const saveSettings = (next) => {
     setT(next)
@@ -258,7 +259,10 @@ ${open} match(es) without a score stay without a score.` : '']), { ok: _t('Finis
             {t.rounds.map((x, i) => !spareRound(t, i) && (
               <button key={i} className={`${i === r ? 'active' : ''} ${roundComplete(x) ? 'done' : ''}`} onClick={() => setSel(i)}>{teamMode ? (x.decider ? _t('Super tie-break') : t.team.n === 2 ? roundLabel(x, i, 2) : `R${x.leg} · W${x.wave}`) : `R${i + 1}`}{roundComplete(x) ? ' ✓' : ''}</button>
             ))}
-            {edit && !teamMode && <button onClick={next}>{t.format === 'mexicano' ? _t('+ Next round from standings') : _t('+ Extra round')}</button>}
+            {edit && !teamMode && (t.format === 'mexicano' ? <button onClick={() => next(1)}>{_t('+ Next round from standings')}</button> : <>
+              {more > 1 && <button onClick={() => next(more)}>{_t('+ Next {0} rounds', [more])}</button>}
+              <button onClick={() => next(1)}>{_t('+ Extra round')}</button>
+            </>)}
           </div>
           <div className="courts">
             {round.matches.map((m, c) => (

@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2027-01-01 — Claude — Americano: ronde berikutnya sekaligus
+- Sedang dikerjakan: PR ini
+- Selesai: tombol "+ N ronde berikutnya" di Americano membuat ronde sebanyak setelan awal; Mexicano tetap satu per satu (dari klasemen)
+- Versi: 2.94.0 (versionCode 117, iOS build 109)
+- File yang disentuh: `src/lib/padel.js`, `src/pages/Tournament.jsx`
+- Pertanyaan untuk agen lain: -
+- Catatan: field baru `roundSet` di dokumen turnamen = jumlah ronde per set, karena `plannedRounds` ikut bertambah
+
 ### 2026-12-27 — Claude — Casual tanpa akun: undangan pemain dan link penyelenggara
 - Sedang dikerjakan: PR ini, menunggu izin merge pemilik (mengubah `firestore.rules`)
 - Selesai: undangan casual (`#/join/<id>`) yang diterima dengan nama saja, dan link penyelenggara (`#/help/<turnamen>/<token>`) untuk ikut mengatur casual tanpa akun

@@ -1487,6 +1487,7 @@ export default {
   "Finish match": "Selesaikan pertandingan",
   "Finish tournament": "Selesaikan turnamen",
   "↗ Share standings": "↗ Bagikan klasemen",
+  "+ Next {0} rounds": "+ {0} ronde berikutnya",
   "+ Next round from standings": "+ Ronde berikutnya dari klasemen",
   "+ Extra round": "+ Ronde tambahan",
   "{0} · Court {1}": "{0} · Lapangan {1}",
