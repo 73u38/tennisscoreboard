@@ -6,9 +6,12 @@ import { _t } from './i18n.js'
 // Set formats:
 // config.setGames       games needed to win a set (6 classic; 4 = FIP mini set)
 // config.twoClear       true = a set needs a 2-game lead (7-5); false = "race to N" (first to N wins, N-(N-1) possible)
-// config.tiebreakAt     games each when the 7-point tiebreak starts (6-6 classic, 5-5 for race to 6)
+// config.tiebreakAt     games each when the 7-point tiebreak starts (6-6 classic, 5-5 for race to 6);
+//                       0 = no tiebreak: race to N is then decided by the last game (3-3 → 4-3), a classic set goes on
+//                       until somebody leads by 2 games
 // config.totalGames     > 0 = "total games" set: the set ends after exactly that many games (e.g. 5 → 3-2, 4-1, 5-0);
-//                       with an even total a tie (e.g. 3-3) is decided by a 7-point tiebreak
+//                       with an even total a tie (e.g. 3-3) is decided by a 7-point tiebreak,
+//                       or stays a tied set without a tiebreak (tiebreakAt 0)
 // Deuce:
 // config.starPointAfter 0 = advantage (classic); 1 = golden point at the first deuce;
 //                       3 = FIP Star Point (2026): advantage is played at most twice, the third deuce is a single
@@ -65,14 +68,15 @@ const other = (p) => 1 - p
 
 export function setsWon(s) {
   const w = [0, 0]
-  for (const set of s.sets) w[set.games[0] > set.games[1] ? 0 : 1]++
+  for (const { games: [a, b] } of s.sets) if (a !== b) w[a > b ? 0 : 1]++   // a tied set counts for nobody
   return w
 }
 
 const setsNeeded = (s) => Math.floor(s.config.bestOf / 2) + 1
 const isDecidingSet = (s) => {
   const w = setsWon(s)
-  return w[0] === setsNeeded(s) - 1 && w[1] === setsNeeded(s) - 1
+  const { bestOf } = s.config
+  return w[0] === w[1] && s.sets.length === (bestOf % 2 === 0 ? bestOf : bestOf - 1)
 }
 
 function startSet(s) {
@@ -95,18 +99,21 @@ function finishSet(s, winner, tbPoints) {
   s.sets.push({ games, tb: tbPoints, super: s.superTb || undefined })
   // ends change at the end of a set only if the set had an odd number of games (a super tiebreak counts as one game)
   s.changeEnds = (games[0] + games[1]) % 2 === 1
-  if (setsWon(s)[winner] >= setsNeeded(s)) {
-    s.winner = winner
+  nextSet(s)
+}
+
+/** After a set: the match is over, or the next set starts. */
+function nextSet(s) {
+  const w = setsWon(s)
+  const allPlayed = s.sets.length >= s.config.bestOf
+  const lead = w[0] === w[1] ? 'draw' : w[0] > w[1] ? 0 : 1
+  const superNext = s.config.finalSet === 'super' && isDecidingSet(s)
+  if (Math.max(...w) >= setsNeeded(s) || (allPlayed && !superNext)) {
+    s.winner = lead
     s.games = [0, 0]
     s.points = [0, 0]
     s.tiebreak = false
     s.superTb = false
-    return
-  }
-  if (s.config.bestOf % 2 === 0 && s.sets.length >= s.config.bestOf && s.config.finalSet !== 'super') {
-    s.winner = 'draw'
-    s.games = [0, 0]
-    s.points = [0, 0]
     return
   }
   startSet(s)
@@ -128,6 +135,10 @@ function winGame(s, p) {
         const w = g[0] > g[1] ? 0 : 1
         s.games = [g[0] - (w === 0 ? 1 : 0), g[1] - (w === 1 ? 1 : 0)]
         finishSet(s, w, null)
+      } else if (!s.config.tiebreakAt) {
+        s.sets.push({ games: g, tb: null })
+        s.changeEnds = false   // an even number of games
+        nextSet(s)
       } else {
         s.games = g
         s.tiebreak = true
