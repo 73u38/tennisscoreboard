@@ -155,6 +155,9 @@ export function editTournament(t, changes) {
   n.pointsPerMatch = c.scoring === 'points' ? Number(c.pointsPerMatch) || 0 : 0
   n.plannedRounds = Math.max(kept, 1, Math.min(MAX_ROUNDS, Math.round(Number(c.rounds) || 0)) || defaultRounds(active.length, courts, c.format, c.scoring))
   if (replan) n.rounds = n.rounds.slice(0, kept)
+  n.joined = joinCredit(n, kept, active.filter((p) => !p.old || !before.includes(p.old)).map((p) => p.name),
+    Object.fromEntries(Object.entries(n.joined || {}).map(([p, x]) => [nm(p), x])))
+  if (!Object.keys(n.joined).length) delete n.joined
   if (n.format === 'americano') {
     n.rounds = n.rounds.slice(0, n.plannedRounds)
     while (n.rounds.length < n.plannedRounds) n.rounds.push(americanoRound(n, n.rounds.length))
@@ -234,9 +237,23 @@ function playedCounts(t, roundsLimit = t.rounds.length) {
   return { played, byes }
 }
 
+/** Somebody who joins (or returns) after some rounds counts from the next round: for the turns to sit out he starts just
+ *  below the player with the fewest matches. So he plays at once, and does not have to catch up the rounds he missed.
+ *  Returns { player name: matches he is taken to have played already }, only used to divide the turns. */
+function joinCredit(t, kept, joining, old) {
+  const { played } = playedCounts(t, kept)
+  const sum = (p) => played[p] + (old[p] || 0)
+  const others = activePlayers(t).filter((p) => !joining.includes(p)).map(sum)
+  const out = Object.fromEntries(Object.entries(old).filter(([p]) => t.players.includes(p)))
+  const start = others.length ? Math.min(...others) - 0.5 : 0
+  for (const p of joining) if (start > sum(p)) out[p] = start - played[p]
+  return out
+}
+
 function pickActive(t, rand) {
   const need = t.courts * 4
   const { played, byes } = playedCounts(t)
+  for (const [p, x] of Object.entries(t.joined || {})) if (p in played) played[p] += x
   const lastByes = new Set(t.rounds.length ? t.rounds[t.rounds.length - 1].byes : [])
   // fewest games first; those who sat out last round get priority; random among equals
   const order = shuffle(activePlayers(t), rand).sort((x, y) => (played[x] - played[y]) || (byes[y] - byes[x]) ||

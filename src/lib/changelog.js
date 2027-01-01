@@ -1,5 +1,8 @@
 // Newest first. The first version must equal "version" in package.json (checked by tests/changelog.test.js).
 export const CHANGELOG = [
+  { version: '2.95.0', date: '2027-01-01', title: 'Players who join later', changes: [
+    ['better', 'Americano and Mexicano: a player who is added after some rounds plays from the next round and then sits out in turn like everybody else, instead of playing every round to catch up. Rounds with a score stay as they are'],
+  ] },
   { version: '2.94.0', date: '2027-01-01', title: 'Next rounds in one tap', changes: [
     ['new', 'Americano: when all rounds are played, one tap makes as many new rounds as you set up, for example 7 more after the first 7. Partners and opponents keep changing as much as possible'],
     ['better', 'One extra round is still possible. Mexicano makes one round at a time, because the next one depends on the standings'],
