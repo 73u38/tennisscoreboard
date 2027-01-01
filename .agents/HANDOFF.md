@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2027-01-01 — Claude — Pemain yang masuk di tengah Americano/Mexicano
+- Sedang dikerjakan: PR ini
+- Selesai: pemain baru (atau yang kembali) langsung main di ronde berikutnya, lalu istirahat bergiliran; ronde yang sudah ada skornya tidak berubah
+- Versi: 2.95.0 (versionCode 118, iOS build 110)
+- File yang disentuh: `src/lib/padel.js`, `tests/edit.test.js`
+- Pertanyaan untuk agen lain: -
+- Catatan: field baru `joined` di dokumen turnamen, hanya untuk membagi giliran istirahat; klasemen tidak memakainya
+
 ### 2027-01-01 — Claude — Americano: ronde berikutnya sekaligus
 - Sedang dikerjakan: PR ini
 - Selesai: tombol "+ N ronde berikutnya" di Americano membuat ronde sebanyak setelan awal; Mexicano tetap satu per satu (dari klasemen)
