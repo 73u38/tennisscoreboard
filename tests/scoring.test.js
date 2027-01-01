@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formatPatch, rulesText } from '../src/components/RulesForm.jsx'
 import { PRESETS, decisivePoint, newMatch, point, pointLabels, setsWon, statusText } from '../src/lib/scoring.js'
 
 const play = (s, seq) => [...seq].reduce((st, c) => point(st, Number(c)), s)
@@ -197,5 +198,50 @@ describe('FIP tiebreak procedure & change of ends', () => {
     s = play(s, '0000000')
     expect(s.sets).toHaveLength(1)
     expect(s.server).toBe(1 - first)
+  })
+})
+
+describe('own rules without a tiebreak (tiebreakAt 0)', () => {
+  const own = (patch) => newMatch({ ...PRESETS.race6, tiebreakAt: 0, ...patch })
+  const even = (n) => (game(0) + game(1)).repeat(n)
+  it('race to 4, golden point: at 3-3 the next game wins 4-3', () => {
+    let s = play(own({ setGames: 4, starPointAfter: 1 }), even(3))
+    expect(s).toMatchObject({ games: [3, 3], tiebreak: false, winner: null })
+    s = play(s, '0001110')   // 40-40, then the golden point
+    expect(s.winner).toBe(0)
+    expect(s.sets[0]).toMatchObject({ games: [4, 3], tb: null })
+  })
+  it('a classic set goes on until a lead of 2', () => {
+    let s = play(own({ twoClear: true }), even(8))
+    expect(s).toMatchObject({ games: [8, 8], tiebreak: false, winner: null })
+    s = play(s, game(1) + game(1))
+    expect(s.sets[0].games).toEqual([8, 10])
+    expect(s.winner).toBe(1)
+  })
+  it('an even total of games can end in a tie', () => {
+    const s = play(own({ totalGames: 6 }), even(3))
+    expect(s.winner).toBe('draw')
+    expect(s.sets[0].games).toEqual([3, 3])
+  })
+  it('a tied set counts for nobody; the match ends after the last set', () => {
+    const won = game(0).repeat(2)
+    expect(play(own({ totalGames: 2, bestOf: 3 }), even(1) + won + even(1)).winner).toBe(0)
+    expect(play(own({ totalGames: 2, bestOf: 3 }), even(3)).winner).toBe('draw')
+    expect(play(own({ totalGames: 2, bestOf: 2, finalSet: 'super' }), even(1) + won).winner).toBe(0)
+    const s = play(own({ totalGames: 2, bestOf: 2, finalSet: 'super' }), even(2))
+    expect(s).toMatchObject({ superTb: true, winner: null })
+    expect(play(s, '1'.repeat(10)).winner).toBe(1)
+  })
+})
+
+describe('rules form', () => {
+  it('turns the tiebreak on and off for each set format', () => {
+    expect(formatPatch('race', 4, false)).toEqual({ totalGames: 0, twoClear: false, setGames: 4, tiebreakAt: 0 })
+    expect(formatPatch('race', 6, true)).toMatchObject({ setGames: 6, tiebreakAt: 5 })
+    expect(formatPatch('classic', 6, true)).toMatchObject({ twoClear: true, tiebreakAt: 6 })
+    expect(formatPatch('total', 6, false)).toMatchObject({ totalGames: 6, tiebreakAt: 0 })
+  })
+  it('says so in the one-line summary', () => {
+    expect(rulesText({ ...PRESETS.race6Golden, ...formatPatch('race', 4, false) })).toMatch(/race to 4, no tiebreak · golden point/)
   })
 })

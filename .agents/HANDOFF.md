@@ -34,6 +34,14 @@ _(kosong)_
 
 ## Log
 
+### 2027-01-01 — Claude — Aturan kustom tanpa tiebreak
+- Sedang dikerjakan: PR ini
+- Selesai: preset Kustom bisa dipilih; "Sampai N game" kustom mulai tanpa tiebreak (3-3 → game berikutnya menentukan), tiebreak bisa dinyalakan
+- Versi: 2.95.0 (versionCode 118, iOS build 110)
+- File yang disentuh: `src/lib/scoring.js`, `src/components/RulesForm.jsx`
+- Pertanyaan untuk agen lain: -
+- Catatan: `tiebreakAt: 0` = tanpa tiebreak; set yang seri (total game genap) tidak dihitung untuk siapa pun
+
 ### 2027-01-01 — Claude — Americano: ronde berikutnya sekaligus
 - Sedang dikerjakan: PR ini
 - Selesai: tombol "+ N ronde berikutnya" di Americano membuat ronde sebanyak setelan awal; Mexicano tetap satu per satu (dari klasemen)
